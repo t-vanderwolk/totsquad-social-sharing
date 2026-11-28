@@ -740,6 +740,7 @@ function doGet(e) {
   if (action === 'bios') return reply({ ok: true, bios: readBios() }); // public: the bios creators wrote for Meet the Squad
   if (action === 'claimed') return reply({ ok: true, claimed: claimedNames(), claims: claimedPairs() }); // public: Squad names already claimed, with the full names (club.gs)
   if (action === 'casting') return castingReply(e.parameter); // public calls for everyone; Creators Club calls only with a sign-in
+  if (action === 'cast-videos' && !isMentor(e.parameter.key)) return castVideosPublic(); // signed out: who sent footage for public calls, with a preview, never a link
   if (action && !isMentor(e.parameter.key)) return locked();
   if (action === 'ideas') { const list = readIdeas(); return reply({ ok: true, ideas: list, counts: discussionCounts(list) }); } // creators only; counts = live discussion comments per idea
   if (action === 'broll-library') return brollLibraryReply(e.parameter); // creators only: approved B-roll, synced from Drive
@@ -927,7 +928,9 @@ function checkBrollLibrary() {
 }
 
 /* ---------- Casting call videos (index.html casting cards, creators only) ----------
-   GET ?action=cast-videos&key=…  Signed-in creators and coordinators only (doGet checks isMentor first; this checks again).
+   GET ?action=cast-videos&key=…  Signed-in creators and coordinators: every call, with Drive links (castVideosReply).
+   Without a sign-in (castVideosPublic): only calls on the public page, each video's sender as "First L.", its length and
+   a preview image. No Drive links, file IDs, file names or folder links (Taylor's decision, Nov 28, 2026).
    Lists the videos sent in for each casting call: the shared drive's top-level folder named after the call
    (OPEN_CASTING and every call on the Casting calls tab), then one folder per sender inside it. Only folders whose
    name matches a casting call are read, so "B-roll to review", the B-Roll Library, sheets and other folders never show.
@@ -983,7 +986,21 @@ function castVideosReply(params) {
     return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
   } catch (err) { console.error(err); return reply({ ok: false, error: 'The casting videos couldn’t load from Drive. Try again in a minute.' }); }
 }
-function castVideosRefresh() { CacheService.getScriptCache().remove(CAST_CACHE); }
+function castVideosRefresh() { const c = CacheService.getScriptCache(); c.remove(CAST_CACHE); c.remove(CAST_PUBLIC_CACHE); }
+const CAST_PUBLIC_CACHE = 'cast-videos-public-v1';
+const shortName = n => { const w = String(n || '').trim().split(/\s+/).filter(Boolean); return w.length > 1 ? w[0] + ' ' + w[w.length - 1].charAt(0).toUpperCase() + '.' : (w[0] || ''); };
+function castVideosPublic() {
+  try {
+    const cache = CacheService.getScriptCache(), hit = cache.get(CAST_PUBLIC_CACHE);
+    if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
+    const open = OPEN_CASTING.concat(callRows().filter(callPublic).map(r => r.title)); // the same calls the public page shows
+    const calls = readCastVideos().calls.filter(c => open.some(t => sameName(clean(t), clean(c.title)))).map(c => ({ title: c.title, count: c.count,
+      videos: c.videos.map(v => ({ from: shortName(v.from), sent: v.sent, length: v.length, thumbnail: v.thumbnail })) }));
+    const out = JSON.stringify({ ok: true, public: true, updated: new Date().toISOString(), calls: calls });
+    if (out.length < 95000) cache.put(CAST_PUBLIC_CACHE, out, CAST_TTL);
+    return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) { console.error(err); return reply({ ok: false, error: 'The casting videos couldn’t load from Drive. Try again in a minute.' }); }
+}
 // Read-only check to run from the editor after deploying (it does share call folders it finds, as the page would).
 function checkCastVideos() {
   const r = readCastVideos();

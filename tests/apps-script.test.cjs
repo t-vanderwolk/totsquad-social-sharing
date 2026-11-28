@@ -559,12 +559,21 @@ console.log('PASS: B-roll library sync');
     const items = (drive.get(parent) || []).filter(f => /mimeType = 'application\/vnd.google-apps.folder'/.test(q) ? f.mimeType === F : /video\//.test(q) ? /^video\//.test(f.mimeType) : true);
     return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ files: items }) };
   } };
-  for (const k of [undefined, '', 'acct.fake.key', 'shared-test-pass']) assert.equal(t.get({ action: 'cast-videos', key: k }).locked, true, String(k));
-  assert.equal(asked.length + shared.length, 0);
+  // Signed out (or a wrong key, or the shared password): who sent footage for PUBLIC calls, with a preview, never a link.
+  drive.get('kristinFolder01')[0].name = 'pass the toy take 2.mov'; drive.set('patFolder000001', [{ id: 'pv1', name: 'IMG_0042.MOV', mimeType: 'video/quicktime', createdTime: '2026-11-25T10:00:00Z', thumbnailLink: 'https://lh3.googleusercontent.com/p=s220' }]);
+  drive.get(PT)[1].name = 'Pat Rivera';
+  for (const k of [undefined, '', 'acct.fake.key', 'shared-test-pass']) {
+    const pub = t.get({ action: 'cast-videos', key: k });
+    assert.equal(pub.ok, true, String(k)); assert.equal(pub.public, true);
+    assert.deepEqual(pub.calls.map(c => [c.title, c.count]), [['Meet the Squad, Part 2: Pass the Toy', 2]]); // the Creators Club-only call stays private
+    assert.deepEqual(pub.calls[0].videos, [{ from: 'Pat R.', sent: '2026-11-25T10:00:00Z', length: '', thumbnail: 'https://lh3.googleusercontent.com/p=s400' }, { from: 'Kristin', sent: '2026-11-20T10:00:00Z', length: '0:12', thumbnail: 'https://lh3.googleusercontent.com/k=s400' }]);
+    const text = JSON.stringify(pub); for (const leak of ['drive.google.com', 'kv1', 'pv1', 'IMG', 'pass the toy take', 'Rivera', 'url', 'Stroller Fold Race']) assert.ok(!text.includes(leak), leak + ' ' + k);
+  }
+  vm.runInContext('castVideosRefresh()', t.ctx);
   let r = t.get({ action: 'cast-videos', key: kk });
   assert.equal(r.ok, true); assert.deepEqual(r.calls.map(c => [c.title, c.count]), [['Meet the Squad, Part 2: Pass the Toy', 2], ['Stroller Fold Race', 1]]); // folder names match calls case-insensitively
   const pt = r.calls[0];
-  assert.deepEqual(pt.videos.map(v => [v.from, v.id]), [['Pat', 'pv1'], ['Kristin', 'kv1']]); // newest first, text file left out
+  assert.deepEqual(pt.videos.map(v => [v.from, v.id]), [['Pat Rivera', 'pv1'], ['Kristin', 'kv1']]); // newest first, text file left out
   assert.equal(pt.videos[1].title, 'Pass the toy take 2'); assert.equal(pt.videos[1].length, '0:12'); assert.match(pt.videos[1].thumbnail, /=s400$/);
   assert.equal(pt.videos[0].url, 'https://drive.google.com/file/d/pv1/view'); assert.equal(pt.url, 'https://drive.google.com/drive/folders/' + PT); assert.equal(pt.shared, true);
   const text = JSON.stringify(r); assert.ok(!text.includes('pendingB') && !text.includes('collabV'));

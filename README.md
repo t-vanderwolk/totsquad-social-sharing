@@ -209,14 +209,15 @@ The B-roll page lists approved clips straight from Google Drive, so nothing in t
 
 ## Casting call videos
 
-Signed-in creators see, under each casting call on their dashboard, how many videos have been sent in, and can watch them
-(`apps-script/upload.gs`: `GET ?action=cast-videos&key=…`, creators and coordinators only).
+Every specialist sees who sent footage for each public casting call, as "First L." with a preview image and length, on the public
+casting cards (`GET ?action=cast-videos` with no sign-in). That view has no Drive links, file IDs, file names or Creators Club-only calls.
+Signed-in creators see every call on their dashboard and can Watch or Copy link (`GET ?action=cast-videos&key=…`).
 
 - It reads only the shared drive's top-level folders named after a casting call (the two open calls plus every call on the
   Casting calls tab), then one folder per sender inside each. "B-roll to review", the B-Roll Library and anything else is never read.
 - Each call folder is shared "anyone with the link can view" the first time it's listed (Taylor's decision, Nov 27, 2026), so
   every creator can play the videos in Drive. The site only hands those links to signed-in creators. The send form tells
-  senders that Creators Club members can watch what they send.
+  senders that their first name, last initial and a preview show to every specialist, and that members can watch.
 - The list is cached for 3 minutes. A finished upload clears it, and coordinators have "Refresh from Drive" in the videos dialog.
 - To check after deploying, run `checkCastVideos()` in the Apps Script editor. It logs each call, its video count and
   whether its folder is link-viewable.

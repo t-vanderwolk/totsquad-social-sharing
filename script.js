@@ -295,46 +295,53 @@ function callArt(p, i = 0) {
 /* ---------- Videos sent in for each casting call (signed-in creators): apps-script ?action=cast-videos ----------
    Every signed-in creator can watch every call's videos (they open in Drive). Signed out, nothing about them shows. */
 let castVideos = null, castVideosState = 'idle';
+/* Signed out (any specialist): who sent footage for the public calls, as "First L.", with a preview image, never a link.
+   Signed-in creators: every call, with Watch and Copy link. The script decides what each sign-in gets. */
 async function loadCastVideos(force) {
-  if (LOCKED() || !UPLOAD_ON() || typeof fetch !== 'function' || (castVideosState === 'loading' && !force)) return;
+  if (!UPLOAD_ON() || typeof fetch !== 'function' || (castVideosState === 'loading' && !force)) return;
   castVideosState = 'loading'; rerenderCastVideos();
   try {
-    const res = await fetch(`${publicUrl(content.uploadEndpoint)}?action=cast-videos&key=${encodeURIComponent(mentorKey())}`); const d = await res.json();
+    const key = LOCKED() ? '' : mentorKey();
+    const res = await fetch(`${publicUrl(content.uploadEndpoint)}?action=cast-videos${key ? '&key=' + encodeURIComponent(key) : ''}`); const d = await res.json();
     if (d && d.ok && Array.isArray(d.calls)) { castVideos = d; castVideosState = 'done'; }
     else castVideosState = d && d.locked ? 'signin' : 'failed';
   } catch { castVideosState = 'failed'; }
   rerenderCastVideos();
 }
 function rerenderCastVideos() {
+  if (has('#casting-projects')) renderCasting(); // the public casting cards
   if (typeof renderDashboard === 'function' && has('#club-dash')) renderDashboard(); // club.js: the casting calls card
   if (modal.open && castVideosOpen && body.querySelector('[data-cast-videos-body]')) openCastVideos(castVideosOpen); // only while that dialog is still showing
 }
 const sameTitle = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
 const callVideos = p => ((castVideos && castVideos.calls) || []).find(c => sameTitle(c.title, p.title)) || { count: 0, videos: [] };
 const videoCount = n => n === 1 ? '1 video' : `${n} videos`;
-// The line under each call on the dashboard (club.js castingCard): how many videos are in, with a button to watch them.
+const memberVideos = () => !LOCKED() && !!castVideos && !castVideos.public; // links only ever come from the signed-in answer
+// The line under each call (public casting cards and the dashboard): who sent footage, with previews and a button to see them.
 function castVideoStrip(p) {
-  if (LOCKED() || !UPLOAD_ON()) return '';
+  if (!UPLOAD_ON()) return '';
   if (castVideosState === 'idle' || castVideosState === 'loading') return `<span class="call-videos" role="status">Loading videos sent in…</span>`;
   if (castVideosState !== 'done') return `<span class="call-videos">Videos sent in couldn’t load. <button type="button" class="text-button" data-cast-videos-retry>Try again</button></span>`;
   const v = callVideos(p);
   if (!v.count) return `<span class="call-videos">No videos sent in yet.</span>`;
   const peek = v.videos.map(x => imageUrl(x.thumbnail)).filter(Boolean).slice(0, 3);
+  const label = memberVideos() ? `Watch ${videoCount(v.count)} sent in` : `See who sent footage (${v.count})`;
   return `<div class="call-videos">${peek.length ? `<span class="call-videos-peek" aria-hidden="true">${peek.map(src => `<img src="${escapeHTML(src)}" alt="" loading="lazy" referrerpolicy="no-referrer">`).join('')}</span>` : ''}
-    <button type="button" class="text-button" data-action="cast-videos" data-project="${escapeHTML(p.id)}">Watch ${videoCount(v.count)} sent in</button></div>`;
+    <button type="button" class="text-button" data-action="cast-videos" data-project="${escapeHTML(p.id)}">${label}</button></div>`;
 }
 let castVideosOpen = '';
 function openCastVideos(id) {
-  const p = projectById(id); if (!p || LOCKED()) return;
-  castVideosOpen = id; const v = callVideos(p), coordTools = isCoord() && castVideosState === 'done';
+  const p = projectById(id); if (!p) return;
+  castVideosOpen = id; const v = callVideos(p), member = memberVideos(), coordTools = member && isCoord() && castVideosState === 'done';
   title.textContent = p.title;
-  const cards = v.videos.map(x => { const thumb = imageUrl(x.thumbnail), url = publicUrl(x.url), when = x.sent ? timeAgo(x.sent) : '';
+  const cards = v.videos.map(x => { const thumb = imageUrl(x.thumbnail), url = member ? publicUrl(x.url) : '', when = x.sent ? timeAgo(x.sent) : '';
     return `<article class="clip-card tint-${TINTS[0]}"><div class="clip-thumb" data-art="phone">${thumb ? `<img src="${escapeHTML(thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : SVG(ART.phone)}${x.length ? `<span class="clip-length">${escapeHTML(x.length)}</span>` : ''}</div>
       <h3>${escapeHTML(x.from || 'Sent in')}</h3><p>${escapeHTML([x.title, when].filter(Boolean).join(' · '))}</p>
       ${url ? `<div class="button-row">${externalLink(url, 'Watch', 'button secondary')}<button class="text-button" type="button" data-copy="${escapeHTML(url)}" data-done="Video link copied.">Copy link</button></div>` : ''}</article>`; }).join('');
   body.innerHTML = '<div data-cast-videos-body>' + (castVideosState === 'loading' ? `<p role="status">Loading the latest videos from Drive…</p>`
     : castVideosState !== 'done' ? `<p role="alert">The videos couldn’t load from Drive just now. <button type="button" class="text-button" data-cast-videos-retry>Try again</button></p>`
-    : `<p class="cast-videos-intro">${v.count ? `${videoCount(v.count)} sent in, newest first. They open in Google Drive. Keep the links inside the Creators Club.` : 'No videos sent in yet.'}${coordTools ? ` <button type="button" class="text-button" data-cast-videos-refresh>Refresh from Drive</button>${v.url ? ' ' + externalLink(v.url, 'Open folder in Drive', 'text-button') : ''}` : ''}</p>
+    : `<p class="cast-videos-intro">${!v.count ? 'No videos sent in yet.' : member ? `${videoCount(v.count)} sent in, newest first. They open in Google Drive. Keep the links inside the Creators Club.`
+        : `${v.count === 1 ? '1 specialist has' : `${v.count} specialists have`} sent footage, newest first. Creators Club members can watch the videos. <a href="${escapeHTML(pageUrl('index.html'))}#mentor-signin">Sign in</a> to watch.`}${coordTools ? ` <button type="button" class="text-button" data-cast-videos-refresh>Refresh from Drive</button>${v.url ? ' ' + externalLink(v.url, 'Open folder in Drive', 'text-button') : ''}` : ''}</p>
        ${v.count ? `<div class="clip-grid cast-videos-grid">${cards}</div>` : ''}`) + '</div>';
   showModal();
 }
@@ -352,6 +359,7 @@ function renderCasting() {
     <dl class="call-meta">${p.lead ? `<div><dt>${p.posted ? 'Posted by' : 'Led by'}</dt><dd>${escapeHTML(p.lead)}</dd></div>` : ''}<div><dt>Due</dt><dd>${dateValid(p.submissionDeadline) ? `<time datetime="${p.submissionDeadline}">${dateLabel(p.submissionDeadline)} · ${escapeHTML(content.timeZone)}</time>` : 'Not announced'}</dd></div></dl>
     ${what ? `<p class="call-what"><span>Film:</span> ${escapeHTML(what)}</p>` : ''}
     ${callDetails(p)}
+    ${castVideoStrip(p)}
     <div class="call-actions">${primary}${more ? `<div class="call-links">${more}</div>` : ''}</div></article>`; }).join('')}</div>`
     : emptyState('No calls are open right now.', '', uploadButton('Submit B-roll','broll'), ICON.people);
 }
@@ -725,7 +733,7 @@ function renderContent() {
   const sections = [['#hero-reels',renderHero],['#casting-projects',renderCasting],['#idea-grid',renderIdeas],['#production-board',renderProduction],['#project-gallery',renderGallery],['#squad-grid',renderSquad],['#wanted-shots',renderWanted],['#week-events',renderWeek],['#ways',renderWays],['#broll-grid',renderBroll],['#reels-view',loadReels],['#deadlines',renderDeadlines],['#resource-links',renderResources],['#public-guides',renderGuides],['#nav-menu',renderMenu]];
   for (const [sel,render] of sections) if (has(sel)) render();
   if (has('#broll-grid') && !LOCKED() && brollState === 'idle') loadBroll(); // B-roll page, signed in: folders and clips from Drive
-  if (has('#club-dash') && !LOCKED() && castVideosState === 'idle') loadCastVideos(); // dashboard casting calls, signed in: videos sent in
+  if ((has('#club-dash') || has('#casting-projects')) && (castVideosState === 'idle' || (castVideosState === 'done' && !!(castVideos && castVideos.public) !== LOCKED()))) loadCastVideos(true); // casting calls: who sent footage (links once signed in)
   storageSet('totsquad-last-visit', today());
   if (typeof loadClub === 'function' && typeof club !== 'undefined' && !club && !clubBusy) loadClub(); // club.js, after signing in
 }
@@ -2174,7 +2182,7 @@ function openCast(id, step = 1) {
       <input id="cs-contact" type="text" maxlength="120" placeholder="Disco name, email or @handle">
       <label for="cs-file">${questions.length ? 'Your clips' : 'Your video'}</label>
       <input id="cs-file" type="file" accept="video/*"${questions.length ? ' multiple' : ''} required>
-      <p class="quiet">Vertical (9:16), up to 2 GB each. ${questions.length ? 'Pick all your clips at once. ' : ''}They go to the Squad’s Drive, where signed-in Creators Club members can watch the videos sent in for this call.</p>
+      <p class="quiet">Vertical (9:16), up to 2 GB each. ${questions.length ? 'Pick all your clips at once. ' : ''}Your first name, last initial and a preview image show on this call for every specialist. Signed-in Creators Club members can watch the videos.</p>
       ${questions.length ? `<p class="quiet">${answered ? `${plural2(answered, 'answer')} ready to send with your clips. ` : 'No answers yet. '}<button type="button" class="text-button" data-cast-step="${back}">${answered ? 'Review answers' : 'Answer the questions'}</button></p>` : ''}
       <label class="check agree"><input type="checkbox" id="cs-agree">Everyone in the video agreed to be filmed, and there are no shoppers’ or babies’ faces in it.</label>
       <ul class="upload-list" id="cast-list" aria-live="polite"></ul>
@@ -2668,12 +2676,12 @@ function showGate(note = '') {
   setTimeout(() => (gate.querySelector('#gate-name').value ? input : gate.querySelector('#gate-name')).focus(), 0);
   passwordForm(gate.querySelector('#gate-form'), input, gate.querySelector('#gate-note'), gate.querySelector('#gate-go'), 'Come in', gate.querySelector('#gate-name'));
 }
-// Signed-out visitors on the landing page: actions other than sharing a published Reel ask for the password.
+// Signed-out visitors on the landing page: actions other than sharing a published Reel, casting calls (and who sent footage) ask for the password.
 document.addEventListener('click', e => {
   if (!OPEN_PAGE() || !LOCKED()) return;
   const a = e.target.closest && e.target.closest('[data-action],[data-reel]');
   const brollUpload = a && a.dataset.action === 'upload' && a.dataset.dest === 'broll'; // anyone can send B-roll
-  if (a && !brollUpload && !['reel-share','apply','cast',...PUBLIC_GUIDES].includes(a.dataset.action)) { e.preventDefault(); e.stopImmediatePropagation(); askSignin(); }
+  if (a && !brollUpload && !['reel-share','apply','cast','cast-videos',...PUBLIC_GUIDES].includes(a.dataset.action)) { e.preventDefault(); e.stopImmediatePropagation(); askSignin(); }
 }, true);
 setupMenu();
 setupBell();

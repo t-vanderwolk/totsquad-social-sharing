@@ -733,14 +733,23 @@ console.log('PASS: graphics');
 }
 console.log('PASS: creators add ideas; B-roll links only for signed-in creators');
 
-// Casting call videos: signed-in creators see what's been sent in for each call (dashboard); signed out, nothing shows.
+// Casting call videos: every specialist sees who sent footage, with a preview; only signed-in creators get Watch and Copy link.
 {
   const fs = require('node:fs');
   const strip = (L, id) => L.run(`castVideoStrip(projectById(${JSON.stringify(id)}))`);
-  const out = boot(undefined, false, new Map()); out.run("castVideos = { ok: true, calls: [{ title: 'Meet the Squad, Part 2: Pass the Toy', count: 1, videos: [{ id: 'v', from: 'Pat', url: 'https://drive.google.com/file/d/leak/view' }] }] }; castVideosState = 'done'; renderCasting()");
+  const out = boot(undefined, false, new Map());
+  out.run("castVideos = { ok: true, public: true, calls: [{ title: 'Meet the Squad, Part 2: Pass the Toy', count: 2, videos: [{ from: 'Kaylee K.', sent: '2026-11-27T10:00:00Z', length: '0:03', thumbnail: 'https://lh3.googleusercontent.com/k=s400' }, { from: 'Amy M.', sent: '2026-11-21T10:00:00Z', length: '0:04', thumbnail: '' }] }] }; castVideosState = 'done'; renderCasting()");
   const pt = out.run("castingProjects().find(p => /pass the toy/i.test(p.title)).id");
-  assert.equal(strip(out, pt), ''); assert.doesNotMatch(out.html('#casting-projects'), /leak|sent in/);
-  out.run(`openCastVideos(${JSON.stringify(pt)})`); assert.doesNotMatch(out.html('#modal-body'), /leak/);
+  const pubCards = out.html('#casting-projects');
+  assert.match(pubCards, /class="call-videos-peek" aria-hidden="true"><img src="https:\/\/lh3\.googleusercontent\.com\/k=s400"/); // previews on the public casting cards
+  assert.match(pubCards, /data-action="cast-videos" data-project="[^"]+">See who sent footage \(2\)<\/button>/); assert.doesNotMatch(pubCards, /Watch 2 videos/);
+  out.run(`openCastVideos(${JSON.stringify(pt)})`); let pd = out.html('#modal-body');
+  assert.match(pd, /<h3>Kaylee K\.<\/h3>/); assert.match(pd, /<h3>Amy M\.<\/h3>/); assert.match(pd, /<span class="clip-length">0:03<\/span>/);
+  assert.match(pd, /2 specialists have sent footage, newest first\. Creators Club members can watch the videos\. <a href="[^"]*index\.html[^"]*#mentor-signin">Sign in<\/a> to watch\./);
+  assert.doesNotMatch(pd, /Watch ↗|data-copy|drive\.google|Refresh from Drive/);
+  // Even if a link somehow arrived, a signed-out page never shows it.
+  out.run("castVideos.calls[0].videos[0].url = 'https://drive.google.com/file/d/leak/view'; castVideos.public = false"); out.run(`openCastVideos(${JSON.stringify(pt)})`);
+  assert.doesNotMatch(out.html('#modal-body'), /leak/); assert.doesNotMatch(strip(out, pt), /Watch \d/);
   const me = boot(); me.run("castVideosState = 'loading'"); assert.match(strip(me, pt), /Loading videos sent in…/); // never "none" while loading
   me.run("castVideosState = 'failed'"); assert.match(strip(me, pt), /data-cast-videos-retry/);
   me.run(`castVideos = { ok: true, calls: [{ title: 'meet the squad, part 2: pass the toy', url: 'https://drive.google.com/drive/folders/pt', count: 2, videos: [
@@ -750,6 +759,7 @@ console.log('PASS: creators add ideas; B-roll links only for signed-in creators'
   assert.match(strip(me, pt), /class="call-videos-peek" aria-hidden="true"><img src="https:\/\/lh3\.googleusercontent\.com\/p=s400" alt="" loading="lazy" referrerpolicy="no-referrer">/);
   const other = me.run("castingProjects().find(p => !/pass the toy/i.test(p.title)).id"); assert.match(strip(me, other), /No videos sent in yet\./);
   assert.match(fs.readFileSync(root + '/club.js', 'utf8'), /castVideoStrip\(p\)/); // shown under each call on the dashboard
+  me.run("castVideos.public = true"); assert.match(strip(me, pt), /See who sent footage \(2\)/); me.run("castVideos.public = false"); // a signed-in page still holding the public answer shows no links
   me.run(`openCastVideos(${JSON.stringify(pt)})`); const d = me.html('#modal-body');
   assert.match(d, /2 videos sent in, newest first/); assert.match(d, /<h3>Pat<\/h3><p>Take 1 · /); assert.match(d, /<span class="clip-length">0:12<\/span>/);
   assert.match(d, /href="https:\/\/drive\.google\.com\/file\/d\/pv1\/view"[^>]*>Watch ↗<\/a>/); assert.match(d, /data-copy="https:\/\/drive\.google\.com\/file\/d\/kv1\/view"/);
@@ -757,9 +767,9 @@ console.log('PASS: creators add ideas; B-roll links only for signed-in creators'
   // Senders are told who can watch: no more "only the team can see them".
   const js = fs.readFileSync(root + '/script.js', 'utf8');
   assert.doesNotMatch(js, /only the Creators Club team can see them|safe in the Squad’s private Drive/);
-  assert.match(js, /signed-in Creators Club members can watch the videos sent in for this call/);
+  assert.match(js, /Your first name, last initial and a preview image show on this call for every specialist\. Signed-in Creators Club members can watch the videos\./); // senders are told
 }
-console.log('PASS: casting call videos for signed-in creators');
+console.log('PASS: casting call videos: previews for everyone, links for creators');
 
 // Idea detail: 💡 original concept, 🎬 production, ✍️ working concept, 💬 threaded discussion.
 {
