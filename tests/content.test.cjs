@@ -801,6 +801,8 @@ console.log('PASS: casting call videos: previews for everyone, links for creator
   assert.doesNotMatch(d, /writers’ room/); assert.doesNotMatch(d, /data-action="call-new"/); // a call already exists
   me.run(`liveIdeas[0].discussionUrl = 'https://tot-squad-hub.disco.co/channel/Q2hhdENoYW5uZWw6MjM0ODYw'; openIdea('games')`);
   assert.match(me.html('#modal-body'), />Open the Creator Circle<\/a><small>Look for “🎬 PRODUCTION \| The Baby Specialist Games”\.<\/small>/); // channel only: say which thread
+  me.run(`liveIdeas[0].discussionUrl = 'https://tot-squad-hub.disco.co/thread/VGhyZWFkOjQ0MTU2'; openIdea('games')`);
+  assert.match(me.html('#modal-body'), /href="https:\/\/tot-squad-hub\.disco\.co\/thread\/VGhyZWFkOjQ0MTU2"[^>]*>Open the Creator Circle thread<\/a>/); assert.doesNotMatch(me.html('#modal-body'), /Look for “/); // a thread's own link
   me.run(`liveIdeas[0].discussionUrl = 'https://evil.example.com/x'; openIdea('games')`);
   assert.doesNotMatch(me.html('#modal-body'), /evil/); assert.match(me.html('#modal-body'), /No Creator Circle thread linked yet\. Add it with Edit idea\./);
   me.run(`liveIdeas[0].stage = 'published'; liveIdeas[0].reelUrl = 'https://www.instagram.com/reel/DfOPl81NP3Q/'; liveIdeas[0].discussionUrl = ${JSON.stringify(thread)}; liveCalls[0].open = false; openIdea('games')`);

@@ -1074,7 +1074,7 @@ const iLead = i => leadsOf(i).some(isMe);
 const HUB_LINK = /^https:\/\/tot-squad-hub\.disco\.co\/[^\s"'<>]+$/;
 const REEL_LINK = /^https:\/\/(www\.)?instagram\.com\/(reels?|p)\/[\w-]+\/?(\?[^\s"'<>]*)?$/;
 const productionUrl = i => HUB_LINK.test(String(i.discussionUrl || '')) ? i.discussionUrl : '';
-const isThreadLink = url => /[?&]streamMsgId=/.test(url); // Disco's "Copy link" on a message
+const isThreadLink = url => /[?&]streamMsgId=/.test(url) || /^https:\/\/tot-squad-hub\.disco\.co\/thread\/[\w=-]+/.test(url); // a message's "Copy link", or a thread's own link (…/thread/<id>)
 const threadName = i => `🎬 PRODUCTION | ${i.title}`;
 const ideaCall = i => liveCalls.find(c => c.ideaId === i.id && c.open !== false) || liveCalls.find(c => c.ideaId === i.id) || null;
 const ideaProject = i => allProjects.find(p => p.ideaId === i.id) || null;
