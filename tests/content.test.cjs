@@ -318,7 +318,7 @@ t = boot(); t.run("window.HUB_REELS = undefined; loadReels()"); assert.equal(t.e
 
 console.log('PASS: upload guidance, connected resources, autosave, draft recovery, blocked-storage autosave');
 
-// Disco profiles on Squad cards, "Message <lead>" on casting and Reel details, chat links after pitch/upload.
+// Disco profiles on Squad cards, "Message <lead>" on Reel details (not on open casting calls), chat links after pitch/upload.
 {
   const prof = 'https://tot-squad-hub.disco.co/group-directory/X?memberGroupId=1&tab=details&drawerProfileId=abc123&profileSettingsTab=profile';
   const c = load(); c.featuredSpecialists = c.featuredSpecialists.map(p => p.name === 'Kristin' ? { ...p, disco: prof } : p);
@@ -327,7 +327,7 @@ console.log('PASS: upload guidance, connected resources, autosave, draft recover
   const t2 = boot(c);
   assert.match(t2.html('#squad-grid'), /channel\/Q2hhdENoYW5uZWw6MjAwMDUx\?drawerProfileId=abc123&amp;profileSettingsTab=profile[^>]*>Message on Disco/);
   assert.doesNotMatch(t2.html('#squad-grid'), /memberGroupId/);
-  assert.match(t2.html('#casting-projects'), />Message Kristin</);
+  assert.doesNotMatch(t2.html('#casting-projects'), /Message Kristin/); // open calls: Send your video only, no contact-the-lead button
   assert.doesNotMatch(t2.html('#casting-projects'), /Prepare interest message/);
   assert.equal(t2.run("discoProfile({disco:'https://evil.example/?drawerProfileId=1'})"), '');
 }

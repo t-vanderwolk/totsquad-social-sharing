@@ -365,7 +365,7 @@ function renderCasting() {
     const primary = p.openCall && UPLOAD_ON() ? `<button class="button" data-action="cast" data-project="${escapeHTML(p.id)}">${(p.openCall.questions || []).length ? 'Film &amp; answer' : 'Send your video'}</button>`
       : messageLead(p.lead, 'button') || `<button class="button" data-action="collab" data-project="${escapeHTML(p.id)}">Prepare interest message</button>`;
     const more = [p.posted && p.call.mine ? `<button class="text-button" type="button" data-action="call-edit" data-call="${escapeHTML(p.id)}">Edit</button>` : '',
-      p.openCall && UPLOAD_ON() ? messageLead(p.lead, 'text-button') : UPLOAD_ON() ? uploadButton('Upload your clips','collab',p.id,'text-button') : '',
+      p.openCall && UPLOAD_ON() ? '' : UPLOAD_ON() ? uploadButton('Upload your clips','collab',p.id,'text-button') : '', // open calls: Send your video is the one way in (no Message the lead)
       exampleButton(p) || externalLink(p.exampleReelUrl, 'Watch an example', 'text-button'), externalLink(p.discussionUrl, 'Project discussion', 'text-button')].filter(Boolean).join('');
     const what = firstSentence(p.instructions) || firstSentence(p.description);
     return `<article class="call-card">${callArt(p, ci)}${whoLabel(p).replace('class="who', 'class="badge who')}<h3>${escapeHTML(p.title)}</h3>
