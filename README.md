@@ -207,6 +207,11 @@ The B-roll page lists approved clips straight from Google Drive, so nothing in t
 
 
 
+**Who sees what (Nov 28, 2026):** every specialist, signed out, sees the approved folders and clip previews (titles, categories,
+lengths, preview images) from `GET ?action=broll-library` with no sign-in. That answer has no Drive links or IDs. Signed-in
+creators get **Watch**, which plays the clip in the app with Drive's own player (`/file/d/<id>/preview`), plus Open in Drive
+and Copy link. Casting call videos use the same player.
+
 ## Casting call videos
 
 Every specialist sees who sent footage for each public casting call, as "First L." with a preview image and length, on the public

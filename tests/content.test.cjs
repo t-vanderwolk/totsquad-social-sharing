@@ -215,7 +215,7 @@ assert.match(t.html('#broll-grid'), /Bugaboo fold &lt;b&gt;/); assert.match(t.ht
 assert.match(t.html('#broll-grid'), /href="https:\/\/drive\.google\.com\/file\/d\/sv1\/view"[^>]*>Open in Drive/); assert.match(t.html('#broll-grid'), /data-copy="https:\/\/drive\.google\.com\/file\/d\/sv1\/view"/);
 assert.match(t.html('#broll-grid'), /src="https:\/\/lh3\.googleusercontent\.com\/t1=s400"[^>]*referrerpolicy="no-referrer"/); assert.match(t.html('#broll-grid'), /data-art="stroller"/);
 assert.match(t.html('#broll-folders'), /href="https:\/\/drive\.google\.com\/drive\/folders\/sarah"[^>]*>Open folder in Drive/);
-assert.match(t.el('#broll-access').innerHTML, /request access, contact Sarah or Taylor/);
+assert.match(t.el('#broll-access').innerHTML, /open it in Drive or contact Sarah or Taylor/);
 t.run("brollPerson='Taylor';renderBroll()"); assert.match(t.html('#broll-filters'), /Other footage/); assert.doesNotMatch(t.html('#broll-grid'), /javascript:/);
 t.run("brollPerson='Pat';renderBroll()"); assert.match(t.html('#broll-grid'), /No approved clips here yet/);
 t.run("brollPerson='Sarah';brollFilter='nursery';renderBroll()"); assert.match(t.html('#broll-grid'), /Bugaboo/); // unknown filter falls back to All
@@ -848,3 +848,37 @@ console.log('PASS: casting call videos: previews for everyone, links for creator
   dl.el('#modal-title').textContent = ''; dl.run('openFromHash()'); assert.equal(dl.el('#modal-title').textContent, ''); // once per link
 }
 console.log('PASS: idea detail, production panel and threaded discussion');
+
+// B-roll library: every specialist sees all folders and clip previews from Drive; signed-in creators watch in the app.
+{
+  const lib = { ok: true, public: true, total: 3, folders: [{ name: 'Constance', count: 2, clips: [{ title: 'IMG 3352', category: 'other', thumbnail: 'https://lh3.googleusercontent.com/c1=s400', length: '0:04' }, { title: 'IMG 3353', category: 'other', thumbnail: '', length: '0:07' }] }, { name: 'Sarah', count: 1, clips: [{ title: 'Bugaboo fold', category: 'strollers', thumbnail: 'https://lh3.googleusercontent.com/s1=s400', length: '0:09' }] }] };
+  const out = boot(undefined, false, new Map());
+  out.run(`brollLive = ${JSON.stringify(lib)}; brollState = 'done'; brollPerson = ''; renderBroll()`);
+  const tiles = out.html('#broll-folders');
+  assert.match(tiles, /aria-label="Open Constance’s folder, 2 clips"/); assert.match(tiles, /aria-label="Open Sarah’s folder, 1 clip"/); assert.doesNotMatch(tiles, /Clips for members/);
+  assert.match(tiles, /<img src="https:\/\/lh3\.googleusercontent\.com\/c1=s400"/); // previews for everyone
+  out.run("brollPerson = 'Constance'; renderBroll()"); let g = out.html('#broll-grid');
+  assert.match(g, /<h3>IMG 3352<\/h3>/); assert.match(g, /<span class="clip-length">0:07<\/span>/); assert.doesNotMatch(g, /data-watch|data-copy|Open in Drive|drive\.google/);
+  assert.match(out.html('#broll-access'), /Watching clips and copying links is for Creators Club members/);
+  // A signed-out page never shows links, even if some arrived; and the player won't open.
+  out.run(`brollLive.public = false; brollLive.folders[0].clips[0].id = '1kX2vbg7lZjkb65qQd6RMqxcW6tpfg6im'; brollLive.folders[0].clips[0].url = 'https://drive.google.com/file/d/leak/view'; renderBroll()`);
+  assert.doesNotMatch(out.html('#broll-grid'), /leak|data-watch/); out.run("openPlayer('1kX2vbg7lZjkb65qQd6RMqxcW6tpfg6im', 'x')"); assert.doesNotMatch(out.html('#modal-body'), /iframe/);
+  // Signed out with Drive unreachable: the built-in previews still show.
+  out.run("brollLive = null; brollState = 'failed'; brollPerson = ''; renderBroll()"); assert.match(out.html('#broll-folders'), /data-broll-retry/); assert.match(out.html('#broll-folders'), /class="folder-tile"/);
+  // Signed in: Watch plays Drive's player in the app; Open in Drive and Copy link stay.
+  const me = boot();
+  me.run(`brollLive = { ok: true, total: 1, folders: [{ name: 'Constance', url: 'https://drive.google.com/drive/folders/12xX82yt8E6Tu3Tllh1L9fTfYVwOrWV_4', count: 1, clips: [{ id: '1kX2vbg7lZjkb65qQd6RMqxcW6tpfg6im', title: 'IMG 3353', category: 'other', url: 'https://drive.google.com/file/d/1kX2vbg7lZjkb65qQd6RMqxcW6tpfg6im/view', length: '0:04' }] }] }; brollState = 'done'; brollPerson = 'Constance'; renderBroll()`);
+  g = me.html('#broll-grid');
+  assert.match(g, /<button class="button secondary" type="button" data-watch="1kX2vbg7lZjkb65qQd6RMqxcW6tpfg6im" data-watch-title="IMG 3353" data-watch-url="https:\/\/drive\.google\.com\/file\/d\/1kX2vbg7lZjkb65qQd6RMqxcW6tpfg6im\/view">Watch<\/button>/);
+  assert.match(g, /data-copy="https:\/\/drive\.google\.com\/file\/d\/1kX2vbg7lZjkb65qQd6RMqxcW6tpfg6im\/view"/); assert.match(me.html('#broll-access'), /Tap Watch to play a clip right here/);
+  me.run("openPlayer('1kX2vbg7lZjkb65qQd6RMqxcW6tpfg6im', 'IMG 3353', 'https://drive.google.com/file/d/1kX2vbg7lZjkb65qQd6RMqxcW6tpfg6im/view')"); const pl = me.html('#modal-body');
+  assert.match(pl, /<iframe src="https:\/\/drive\.google\.com\/file\/d\/1kX2vbg7lZjkb65qQd6RMqxcW6tpfg6im\/preview" title="IMG 3353, video" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen><\/iframe>/);
+  assert.match(pl, />Open in Drive ↗<\/a>|data-mentor>Open in Drive<\/a>/); assert.equal(me.el('#modal-title').textContent, 'IMG 3353');
+  me.run("openPlayer('bad id <script>', 'x')"); assert.match(me.html('#modal-body'), /1kX2vbg7lZjkb65qQd6RMqxcW6tpfg6im\/preview/); // invalid IDs are ignored
+  // Casting videos: Watch plays in the app too, with a way back to the list.
+  me.run(`castVideos = { ok: true, calls: [{ title: 'Meet the Squad, Part 2: Pass the Toy', count: 1, videos: [{ id: '1wT6fYD8SGVcoC4KKwaoqNxFOAx9F5IFc', from: 'Kaylee Koll', url: 'https://drive.google.com/file/d/1wT6fYD8SGVcoC4KKwaoqNxFOAx9F5IFc/view' }] }] }; castVideosState = 'done'`);
+  const pt = me.run("castingProjects().find(p => /pass the toy/i.test(p.title)).id"); me.run(`openCastVideos(${JSON.stringify(pt)})`);
+  assert.match(me.html('#modal-body'), new RegExp(`data-watch="1wT6fYD8SGVcoC4KKwaoqNxFOAx9F5IFc" data-watch-title="Kaylee Koll" data-watch-url="[^"]+" data-watch-back="${pt}">Watch</button>`));
+  me.run(`openPlayer('1wT6fYD8SGVcoC4KKwaoqNxFOAx9F5IFc', 'Kaylee Koll', '', ${JSON.stringify(pt)})`); assert.match(me.html('#modal-body'), /data-action="cast-videos" data-project="[^"]+">Back to all videos<\/button>/);
+}
+console.log('PASS: B-roll previews for everyone; creators watch in the app');

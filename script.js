@@ -329,6 +329,17 @@ function castVideoStrip(p) {
   return `<div class="call-videos">${peek.length ? `<span class="call-videos-peek" aria-hidden="true">${peek.map(src => `<img src="${escapeHTML(src)}" alt="" loading="lazy" referrerpolicy="no-referrer">`).join('')}</span>` : ''}
     <button type="button" class="text-button" data-action="cast-videos" data-project="${escapeHTML(p.id)}">${label}</button></div>`;
 }
+/* Watch in the app (signed-in creators): Drive's own player in a dialog. Folders shared "anyone with the link" play for
+   everyone; anything else shows Drive's request-access screen, so Open in Drive stays one tap away. */
+const DRIVE_ID = /^[\w-]{20,80}$/;
+function openPlayer(id, name, url, back) {
+  if (!DRIVE_ID.test(String(id || '')) || LOCKED()) return;
+  title.textContent = name || 'Clip';
+  body.innerHTML = `<div class="player"><iframe src="https://drive.google.com/file/d/${encodeURIComponent(id)}/preview" title="${escapeHTML((name || 'Clip') + ', video')}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>
+    <div class="button-row player-actions">${back ? `<button class="button secondary" type="button" data-action="cast-videos" data-project="${escapeHTML(back)}">Back to all videos</button>` : ''}${externalLink(url || `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`, 'Open in Drive', 'text-button')}<button class="text-button" type="button" data-copy="${escapeHTML(url || `https://drive.google.com/file/d/${id}/view`)}" data-done="Clip link copied.">Copy link</button></div>`;
+  showModal();
+}
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', e => { const w = e.target.closest && e.target.closest('[data-watch]'); if (w) { e.preventDefault(); if (!modal.open) opener = w; openPlayer(w.dataset.watch, w.dataset.watchTitle, w.dataset.watchUrl, w.dataset.watchBack); } });
 let castVideosOpen = '';
 function openCastVideos(id) {
   const p = projectById(id); if (!p) return;
@@ -337,7 +348,7 @@ function openCastVideos(id) {
   const cards = v.videos.map(x => { const thumb = imageUrl(x.thumbnail), url = member ? publicUrl(x.url) : '', when = x.sent ? timeAgo(x.sent) : '';
     return `<article class="clip-card tint-${TINTS[0]}"><div class="clip-thumb" data-art="phone">${thumb ? `<img src="${escapeHTML(thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : SVG(ART.phone)}${x.length ? `<span class="clip-length">${escapeHTML(x.length)}</span>` : ''}</div>
       <h3>${escapeHTML(x.from || 'Sent in')}</h3><p>${escapeHTML([x.title, when].filter(Boolean).join(' · '))}</p>
-      ${url ? `<div class="button-row">${externalLink(url, 'Watch', 'button secondary')}<button class="text-button" type="button" data-copy="${escapeHTML(url)}" data-done="Video link copied.">Copy link</button></div>` : ''}</article>`; }).join('');
+      ${url ? `<div class="button-row">${DRIVE_ID.test(String(x.id || '')) ? `<button class="button secondary" type="button" data-watch="${escapeHTML(x.id)}" data-watch-title="${escapeHTML(x.from || p.title)}" data-watch-url="${escapeHTML(url)}" data-watch-back="${escapeHTML(id)}">Watch</button>` : externalLink(url, 'Watch', 'button secondary')}<button class="text-button" type="button" data-copy="${escapeHTML(url)}" data-done="Video link copied.">Copy link</button></div>` : ''}</article>`; }).join('');
   body.innerHTML = '<div data-cast-videos-body>' + (castVideosState === 'loading' ? `<p role="status">Loading the latest videos from Drive…</p>`
     : castVideosState !== 'done' ? `<p role="alert">The videos couldn’t load from Drive just now. <button type="button" class="text-button" data-cast-videos-retry>Try again</button></p>`
     : `<p class="cast-videos-intro">${!v.count ? 'No videos sent in yet.' : member ? `${videoCount(v.count)} sent in, newest first. They open in Google Drive. Keep the links inside the Creators Club.`
@@ -514,14 +525,17 @@ const brollCats = () => content.brollCategories || [];
 const brollLabel = id => (brollCats().find(c => c.id === id) || {}).label || (id === 'other' ? 'Other footage' : 'Clip');
 const brollTint = id => TINTS[Math.max(0, brollCats().findIndex(c => c.id === id)) % TINTS.length];
 function brollFolder() { return publicUrl(brollLive && brollLive.libraryUrl) || publicUrl(content.brollFolderUrl) || publicUrl(content.submissionFolderUrl); }
-/* Signed-in creators: folders and clips come live from the approved Drive folders (apps-script ?action=broll-library).
-   Signed out: the public preview stills in content.js, with no Drive links. */
+/* Folders and clips come live from the approved Drive folders (apps-script ?action=broll-library) for everyone.
+   Signed out, the answer has previews only (no links); signed-in creators can watch right here, open in Drive and copy links.
+   If Drive can't be reached for a signed-out visitor, the preview stills in content.js show instead. */
 let brollLive = null, brollState = 'idle';
+const memberBroll = () => !LOCKED() && !!brollLive && !brollLive.public; // links only ever come from the signed-in answer
 async function loadBroll(force) {
-  if (LOCKED() || !UPLOAD_ON() || typeof fetch !== 'function' || (brollState === 'loading' && !force)) return;
+  if (!UPLOAD_ON() || typeof fetch !== 'function' || (brollState === 'loading' && !force)) return;
   brollState = 'loading'; if (has('#broll-folders')) renderBroll();
   try {
-    const res = await fetch(`${publicUrl(content.uploadEndpoint)}?action=broll-library&key=${encodeURIComponent(mentorKey())}`); const d = await res.json();
+    const key = LOCKED() ? '' : mentorKey();
+    const res = await fetch(`${publicUrl(content.uploadEndpoint)}?action=broll-library${key ? '&key=' + encodeURIComponent(key) : ''}`); const d = await res.json();
     if (d && d.ok && Array.isArray(d.folders)) { brollLive = d; brollState = 'done'; }
     else brollState = d && d.locked ? 'signin' : 'failed';
   } catch { brollState = 'failed'; }
@@ -529,10 +543,11 @@ async function loadBroll(force) {
 }
 const brollLiveFolders = () => ((brollLive && brollLive.folders) || []).filter(f => f && f.name).map(f => ({ name: f.name, url: f.url, count: f.count, clips: (f.clips || []).map(c => ({ ...c, credit: f.name, live: true })) }));
 function clipCard(x, inFolder) {
-  const thumb = imageUrl(x.thumbnail); const url = x.live && !LOCKED() ? publicUrl(x.url) : ''; // Drive links: only clips the signed-in creators' endpoint sent
+  const thumb = imageUrl(x.thumbnail), member = x.live && memberBroll(), url = member ? publicUrl(x.url) : ''; // Drive links: only clips the signed-in creators' endpoint sent
+  const watch = member && DRIVE_ID.test(String(x.id || '')) ? `<button class="button secondary" type="button" data-watch="${escapeHTML(x.id)}" data-watch-title="${escapeHTML(x.title)}" data-watch-url="${escapeHTML(url)}">Watch</button>` : '';
   return `<article class="clip-card tint-${brollTint(x.category)}"><div class="clip-thumb" data-art="${escapeHTML(BROLL_ART[x.category] || 'phone')}">${thumb ? `<img src="${escapeHTML(thumb)}" alt="" loading="lazy"${x.live ? ' referrerpolicy="no-referrer"' : ''}>` : SVG(ART[BROLL_ART[x.category]] || ART.phone)}${x.length ? `<span class="clip-length">${escapeHTML(x.length)}</span>` : ''}</div>
     <h3>${escapeHTML(x.title)}</h3><p>${escapeHTML(brollLabel(x.category))}${x.credit && !inFolder ? ' · shot by '+escapeHTML(x.credit) : ''}</p>
-    ${url ? `<div class="button-row">${externalLink(url,'Open in Drive','button secondary')}<button class="text-button" type="button" data-copy="${escapeHTML(url)}" data-done="Clip link copied.">Copy link</button></div>` : ''}</article>`; // Open in Drive and Copy link: signed-in creators only
+    ${url ? `<div class="button-row">${watch || externalLink(url,'Open in Drive','button secondary')}<button class="text-button" type="button" data-copy="${escapeHTML(url)}" data-done="Clip link copied.">Copy link</button></div>` : ''}</article>`; // Watch, Open in Drive and Copy link: signed-in creators only
 }
 const brollFolders = () => (content.brollFolders || []).filter(f => f && f.name);
 function personPhoto(name) { const p = [content.leader, ...(content.featuredSpecialists || [])].find(x => x && x.name === name); return p ? imageUrl(p.photo) : ''; }
@@ -547,24 +562,24 @@ function folderTile(f, clips, label) {
     <span class="folder-front">${folderAvatar(f.name)}<span><strong>${escapeHTML(f.name)}</strong><small>${escapeHTML(note)}</small></span></span></button>`;
 }
 function renderBroll() {
-  const member = !LOCKED() && UPLOAD_ON(), live = member && brollState === 'done', waiting = member && !live;
+  const member = memberBroll(), live = UPLOAD_ON() && brollState === 'done', waiting = UPLOAD_ON() && !LOCKED() && !live; // signed out and Drive unreachable: the content.js previews
   const folders = live ? brollLiveFolders() : brollFolders();
   const allClips = live ? folders.flatMap(f => f.clips) : (content.brollClips || []).filter(x => x && x.title).map(({ url, ...x }) => x); // no Drive links without a sign-in
   const open = folders.find(f => f.name === brollPerson); if (!open) brollPerson = '';
   const clips = open ? allClips.filter(x => x.credit === open.name) : allClips;
   const count = id => id === 'all' ? clips.length : clips.filter(x => x.category === id).length;
-  const folder = (live && open && publicUrl(open.url)) || (live ? brollFolder() : '');
-  const tileNote = f => waiting ? (brollState === 'loading' ? 'Loading clips…' : 'Clips unavailable') : live ? '' : (allClips.some(x => x.credit === f.name) ? '' : 'Clips for members');
+  const folder = member ? ((open && publicUrl(open.url)) || brollFolder()) : '';
+  const tileNote = f => waiting || (LOCKED() && brollState === 'loading') ? (brollState === 'failed' ? 'Clips unavailable' : 'Loading clips…') : live ? '' : (allClips.some(x => x.credit === f.name) ? '' : 'Clips for members');
   if (has('#broll-add')) $('#broll-add').innerHTML = uploadButton('Add your clips','broll'); // anyone can add footage
-  if (has('#broll-access')) $('#broll-access').innerHTML = LOCKED() ? `Anyone can add clips. Opening clips in Drive and copying links is for Creators Club members: <a href="${escapeHTML(pageUrl('index.html'))}#mentor-signin">sign in</a>.`
-    : `Clips open in Google Drive with the Google account the Squad shares the library with. If Drive asks you to request access, contact Sarah or Taylor.${isCoord() && live ? ' <button type="button" class="text-button" data-broll-refresh>Refresh from Drive</button>' : ''}`;
+  if (has('#broll-access')) $('#broll-access').innerHTML = LOCKED() ? `Anyone can add clips and preview the library. Watching clips and copying links is for Creators Club members: <a href="${escapeHTML(pageUrl('index.html'))}#mentor-signin">sign in</a>.`
+    : `Tap Watch to play a clip right here. If a clip won’t play, open it in Drive or contact Sarah or Taylor.${isCoord() && member ? ' <button type="button" class="text-button" data-broll-refresh>Refresh from Drive</button>' : ''}`;
   if (has('#broll-summary')) $('#broll-summary').textContent = live ? (brollLive.total ? `${clipCount(brollLive.total)} in the library.` : '') : waiting ? '' : allClips.length ? `${clipCount(allClips.length)} to preview.` : '';
   const status = brollState === 'loading' ? `<p class="broll-status" role="status">Loading the latest clips from Drive…</p>`
     : brollState === 'failed' ? `<div class="broll-status broll-error" role="alert"><p>The library couldn’t load from Drive just now.</p><button type="button" class="button secondary" data-broll-retry>Try again</button></div>`
     : brollState === 'signin' ? `<div class="broll-status broll-error" role="alert"><p>Your sign-in has expired. <a href="${escapeHTML(pageUrl('index.html'))}#mentor-signin">Sign in again</a> to open clips.</p></div>` : '';
   if (has('#broll-folders')) $('#broll-folders').innerHTML = open
     ? `<div class="folder-open"><button type="button" class="text-button folder-back-link" data-broll-folder="">← All folders</button>
-        <div class="folder-open-head">${folderAvatar(open.name)}<div><h2>${escapeHTML(open.name)}’s folder</h2><p>${waiting ? escapeHTML(tileNote(open)) : clipCount(clips.length)}</p></div>${live ? externalLink(open.url,'Open folder in Drive','button secondary') : ''}</div></div>${status}`
+        <div class="folder-open-head">${folderAvatar(open.name)}<div><h2>${escapeHTML(open.name)}’s folder</h2><p>${waiting ? escapeHTML(tileNote(open)) : clipCount(clips.length)}</p></div>${member ? externalLink(open.url,'Open folder in Drive','button secondary') : ''}</div></div>${status}`
     : folders.length ? `<h2 class="broll-head">Folders</h2><p class="folder-note">Open a folder to ${live ? 'see' : 'preview'} its clips.</p>${status}<div class="folder-grid">${folders.map(f => folderTile(f, allClips, tileNote(f))).join('')}</div>`
     : live ? emptyState('No folders yet.', 'Approved clips show up here once a coordinator moves them into the B-Roll Library.', uploadButton('Add your clips','broll'), ICON.play)
     : waiting ? status : emptyState('No folders yet.', 'When a specialist sends clips, their folder shows up here.', uploadButton('Add your clips','broll'), ICON.play);
@@ -575,7 +590,7 @@ function renderBroll() {
     $('#broll-filters').innerHTML = !usedCats.length ? '' : [{id:'all',label:'All'}, ...usedCats].map(f => `<button type="button" class="filter" data-broll="${escapeHTML(f.id)}" aria-pressed="${brollFilter === f.id}">${escapeHTML(f.label)} <span class="count">${count(f.id)}</span></button>`).join('');
     const shown = brollFilter === 'all' ? clips : clips.filter(x => x.category === brollFilter);
     $('#broll-grid').innerHTML = shown.length ? shown.map(x => clipCard(x, !!open)).join('')
-      : emptyState(clips.length ? 'No clips in this category yet.' : 'No approved clips here yet.', live ? `Approved clips in ${open.name}’s Drive folder show up here within a few minutes.` : `Creators Club members can open ${open.name}’s clips after signing in.`, live ? externalLink(folder,'Open folder in Drive') : uploadButton('Add your clips','broll'), ICON.play);
+      : emptyState(clips.length ? 'No clips in this category yet.' : 'No approved clips here yet.', live ? `Approved clips in ${open.name}’s Drive folder show up here within a few minutes.` : `Creators Club members can open ${open.name}’s clips after signing in.`, member ? externalLink(folder,'Open folder in Drive') : uploadButton('Add your clips','broll'), ICON.play);
   }
   if (has('#broll-wanted')) $('#broll-wanted').innerHTML = (content.brollWanted || []).map(w => `<li><span class="wanted-mark" aria-hidden="true"></span><div><strong>${escapeHTML(w.title)}</strong><span>${escapeHTML(brollLabel(w.category))}</span></div></li>`).join('');
   // Opened from the landing page's "See wanted shots": go to the list once the clips above it have drawn.
@@ -732,7 +747,7 @@ function renderContent() {
   if (has('#welcome')) $('#welcome').hidden = storageGet('totsquad-welcome-dismissed') === '1';
   const sections = [['#hero-reels',renderHero],['#casting-projects',renderCasting],['#idea-grid',renderIdeas],['#production-board',renderProduction],['#project-gallery',renderGallery],['#squad-grid',renderSquad],['#wanted-shots',renderWanted],['#week-events',renderWeek],['#ways',renderWays],['#broll-grid',renderBroll],['#reels-view',loadReels],['#deadlines',renderDeadlines],['#resource-links',renderResources],['#public-guides',renderGuides],['#nav-menu',renderMenu]];
   for (const [sel,render] of sections) if (has(sel)) render();
-  if (has('#broll-grid') && !LOCKED() && brollState === 'idle') loadBroll(); // B-roll page, signed in: folders and clips from Drive
+  if (has('#broll-grid') && (brollState === 'idle' || (brollState === 'done' && !!(brollLive && brollLive.public) !== LOCKED()))) loadBroll(true); // B-roll page: folders and clips from Drive (links once signed in)
   if ((has('#club-dash') || has('#casting-projects')) && (castVideosState === 'idle' || (castVideosState === 'done' && !!(castVideos && castVideos.public) !== LOCKED()))) loadCastVideos(true); // casting calls: who sent footage (links once signed in)
   storageSet('totsquad-last-visit', today());
   if (typeof loadClub === 'function' && typeof club !== 'undefined' && !club && !clubBusy) loadClub(); // club.js, after signing in

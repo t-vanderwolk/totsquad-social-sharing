@@ -742,6 +742,7 @@ function doGet(e) {
   if (action === 'bios') return reply({ ok: true, bios: readBios() }); // public: the bios creators wrote for Meet the Squad
   if (action === 'claimed') return reply({ ok: true, claimed: claimedNames(), claims: claimedPairs() }); // public: Squad names already claimed, with the full names (club.gs)
   if (action === 'casting') return castingReply(e.parameter); // public calls for everyone; Creators Club calls only with a sign-in
+  if (action === 'broll-library' && !isMentor(e.parameter.key)) return brollLibraryPublic(); // signed out: folders and clip previews, never a link
   if (action === 'cast-videos' && !isMentor(e.parameter.key)) return castVideosPublic(); // signed out: who sent footage for public calls, with a preview, never a link
   if (action && !isMentor(e.parameter.key)) return locked();
   if (action === 'ideas') { const list = readIdeas(); return reply({ ok: true, ideas: list, counts: discussionCounts(list) }); } // creators only; counts = live discussion comments per idea
@@ -828,8 +829,8 @@ function cleanFile(s) { return String(s || '').replace(/[\\/:*?"<>|\u0000-\u001f
 function reply(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }
 
 /* ---------- B-roll library sync (b-roll.html, creators only) ----------
-   GET ?action=broll-library&key=…  Signed-in creators and coordinators only (doGet checks isMentor before this runs,
-   and this checks again). It lists APPROVED clips only:
+   GET ?action=broll-library&key=…  Signed-in creators and coordinators get Drive links (brollLibraryReply checks isMentor
+   again); without a sign-in, brollLibraryPublic returns the same folders and previews with no links. It lists APPROVED clips only:
      - every folder directly inside the B-Roll Library (ROOTS.broll), one per specialist, and
      - folders a coordinator added with addBrollFolder() (script property BROLL_EXTRA_FOLDERS), for approved
        footage kept somewhere else in the shared drive.
@@ -912,7 +913,21 @@ function brollLibraryReply(params) {
     return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
   } catch (err) { console.error(err); return reply({ ok: false, error: 'The B-roll library couldn’t load from Drive. Try again in a minute.' }); }
 }
-function brollRefresh() { CacheService.getScriptCache().remove(BROLL_CACHE); }
+function brollRefresh() { const c = CacheService.getScriptCache(); c.remove(BROLL_CACHE); c.remove(BROLL_PUBLIC_CACHE); }
+/* Signed out (every specialist, Taylor's decision Nov 28, 2026): the same approved folders and clips with their titles,
+   categories, lengths and preview images, but no Drive links, file IDs or folder links. Watching stays with signed-in creators. */
+const BROLL_PUBLIC_CACHE = 'broll-library-public-v1';
+function brollLibraryPublic() {
+  try {
+    const cache = CacheService.getScriptCache(), hit = cache.get(BROLL_PUBLIC_CACHE);
+    if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
+    const lib = readBrollLibrary();
+    const out = JSON.stringify({ ok: true, public: true, updated: lib.updated, total: lib.total,
+      folders: lib.folders.map(f => ({ name: f.name, count: f.count, clips: f.clips.map(c => ({ title: c.title, category: c.category, thumbnail: c.thumbnail, length: c.length })) })) });
+    if (out.length < 95000) cache.put(BROLL_PUBLIC_CACHE, out, BROLL_TTL);
+    return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) { console.error(err); return reply({ ok: false, error: 'The B-roll library couldn’t load from Drive. Try again in a minute.' }); }
+}
 // Coordinators: run from the editor to show approved footage kept outside the B-Roll Library, e.g. addBrollFolder('FOLDER_ID', 'Sarah').
 function addBrollFolder(id, name) {
   id = String(id || '').trim(); if (!/^[\w-]{10,}$/.test(id)) throw new Error('Use the folder ID from its Drive link.');

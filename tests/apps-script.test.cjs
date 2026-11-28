@@ -483,9 +483,14 @@ console.log('PASS: Creators Club 2.0 backend workflows');
     const start = Number(u.searchParams.get('pageToken') || 0), page = items.slice(start, start + 200);
     return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ files: page, nextPageToken: start + 200 < items.length ? String(start + 200) : undefined }) };
   } };
-  // Signed out, a wrong key, or the shared creator password: nothing.
-  for (const k of [undefined, '', 'acct.fake.key', 'shared-test-pass']) assert.equal(t.get({ action: 'broll-library', key: k }).locked, true, String(k));
-  assert.equal(asked.length, 0);
+  // Signed out (or a wrong key, or the shared password): every approved folder and clip preview, but no links or IDs.
+  for (const k of [undefined, '', 'acct.fake.key', 'shared-test-pass']) {
+    const pub = t.get({ action: 'broll-library', key: k });
+    assert.equal(pub.ok, true, String(k)); assert.equal(pub.public, true); assert.deepEqual(pub.folders.map(f => [f.name, f.count]), [['Sarah', 2], ['Taylor', 205]]);
+    assert.deepEqual(pub.folders[0].clips[0], { title: 'Bugaboo fold', category: 'strollers', thumbnail: 'https://lh3.googleusercontent.com/t1=s400', length: '0:09' });
+    const text = JSON.stringify(pub); for (const leak of ['drive.google.com', 'sv1', SARAH, TAYLOR, LIB, 'pending', '"url"', '"id"', 'libraryUrl']) assert.ok(!text.includes(leak), leak + ' ' + k);
+  }
+  vm.runInContext('brollRefresh()', t.ctx); asked.length = 0;
   // Signed in: Taylor's and Sarah's approved folders, Sarah's two videos (not her text file), no review folders.
   t.post({ action: 'admin-seed', key, coordKey: 'Coord-123', coordName: 'Sarah', members: [{ name: 'Sarah' }] });
   const sk = t.post({ action: 'account-setup', agreed: true, key: 'shared-test-pass', name: 'Sarah Stewart', claim: 'Sarah', password: 'stroller-fold-9' }).key;

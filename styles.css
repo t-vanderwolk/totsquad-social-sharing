@@ -1496,3 +1496,8 @@ svg.art .art-guide{stroke-opacity:.75}
 .call-videos-peek img+img{margin-left:-.625rem}
 .cast-videos-intro{margin:0 0 1.25rem;color:var(--muted)}
 .cast-videos-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+
+/* Watch in the app: Drive's player in a vertical 9:16 frame that fits the screen */
+.player{display:flex;justify-content:center;margin:0 0 var(--s3)}
+.player iframe{display:block;width:min(100%, calc(72vh * 9 / 16));aspect-ratio:9/16;height:auto;border:0;border-radius:var(--r-md);background:#000}
+.player-actions{justify-content:center}
