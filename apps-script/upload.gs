@@ -32,6 +32,7 @@ const ORIGINS = ['https://t-vanderwolk.github.io', 'http://localhost:4174'];
 const MAX_BYTES = 2 * 1024 * 1024 * 1024; // 2 GB per file
 
 function doPost(e) {
+  RUN = {}; // per-request memo (club.gs)
   try {
     const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (req.action === 'pitch') { if (!isMentor(req.key)) return locked(); const by = accountName(req.key); if (by) req.name = rosterName(by); return savePitch(req); } // pitches need a creator sign-in
@@ -736,6 +737,7 @@ function text(s) { const t = String(s == null ? '' : s).replace(/[\u0000-\u0008\
 /* GET ?action=reels: the Reels – Status Report sheet as JSON for the Reels page (cached for 2 minutes). */
 const REELS_SHEET_ID = moved('1onXGs-dUEvschflMisc0GW0ozzqsRimchQuYtzxbtfg');
 function doGet(e) {
+  RUN = {}; // per-request memo (club.gs)
   const action = e && e.parameter && e.parameter.action;
   if (action === 'bios') return reply({ ok: true, bios: readBios() }); // public: the bios creators wrote for Meet the Squad
   if (action === 'claimed') return reply({ ok: true, claimed: claimedNames(), claims: claimedPairs() }); // public: Squad names already claimed, with the full names (club.gs)

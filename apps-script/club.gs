@@ -39,9 +39,13 @@ const SUB_STATUSES = ['Submitted', 'Counted', 'Needs changes'];
 const CALL_STATUSES = ['Open', 'Closed'];
 
 /* ---------- Sheet helpers ---------- */
+/* Speed: one request opens the program sheet once, checks each tab's headers once and reads each header row once.
+   RUN is reset at the start of every doGet/doPost (Apps Script also starts each request fresh). */
+var RUN = {};
 function clubBook() {
+  if (RUN.book) return RUN.book;
   const props = PropertiesService.getScriptProperties(), id = props.getProperty('CLUB_SHEET_ID');
-  if (id) { try { return SpreadsheetApp.openById(id); } catch (err) { console.error(err); } }
+  if (id) { try { return (RUN.book = SpreadsheetApp.openById(id)); } catch (err) { console.error(err); } }
   const ss = SpreadsheetApp.create('Creators Club program');
   ss.setSpreadsheetTimeZone(CLUB_TZ);
   DriveApp.getFileById(ss.getId()).moveTo(DriveApp.getFolderById(ROOTS.collab));
@@ -49,6 +53,7 @@ function clubBook() {
   return ss;
 }
 function clubSheet(tab) {
+  RUN.tabs = RUN.tabs || {}; if (RUN.tabs[tab]) return RUN.tabs[tab];
   const ss = clubBook(); let sheet = ss.getSheetByName(tab), fresh = false;
   if (!sheet) {
     const first = ss.getSheets()[0];
@@ -62,7 +67,7 @@ function clubSheet(tab) {
     if (list) statusList(sheet, CLUB_TABS[tab], 'status', list);
     if (tab === 'Settings') CLUB_DEFAULTS.forEach(r => sheet.appendRow(r));
   }
-  return sheet;
+  return (RUN.tabs[tab] = sheet);
 }
 // Adds any missing header at the end of row 1. Never moves or removes columns.
 function ensureHeaders(sheet, cols) {
@@ -70,6 +75,7 @@ function ensureHeaders(sheet, cols) {
   const have = sheet.getLastRow() ? sheet.getRange(1, 1, 1, width).getValues()[0].map(String) : [];
   const missing = cols.map(c => c[1]).filter(label => have.indexOf(label) < 0);
   if (!missing.length) return false;
+  if (RUN.heads) RUN.heads.delete(sheet);
   const used = have.filter(String).length ? have.length : 0;
   sheet.getRange(1, used + 1, 1, missing.length).setValues([missing]).setFontWeight('bold').setBackground('#f3eaf1');
   return true;
@@ -79,7 +85,10 @@ function statusList(sheet, cols, key, values) {
   sheet.getRange(2, at, Math.max(sheet.getMaxRows() - 1, 1), 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(values, true).setAllowInvalid(true).build());
 }
 function headerIndex(sheet, cols) {
-  const width = Math.max(sheet.getLastColumn(), 1), head = sheet.getRange(1, 1, 1, width).getValues()[0].map(String), out = {};
+  RUN.heads = RUN.heads || new Map();
+  let head = RUN.heads.get(sheet);
+  if (!head) { head = sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), 1)).getValues()[0].map(String); RUN.heads.set(sheet, head); }
+  const out = {};
   cols.forEach(([key, label]) => { const i = head.indexOf(label); if (i >= 0) out[key] = i + 1; });
   return out;
 }
@@ -261,12 +270,21 @@ function saveRequest(req) {
 /* ---------- Coordinator side (creator password + COORDINATOR_PASSCODE) ---------- */
 // The coordinator code: COORDINATOR_PASSCODE in Script properties, or the coordinatorCode row on the Settings tab.
 function coordinatorCode() {
+  if ('coord' in RUN) return RUN.coord;
   const prop = PropertiesService.getScriptProperties().getProperty('COORDINATOR_PASSCODE');
-  if (prop && prop.trim()) return prop.trim();
+  if (prop && prop.trim()) return (RUN.coord = prop.trim());
   const row = readTable(clubSheet('Settings'), CLUB_TABS['Settings']).find(r => r.key === 'coordinatorCode');
-  return row ? String(row.value).trim() : '';
+  return (RUN.coord = row ? String(row.value).trim() : '');
 }
-function isCoordinator(code) { const want = coordinatorCode(); return !!want && String(code || '').trim() === want; }
+/* Every request checks for the coordinator code, often more than once. Reading it from the Settings tab took about 1.5 s
+   each time, so its hash is kept in the script cache for 5 minutes (a new code in the sheet works within 5 minutes). */
+function isCoordinator(code) {
+  const c = String(code || '').trim(); if (!c) return false;
+  const cache = CacheService.getScriptCache(); let want = RUN.coordHash || cache.get('coord-hash-v1');
+  if (!want) { const plain = coordinatorCode(); if (!plain) return false; want = sha(plain); cache.put('coord-hash-v1', want, 300); } // "off" is never cached
+  RUN.coordHash = want;
+  return sha(c) === want;
+}
 // Sign-in check for the landing page. A few tries per minute at most, so the code can't be guessed by brute force.
 function coordLogin(req) {
   const cache = CacheService.getScriptCache(), tries = Number(cache.get('coord-login') || 0);
