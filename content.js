@@ -152,6 +152,7 @@ window.HUB_CONTENT = {
       description: 'Help us stock up for future Tot Squad Round Up posts! Film a few clips of you pointing up at the space above your head (that’s where your answer pops up in the Reel), then answer the Round Up questions so we can pair your clips with your picks.',
       instructions: 'Short clips of you pointing up 3–5 different ways with different expressions. Your Tot Squad shirt is best, and it doesn’t have to be filmed at Target.',
       thumbnail: 'images/round-up-strollers.jpg', exampleReelUrl: 'https://www.instagram.com/reel/DeIYf50zTwr/', exampleLabel: 'See a Round Up',
+      exampleVideo: '1M6r5K0sg8wDCUZbZM521zxXAQV2PxvSh', // the example clip, open to every specialist
       // Casting card header: space above your head for the answer, pointing up a few different ways.
       cardArt: { art: 'pointUp', tint: 'teal', steps: ['One hand', 'Both hands', 'Double point'], photo: 'images/round-up-strollers.jpg', photoAlt: 'Tot Squad Round Up: Strollers Reel preview' },
       submissionDeadline: '', discussionUrl: 'https://tot-squad-hub.disco.co/channel/Q2hhdENoYW5uZWw6MjAwMDUx?streamMsgId=a92626f1-e32b-4c90-8cb2-d1fb97be5d93-L1Q8bG670t7qveiyVI5RD',

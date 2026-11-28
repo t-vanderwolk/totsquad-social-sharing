@@ -26,7 +26,7 @@ function boot(config, storageFailure = false, stored = new Map([['totsquad-mento
 let t = boot();
 assert.match(t.html('#casting-projects'), /Meet the Squad, Part 2: Pass the Toy/); // currently casting
 assert.match(t.html('#casting-projects'), /Led by<\/dt><dd>Kristin/);
-assert.match(t.html('#casting-projects'), /Watch an example ↗/); // the card's example link
+assert.match(t.html('#casting-projects'), /data-watch-open[^>]*>Watch an example<\/button>/); // the card's example clip, played in the app
 assert.match(t.html('#casting-projects'), /class="badge who who-(open|member)"/); // who can join, in words
 assert.match(t.html('#project-gallery'), /Meet the Squad/);
 assert.doesNotMatch(t.html('#project-gallery'), /Pass the Toy|Details coming/);
@@ -892,6 +892,8 @@ console.log('PASS: B-roll previews for everyone; creators watch in the app');
     assert.match(t.html('#modal-body'), /<iframe src="https:\/\/drive\.google\.com\/file\/d\/1CI722UvOi9-u6rZifKCfsSxocN2J4JJc\/preview"/);
     t.run("openCast('meet-the-squad-part-2', 1)"); assert.match(t.html('#modal-body'), /data-watch="1CI722UvOi9-u6rZifKCfsSxocN2J4JJc" data-watch-open[^>]*>Watch an example<\/button>[\s\S]*Watch Part 1/); // the toy step keeps Part 1 too
   }
+  { const t = boot(undefined, false, new Map()); t.run('renderCasting()'); assert.match(t.html('#casting-projects'), /data-watch="1M6r5K0sg8wDCUZbZM521zxXAQV2PxvSh" data-watch-open data-watch-title="Tot Squad Round Up: Point &amp; Answer: example">Watch an example<\/button>/); // Round Up too
+    t.run("openCast('round-up-pointing', 1)"); assert.match(t.html('#modal-body'), /data-watch="1M6r5K0sg8wDCUZbZM521zxXAQV2PxvSh" data-watch-open[^>]*>See an example<\/button>/); }
   assert.match(require('node:fs').readFileSync(root + '/club.js', 'utf8'), /exampleButton\(p\)/); // and on the dashboard
   // Signed out, only example clips open the player; member clips still need a sign-in.
   const out = boot(undefined, false, new Map()); out.run("openPlayer('1kX2vbg7lZjkb65qQd6RMqxcW6tpfg6im', 'member clip')"); assert.doesNotMatch(out.html('#modal-body'), /iframe/);
