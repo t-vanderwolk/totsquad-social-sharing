@@ -123,12 +123,14 @@ window.HUB_CONTENT = {
   // (apps-script/upload.gs, ?action=ideas). Don't list ideas here: this file is public.
   ideas: [],
 
-  // status: idea, casting, filming, editing, published; null = unverified. Optional: lead, exampleReelUrl.
+  // status: idea, casting, filming, editing, published; null = unverified. Optional: lead, exampleReelUrl,
+  // exampleVideo (a Drive file ID shared "anyone with the link can view": plays in the app for every specialist).
   activeCollaborations: [
     { id: 'meet-the-squad-part-2', title: 'Meet the Squad, Part 2: Pass the Toy', status: 'casting', lead: 'Kristin',
       description: 'Welcome to our newest specialists! Introduce yourself by passing the sunshine toy, just like the original Meet the Squad.',
       instructions: 'A short clip: catch the sunshine toy, smile for a second, and pass it the other way. No talking needed.',
       thumbnail: 'images/meet-the-squad.jpg', exampleReelUrl: 'https://www.instagram.com/reel/DdxH92sTWXo/',
+      exampleVideo: '1CI722UvOi9-u6rZifKCfsSxocN2J4JJc', // the example clip (Intro - Pass the Toy folder), open to every specialist
       // Casting card header: the sunshine toy (still from the first Meet the Squad Reel) and the catch, smile, pass sequence.
       cardArt: { art: 'passToy', tint: 'plum', steps: ['Catch', 'Smile', 'Pass'], photo: 'images/meet-the-squad.jpg', photoAlt: 'Meet the Squad Reel preview featuring the sunshine toy' },
       submissionDeadline: '', discussionUrl: 'https://tot-squad-hub.disco.co/channel/Q2hhdENoYW5uZWw6MjAwMDUx?streamMsgId=44d569be-13ea-47f5-b927-749d09323ad0-HDjH-thn3qn3ddof_GUCA',

@@ -59,7 +59,7 @@ function validate(c) {
     if (p.status != null && !STAGES.includes(p.status)) err(w, `status must be null or one of ${STAGES.join(', ')}`);
     optDate(w + ' submissionDeadline', p.submissionDeadline);
     if (/^images\//.test(p.thumbnail || '')) { if (!require('node:fs').existsSync(require('node:path').join(__dirname, '..', p.thumbnail))) err(w + ' thumbnail', `"${p.thumbnail}" is not in the images folder`); }
-    else optUrl(w + ' thumbnail', p.thumbnail); optUrl(w + ' discussionUrl', p.discussionUrl); optUrl(w + ' publishedReelUrl', p.publishedReelUrl); optUrl(w + ' exampleReelUrl', p.exampleReelUrl);
+    else optUrl(w + ' thumbnail', p.thumbnail); optUrl(w + ' discussionUrl', p.discussionUrl); optUrl(w + ' publishedReelUrl', p.publishedReelUrl); optUrl(w + ' exampleReelUrl', p.exampleReelUrl); if (p.exampleVideo && !/^[\w-]{20,80}$/.test(p.exampleVideo)) err(w + ' exampleVideo', 'should be a Drive file ID (the part after /file/d/)');
     if (p.status === 'published' && !p.publishedReelUrl) err(w, 'is published but has no publishedReelUrl');
     if (p.status === 'casting' && !p.instructions) err(w, 'is casting but has no filming instructions');
     if (p.ideaId && !ideaIds.has(p.ideaId)) err(w, `ideaId "${p.ideaId}" does not match an idea`);

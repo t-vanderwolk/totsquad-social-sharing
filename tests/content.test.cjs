@@ -882,3 +882,18 @@ console.log('PASS: idea detail, production panel and threaded discussion');
   me.run(`openPlayer('1wT6fYD8SGVcoC4KKwaoqNxFOAx9F5IFc', 'Kaylee Koll', '', ${JSON.stringify(pt)})`); assert.match(me.html('#modal-body'), /data-action="cast-videos" data-project="[^"]+">Back to all videos<\/button>/);
 }
 console.log('PASS: B-roll previews for everyone; creators watch in the app');
+
+// Pass the Toy: the example clip plays in the app for every specialist, signed in or not.
+{
+  for (const t of [boot(undefined, false, new Map()), boot()]) {
+    t.run('renderCasting()'); const cards = t.html('#casting-projects');
+    assert.match(cards, /<button class="text-button" type="button" data-watch="1CI722UvOi9-u6rZifKCfsSxocN2J4JJc" data-watch-open data-watch-title="Meet the Squad, Part 2: Pass the Toy: example">Watch an example<\/button>/);
+    t.run("openPlayer('1CI722UvOi9-u6rZifKCfsSxocN2J4JJc', 'Pass the Toy: example', '', '', true)");
+    assert.match(t.html('#modal-body'), /<iframe src="https:\/\/drive\.google\.com\/file\/d\/1CI722UvOi9-u6rZifKCfsSxocN2J4JJc\/preview"/);
+    t.run("openCast('meet-the-squad-part-2', 1)"); assert.match(t.html('#modal-body'), /data-watch="1CI722UvOi9-u6rZifKCfsSxocN2J4JJc" data-watch-open[^>]*>Watch an example<\/button>[\s\S]*Watch Part 1/); // the toy step keeps Part 1 too
+  }
+  assert.match(require('node:fs').readFileSync(root + '/club.js', 'utf8'), /exampleButton\(p\)/); // and on the dashboard
+  // Signed out, only example clips open the player; member clips still need a sign-in.
+  const out = boot(undefined, false, new Map()); out.run("openPlayer('1kX2vbg7lZjkb65qQd6RMqxcW6tpfg6im', 'member clip')"); assert.doesNotMatch(out.html('#modal-body'), /iframe/);
+}
+console.log('PASS: Pass the Toy example clip for every specialist');

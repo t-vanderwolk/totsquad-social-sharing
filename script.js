@@ -332,14 +332,14 @@ function castVideoStrip(p) {
 /* Watch in the app (signed-in creators): Drive's own player in a dialog. Folders shared "anyone with the link" play for
    everyone; anything else shows Drive's request-access screen, so Open in Drive stays one tap away. */
 const DRIVE_ID = /^[\w-]{20,80}$/;
-function openPlayer(id, name, url, back) {
-  if (!DRIVE_ID.test(String(id || '')) || LOCKED()) return;
+function openPlayer(id, name, url, back, open) {
+  if (!DRIVE_ID.test(String(id || '')) || (LOCKED() && !open)) return; // open: an example clip anyone may watch
   title.textContent = name || 'Clip';
   body.innerHTML = `<div class="player"><iframe src="https://drive.google.com/file/d/${encodeURIComponent(id)}/preview" title="${escapeHTML((name || 'Clip') + ', video')}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>
     <div class="button-row player-actions">${back ? `<button class="button secondary" type="button" data-action="cast-videos" data-project="${escapeHTML(back)}">Back to all videos</button>` : ''}${externalLink(url || `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`, 'Open in Drive', 'text-button')}<button class="text-button" type="button" data-copy="${escapeHTML(url || `https://drive.google.com/file/d/${id}/view`)}" data-done="Clip link copied.">Copy link</button></div>`;
   showModal();
 }
-if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', e => { const w = e.target.closest && e.target.closest('[data-watch]'); if (w) { e.preventDefault(); if (!modal.open) opener = w; openPlayer(w.dataset.watch, w.dataset.watchTitle, w.dataset.watchUrl, w.dataset.watchBack); } });
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', e => { const w = e.target.closest && e.target.closest('[data-watch]'); if (w) { e.preventDefault(); if (!modal.open) opener = w; openPlayer(w.dataset.watch, w.dataset.watchTitle, w.dataset.watchUrl, w.dataset.watchBack, w.hasAttribute('data-watch-open')); } });
 let castVideosOpen = '';
 function openCastVideos(id) {
   const p = projectById(id); if (!p) return;
@@ -357,6 +357,8 @@ function openCastVideos(id) {
   showModal();
 }
 
+// A casting call's example clip (exampleVideo, a Drive file shared with anyone with the link): plays in the app for everyone.
+const exampleButton = (p, cls = 'text-button', label = 'Watch an example') => DRIVE_ID.test(String(p.exampleVideo || '')) ? `<button class="${cls}" type="button" data-watch="${escapeHTML(p.exampleVideo)}" data-watch-open data-watch-title="${escapeHTML(p.title + ': example')}">${escapeHTML(label)}</button>` : '';
 function renderCasting() {
   const casting = castingProjects();
   $('#casting-projects').innerHTML = casting.length ? `<div class="call-grid">${casting.map((p, ci) => {
@@ -364,7 +366,7 @@ function renderCasting() {
       : messageLead(p.lead, 'button') || `<button class="button" data-action="collab" data-project="${escapeHTML(p.id)}">Prepare interest message</button>`;
     const more = [p.posted && p.call.mine ? `<button class="text-button" type="button" data-action="call-edit" data-call="${escapeHTML(p.id)}">Edit</button>` : '',
       p.openCall && UPLOAD_ON() ? messageLead(p.lead, 'text-button') : UPLOAD_ON() ? uploadButton('Upload your clips','collab',p.id,'text-button') : '',
-      externalLink(p.exampleReelUrl, 'Watch an example', 'text-button'), externalLink(p.discussionUrl, 'Project discussion', 'text-button')].filter(Boolean).join('');
+      exampleButton(p) || externalLink(p.exampleReelUrl, 'Watch an example', 'text-button'), externalLink(p.discussionUrl, 'Project discussion', 'text-button')].filter(Boolean).join('');
     const what = firstSentence(p.instructions) || firstSentence(p.description);
     return `<article class="call-card">${callArt(p, ci)}${whoLabel(p).replace('class="who', 'class="badge who')}<h3>${escapeHTML(p.title)}</h3>
     <dl class="call-meta">${p.lead ? `<div><dt>${p.posted ? 'Posted by' : 'Led by'}</dt><dd>${escapeHTML(p.lead)}</dd></div>` : ''}<div><dt>Due</dt><dd>${dateValid(p.submissionDeadline) ? `<time datetime="${p.submissionDeadline}">${dateLabel(p.submissionDeadline)} · ${escapeHTML(content.timeZone)}</time>` : 'Not announced'}</dd></div></dl>
@@ -2174,11 +2176,11 @@ function openCast(id, step = 1) {
       <div><h3>Find the sunshine toy</h3><p><strong>${escapeHTML(toy.name || '')}</strong></p><p>${escapeHTML(toy.note || '')}</p>
       ${toy.item ? `<p class="quiet">Can’t spot it? Search <strong>${escapeHTML(toy.item)}</strong> in the Target app, or ask a team member to look it up.</p>` : ''}
       ${externalLink(toy.url, 'See it on Target.com', 'text-button')}</div></div>
-    <div class="form-actions"><button class="button" type="button" data-cast-step="${next}">I have the toy</button>${p.exampleReelUrl ? externalLink(p.exampleReelUrl,p.exampleLabel || 'Watch Part 1','button secondary') : ''}</div>`;
+    <div class="form-actions"><button class="button" type="button" data-cast-step="${next}">I have the toy</button>${exampleButton(p, 'button secondary')}${p.exampleReelUrl ? externalLink(p.exampleReelUrl,p.exampleLabel || 'Watch Part 1','button secondary') : ''}</div>`;
   if (key === 'film') body.innerHTML = `${nav}
     ${castFacts(p)}<h3>${escapeHTML(call.filmTitle || 'Film your part')}</h3>${p.description && !call.toy ? `<p>${escapeHTML(p.description)}</p>` : ''}${p.instructions && !steps.includes(p.instructions) ? `<p><strong>What to film:</strong> ${escapeHTML(p.instructions)}</p>` : ''}<ol class="cast-howto">${steps.map(x => `<li>${escapeHTML(x)}</li>`).join('')}</ol>
     ${call.dont ? `<p class="flow-note">${escapeHTML(call.dont)}</p>` : ''}
-    <div class="form-actions"><button class="button" type="button" data-cast-step="${next}">I’ve filmed it</button>${backBtn}${!call.toy && p.exampleReelUrl ? externalLink(p.exampleReelUrl,'See an example','button secondary') : ''}</div>`;
+    <div class="form-actions"><button class="button" type="button" data-cast-step="${next}">I’ve filmed it</button>${backBtn}${exampleButton(p, 'button secondary', 'See an example') || (!call.toy && p.exampleReelUrl ? externalLink(p.exampleReelUrl,'See an example','button secondary') : '')}</div>`;
   if (key === 'questions') {
     const saved = savedCastAnswers(id), ans = q => (saved.find(x => x.q === q) || {}).a || '';
     body.innerHTML = `${nav}
