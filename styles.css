@@ -1501,3 +1501,56 @@ svg.art .art-guide{stroke-opacity:.75}
 .player{display:flex;justify-content:center;margin:0 0 var(--s3)}
 .player iframe{display:block;width:min(100%, calc(72vh * 9 / 16));aspect-ratio:9/16;height:auto;border:0;border-radius:var(--r-md);background:#000}
 .player-actions{justify-content:center}
+
+
+/* ---------- Weekly Brief: editorial reading experience ---------- */
+dialog:has(.weekly-brief-view){width:min(960px,calc(100% - 24px));padding:var(--s8) clamp(18px,3vw,36px) 0}
+dialog:has(.weekly-brief-view) #modal-title{font-size:clamp(28px,3.5vw,40px);line-height:1.12;margin:0 42px var(--s4) 0;color:var(--plum-ink)}
+.weekly-brief-view{padding-bottom:var(--s6)}
+.weekly-brief-hero{background:linear-gradient(125deg,var(--lavender),#fff7f0);border:1px solid var(--line-soft);border-radius:var(--r-lg);padding:clamp(18px,3vw,28px);margin-bottom:var(--s5)}
+.weekly-brief-eyebrow{font-size:11px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;color:var(--plum-text);margin:0 0 var(--s2)}
+.weekly-brief-lede{font-size:clamp(16px,1.8vw,19px);font-weight:600;line-height:1.45;color:var(--plum-ink);max-width:68ch;margin:0 0 var(--s4)}
+.weekly-brief-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2);margin:0}
+.weekly-brief-facts>div{background:#ffffffc9;border:1px solid #ffffffa8;padding:var(--s3) var(--s4);border-radius:var(--r-sm);min-width:0}
+.weekly-brief-facts dt{font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.weekly-brief-facts dd{font-size:13px;color:var(--plum-ink);font-weight:600;line-height:1.45;margin:var(--s1) 0 0}
+.weekly-brief-sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3);margin:0 0 var(--s5)}
+.weekly-brief-section{background:var(--white);border:1px solid var(--line-soft);border-radius:var(--r-md);padding:var(--s5);min-width:0;box-shadow:0 3px 14px #3b213908}
+.weekly-brief-section h3{font:800 18px/1.2 var(--serif);color:var(--plum-ink);margin:0 0 var(--s3)}
+.weekly-brief-copy{font-size:14px;line-height:1.8;color:var(--body)}
+.weekly-brief-copy a{color:var(--plum-dark);font-weight:700;overflow-wrap:anywhere;text-underline-offset:3px}
+.weekly-brief-theme,.weekly-brief-hooks-talking-points,.weekly-brief-creative-direction,.weekly-brief-assets-resources,.weekly-brief-brand-product-guidelines{grid-column:1/-1}
+.weekly-brief-theme{background:var(--linen)}
+.weekly-brief-hooks-talking-points{background:var(--lavender);border-color:var(--line)}
+.weekly-brief-hooks-talking-points>h3{font-size:24px;margin-bottom:var(--s4)}
+.weekly-brief-hook-intro{font-size:14px;line-height:1.7;margin:0 0 var(--s3)}
+.weekly-brief-hook-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3)}
+.weekly-brief-hook-card{background:var(--white);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s4);box-shadow:0 3px 12px #3b213908;min-width:0}
+.weekly-brief-hook-card:nth-child(4n+2){background:#fff9f5}
+.weekly-brief-hook-card:nth-child(4n+3){background:#f5fbf8}
+.weekly-brief-hook-card:nth-child(4n+4){background:#fcf8fd}
+.weekly-brief-hook-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--s2);gap:var(--s2)}
+.weekly-brief-hook-num{font-size:10px;letter-spacing:.12em;font-weight:800;color:var(--plum-text)}
+.weekly-brief-hook-card h4{font:800 17px/1.2 var(--serif);color:var(--plum-ink);margin:0 0 var(--s3)}
+.weekly-brief-hook-quote{font-size:16px;font-weight:700;line-height:1.5;margin:0 0 var(--s3);padding:0 0 0 var(--s3);border-left:3px solid var(--teal);color:var(--plum-ink)}
+.weekly-brief-hook-extra{font-size:13px;line-height:1.6;color:var(--muted);margin:0}
+.weekly-brief-talking{background:var(--white);border:1px solid var(--line-soft);border-radius:var(--r-sm);padding:var(--s4);margin-top:var(--s3)}
+.weekly-brief-talking strong{display:block;color:var(--plum-ink);font-size:14px;margin-bottom:var(--s2)}
+.weekly-brief-talking p{font-size:14px;line-height:1.8;margin:0}
+.weekly-brief-creative-direction{background:var(--linen)}
+.weekly-brief-call-to-action{background:var(--teal-soft);border-color:#b4ded2}
+.weekly-brief-call-to-action .weekly-brief-copy{font-size:16px;font-weight:700;color:#2f5f57}
+.weekly-brief-links{background:var(--linen);border-radius:var(--r-md);padding:var(--s5);margin:var(--s5) 0}
+.weekly-brief-links>strong{display:block;font:800 22px/1.2 var(--serif);color:var(--plum-ink);margin-bottom:var(--s2)}
+.weekly-brief-links p{font-size:14px;margin-bottom:var(--s3)}
+.weekly-brief-links .button{font-size:13px}
+.weekly-brief-note{margin:var(--s4) 0}
+.weekly-brief-actions{padding:var(--s4) 0 var(--s5)}
+@media(max-width:700px){
+  dialog:has(.weekly-brief-view){width:100%;max-width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0;padding:22px 16px 0}
+  .weekly-brief-sections,.weekly-brief-hook-grid{grid-template-columns:1fr}
+  .weekly-brief-section{grid-column:1/-1;padding:var(--s4)}
+  .weekly-brief-facts{grid-template-columns:1fr 1fr}
+  .weekly-brief-hooks-talking-points>h3{font-size:21px}
+}
+@media(max-width:390px){.weekly-brief-facts{grid-template-columns:1fr}}
