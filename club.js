@@ -163,18 +163,74 @@ function openClubAction(action, data) {
   if (action === 'club-request') return openClubRequest(data.type);
   if (action === 'coordinator') return openCoordinator();
 }
+/* The Weekly Brief reader uses the existing sheet fields; no new fields or schema changes. */
+function renderBriefHooks(value) {
+  const text = String(value || '');
+  const lines = text.split(/\r?\n/);
+  const hooks = [];
+  const intro = [];
+  const talking = [];
+  let current = null, talkingMode = false;
+  lines.forEach(line => {
+    const match = line.match(/^\s*(?:🎣\s*)?HOOK\s*#(\d+)\s*[—:\-]\s*(.*)$/i);
+    if (match) {
+      current = { number: match[1], title: match[2].trim(), lines: [] };
+      hooks.push(current);
+      talkingMode = false;
+    } else if (/^\s*Talking points to build on\s*:/i.test(line)) {
+      current = null;
+      talkingMode = true;
+    } else if (talkingMode) talking.push(line);
+    else if (current) current.lines.push(line);
+    else intro.push(line);
+  });
+  if (!hooks.length) return '<div class="weekly-brief-copy">' + richText(text) + '</div>';
+  const top = intro.join('\n').trim();
+  const cards = hooks.map(hook => {
+    const paragraphs = hook.lines.join('\n').trim().split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
+    const quote = paragraphs.shift() || '';
+    return '<article class="weekly-brief-hook-card"><div class="weekly-brief-hook-top"><span class="weekly-brief-hook-num">HOOK ' + escapeHTML(hook.number.padStart(2, '0')) + '</span><span aria-hidden="true">🎣</span></div>' +
+      '<h4>' + escapeHTML(hook.title) + '</h4>' +
+      (quote ? '<blockquote class="weekly-brief-hook-quote">' + richText(quote) + '</blockquote>' : '') +
+      (paragraphs.length ? '<p class="weekly-brief-hook-extra">' + richText(paragraphs.join('\n\n')) + '</p>' : '') +
+      '</article>';
+  }).join('');
+  const extra = talking.join('\n').trim();
+  return (top ? '<p class="weekly-brief-hook-intro">' + richText(top) + '</p>' : '') +
+    '<div class="weekly-brief-hook-grid">' + cards + '</div>' +
+    (extra ? '<div class="weekly-brief-talking"><strong>Talking points to build on</strong><p>' + richText(extra) + '</p></div>' : '');
+}
 function briefSections(b) {
-  return [['Theme', b.theme], ['Trending audios', b.audios], ['Hooks & talking points', b.hooks], ['Creative direction', b.direction], ['Upcoming launches', b.launches], ['Format', [b.format, b.length].filter(Boolean).join(' · ')], ['Deliverables', b.deliverables], ['Publishing window', b.window], ['Call to action', b.cta], ['Assets & resources', b.resources], ['Brand & product guidelines', b.guidelines]]
-    .filter(x => x[1]).map(([k, v]) => `<section class="brief-part"><h3>${k}</h3><p>${richText(v)}</p></section>`).join('');
+  const parts = [['Theme', b.theme], ['Trending audios', b.audios], ['Hooks & talking points', b.hooks], ['Creative direction', b.direction], ['Upcoming launches', b.launches], ['Format', [b.format, b.length].filter(Boolean).join(' · ')], ['Deliverables', b.deliverables], ['Publishing window', b.window], ['Call to action', b.cta], ['Assets & resources', b.resources], ['Brand & product guidelines', b.guidelines]];
+  return '<div class="weekly-brief-sections">' + parts.filter(x => x[1]).map(([label, value]) => {
+    const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const content = slug === 'hooks-talking-points'
+      ? renderBriefHooks(value)
+      : '<div class="weekly-brief-copy">' + richText(value) + '</div>';
+    return '<section class="weekly-brief-section weekly-brief-' + slug + '"><h3>' + escapeHTML(label) + '</h3>' + content + '</section>';
+  }).join('') + '</div>';
 }
 function openClubBrief() {
   const b = club && club.brief; if (!b) return;
   title.textContent = b.title || b.theme;
-  body.innerHTML = `<p class="club-kicker">${escapeHTML(weekRange(b))} · Brief</p>${briefSections(b)}
-    <p class="flow-note">For inspiration: use any hooks, ideas, templates or B-roll shared with the group, in your own voice. Post it as your feed post for the month if it fits.</p>
-    <div class="button-row">${isMember(club.member) ? `<button class="button" type="button" data-action="club-submit" data-kind="post" data-brief="1">Log a feed post</button>` : ''}${uploadButton('Upload clips', 'collab', b.title || b.theme, 'button secondary')}</div>`;
+  const facts = [['Format', b.format], ['Length', b.length], ['Publish', b.window], ['CTA', b.cta]].filter(x => x[1])
+    .map(([name, value]) => '<div><dt>' + escapeHTML(name) + '</dt><dd>' + escapeHTML(value) + '</dd></div>').join('');
+  body.innerHTML = '<div class="weekly-brief-view">' +
+    '<header class="weekly-brief-hero"><p class="weekly-brief-eyebrow">CREATORS CLUB · ' + escapeHTML(weekRange(b)) + '</p>' +
+    (b.theme ? '<p class="weekly-brief-lede">' + escapeHTML(b.theme) + '</p>' : '') +
+    (facts ? '<dl class="weekly-brief-facts">' + facts + '</dl>' : '') + '</header>' +
+    briefSections(b) +
+    '<nav class="weekly-brief-links" aria-label="Creative resources"><strong>Ready to create?</strong><p>Choose your favorite hook, browse inspiration, and put your own spin on it.</p><div class="button-row">' +
+    '<a class="button secondary" href="' + escapeHTML(pageUrl('ideas.html')) + '">Explore the Idea Bank</a>' +
+    '<a class="button secondary" href="' + escapeHTML(pageUrl('b-roll.html')) + '">Browse B-roll</a></div></nav>' +
+    '<p class="flow-note weekly-brief-note">These hooks are inspiration, not a required script. Make your Reel sound like you! A post from this brief can count toward your feed-post commitment.</p>' +
+    '<div class="button-row weekly-brief-actions">' +
+    (isMember(club.member) ? '<button class="button" type="button" data-action="club-submit" data-kind="post" data-brief="1">Log a feed post</button>' : '') +
+    uploadButton('Upload clips', 'collab', b.title || b.theme, 'button secondary') +
+    '</div></div>';
   showModal();
 }
+
 // Log a feed post (the link is required) or a story (stories disappear after a day, so the link is optional).
 function openClubSubmit(kind = 'post', fromBrief = false) {
   const b = club && club.brief, name = clubName(), k = kind === 'story' ? 'story' : 'post', today = new Date().toLocaleDateString('en-CA');
