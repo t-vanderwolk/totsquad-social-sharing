@@ -56,11 +56,12 @@ function drawDashboard() {
   const quick = `<div class="club-quick" role="group" aria-label="Quick actions"><button class="button" type="button" data-action="idea-new">Add an idea</button><button class="button secondary" type="button" data-action="call-new">Post a casting call</button>${UPLOAD_ON() ? '<button class="button secondary" type="button" data-action="upload" data-dest="collab">Upload clips</button>' : ''}</div>`;
   const head = `<div class="club-head"><div><h2 id="dash-title">${name ? `Hi, ${escapeHTML(firstName(name))}!` : 'Your Creators Club'}</h2><p>${m ? escapeHTML(memberLine(m)) : 'Your brief, casting calls, ideas and standing, all in one place.'}</p></div>${namePickerHTML('club-name', name ? 'Not you?' : 'Who are you?')}</div>${name ? quick : ''}`;
   if (!name) { box.innerHTML = head + `<p class="quiet">Choose your name to see the current brief and your commitments.</p>`; return; }
-  if (!m || ['Inactive', 'Alumni'].includes(m.status)) { box.innerHTML = head + outsiderCard(m) + `<div class="club-stack">${castingCard()}${myIdeasCard()}</div>`; return; }
+  if (!m || ['Inactive', 'Alumni'].includes(m.status)) { box.innerHTML = head + outsiderCard(m) + `<div class="club-stack">${activeProjectsCard()}${castingCard()}${myIdeasCard()}</div>`; return; }
   const part = club.participation || {}, week = part.thisWeek || { stories: 0 }, month = part.thisMonth || { posts: 0 };
   const req = club.settings || {}, need = n => Math.max(0, Number(n) || 0);
   const paused = m.status === 'Paused';
   box.innerHTML = head + `<div class="club-grid"><div class="club-main">
+    ${activeProjectsCard()}
     <article class="club-card brief-card">${b ? `
       <p class="club-kicker">Current brief${weekRange(b) ? ` · ${escapeHTML(weekRange(b))}` : ''}</p>
       <h3>${escapeHTML(b.title || b.theme)}</h3>
@@ -91,7 +92,7 @@ function drawDashboard() {
       <p class="quiet"><button class="text-button" type="button" data-action="guidelines">Read the Creators Club guidelines</button></p>
     </article>
     <article class="club-card club-links">
-      <p class="club-kicker">Around the Club</p>
+      <p class="club-kicker">Community</p>
       <a href="${escapeHTML(pageUrl('ideas.html'))}" data-tool-page="ideas.html" data-label="Idea Bank"><span aria-hidden="true">💡</span><span><strong>Idea Bank</strong>Every Squad idea, ready to lead or build on</span></a>
       <a href="#toolkit"><span aria-hidden="true">🧰</span><span><strong>Creator resources</strong>Footage, templates and guides</span></a>
       ${clubCircle() ? `<a href="${escapeHTML(clubCircle())}" target="_top"><span aria-hidden="true">🔒</span><span><strong>Creator Circle</strong>Our private channel in Disco</span></a>` : ''}
@@ -99,6 +100,43 @@ function drawDashboard() {
       <button type="button" data-action="profile"><span aria-hidden="true">🙋</span><span><strong>Edit my bio</strong>How the Squad sees you</span></button>
     </article>
   </div></div>${(club.upcoming || []).length ? `<p class="quiet club-next">Coming up: ${club.upcoming.map(u => `${escapeHTML(u.title || u.theme)} (${escapeHTML(weekRange(u))})`).join(' · ')}</p>` : ''}`;
+}
+/* My active projects: what you're working on and what to do next, built only from what the hub already knows:
+   ideas you're credited on or lead that are in production, casting calls you posted, and calls you sent footage for.
+   Nothing here is a new record or a progress estimate; every row links to the existing idea, call or videos. */
+const NEXT_STEP = { idea: 'Develop the working concept, then post a casting call.', casting: 'Collect footage from the casting call.', filming: 'Film your part and send it with the casting call.', editing: 'The Reel is being edited. Follow along in the production thread.' };
+function activeProjects() {
+  if (typeof ideas !== 'function' || typeof liveIdeas === 'undefined' || !liveIdeas) return null; // still loading
+  const rows = [], seenCalls = new Set();
+  const vids = c => (typeof callVideos === 'function' ? callVideos({ title: c.title }) : { count: 0, videos: [] });
+  ideas().filter(i => isMine(i) && (stageKey(i.stage) !== 'idea' || iLead(i)) && stageKey(i.stage) !== 'published').forEach(i => {
+    const stage = stageKey(i.stage), call = ideaCall(i), url = productionUrl(i); if (call) seenCalls.add(call.id);
+    const v = call ? vids(call) : { count: 0 };
+    rows.push({ title: i.title, stage, role: iLead(i) ? 'You lead' : 'Your idea', next: NEXT_STEP[stage], due: call && dateValid(call.deadline) ? call.deadline : '',
+      links: [`<button class="text-button" type="button" data-action="idea" data-id="${escapeHTML(i.id)}">Open the idea</button>`,
+        url ? externalLink(url, 'Production thread', 'text-button') : '',
+        call && call.open !== false ? `<button class="text-button" type="button" data-action="cast" data-project="${escapeHTML(call.id)}">Casting call</button>` : '',
+        v.count ? `<button class="text-button" type="button" data-action="cast-videos" data-project="${escapeHTML(call.id)}">${v.count === 1 ? '1 video' : v.count + ' videos'} sent in</button>` : ''] });
+  });
+  myCalls().filter(c => !seenCalls.has(c.id) && c.status !== 'closed' && c.open !== false).forEach(c => {
+    seenCalls.add(c.id); const v = vids(c);
+    rows.push({ title: c.title, stage: 'casting', role: 'Your casting call', next: v.count ? 'Watch what’s come in so far.' : 'Share it in the Squad chat to get your first video.', due: dateValid(c.deadline) ? c.deadline : '',
+      links: [v.count ? `<button class="text-button" type="button" data-action="cast-videos" data-project="${escapeHTML(c.id)}">Watch ${v.count === 1 ? '1 video' : v.count + ' videos'}</button>` : '', `<button class="text-button" type="button" data-action="call-edit" data-call="${escapeHTML(c.id)}">Edit the call</button>`] });
+  });
+  if (typeof memberVideos === 'function' && memberVideos()) castingProjects().filter(p => !seenCalls.has(p.id) && vids(p).videos.some(x => isMe(x.from))).forEach(p => {
+    rows.push({ title: p.title, stage: 'casting', role: 'You sent footage', next: 'Your video is in. The team will reach out if they need anything.', due: dateValid(p.submissionDeadline) ? p.submissionDeadline : '',
+      links: [`<button class="text-button" type="button" data-action="cast-videos" data-project="${escapeHTML(p.id)}">See the videos</button>`] });
+  });
+  return rows;
+}
+function activeProjectsCard() {
+  const rows = activeProjects();
+  const body = rows === null ? '<p class="quiet" role="status">Loading your projects…</p>'
+    : rows.length ? `<ul class="proj-list">${rows.map(r => `<li class="proj-row"><div class="proj-top"><strong>${escapeHTML(r.title)}</strong><span class="stage stage-${r.stage}">${STAGES[r.stage]}</span></div>
+        <span class="quiet">${escapeHTML([r.role, r.due ? 'Due ' + shortDate(r.due) : ''].filter(Boolean).join(' · '))}</span>
+        <p class="proj-next"><span>Next:</span> ${escapeHTML(r.next)}</p><div class="proj-links">${r.links.filter(Boolean).join('')}</div></li>`).join('')}</ul>`
+    : `<p class="quiet">Nothing in progress yet. Pick an opportunity below, or lead an idea from the Idea Bank.</p><div class="button-row"><a class="button secondary" href="#dash-casting">Browse opportunities</a><a class="text-button" href="${escapeHTML(pageUrl('ideas.html'))}" data-tool-page="ideas.html" data-label="Idea Bank">Open the Idea Bank</a></div>`;
+  return `<article class="club-card club-projects" id="dash-projects"><p class="club-kicker">My active projects</p>${body}</article>`;
 }
 // Casting calls for you: every open call (the Squad's and those creators posted), with its action right here.
 function castingCard() {

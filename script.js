@@ -357,6 +357,8 @@ function openCastVideos(id) {
   showModal();
 }
 
+// What an opportunity makes. Today every call is a Reel; contentType lets future ones be a story, an article or a product review.
+const contentType = p => String(p.contentType || (p.call && p.call.contentType) || 'Instagram Reel').slice(0, 40);
 // A casting call's example clip (exampleVideo, a Drive file shared with anyone with the link): plays in the app for everyone.
 const exampleButton = (p, cls = 'text-button', label = 'Watch an example') => DRIVE_ID.test(String(p.exampleVideo || '')) ? `<button class="${cls}" type="button" data-watch="${escapeHTML(p.exampleVideo)}" data-watch-open data-watch-title="${escapeHTML(p.title + ': example')}">${escapeHTML(label)}</button>` : '';
 function renderCasting() {
@@ -369,7 +371,7 @@ function renderCasting() {
       exampleButton(p) || externalLink(p.exampleReelUrl, 'Watch an example', 'text-button'), externalLink(p.discussionUrl, 'Project discussion', 'text-button')].filter(Boolean).join('');
     const what = firstSentence(p.instructions) || firstSentence(p.description);
     return `<article class="call-card">${callArt(p, ci)}${whoLabel(p).replace('class="who', 'class="badge who')}<h3>${escapeHTML(p.title)}</h3>
-    <dl class="call-meta">${p.lead ? `<div><dt>${p.posted ? 'Posted by' : 'Led by'}</dt><dd>${escapeHTML(p.lead)}</dd></div>` : ''}<div><dt>Due</dt><dd>${dateValid(p.submissionDeadline) ? `<time datetime="${p.submissionDeadline}">${dateLabel(p.submissionDeadline)} · ${escapeHTML(content.timeZone)}</time>` : 'Not announced'}</dd></div></dl>
+    <dl class="call-meta"><div><dt>Format</dt><dd>${escapeHTML(contentType(p))}</dd></div>${p.lead ? `<div><dt>${p.posted ? 'Posted by' : 'Led by'}</dt><dd>${escapeHTML(p.lead)}</dd></div>` : ''}<div><dt>Due</dt><dd>${dateValid(p.submissionDeadline) ? `<time datetime="${p.submissionDeadline}">${dateLabel(p.submissionDeadline)} · ${escapeHTML(content.timeZone)}</time>` : 'Not announced'}</dd></div></dl>
     ${what ? `<p class="call-what"><span>Film:</span> ${escapeHTML(what)}</p>` : ''}
     ${callDetails(p)}
     ${castVideoStrip(p)}

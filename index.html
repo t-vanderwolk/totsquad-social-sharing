@@ -24,11 +24,11 @@
   <nav class="section-nav" aria-label="Main">
     <ul>
       <li data-mentor><a href="#dashboard">Dashboard</a></li>
-      <li data-public><a href="#casting">Casting calls</a></li>
+      <li data-public><a href="#casting">Opportunities</a></li>
       <li data-public><a href="#wanted">B-roll</a></li>
       <li data-public><a href="#guides">Resources</a></li>
       <li data-public><a href="#community">Community</a></li>
-      <li data-mentor><a href="#dash-casting">Casting calls</a></li>
+      <li data-mentor><a href="#dash-casting">Opportunities</a></li>
       <li data-mentor><a href="#dash-ideas">My ideas</a></li>
       <li data-mentor><a href="#toolkit">Toolkit</a></li>
       <li data-mentor><a href="ideas.html" data-tool-page="ideas.html" data-label="Idea Bank">Idea Bank</a></li>
@@ -47,11 +47,12 @@
         <p class="menu-head">On this page</p>
         <div class="menu-list">
           <a data-mentor href="#dashboard"><span aria-hidden="true">🗒️</span>My dashboard</a>
-          <a data-public href="#casting"><span aria-hidden="true">📣</span>Casting calls</a>
+          <a data-mentor href="#dash-projects"><span aria-hidden="true">🎬</span>My active projects</a>
+          <a data-public href="#casting"><span aria-hidden="true">📣</span>Opportunities</a>
           <a data-public href="#wanted"><span aria-hidden="true">🎞️</span>B-roll</a>
           <a data-public href="#guides"><span aria-hidden="true">📖</span>Resources</a>
           <a data-public href="#community"><span aria-hidden="true">👯</span>Community</a>
-          <a data-mentor href="#dash-casting"><span aria-hidden="true">📣</span>Casting calls</a>
+          <a data-mentor href="#dash-casting"><span aria-hidden="true">📣</span>Opportunities</a>
           <a data-mentor href="#dash-ideas"><span aria-hidden="true">💡</span>My ideas</a>
           <a data-mentor href="#toolkit"><span aria-hidden="true">🧰</span>Toolkit</a>
           <a data-mentor href="#week"><span aria-hidden="true">🗓️</span>This week</a>
@@ -77,12 +78,23 @@
 
   <section class="hero" aria-labelledby="title" data-public><!-- the landing page: signed-in creators start at their dashboard instead -->
     <div class="hero-copy">
-      <h1 id="title">Make Reels with the Squad</h1>
-      <p class="hero-lede">Tot Squad Baby Specialists can answer a casting call or send B-roll anytime.</p>
-      <div class="button-row hero-actions"><a class="button" href="#casting">Explore casting calls</a><button class="button" type="button" data-action="upload" data-dest="broll" data-broll-submit>Submit B-roll</button></div>
+      <h1 id="title">Creators Club</h1>
+      <p class="hero-tagline">Create. Share. Contribute.</p>
+      <p class="hero-lede">A place for Tot Squad Baby Specialists to share ideas, collaborate on content, and create something together.</p>
+      <div class="button-row hero-actions"><a class="button" href="#casting">Explore opportunities</a><a class="button secondary" href="#join">Join the Creators Club</a></div>
     </div>
     <div class="hero-reels" id="hero-reels"></div>
 
+  </section>
+
+  <section class="section ways-in" id="participate" aria-labelledby="participate-title" data-public>
+    <div class="section-head"><div><h2 id="participate-title">Ways to participate</h2><p>Every Tot Squad Baby Specialist can do all four. No sign-up needed.</p></div></div>
+    <ul class="ways-grid">
+      <li><span class="ways-ico" aria-hidden="true">📣</span><h3>Casting calls</h3><p>Film a short part for a Squad Reel, following the call’s directions.</p><a class="text-button" href="#casting">See what’s open</a></li>
+      <li><span class="ways-ico" aria-hidden="true">🎞️</span><h3>B-roll</h3><p>Send everyday clips from your store for future Reels.</p><button class="text-button" type="button" data-action="upload" data-dest="broll" data-broll-submit>Submit B-roll</button></li>
+      <li><span class="ways-ico" aria-hidden="true">💡</span><h3>Idea Bank</h3><p>Pitch an idea for a Squad Reel. Sarah and Taylor read every one.</p><a class="text-button" href="#squad-pitch">Pitch an idea</a></li>
+      <li><span class="ways-ico" aria-hidden="true">💬</span><h3>Social content</h3><p>Share the Squad’s published Reels with a ready-made caption.</p><a class="text-button" href="#made">See Squad Reels</a></li>
+    </ul>
   </section>
 
   <section class="section club-dash" id="dashboard" aria-labelledby="dash-title" data-mentor>
@@ -91,44 +103,9 @@
 
   <noscript><p>Please enable JavaScript to view collaborations and the draft tools.</p></noscript>
 
-  <section class="section community" id="community" aria-labelledby="community-title" data-public>
-    <div class="section-head"><div><h2 id="community-title">Find your community</h2><p>Two ways to connect. Each has its own button.</p></div></div>
-    <div class="compare">
-      <article class="compare-card">
-        <div class="compare-art tint-linen"><svg class="art " viewBox="0 0 240 100" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M40 18h96a12 12 0 0 1 12 12v26a12 12 0 0 1-12 12H76l-18 14V68H40a12 12 0 0 1-12-12V30a12 12 0 0 1 12-12z" fill="#fff"/>
-    <circle cx="66" cy="43" r="3" fill="currentColor" stroke="none"/><circle cx="88" cy="43" r="3" fill="currentColor" stroke="none"/><circle cx="110" cy="43" r="3" fill="currentColor" stroke="none"/>
-    <path d="M124 46h76a12 12 0 0 1 12 12v18a12 12 0 0 1-12 12h-8v10l-14-10h-54a12 12 0 0 1-12-12V58a12 12 0 0 1 12-12z" fill="#fff"/>
-    <path d="M160 74c-8-5-12-9-12-13 0-3 2-5 5-5 3 0 5 2 7 4 2-2 4-4 7-4 3 0 5 2 5 5 0 4-4 8-12 13z" fill="currentColor" stroke="none"/></svg></div>
-        <div class="compare-top"><h3>Instagram community</h3><span class="badge">Open to Tot Squad specialists</span></div>
-        <dl>
-          <div><dt>Who</dt><dd>Every Tot Squad Baby Specialist. Not open to the public.</dd></div>
-          <div><dt>Join</dt><dd>Join the group chat. No application.</dd></div>
-          <div><dt>Expected</dt><dd>No posting minimum or attendance requirement.</dd></div>
-          <div><dt>You get</dt><dd>Ideas, filming and editing advice, and optional collabs.</dd></div>
-        </dl>
-        <div class="button-row"><a class="button" href="https://ig.me/j/hTZzg7b07ZRFT3eU/" target="_blank" rel="noopener noreferrer" data-squad-chat>Join on Instagram ↗</a></div>
-      </article>
-      <article class="compare-card">
-        <div class="compare-art tint-plum"><svg class="art " viewBox="0 0 240 100" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="120" cy="50" r="34" stroke-dasharray="6 7" stroke-width="2.5"/>
-    <circle cx="120.0" cy="14.0" r="11" fill="#fff"/><path d="M116 16q4 4 8 0" stroke-width="2"/><circle cx="151.2" cy="32.0" r="11" fill="#fff"/><path d="M147.2 34q4 4 8 0" stroke-width="2"/><circle cx="151.2" cy="68.0" r="11" fill="#fff"/><path d="M147.2 70q4 4 8 0" stroke-width="2"/><circle cx="120.0" cy="86.0" r="11" fill="#fff"/><path d="M116 88q4 4 8 0" stroke-width="2"/><circle cx="88.8" cy="68.0" r="11" fill="#fff"/><path d="M84.8 70q4 4 8 0" stroke-width="2"/><circle cx="88.8" cy="32.0" r="11" fill="#fff"/><path d="M84.8 34q4 4 8 0" stroke-width="2"/>
-    <path d="M120 40c.8 6 2.6 8.4 8 10-5.4 1.6-7.2 4-8 10-.8-6-2.6-8.4-8-10 5.4-1.6 7.2-4 8-10z" fill="currentColor" stroke="none"/></svg></div>
-        <div class="compare-top"><h3>Creators Club</h3><span class="badge">By application</span></div>
-        <dl>
-          <div><dt>Who</dt><dd>Specialists who want ongoing collaboration and accountability.</dd></div>
-          <div><dt>Join</dt><dd>Apply. A coordinator replies by email or Instagram DM.</dd></div>
-          <div><dt>Expected</dt><dd><ul class="commits"><li><span class="cal cal-month" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span><strong>1 feed post</strong> a month</span></li><li><span class="cal cal-week" aria-hidden="true"><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i></span><span><strong>1 Instagram story</strong> a week</span></li></ul>Meaningful engagement with fellow members, and a heads-up when you need a break.</dd></div>
-          <div><dt>You get</dt><dd>A brief every other week, the private Creator Circle in Disco, the Idea Bank and approved B-roll originals.</dd></div>
-        </dl>
-        <div class="button-row"><button class="button" type="button" data-action="apply">Apply to the Creators Club</button><button class="text-button" type="button" data-action="guidelines">Read the guidelines</button></div>
-      </article>
-    </div>
-    <p class="compare-note">Membership is by application only. Joining the chat, answering a casting call or sending B-roll doesn’t sign you up. The Creators Club is voluntary and separate from your role as a specialist.</p>
-  </section>
 
   <section class="section" id="casting" aria-labelledby="casting-title" data-public>
-    <div class="section-head"><div><h2 id="casting-title">Casting now</h2><p>Each call shows who can join.</p></div></div>
+    <div class="section-head"><div><h2 id="casting-title">Current opportunities</h2><p>Open now. Each one says who can join, what to film and how to send it.</p></div></div>
     <ol class="contribution-steps" aria-label="How to join a casting call"><li><span class="contribution-number" aria-hidden="true">1</span><div><strong>Choose a call</strong><p>Check who can join and read the filming directions.</p></div></li><li><span class="contribution-number" aria-hidden="true">2</span><div><strong>Film your part</strong><p>Follow the call’s brief and keep your clip ready.</p></div></li><li><span class="contribution-number" aria-hidden="true">3</span><div><strong>Send your clip</strong><p>Use the submission button on your chosen call.</p></div></li></ol>
     <div id="casting-projects"></div>
   </section>
@@ -165,6 +142,42 @@
   <section class="section" id="made" aria-labelledby="gallery-title" data-public>
     <div class="section-head"><div><h2 id="gallery-title">Made by the Squad</h2><p>Published Reels from the Squad.</p></div></div>
     <div class="gallery" id="project-gallery"></div>
+  </section>
+
+  <section class="section community" id="community" aria-labelledby="community-title" data-public>
+    <div class="section-head"><div><h2 id="community-title">Community and membership</h2><p>The Instagram group is open to every specialist. The Creators Club is by application, and members also get the private Creator Circle in Disco.</p></div></div>
+    <div class="compare">
+      <article class="compare-card">
+        <div class="compare-art tint-linen"><svg class="art " viewBox="0 0 240 100" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M40 18h96a12 12 0 0 1 12 12v26a12 12 0 0 1-12 12H76l-18 14V68H40a12 12 0 0 1-12-12V30a12 12 0 0 1 12-12z" fill="#fff"/>
+    <circle cx="66" cy="43" r="3" fill="currentColor" stroke="none"/><circle cx="88" cy="43" r="3" fill="currentColor" stroke="none"/><circle cx="110" cy="43" r="3" fill="currentColor" stroke="none"/>
+    <path d="M124 46h76a12 12 0 0 1 12 12v18a12 12 0 0 1-12 12h-8v10l-14-10h-54a12 12 0 0 1-12-12V58a12 12 0 0 1 12-12z" fill="#fff"/>
+    <path d="M160 74c-8-5-12-9-12-13 0-3 2-5 5-5 3 0 5 2 7 4 2-2 4-4 7-4 3 0 5 2 5 5 0 4-4 8-12 13z" fill="currentColor" stroke="none"/></svg></div>
+        <div class="compare-top"><h3>Instagram community</h3><span class="badge">Open to Tot Squad specialists</span></div>
+        <dl>
+          <div><dt>Who</dt><dd>Every Tot Squad Baby Specialist. Not open to the public.</dd></div>
+          <div><dt>Join</dt><dd>Join the group chat. No application.</dd></div>
+          <div><dt>Expected</dt><dd>No posting minimum or attendance requirement.</dd></div>
+          <div><dt>You get</dt><dd>Ideas, filming and editing advice, and optional collabs.</dd></div>
+        </dl>
+        <div class="button-row"><a class="button" href="https://ig.me/j/hTZzg7b07ZRFT3eU/" target="_blank" rel="noopener noreferrer" data-squad-chat>Join on Instagram ↗</a></div>
+      </article>
+      <article class="compare-card" id="join">
+        <div class="compare-art tint-plum"><svg class="art " viewBox="0 0 240 100" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="120" cy="50" r="34" stroke-dasharray="6 7" stroke-width="2.5"/>
+    <circle cx="120.0" cy="14.0" r="11" fill="#fff"/><path d="M116 16q4 4 8 0" stroke-width="2"/><circle cx="151.2" cy="32.0" r="11" fill="#fff"/><path d="M147.2 34q4 4 8 0" stroke-width="2"/><circle cx="151.2" cy="68.0" r="11" fill="#fff"/><path d="M147.2 70q4 4 8 0" stroke-width="2"/><circle cx="120.0" cy="86.0" r="11" fill="#fff"/><path d="M116 88q4 4 8 0" stroke-width="2"/><circle cx="88.8" cy="68.0" r="11" fill="#fff"/><path d="M84.8 70q4 4 8 0" stroke-width="2"/><circle cx="88.8" cy="32.0" r="11" fill="#fff"/><path d="M84.8 34q4 4 8 0" stroke-width="2"/>
+    <path d="M120 40c.8 6 2.6 8.4 8 10-5.4 1.6-7.2 4-8 10-.8-6-2.6-8.4-8-10 5.4-1.6 7.2-4 8-10z" fill="currentColor" stroke="none"/></svg></div>
+        <div class="compare-top"><h3>Creators Club</h3><span class="badge">By application</span></div>
+        <dl>
+          <div><dt>Who</dt><dd>Specialists who want ongoing collaboration and accountability.</dd></div>
+          <div><dt>Join</dt><dd>Apply. A coordinator replies by email or Instagram DM.</dd></div>
+          <div><dt>Expected</dt><dd><ul class="commits"><li><span class="cal cal-month" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span><strong>1 feed post</strong> a month</span></li><li><span class="cal cal-week" aria-hidden="true"><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i></span><span><strong>1 Instagram story</strong> a week</span></li></ul>Meaningful engagement with fellow members, and a heads-up when you need a break.</dd></div>
+          <div><dt>You get</dt><dd>A brief every other week, the private Creator Circle in Disco, the Idea Bank and approved B-roll originals.</dd></div>
+        </dl>
+        <div class="button-row"><button class="button" type="button" data-action="apply">Apply to the Creators Club</button><button class="text-button" type="button" data-action="guidelines">Read the guidelines</button></div>
+      </article>
+    </div>
+    <p class="compare-note">Membership is by application only. Joining the chat, answering a casting call or sending B-roll doesn’t sign you up. The Creators Club is voluntary and separate from your role as a specialist.</p>
   </section>
 
   <section class="section" id="guides" aria-labelledby="guides-title" data-public>
@@ -205,10 +218,6 @@
     <details><summary>What happens after I answer a casting call?</summary><p>Your clip goes to the call’s lead and the team, who reach out if they need anything. Not every clip makes the final Reel.</p></details>
   </section>
 
-  <section class="crew-band" aria-labelledby="crew-title" data-mentor>
-    <div><h2 id="crew-title">There’s a place for your voice.</h2><p>You don’t need a perfect pitch or a polished video. Start with something you care about.</p></div>
-    <div class="button-row"><button class="button light" type="button" data-action="idea-new">Add an idea</button><a class="button outline-light" href="ideas.html" data-tool-page="ideas.html" data-label="Idea Bank">Browse the Idea Bank</a></div>
-  </section>
 
   <footer><span>Tot Squad Creators Club</span><span data-public>For Tot Squad Baby Specialists</span><span data-mentor>Drafts stay on this device until you send them.</span></footer>
 </main>
@@ -241,9 +250,9 @@
   <p id="status" role="status" aria-live="polite"></p>
 </dialog>
 
-<script src="content.js?v=20261128-6" defer></script>
-<script src="reels-data.js?v=20261128-6" defer></script>
-<script src="script.js?v=20261128-6" defer></script>
+<script src="content.js?v=20261130-1" defer></script>
+<script src="reels-data.js?v=20261130-1" defer></script>
+<script src="script.js?v=20261130-1" defer></script>
 <script src="club.js?v=20261129-brief" defer></script>
 </body>
 </html>

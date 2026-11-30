@@ -1554,3 +1554,34 @@ dialog:has(.weekly-brief-view) #modal-title{font-size:clamp(28px,3.5vw,40px);lin
   .weekly-brief-hooks-talking-points>h3{font-size:21px}
 }
 @media(max-width:390px){.weekly-brief-facts{grid-template-columns:1fr}}
+
+/* Landing: tagline, and the four ways to participate (each card has one action) */
+.hero-tagline{margin:0 0 .75rem;font-size:1.125rem;font-weight:700;color:var(--plum)}
+.ways-in .section-head p{max-width:60ch}
+.ways-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;list-style:none;margin:0;padding:0}
+.ways-grid li{display:flex;flex-direction:column;align-items:flex-start;gap:.375rem;padding:1.25rem;border:1px solid var(--line);border-radius:1rem;background:var(--white)}
+.ways-grid h3{margin:0;font-size:1.0625rem;color:var(--plum-ink)}
+.ways-grid p{margin:0 0 .25rem;font-size:.9375rem;line-height:1.5;color:var(--body);flex:1}
+.ways-ico{font-size:1.5rem;line-height:1}
+@media (max-width:56em){.ways-grid{grid-template-columns:1fr 1fr}}
+@media (max-width:30em){.ways-grid{grid-template-columns:1fr}.ways-grid li{padding:1rem}}
+
+/* Dashboard: My active projects (what you're on and what's next) */
+.proj-list{list-style:none;margin:0;padding:0}
+.proj-row{display:flex;flex-direction:column;gap:3px;padding:var(--s3) 0;border-top:1px solid var(--line-soft)}
+.proj-row:first-child{border-top:0;padding-top:var(--s1)}
+.proj-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2)}
+.proj-top strong{font-size:16px;color:var(--plum-ink)}
+.proj-row .quiet{margin:0;font-size:13px}
+.proj-next{margin:var(--s1) 0 0;font-size:14px;line-height:1.5}
+.proj-next span{font-weight:700;color:var(--plum-ink)}
+.proj-links{display:flex;flex-wrap:wrap;gap:0 var(--s4)}
+.proj-links .text-button{min-height:2.25rem;font-size:14px}
+
+/* B-roll page: Contribute, Explore, Learn */
+.broll-paths{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s3);margin:0 0 var(--s6)}
+.broll-paths a{display:flex;flex-direction:column;gap:2px;padding:var(--s3) var(--s4);border:1px solid var(--line);border-radius:var(--r-md);background:var(--white);text-decoration:none;color:var(--body)}
+.broll-paths a:hover,.broll-paths a:focus-visible{border-color:var(--plum);background:var(--lavender)}
+.broll-paths strong{color:var(--plum-ink);font-size:15px}
+.broll-paths span{font-size:13px;color:var(--muted)}
+@media (max-width:640px){.broll-paths{grid-template-columns:1fr}}

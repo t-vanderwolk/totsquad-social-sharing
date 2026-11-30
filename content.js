@@ -124,7 +124,8 @@ window.HUB_CONTENT = {
   ideas: [],
 
   // status: idea, casting, filming, editing, published; null = unverified. Optional: lead, exampleReelUrl,
-  // exampleVideo (a Drive file ID shared "anyone with the link can view": plays in the app for every specialist).
+  // exampleVideo (a Drive file ID shared "anyone with the link can view": plays in the app for every specialist),
+  // contentType (what it makes, shown as Format: defaults to 'Instagram Reel'; later e.g. 'Website article', 'Product review').
   activeCollaborations: [
     { id: 'meet-the-squad-part-2', title: 'Meet the Squad, Part 2: Pass the Toy', status: 'casting', lead: 'Kristin',
       description: 'Welcome to our newest specialists! Introduce yourself by passing the sunshine toy, just like the original Meet the Squad.',
