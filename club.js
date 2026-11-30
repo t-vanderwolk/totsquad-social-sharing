@@ -118,7 +118,8 @@ function activeProjects() {
         call && call.open !== false ? `<button class="text-button" type="button" data-action="cast" data-project="${escapeHTML(call.id)}">Casting call</button>` : '',
         v.count ? `<button class="text-button" type="button" data-action="cast-videos" data-project="${escapeHTML(call.id)}">${v.count === 1 ? '1 video' : v.count + ' videos'} sent in</button>` : ''] });
   });
-  myCalls().filter(c => !seenCalls.has(c.id) && c.status !== 'closed' && c.open !== false).forEach(c => {
+  // Calls you posted (by name: for coordinators every call is "mine" because they can edit any call).
+  myCalls().filter(c => !seenCalls.has(c.id) && c.status !== 'closed' && c.open !== false && c.lead && isMe(c.lead)).forEach(c => {
     seenCalls.add(c.id); const v = vids(c);
     rows.push({ title: c.title, stage: 'casting', role: 'Your casting call', next: v.count ? 'Watch what’s come in so far.' : 'Share it in the Squad chat to get your first video.', due: dateValid(c.deadline) ? c.deadline : '',
       links: [v.count ? `<button class="text-button" type="button" data-action="cast-videos" data-project="${escapeHTML(c.id)}">Watch ${v.count === 1 ? '1 video' : v.count + ' videos'}</button>` : '', `<button class="text-button" type="button" data-action="call-edit" data-call="${escapeHTML(c.id)}">Edit the call</button>`] });

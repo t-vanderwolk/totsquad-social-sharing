@@ -919,7 +919,7 @@ console.log('PASS: Pass the Toy example clip for every specialist');
     { id:'c', title:'Lead at idea', stage:'idea', credit:['Kristin'], lead:'Taylor' },
     { id:'d', title:'Done one', stage:'published', credit:['Taylor'], lead:'Taylor' },
     { id:'e', title:'Not mine', stage:'editing', credit:['Kristin'], lead:'Kristin' }];
-    liveCalls = [{ id:'call-a', title:'Games call', ideaId:'a', open:true, deadline:'2099-01-10', mine:false, steps:[], questions:[] }, { id:'call-m', title:'My own call', open:true, mine:true, deadline:'', steps:[], questions:[] }];
+    liveCalls = [{ id:'call-a', title:'Games call', ideaId:'a', open:true, deadline:'2099-01-10', mine:false, steps:[], questions:[] }, { id:'call-m', title:'My own call', open:true, mine:true, lead:'Taylor Vanderwolk', deadline:'', steps:[], questions:[] }];
     castVideos = { ok:true, calls:[{ title:'Games call', count:2, videos:[{ from:'Kristin' }, { from:'Lora' }] }, { title:'My own call', count:0, videos:[] }, { title:'Meet the Squad, Part 2: Pass the Toy', count:1, videos:[{ from:'Taylor' }] }] }; castVideosState = 'done'`);
   const rows = t.run('JSON.stringify(activeProjects().map(r => [r.title, r.stage, r.role]))');
   assert.deepEqual(JSON.parse(rows), [['Games <b>', 'filming', 'You lead'], ['Lead at idea', 'idea', 'You lead'], ['My own call', 'casting', 'Your casting call'], ['Meet the Squad, Part 2: Pass the Toy', 'casting', 'You sent footage']]);
@@ -932,6 +932,10 @@ console.log('PASS: Pass the Toy example clip for every specialist');
   assert.match(card, /data-action="cast" data-project="call-a">Casting call/); assert.match(card, /data-action="cast-videos" data-project="call-a">2 videos sent in/);
   assert.match(card, /data-action="call-edit" data-call="call-m">Edit the call/); assert.doesNotMatch(card, /Not mine|Done one|My pitch/);
   assert.doesNotMatch(card, /%|progress/i); // no invented progress numbers
+  // A coordinator can edit every call (mine: true), but only calls they posted are "Your casting call".
+  t.run(`liveCalls = [{ id:'call-v', title:'Squad Cup', open:true, mine:true, lead:'Victoria Mattson', steps:[], questions:[] }, { id:'call-t', title:'Taylor call', open:true, mine:true, lead:'Taylor Vanderwolk', steps:[], questions:[] }]; castVideos = { ok:true, calls:[] }`);
+  assert.deepEqual(JSON.parse(t.run("JSON.stringify(activeProjects().filter(r => r.role === 'Your casting call').map(r => r.title))")), ['Taylor call']);
+  assert.match(require('node:fs').readFileSync(root + '/index.html', 'utf8'), /club\.js\?v=\d{8}-\d+"/); // club.js carries a dated cache version like the other scripts
   t.run(`liveIdeas = []; liveCalls = []; castVideos = { ok:true, calls:[] }`);
   assert.match(t.run('activeProjectsCard()'), /Nothing in progress yet\. Pick an opportunity below[\s\S]*href="#dash-casting">Browse opportunities/);
   // Signed out with only the public footage list, "You sent footage" never guesses from names.
