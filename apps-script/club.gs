@@ -311,6 +311,7 @@ function adminReply(req) {
     else if (req.action === 'admin-broll') { brollRefresh(); return reply({ ok: true, refreshed: true }); } // B-roll library: show Drive changes now (upload.gs)
     else if (req.action === 'admin-discussion-migrate') { return reply({ ok: true, added: migrateBuildOns() }); } // copy older build-ons into the discussions sheet (idempotent)
     else if (req.action === 'admin-cast-videos') { castVideosRefresh(); return reply({ ok: true, refreshed: true }); } // casting videos: show Drive changes now (upload.gs)
+    else if (req.action === 'admin-photos') return reply(refreshPhotoBucket()); // Photo Bucket: index new images, show sheet changes now (photos.gs)
     else if (req.action === 'admin-call') adminCall(req, who); // approve a public casting call, keep it in the Club, close or reopen (upload.gs)
     else if (req.action !== 'admin-data') return reply({ ok: false, error: 'Unknown request.' });
     return reply(Object.assign(adminData(), { savedId: savedId }));

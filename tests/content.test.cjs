@@ -966,6 +966,11 @@ console.log('PASS: UX pass: active projects, formats, B-roll paths, nav');
   assert.match(br, /id="broll-grid"/); // the B-roll page keeps its URL and sections
   const P = boot(undefined, false, new Map()); P.run('renderPhotos()'); // signed out
   assert.match(P.html('#photo-add'), /data-action="upload" data-dest="photos">Add photos</);
+  // Signed out: no photos are ever asked for. A sign-in prompt, and Add photos stays open to every specialist.
+  let asked = 0; P.ctx.fetch = async () => { asked++; return { json: async () => ({ ok: true, photos: [] }) }; };
+  P.run('loadPhotos(true)'); assert.equal(asked, 0); assert.equal(P.run('photoState'), 'members');
+  assert.match(P.html('#photo-grid'), /Sign in to browse the Photo Bucket\.[\s\S]*#mentor-signin">Sign in<\/a>[\s\S]*data-dest="photos">Add photos/);
+  assert.match(P.html('#photo-access'), /Browsing is for Creators Club members/);
   P.run(`photoState = 'done'; photoLive = { ok:true, public:true, photos:[
     { id:'sc-aaaaaaaaaaaa', category:'welcome-hours', caption:'Got my welcome kit!', by:'Karina S.', region:'Western Wanderers', date:'2026-11-15' },
     { id:'sc-bbbbbbbbbbbb', category:'behind-the-scenes', caption:'Meet Benny', by:'Kristin J.' },
@@ -985,7 +990,10 @@ console.log('PASS: UX pass: active projects, formats, B-roll paths, nav');
   // Anyone can add photos without signing in, as with B-roll; the form asks for a category and permission first.
   assert.match(fs.readFileSync(root + '/script.js', 'utf8'), /a\.dataset\.dest === 'broll' \|\| a\.dataset\.dest === 'photos'\); \/\/ anyone can send B-roll or photos/);
   P.run('openPhotoUpload()'); const form = P.html('#modal-body');
-  assert.match(form, /id="up-cat"[\s\S]*Meet the Squad[\s\S]*Behind the Scenes/); assert.match(form, /id="up-agree"/); assert.match(form, /accept="image\/jpeg,image\/png,image\/heic,image\/heif,image\/webp"/);
+  assert.match(form, /id="up-cat"[\s\S]*Meet the Squad[\s\S]*Behind the Scenes/); assert.match(form, /id="up-agree"/); assert.match(form, /id="up-consent"/);
+  assert.match(form, /needs a separate OK from a coordinator/); // the archive isn't a content library by default assert.match(form, /accept="image\/jpeg,image\/png,image\/heic,image\/heif,image\/webp"/);
+  // Usage is shown in words and defaults to the most limited.
+  assert.match(P.run("PHOTO_USAGE['community-archive']"), /Not cleared for Reels, posts, marketing or the website/);
   P.run('renderGuides()'); assert.match(P.html('#public-guides'), /data-tool-page="photos.html"/); // a public page, like the B-roll library
 }
 console.log('PASS: Photo Bucket page: filters, search, paging, no Drive links');

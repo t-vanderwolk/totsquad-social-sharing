@@ -608,27 +608,33 @@ if (typeof document !== 'undefined' && document.addEventListener) document.addEv
 function toast(msg) { const t = document.getElementById ? document.getElementById('toast') : null; if (!t || !msg) return; t.textContent = msg; t.hidden = false; clearTimeout(toast.timer); toast.timer = setTimeout(() => { t.hidden = true; }, 2600); }
 
 /* ---------- Photo Bucket (photos.html) ----------
-   Approved community photos from the Squad's Drive (apps-script ?action=photo-library). The photos themselves stay
-   private in Drive: the page never gets a Drive link or file ID, only our own photo IDs, and the script sends small
-   previews (?action=photo-thumbs) and a larger view (?action=photo-full) as image data. Signed out, every specialist sees
-   the photos approved for all specialists; signed-in creators also see the ones approved for creators, and coordinators
-   get a link to the original in Drive (Drive still checks their access). New photos go to Pending Review first. */
+   A community archive first, a creative resource second. Approved photos from the Squad's Drive (apps-script/photos.gs).
+   Browsing needs a Creators Club sign-in; signed out, the page shows no photos (Taylor's decision, Nov 30, 2026), but any
+   specialist can still add photos, which stay private until a coordinator approves them. The page never gets a Drive
+   link or file ID, only our own photo IDs; previews (photo-thumbs) and the larger view (photo-full) come as image data.
+   Coordinators also get a link to the original in Drive (Drive still checks their access). Gallery approval and usage
+   are separate: every photo says what it may be used for. */
 const PHOTO_CATS = [
   { id:'meet-the-squad', label:'Meet the Squad' }, { id:'welcome-hours', label:'Welcome Hours' },
   { id:'scavenger-hunts', label:'Scavenger Hunts' }, { id:'squad-cup', label:'Squad Cup' }, { id:'behind-the-scenes', label:'Behind the Scenes' }
 ];
-const PHOTO_PAGE = 24, PHOTO_ID = /^[a-z]{2}-[a-f0-9]{8,16}$/;
+const PHOTO_PAGE = 24, PHOTO_BATCH = 12, PHOTO_ID = /^(sc|pb)-[a-f0-9]{12}$/;
+const PHOTO_USAGE = {
+  'community-archive': 'Community archive only. Not cleared for Reels, posts, marketing or the website.',
+  'creators-content': 'Cleared for Creators Club content (Reels and posts). Not for marketing or the website.',
+  'marketing': 'Cleared for Creators Club content, marketing and the website.'
+};
 const photoLabel = id => (PHOTO_CATS.find(c => c.id === id) || {}).label || 'Photo';
 let photoLive = null, photoState = 'idle', photoFilter = 'all', photoQuery = '', photoShown = PHOTO_PAGE;
 const photoThumbs = new Map(), photoAsked = new Set();
 async function loadPhotos(force) {
   if (!UPLOAD_ON() || typeof fetch !== 'function' || (photoState === 'loading' && !force)) return;
+  if (LOCKED()) { photoLive = null; photoState = 'members'; renderPhotos(); return; } // members only: never asked for signed out
   photoState = 'loading'; renderPhotos();
   try {
-    const key = LOCKED() ? '' : mentorKey();
-    const d = await (await fetch(`${publicUrl(content.uploadEndpoint)}?action=photo-library${key ? '&key=' + encodeURIComponent(key) : ''}`)).json();
+    const d = await (await fetch(`${publicUrl(content.uploadEndpoint)}?action=photo-library&key=${encodeURIComponent(mentorKey())}`)).json();
     if (d && d.ok && Array.isArray(d.photos)) { photoLive = d; photoState = 'done'; }
-    else photoState = d && d.locked ? 'signin' : d && d.ok && !d.photos ? 'soon' : 'failed'; // ok without photos: a backend from before the Photo Bucket
+    else photoState = d && d.locked ? 'signin' : d && (d.notSetUp || (d.ok && !d.photos)) ? 'soon' : 'failed'; // ok without photos: a backend from before the Photo Bucket
   } catch { photoState = 'failed'; }
   renderPhotos();
 }
@@ -646,13 +652,19 @@ function photoCard(p, i) {
 }
 // Previews for the cards on screen, 24 at a time. Each preview is fetched once per visit.
 async function loadPhotoThumbs(ids) {
-  const want = ids.filter(id => !photoThumbs.has(id) && !photoAsked.has(id)).slice(0, PHOTO_PAGE); if (!want.length) return;
-  want.forEach(id => photoAsked.add(id));
-  try {
-    const key = LOCKED() ? '' : mentorKey();
-    const d = await (await fetch(`${publicUrl(content.uploadEndpoint)}?action=photo-thumbs&ids=${want.map(encodeURIComponent).join(',')}${key ? '&key=' + encodeURIComponent(key) : ''}`)).json();
-    Object.entries((d && d.thumbs) || {}).forEach(([id, src]) => { if (want.includes(id) && /^data:image\/(jpeg|png|webp);base64,/.test(String(src))) photoThumbs.set(id, src); });
-  } catch {}
+  if (LOCKED()) return;
+  const all = ids.filter(id => !photoThumbs.has(id) && !photoAsked.has(id)); if (!all.length) return;
+  all.forEach(id => photoAsked.add(id));
+  for (let i = 0; i < all.length; i += PHOTO_BATCH) { // a dozen per request: about 0.4 MB, the script's batch size
+    const want = all.slice(i, i + PHOTO_BATCH);
+    try {
+      const d = await (await fetch(`${publicUrl(content.uploadEndpoint)}?action=photo-thumbs&ids=${want.map(encodeURIComponent).join(',')}&key=${encodeURIComponent(mentorKey())}`)).json();
+      Object.entries((d && d.thumbs) || {}).forEach(([id, src]) => { if (want.includes(id) && /^data:image\/(jpeg|png|webp);base64,/.test(String(src))) photoThumbs.set(id, src); });
+    } catch {}
+    showPhotoThumbs(want);
+  }
+}
+function showPhotoThumbs(want) {
   want.forEach(id => { const el = document.querySelector?.(`[data-photo-thumb="${CSS.escape(id)}"]`); if (!el) return; el.classList.remove('loading'); const src = photoThumbs.get(id); if (src) el.innerHTML = `<img src="${escapeHTML(src)}" alt="">`; else el.classList.add('missing'); });
 }
 let photoObserver = null;
@@ -669,8 +681,9 @@ function renderPhotos() {
   if (!has('#photo-grid')) return;
   const all = photoList(), live = photoState === 'done';
   if (has('#photo-add')) $('#photo-add').innerHTML = uploadButton('Add photos', 'photos');
-  if (has('#photo-access')) $('#photo-access').innerHTML = LOCKED() ? `Anyone can add photos. Creators Club members see more of the collection: <a href="${escapeHTML(pageUrl('index.html'))}#mentor-signin">sign in</a>.`
-    : `Tap a photo to see it larger.${isCoord() && live ? ' <button type="button" class="text-button" data-photo-refresh>Refresh from Drive</button>' : ''}`;
+  if (has('#photo-access')) $('#photo-access').innerHTML = LOCKED() ? `Browsing is for Creators Club members: <a href="${escapeHTML(pageUrl('index.html'))}#mentor-signin">sign in</a>. Any specialist can add photos.`
+    : `Tap a photo to see it larger and what it may be used for.${isCoord() && live ? ' <button type="button" class="text-button" data-photo-refresh>Refresh from Drive</button>' : ''}`;
+  { const box = has('#photo-search') && $('#photo-search').closest ? $('#photo-search').closest('.photo-search') : null; if (box) box.hidden = !live || !all.length; } // no search box until there are photos
   const inCat = photoFilter === 'all' ? all : all.filter(p => p.category === photoFilter);
   const shown = inCat.filter(p => photoMatches(p, photoQuery));
   if (has('#photo-summary')) $('#photo-summary').textContent = live && all.length ? `${shown.length === all.length ? all.length : `${shown.length} of ${all.length}`}` : '';
@@ -678,6 +691,7 @@ function renderPhotos() {
   $('#photo-filters').innerHTML = live && all.length ? [{ id:'all', label:'All' }, ...PHOTO_CATS].map(c => `<button type="button" class="filter" data-photo-cat="${escapeHTML(c.id)}" aria-pressed="${photoFilter === c.id}">${escapeHTML(c.label)} <span class="count">${c.id === 'all' ? all.length : count(c.id)}</span></button>`).join('') : '';
   const add = uploadButton('Add photos', 'photos');
   $('#photo-grid').innerHTML = photoState === 'loading' || photoState === 'idle' ? Array.from({ length: 8 }, () => '<span class="photo-card skeleton" aria-hidden="true"><span class="photo-thumb loading"></span></span>').join('') + '<p class="sr-only" role="status">Loading photos…</p>'
+    : photoState === 'members' ? emptyState('Sign in to browse the Photo Bucket.', 'The Photo Bucket is a community archive for Creators Club members. Any specialist can add photos; a coordinator reviews each one first.', `<a class="button" href="${escapeHTML(pageUrl('index.html'))}#mentor-signin">Sign in</a>${add}`, ICON.spark)
     : photoState === 'soon' ? emptyState('The Photo Bucket opens soon.', 'You can already add photos. A coordinator reviews each one before it shows here.', add, ICON.spark)
     : photoState === 'failed' ? `<div class="broll-status broll-error" role="alert"><p>Photos couldn’t load from Drive just now.</p><button type="button" class="button secondary" data-photo-retry>Try again</button></div>`
     : photoState === 'signin' ? `<div class="broll-status broll-error" role="alert"><p>Your sign-in has expired. <a href="${escapeHTML(pageUrl('index.html'))}#mentor-signin">Sign in again</a> to see every photo.</p></div>`
@@ -696,14 +710,14 @@ async function openPhoto(id) {
   const { list, i, prev, next } = photoNeighbors(id), p = list[i]; if (!p) return;
   title.textContent = p.caption ? (p.caption.length > 60 ? p.caption.slice(0, 57).trim() + '…' : p.caption) : photoLabel(p.category);
   const when = p.date ? fmt(p.date, { month:'short', day:'numeric', year:'numeric' }) : '';
-  const usage = p.usage === 'creative-approved' ? 'Cleared for Creators Club content.' : 'For the Tot Squad community only. Ask a coordinator before using it in content.';
+  const usage = PHOTO_USAGE[p.usage] || PHOTO_USAGE['community-archive']; // approval for the gallery never clears a photo for content
   body.innerHTML = `<figure class="photo-view"><div class="photo-frame loading" data-photo-full="${escapeHTML(p.id)}">${photoThumbs.has(p.id) ? `<img src="${escapeHTML(photoThumbs.get(p.id))}" alt="${escapeHTML(p.alt || p.caption || photoLabel(p.category))}">` : ''}</div>
     <figcaption>${p.caption ? `<p>${escapeHTML(p.caption)}</p>` : ''}<p class="photo-facts">${escapeHTML([p.by ? 'Shared by ' + p.by : '', photoLabel(p.category), p.region, when].filter(Boolean).join(' · '))}</p><p class="photo-usage">${escapeHTML(usage)}</p></figcaption></figure>
     <div class="button-row photo-nav"><button type="button" class="button secondary" data-photo="${escapeHTML(prev ? prev.id : '')}"${prev ? '' : ' disabled'}>Previous</button><span class="photo-pos">${i + 1} of ${list.length}</span><button type="button" class="button secondary" data-photo="${escapeHTML(next ? next.id : '')}"${next ? '' : ' disabled'}>Next</button><span data-photo-original></span></div>`;
   showModal();
   try {
-    const key = LOCKED() ? '' : mentorKey();
-    const d = await (await fetch(`${publicUrl(content.uploadEndpoint)}?action=photo-full&id=${encodeURIComponent(p.id)}${key ? '&key=' + encodeURIComponent(key) : ''}`)).json();
+    const coord = isCoord() ? storageGet(COORD_CODE_KEY) || '' : '';
+    const d = await (await fetch(`${publicUrl(content.uploadEndpoint)}?action=photo-full&id=${encodeURIComponent(p.id)}&key=${encodeURIComponent(mentorKey())}${coord ? '&coord=' + encodeURIComponent(coord) : ''}`)).json();
     const frame = document.querySelector?.(`[data-photo-full="${CSS.escape(p.id)}"]`); if (!frame || !modal.open) return; // still showing this photo
     frame.classList.remove('loading');
     if (d && d.ok && /^data:image\/(jpeg|png|webp);base64,/.test(String(d.src))) frame.innerHTML = `<img src="${escapeHTML(d.src)}" alt="${escapeHTML(p.alt || p.caption || photoLabel(p.category))}">`;
@@ -725,7 +739,9 @@ function openPhotoUpload() {
       <label for="up-files">Photos</label>
       <input id="up-files" type="file" accept="image/jpeg,image/png,image/heic,image/heif,image/webp" multiple required>
       <p class="quiet">JPEG, PNG or HEIC, up to 25 MB each.</p>
-      <label class="check agree"><input type="checkbox" id="up-agree">I took these or have permission to share them. Everyone pictured said yes, and there are no shoppers, babies’ faces, client names, registries or order details.</label>
+      <label class="check agree"><input type="checkbox" id="up-agree">I took these photos, or the person who did said I can share them.</label>
+      <label class="check agree"><input type="checkbox" id="up-consent">Everyone pictured agreed to be in the Squad’s photo archive. No shoppers, babies’ faces, client names, registries or order details.</label>
+      <p class="quiet">Photos join the community archive. Using one in a Reel, marketing or the website needs a separate OK from a coordinator.</p>
       <ul class="upload-list" id="upload-list" aria-live="polite"></ul>
       <div class="form-actions"><button class="button" type="submit" id="up-go">Send for review</button></div>
     </form>`;
@@ -738,7 +754,7 @@ async function runPhotoUpload() {
   status.textContent = '';
   if (!name) { status.textContent = LOCKED() ? 'Add your name first.' : 'Choose your name first.'; $('#up-name').focus(); return; }
   if (!category) { status.textContent = 'Choose a category.'; $('#up-cat').focus(); return; }
-  if (!$('#up-agree').checked) { status.textContent = 'Check the permission box first.'; $('#up-agree').focus(); return; }
+  const box = ['#up-agree', '#up-consent'].find(b => !$(b).checked); if (box) { status.textContent = 'Check both permission boxes first.'; $(box).focus(); return; }
   if (!files.length) { status.textContent = 'Choose at least one photo.'; $('#up-files').focus(); return; }
   const bad = files.find(f => !/^image\//.test(f.type || 'image/heic') || f.size > 25 * 1024 ** 2);
   if (bad) { status.textContent = `${bad.name} can’t be added. Use photos up to 25 MB.`; return; }
@@ -749,7 +765,7 @@ async function runPhotoUpload() {
     const row = $('#up-' + i), bar = row.querySelector('progress'), state = row.querySelector('.up-state');
     try {
       state.textContent = 'Starting';
-      const start = await uploadRequest({ action:'photo-start', name, category, caption, agreed: true, fileName: f.name, type: f.type || 'image/heic', size: f.size, origin: location.origin });
+      const start = await uploadRequest({ action:'photo-start', name, category, caption, agreed: true, consent: true, fileName: f.name, type: f.type || 'image/heic', size: f.size, origin: location.origin });
       if (!start.ok) { state.textContent = start.error || 'Couldn’t start'; row.classList.add('failed'); continue; }
       storageSet(UPLOAD_NAME_KEY, name);
       await putFile(start.uploadUrl, f, p => { bar.value = p; state.textContent = Math.round(p * 100) + '%'; });
@@ -920,7 +936,7 @@ function renderContent() {
   const sections = [['#hero-reels',renderHero],['#casting-projects',renderCasting],['#idea-grid',renderIdeas],['#production-board',renderProduction],['#project-gallery',renderGallery],['#squad-grid',renderSquad],['#wanted-shots',renderWanted],['#week-events',renderWeek],['#ways',renderWays],['#broll-grid',renderBroll],['#photo-grid',renderPhotos],['#reels-view',loadReels],['#deadlines',renderDeadlines],['#resource-links',renderResources],['#public-guides',renderGuides],['#nav-menu',renderMenu]];
   for (const [sel,render] of sections) if (has(sel)) render();
   if (has('#broll-grid') && (brollState === 'idle' || (brollState === 'done' && !!(brollLive && brollLive.public) !== LOCKED()))) loadBroll(true); // B-roll page: folders and clips from Drive (links once signed in)
-  if (has('#photo-grid') && (photoState === 'idle' || (photoState === 'done' && !!(photoLive && photoLive.public) !== LOCKED()))) { photoThumbs.clear(); photoAsked.clear(); loadPhotos(true); } // Photo Bucket: approved photos (more once signed in)
+  if (has('#photo-grid') && (photoState === 'idle' || photoState === 'members' || (LOCKED() && photoState !== 'members'))) { photoThumbs.clear(); photoAsked.clear(); loadPhotos(true); } // Photo Bucket: members only, loads once signed in
   if ((has('#club-dash') || has('#casting-projects')) && (castVideosState === 'idle' || (castVideosState === 'done' && !!(castVideos && castVideos.public) !== LOCKED()))) loadCastVideos(true); // casting calls: who sent footage (links once signed in)
   storageSet('totsquad-last-visit', today());
   if (typeof loadClub === 'function' && typeof club !== 'undefined' && !club && !clubBusy) loadClub(); // club.js, after signing in

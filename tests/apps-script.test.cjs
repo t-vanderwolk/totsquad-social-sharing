@@ -55,7 +55,7 @@ function fakeGoogle(props) {
 }
 function boot(props = { MENTOR_PASSCODE: 'shared-test-pass', COORDINATOR_PASSCODE: 'Coord-123' }) {
   const g = fakeGoogle(props), ctx = vm.createContext({ ...g, Date, Math, JSON, Intl, String, Number, Object, Array, Set, Map, RegExp, Error, isFinite, isNaN });
-  for (const f of ['upload.gs', 'club.gs']) vm.runInContext(fs.readFileSync(path.join(root, 'apps-script', f), 'utf8'), ctx, { filename: f });
+  for (const f of ['upload.gs', 'club.gs', 'photos.gs']) vm.runInContext(fs.readFileSync(path.join(root, 'apps-script', f), 'utf8'), ctx, { filename: f });
   const post = body => ctx.doPost({ postData: { contents: JSON.stringify(body) } });
   const get = p => ctx.doGet({ parameter: p });
   return { ctx, g, post, get };
@@ -716,3 +716,141 @@ console.log('PASS: casting call videos for signed-in creators');
   assert.ok(act.some(w => /replied to Taylor on “The Baby Specialist Games”/.test(w))); assert.ok(act.some(w => /is co-leading “The Baby Specialist Games”/.test(w)));
 }
 console.log('PASS: Idea Bank discussions and production links');
+
+// Photo Bucket (photos.gs): one folder, one sheet. The sheet decides what shows; files are never moved.
+// A fake Drive (REST) that only serves previews to requests carrying the script's token, like Drive for private files.
+function photoDrive(t) {
+  const files = new Map(), log = { writes: [], lh3: 0, uploads: [], anon: 0, lists: 0 };
+  const add = (id, name, parent, extra = {}) => files.set(id, { id, name, parents: [parent], mimeType: extra.folder ? 'application/vnd.google-apps.folder' : extra.mime || 'image/jpeg', size: String(extra.size || 1000), sha256Checksum: extra.sha || '', description: extra.description || '' });
+  const ok = body => ({ getResponseCode: () => 200, getContentText: () => JSON.stringify(body), getHeaders: () => ({}) });
+  const no = code => ({ getResponseCode: () => code, getContentText: () => '{}', getHeaders: () => ({}), getContent: () => [] });
+  const fetch = (url, opts = {}) => {
+    const auth = ((opts.headers || {}).Authorization || '') === 'Bearer test-token', u = new URL(url);
+    if (u.hostname === 'lh3.googleusercontent.com') { log.lh3++; if (!auth) { log.anon++; return no(403); } const s = Number(u.pathname.match(/=s(\d+)$/)[1]); return { getResponseCode: () => 200, getContent: () => [...Buffer.alloc(s * 10, 7)], getHeaders: () => ({ 'Content-Type': 'image/jpeg' }) }; }
+    if (!auth) return no(401);
+    if ((opts.method || 'get') !== 'get' && !/uploadType=resumable/.test(url)) { log.writes.push(url); return no(400); } // this script never changes a Drive file
+    if (/\/upload\/drive\/v3\/files/.test(url)) { log.uploads.push(JSON.parse(opts.payload)); return { getHeaders: () => ({ Location: 'https://upload.example/photo' }), getResponseCode: () => 200 }; }
+    const m = u.pathname.match(/\/drive\/v3\/files\/([^/]+)$/);
+    if (m) { const f = files.get(decodeURIComponent(m[1])); return f ? ok({ thumbnailLink: `https://lh3.googleusercontent.com/drive-storage/${f.id}=s220` }) : no(404); }
+    log.lists++;
+    const q = u.searchParams.get('q'), parent = q.match(/'([^']+)' in parents/)[1];
+    const keep = f => f.parents.includes(parent) && (/mimeType = 'application\/vnd.google-apps.folder'/.test(q) ? /folder$/.test(f.mimeType) : /mimeType contains 'image\/'/.test(q) ? /^image\//.test(f.mimeType) : true);
+    return ok({ files: [...files.values()].filter(keep) });
+  };
+  t.ctx.UrlFetchApp = { fetch, fetchAll: reqs => reqs.map(r => fetch(r.url, r)) };
+  t.ctx.ScriptApp = { getOAuthToken: () => 'test-token' }; t.ctx.console = { log() {}, error() {} };
+  t.ctx.LockService = { getScriptLock: () => ({ waitLock() {}, tryLock: () => true, releaseLock() {} }) };
+  t.ctx.Utilities.base64Encode = bytes => Buffer.from(bytes.map(b => b & 255)).toString('base64');
+  return { files, add, log };
+}
+{
+  const t = boot(), d = photoDrive(t), coordK = { key: 'Coord-123', coordKey: 'Coord-123', coordName: 'Taylor' };
+  const run = s => { const v = vm.runInContext(s, t.ctx); return v === undefined ? v : JSON.parse(JSON.stringify(v)); }; // plain objects (the script runs in another realm)
+  t.post({ action: 'admin-seed', ...coordK, members: [{ name: 'Lora' }] });
+  const lora = t.post({ action: 'account-setup', agreed: true, key: 'shared-test-pass', name: 'Lora Bell', claim: 'Lora', password: 'photo-pass-77' }).key;
+  // Not set up yet: members see "not open yet", signed out sees nothing at all, submissions wait.
+  assert.equal(t.get({ action: 'photo-library', key: lora }).notSetUp, true);
+  for (const a of ['photo-library', 'photo-thumbs', 'photo-full']) for (const k of [undefined, '', 'shared-test-pass', 'acct.fake.key']) assert.equal(t.get({ action: a, key: k, ids: 'sc-aaaaaaaaaaaa', id: 'sc-aaaaaaaaaaaa' }).locked, true, a + ' ' + k);
+  assert.equal(t.post({ action: 'photo-start', name: 'Pat', agreed: true, consent: true, category: 'squad-cup', type: 'image/jpeg', size: 10 }).ok, false);
+  // Taylor made the Photo Bucket folder and uploaded the archive into it herself. Setup uses that folder and makes only the sheet.
+  const shared = run('ROOTS.collab'), pb = t.g.DriveApp.getFolderById(shared).createFolder('Photo Bucket');
+  const madeBefore = t.g.made.length; const setup = run('setupPhotoBucket()');
+  assert.equal(setup.folder, pb.getId()); assert.equal(t.g.made.length, madeBefore); // no folders created
+  assert.deepEqual(run('setupPhotoBucket()'), setup); assert.equal(t.g.made.length, madeBefore); // running it again changes nothing
+  const P = setup.folder, book = t.g.SpreadsheetApp.openById(setup.sheet);
+  assert.deepEqual(book.getSheets().map(s => s.getName()), ['Photos', 'Manifest staging']);
+  const sha = c => c.repeat(64);
+  d.add('fA', '001-Sydney-Proctor.jpg', P, { size: 500, sha: sha('a') });
+  d.add('fB', '005-Sydney-Proctor.jpg', P, { size: 600, sha: sha('b') });
+  d.add('sq', 'squad-cup', P, { folder: true }); // a subfolder inside Photo Bucket is read too
+  d.add('fC', '004-Kaylee-Koll.jpg', 'sq', { size: 700, sha: sha('c') });
+  d.add('fD', '075-Sydney-Proctor.jpg', 'sq', { size: 500, sha: sha('a') }); // same bytes as 001: a duplicate in the archive
+  d.add('fF', '066-Karina Serrano copy.jpg', P, { size: 800, sha: sha('f') }); // renamed in Drive: found by its fingerprint
+  d.add('fG', '090-Tré-Moment.jpg'.normalize('NFD'), P, { size: 900, sha: sha('9') }); // Mac-style name, different bytes from the manifest
+  d.add('fN', 'notes.pdf', P, { mime: 'application/pdf' }); // not an image: ignored
+  // A member opens the gallery before the manifest is in: images are indexed as Pending rows. Nothing is shown.
+  assert.deepEqual(t.get({ action: 'photo-library', key: lora }).photos, []);
+  const rows = () => run('photoRows()'), row = id => rows().find(x => x.photoId === id), byFile = n => rows().find(x => x.driveFileId === n);
+  assert.equal(rows().length, 6); assert.ok(rows().every(r => /^dr-/.test(r.photoId) && r.gallery === 'Pending' && r.usage === 'Community archive only' && r.source === 'Added in Drive'));
+  assert.equal(byFile('fN'), undefined);
+  const sh = book.getSheetByName('Photos'), at = key => run('headerIndex(photoSheet(), PHOTO_COLS)')[key], put = (id, key, v) => sh.getRange(row(id)._row, at(key)).setValue(v);
+  put(byFile('fB').photoId, 'reviewNote', 'Check faces'); // someone already worked on this row
+  // The manifest goes into the staging tab only (as Sheets imports it: some dates become Date values).
+  const cols = ['photoId', 'fileName', 'uploader', 'caption', 'captionOriginal', 'sourceChannel', 'sourceUrl', 'postId', 'postedDate', 'region', 'category', 'confidence', 'categoryReason', 'categoryHint', 'sha256', 'bytes', 'width', 'height', 'duplicateOf', 'reviewStatus', 'reviewFlags', 'excludeReason'];
+  const mrow = o => cols.map(c => o[c] ?? '');
+  const staged = [
+    { photoId: 'sc-aaaaaaaaaaaa', fileName: '001-Sydney-Proctor.jpg', uploader: 'Sydney Proctor', caption: '=Things in my purse', postedDate: new Date('2026-11-28T12:00:00Z'), region: 'Western Wanderers', category: 'Welcome Hours', confidence: 'high', sha256: sha('a'), bytes: 500, reviewStatus: 'ready-for-review' },
+    { photoId: 'sc-bbbbbbbbbbbb', fileName: '005-Sydney-Proctor.jpg', uploader: 'Sydney Proctor', confidence: 'none', categoryHint: 'Scavenger Hunts', sha256: sha('b'), bytes: 600, reviewStatus: 'needs-review', reviewFlags: 'people-visible' },
+    { photoId: 'sc-cccccccccccc', fileName: '004-Kaylee-Koll.jpg', uploader: 'Kaylee Koll', sha256: sha('c'), bytes: 700, reviewStatus: 'excluded', excludeReason: 'Product listing image (Babylist)' },
+    { photoId: 'sc-dddddddddddd', fileName: '075-Sydney-Proctor.jpg', uploader: 'Sydney Proctor', sha256: sha('a'), bytes: 500, reviewStatus: 'duplicate', duplicateOf: '005-Sydney-Proctor.jpg' },
+    { photoId: '', fileName: '', uploader: 'Kathryn Thomas', reviewStatus: 'missing' },
+    { photoId: 'sc-ffffffffffff', fileName: '066-Karina-Serrano.jpg', uploader: 'Karina Serrano', category: 'Squad Cup', confidence: 'medium', sha256: sha('f'), bytes: 800, reviewStatus: 'needs-review' },
+    { photoId: 'sc-999999999999', fileName: '090-Tré-Moment.jpg', uploader: 'Tré Moment', category: 'Scavenger Hunts', confidence: 'high', sha256: sha('e'), bytes: 900, reviewStatus: 'ready-for-review' },
+    { photoId: 'sc-121212121212', fileName: '012-Karina-Serrano.jpg', uploader: 'Karina Serrano', sha256: sha('1'), bytes: 1, reviewStatus: 'needs-review' }];
+  const staging = book.getSheetByName('Manifest staging'); [cols, ...staged.map(mrow)].forEach(r => staging.appendRow(r));
+  let r = run('importPhotoManifest()');
+  assert.deepEqual([r.added, r.kept, r.tookOverDriveRows, r.mergedIntoEditedRows, r.notInDrive, r.hashMismatch], [7, 0, 4, 1, 2, ['090-Tré-Moment.jpg']]);
+  assert.deepEqual(d.log.writes, []); assert.equal(d.log.uploads.length, 0); // an import never moves, uploads or copies a file
+  // Drive rows became their manifest rows (same file, same row); the edited one kept its note and gained the manifest's details.
+  assert.deepEqual(['fA', 'fB', 'fC', 'fD', 'fF'].map(f => byFile(f).photoId), ['sc-aaaaaaaaaaaa', 'sc-bbbbbbbbbbbb', 'sc-cccccccccccc', 'sc-dddddddddddd', 'sc-ffffffffffff']);
+  assert.deepEqual([row('sc-bbbbbbbbbbbb').reviewNote, row('sc-bbbbbbbbbbbb').flags, row('sc-bbbbbbbbbbbb').uploader, row('sc-bbbbbbbbbbbb').source], ['Check faces', 'people-visible', 'Sydney Proctor', 'Squad Cup archive']);
+  assert.equal(rows().length, 8); // 6 images + 2 manifest photos not in Drive yet
+  assert.match(byFile('fG').photoId, /^dr-/); assert.equal(row('sc-999999999999').driveFileId, ''); // same name, different bytes: never linked by name alone
+  const ids = rows().map(x => x.driveFileId).filter(Boolean); assert.equal(new Set(ids).size, ids.length);
+  assert.deepEqual(['sc-aaaaaaaaaaaa', 'sc-cccccccccccc', 'sc-dddddddddddd'].map(id => row(id).gallery), ['Pending', 'Excluded', 'Duplicate']);
+  assert.equal(row('sc-aaaaaaaaaaaa').caption, "'=Things in my purse"); assert.equal(row('sc-aaaaaaaaaaaa').postedDate, '2026-11-28'); assert.equal(row('sc-aaaaaaaaaaaa').category, 'Welcome Hours');
+  assert.equal(row('sc-ffffffffffff').category, ''); assert.equal(row('sc-ffffffffffff').categoryHint, 'Squad Cup'); // a suggestion is never filed as the category
+  assert.match(row('sc-aaaaaaaaaaaa').rights, /Community archive only/); assert.ok(rows().every(x => x.usage === 'Community archive only'));
+  // Re-import: every edit kept, no new rows.
+  put('sc-aaaaaaaaaaaa', 'caption', 'Things in my purse for Welcome Hours'); const n = rows().length;
+  r = run('importPhotoManifest()'); assert.deepEqual([r.added, r.kept], [0, 7]); assert.equal(row('sc-bbbbbbbbbbbb').reviewNote, 'Check faces'); assert.equal(rows().length, n); assert.equal(row('sc-aaaaaaaaaaaa').caption, 'Things in my purse for Welcome Hours');
+  // The missing file arrives later: indexed to its manifest row automatically, no new row.
+  d.add('fM', '012-Karina-Serrano.jpg', 'sq', { size: 1, sha: sha('1') }); run('photoRefresh()'); t.get({ action: 'photo-library', key: lora });
+  assert.equal(row('sc-121212121212').driveFileId, 'fM'); assert.equal(rows().length, n);
+  // Visibility is the sheet's Gallery column alone. Approved without a category isn't shown.
+  put('sc-aaaaaaaaaaaa', 'gallery', 'Approved'); put('sc-ffffffffffff', 'gallery', 'Approved'); run('photoRefresh()');
+  let lib = t.get({ action: 'photo-library', key: lora });
+  assert.deepEqual(lib.photos, [{ id: 'sc-aaaaaaaaaaaa', category: 'welcome-hours', caption: 'Things in my purse for Welcome Hours', by: 'Sydney Proctor', region: 'Western Wanderers', date: '2026-11-28', usage: 'community-archive', w: 0, h: 0 }]);
+  for (const leak of ['fA', 'drive.google', 'googleapis', '001-Sydney', 'people-visible', 'Rights', P]) assert.ok(!JSON.stringify(lib).includes(leak), leak);
+  assert.equal(t.post({ action: 'admin-photos', key: lora, coordKey: 'nope' }).coordLocked, true);
+  r = t.post({ action: 'admin-photos', ...coordK }); assert.deepEqual([r.ok, r.approved, r.needsCategory], [true, 2, 1]);
+  // Previews: only approved photos, fetched with the script's token, a dozen at most, then served from cache.
+  const before = d.log.lh3; let th = t.get({ action: 'photo-thumbs', key: lora, ids: 'sc-aaaaaaaaaaaa,sc-cccccccccccc,../x,sc-zzzz' });
+  assert.deepEqual(Object.keys(th.thumbs), ['sc-aaaaaaaaaaaa']); assert.match(th.thumbs['sc-aaaaaaaaaaaa'], /^data:image\/jpeg;base64,/);
+  assert.equal(Buffer.from(th.thumbs['sc-aaaaaaaaaaaa'].split(',')[1], 'base64').length, 4000); // the 400 px size was asked for
+  assert.equal(d.log.lh3, before + 1); assert.equal(d.log.anon, 0);
+  t.get({ action: 'photo-thumbs', key: lora, ids: 'sc-aaaaaaaaaaaa' }); assert.equal(d.log.lh3, before + 1); // cached
+  assert.equal(run("photoThumbsReply({ key: 'Coord-123', ids: Array.from({ length: 30 }, (_, i) => 'sc-' + String(i).padStart(12, '0')).join(',') })").ok, true);
+  // A preview link alone gets nothing without the script's access: the files are private.
+  assert.equal(t.ctx.UrlFetchApp.fetch('https://lh3.googleusercontent.com/drive-storage/fA=s400', {}).getResponseCode(), 403);
+  // Larger view: members get the image; only coordinators get the Drive link.
+  let full = t.get({ action: 'photo-full', key: lora, id: 'sc-aaaaaaaaaaaa' }); assert.equal(Buffer.from(full.src.split(',')[1], 'base64').length, 12000); assert.equal(full.original, '');
+  full = t.get({ action: 'photo-full', key: 'Coord-123', coord: 'Coord-123', id: 'sc-aaaaaaaaaaaa' }); assert.equal(full.original, 'https://drive.google.com/file/d/fA/view');
+  assert.equal(t.get({ action: 'photo-full', key: lora, id: 'sc-cccccccccccc' }).ok, false); // not approved: no image
+  // Usage is its own decision: clearing a photo for content doesn't change the gallery, and approving never clears usage.
+  put('sc-aaaaaaaaaaaa', 'usage', 'Creators Club content'); run('photoRefresh()');
+  lib = t.get({ action: 'photo-library', key: lora }); assert.equal(lib.photos[0].usage, 'creators-content'); assert.equal(lib.total, 1);
+  put('sc-aaaaaaaaaaaa', 'usage', 'whatever'); run('photoRefresh()'); assert.equal(t.get({ action: 'photo-library', key: lora }).photos[0].usage, 'community-archive'); // unclear = most limited
+  // Declined or back to Pending: out of the gallery, with the file left where it is.
+  put('sc-aaaaaaaaaaaa', 'gallery', 'Declined'); run('photoRefresh()'); assert.equal(t.get({ action: 'photo-library', key: lora }).total, 0);
+  put('sc-aaaaaaaaaaaa', 'gallery', 'Approved'); run('photoRefresh()'); assert.equal(t.get({ action: 'photo-library', key: lora }).total, 1);
+  d.files.delete('fA'); run('photoRefresh()'); assert.equal(t.get({ action: 'photo-library', key: lora }).total, 0); // file gone from the folder: not shown
+  d.add('fA', '001-Sydney-Proctor.jpg', P, { size: 500, sha: sha('a') }); run('photoRefresh()');
+  // Submissions: any specialist, no password, both permission boxes, five categories only, photos only, 25 MB.
+  const sub = { action: 'photo-start', name: 'Pat Rivera', agreed: true, consent: true, category: 'behind-the-scenes', caption: 'Our new display', fileName: 'IMG_1.jpg', type: 'image/jpeg', size: 2e6 };
+  assert.match(t.post({ ...sub, consent: false }).error, /both permission boxes/); assert.match(t.post({ ...sub, agreed: undefined }).error, /both permission boxes/);
+  assert.match(t.post({ ...sub, category: 'baby-gear' }).error, /category/); assert.match(t.post({ ...sub, type: 'video/mp4' }).error, /Only photos/); assert.match(t.post({ ...sub, size: 30e6 }).error, /25 MB/);
+  r = t.post(sub); assert.equal(r.ok, true); assert.equal(r.uploadUrl, 'https://upload.example/photo'); assert.ok(!('folderUrl' in r));
+  const up = d.log.uploads.at(-1); assert.deepEqual(up.parents, [P]); const pid = up.description.match(/Photo Bucket submission (pb-[a-f0-9]{12})/)[1];
+  assert.deepEqual([row(pid).gallery, row(pid).category, row(pid).source, row(pid).usage, row(pid).uploader], ['Pending', 'Behind the Scenes', 'Submission', 'Community archive only', 'Pat Rivera']);
+  assert.match(row(pid).rights, /Confirmed by Pat Rivera on \d{4}-\d\d-\d\d: took the photo or has permission to share it; everyone pictured agreed/);
+  d.add('fS', 'IMG_1.jpg', P, { description: up.description }); // the upload finished
+  const count = rows().length; r = t.post({ action: 'admin-photos', ...coordK }); assert.equal(row(pid).driveFileId, 'fS'); assert.equal(rows().length, count); // linked to its row, no extra row
+  assert.equal(t.get({ action: 'photo-library', key: lora }).total, 1); // still private until approved
+  put(pid, 'gallery', 'Approved'); run('photoRefresh()'); assert.ok(t.get({ action: 'photo-library', key: lora }).photos.some(p => p.id === pid));
+  assert.deepEqual(d.log.writes, []); // nothing in this whole flow changed a Drive file
+  // The rest of the Creators Club is untouched: B-roll uploads still go to their own review folder.
+  t.ctx.UrlFetchApp = { fetch: (url, opts) => { t.g.made.push(JSON.parse(opts.payload).parents[0]); return { getHeaders: () => ({ Location: 'https://upload.example/x' }), getResponseCode: () => 200 }; } };
+  assert.equal(t.post({ action: 'broll-start', name: 'Pat', fileName: 'x.mov', type: 'video/mp4', size: 10, agreed: true }).ok, true); assert.match(t.g.made.at(-1), /B-roll to review\/Pat$/);
+}
+console.log('PASS: Photo Bucket: one folder, sheet-controlled, members only, safe re-imports, private previews, submissions');
