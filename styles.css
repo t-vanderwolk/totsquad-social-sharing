@@ -1585,3 +1585,47 @@ dialog:has(.weekly-brief-view) #modal-title{font-size:clamp(28px,3.5vw,40px);lin
 .broll-paths strong{color:var(--plum-ink);font-size:15px}
 .broll-paths span{font-size:13px;color:var(--muted)}
 @media (max-width:640px){.broll-paths{grid-template-columns:1fr}}
+
+/* ---------- Media Library switch (B-roll library | Photo Bucket) ---------- */
+.media-switch{display:inline-flex;gap:4px;padding:4px;margin:var(--s3) 0 0;background:var(--lavender);border-radius:100px}
+.media-switch a{min-height:36px;display:inline-flex;align-items:center;padding:6px 16px;border-radius:100px;font-size:13px;font-weight:700;color:var(--plum-text);text-decoration:none}
+.media-switch a:hover{background:var(--white)}
+.media-switch a[aria-current=page]{background:var(--plum);color:var(--white)}
+
+/* ---------- Photo Bucket (photos.html) ---------- */
+.photo-tools{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--s4);flex-wrap:wrap;margin-bottom:var(--s4)}
+.photo-tools .broll-head{margin:0}
+.photo-summary{font:600 15px var(--sans);color:var(--muted);margin-left:4px}
+.photo-search{flex:0 1 320px}
+.photo-search input{border-radius:100px;padding:10px 18px}
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:var(--s5) var(--s4)}
+.photo-grid>.empty-state,.photo-grid>.broll-status{grid-column:1/-1}
+.photo-card{display:flex;flex-direction:column;gap:var(--s2);min-width:0;padding:6px 6px var(--s3);border:0;border-radius:6px;background:var(--white);box-shadow:var(--shadow);text-align:left;color:var(--plum-ink);cursor:zoom-in}
+.photo-card:hover .photo-thumb img{transform:scale(1.03)}
+.photo-card:focus-visible{outline:3px solid var(--plum);outline-offset:3px}
+.photo-thumb{position:relative;display:block;aspect-ratio:4/5;border-radius:3px;overflow:hidden;background:var(--linen)}
+.photo-thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .25s ease}
+.photo-thumb.loading{background:linear-gradient(100deg,var(--linen) 30%,var(--lavender) 50%,var(--linen) 70%);background-size:300% 100%;animation:photo-shimmer 1.4s linear infinite}
+.photo-thumb.missing::after{content:'Preview unavailable';position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:var(--muted)}
+@keyframes photo-shimmer{to{background-position:-150% 0}}
+@media (prefers-reduced-motion:reduce){.photo-thumb.loading{animation:none}.photo-thumb img{transition:none}}
+.photo-meta{display:flex;flex-direction:column;gap:2px;padding:0 4px;min-width:0}
+.photo-cap{font-size:14px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.photo-by{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.photo-card.skeleton{cursor:default;box-shadow:none;border:1px solid var(--line-soft)}
+.photo-more{display:flex;justify-content:center;margin:var(--s6) 0 0}
+.photo-more .count{color:var(--muted);font-weight:500;margin-left:4px}
+.photo-rules{margin:var(--s8) 0 64px}
+.photo-view{margin:0}
+.photo-frame{display:grid;place-items:center;min-height:240px;max-height:min(70dvh,720px);border-radius:var(--r-sm);overflow:hidden;background:var(--plum-ink)}
+.photo-frame img{max-width:100%;max-height:min(70dvh,720px);object-fit:contain;display:block}
+.photo-frame.loading{background:linear-gradient(100deg,#3b2139 30%,#4e2f4b 50%,#3b2139 70%);background-size:300% 100%;animation:photo-shimmer 1.4s linear infinite}
+.photo-view figcaption{margin-top:var(--s4)}
+.photo-view figcaption p{margin:0 0 var(--s2)}
+.photo-facts{font-size:13px;font-weight:600;color:var(--plum-text)}
+.photo-usage{font-size:12px;color:var(--muted)}
+.photo-nav{align-items:center;margin:var(--s4) 0 var(--s6)}
+.photo-pos{font-size:13px;color:var(--muted)}
+@media (max-width:560px){.photo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s4) var(--s3)}.photo-search{flex-basis:100%}}
+body.embed .photo-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+body.embed .media-switch{margin-bottom:var(--s4)}

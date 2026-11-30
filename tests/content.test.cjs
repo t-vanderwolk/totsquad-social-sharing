@@ -690,7 +690,7 @@ console.log('PASS: landing page structure');
   // Production never runs the preview: no test backend flag, no localhost endpoint, preview kit is git-ignored.
   const content = fs.readFileSync(root + '/content.js', 'utf8');
   assert.doesNotMatch(content, /testBackend|localhost|__test-backend|preview-creator-pass|Preview-Coord/);
-  for (const f of ['script.js', 'club.js', 'index.html', 'b-roll.html', 'ideas.html', 'reels.html']) assert.doesNotMatch(fs.readFileSync(root + '/' + f, 'utf8'), /localhost|__test-backend|preview-creator-pass|Preview-Coord|squad-pass-1/, f);
+  for (const f of ['script.js', 'club.js', 'index.html', 'b-roll.html', 'photos.html', 'ideas.html', 'reels.html']) assert.doesNotMatch(fs.readFileSync(root + '/' + f, 'utf8'), /localhost|__test-backend|preview-creator-pass|Preview-Coord|squad-pass-1/, f);
   assert.match(fs.readFileSync(root + '/.gitignore', 'utf8'), /^\.qa\/$/m);
   assert.match(content, /uploadEndpoint: 'https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec'/);
   assert.equal(C.run('SIMULATED()'), false); assert.equal(C.run("simulatedNote()"), '');
@@ -954,3 +954,38 @@ console.log('PASS: Pass the Toy example clip for every specialist');
   assert.match(html, /<h2 id="casting-title">Current opportunities<\/h2>/);
 }
 console.log('PASS: UX pass: active projects, formats, B-roll paths, nav');
+
+// Photo Bucket: a Media Library page next to the B-roll library. Photos come from the script as our own IDs and
+// image data only: never a Drive link or file ID on the page, and the original link only when the script sends one.
+{
+  const pb = fs.readFileSync(root + '/photos.html', 'utf8'), br = fs.readFileSync(root + '/b-roll.html', 'utf8');
+  assert.match(pb, /<h1 id="title">Photo Bucket<\/h1>/); assert.match(pb, /The Squad, through our own lens\./);
+  assert.match(pb, /<a class="button secondary" href="#photo-gallery">Browse photos<\/a><span id="photo-add"><\/span>/);
+  for (const page of [pb, br]) { assert.match(page, /<nav class="media-switch" aria-label="Media Library">\s*<a href="b-roll.html"[^>]*>B-roll library<\/a>\s*<a href="photos.html"[^>]*>Photo Bucket<\/a>/); }
+  assert.match(pb, /href="photos.html" aria-current="page"/); assert.match(br, /href="b-roll.html" aria-current="page"/);
+  assert.match(br, /id="broll-grid"/); // the B-roll page keeps its URL and sections
+  const P = boot(undefined, false, new Map()); P.run('renderPhotos()'); // signed out
+  assert.match(P.html('#photo-add'), /data-action="upload" data-dest="photos">Add photos</);
+  P.run(`photoState = 'done'; photoLive = { ok:true, public:true, photos:[
+    { id:'sc-aaaaaaaaaaaa', category:'welcome-hours', caption:'Got my welcome kit!', by:'Karina S.', region:'Western Wanderers', date:'2026-11-15' },
+    { id:'sc-bbbbbbbbbbbb', category:'behind-the-scenes', caption:'Meet Benny', by:'Kristin J.' },
+    { id:'https://drive.google.com/file/d/x', category:'squad-cup', caption:'not our ID' },
+    { id:'sc-cccccccccccc', category:'baby-gear', caption:'not a Photo Bucket category' }] }; renderPhotos()`);
+  const grid = P.html('#photo-grid');
+  assert.equal((grid.match(/class="photo-card"/g) || []).length, 2); assert.doesNotMatch(grid, /drive\.google|not our ID|not a Photo Bucket/);
+  assert.match(grid, /Karina S\. · Welcome Hours/); assert.match(P.html('#photo-filters'), /Welcome Hours <span class="count">1<\/span>/);
+  assert.match(P.html('#photo-filters'), /Meet the Squad <span class="count">0<\/span>/);
+  P.run(`photoFilter = 'meet-the-squad'; renderPhotos()`); assert.match(P.html('#photo-grid'), /No Meet the Squad photos yet\.[\s\S]*Add photos/);
+  P.run(`photoFilter = 'all'; photoQuery = 'western'; renderPhotos()`); assert.match(P.html('#photo-grid'), /Got my welcome kit/); assert.doesNotMatch(P.html('#photo-grid'), /Meet Benny/);
+  P.run(`photoQuery = 'nobody here'; renderPhotos()`); assert.match(P.html('#photo-grid'), /No photos match that search\.[\s\S]*data-photo-clear/);
+  P.run(`photoQuery = ''; photoLive.photos = Array.from({ length: 30 }, (_, i) => ({ id: 'sc-' + String(i).padStart(12, '0'), category: 'squad-cup' })); renderPhotos()`);
+  assert.equal((P.html('#photo-grid').match(/class="photo-card"/g) || []).length, 24); assert.match(P.html('#photo-more'), /Show more photos <span class="count">6 more<\/span>/);
+  // A backend from before the Photo Bucket answers without photos: "opens soon", with Add photos still there.
+  P.run(`photoState = 'soon'; renderPhotos()`); assert.match(P.html('#photo-grid'), /The Photo Bucket opens soon\./);
+  // Anyone can add photos without signing in, as with B-roll; the form asks for a category and permission first.
+  assert.match(fs.readFileSync(root + '/script.js', 'utf8'), /a\.dataset\.dest === 'broll' \|\| a\.dataset\.dest === 'photos'\); \/\/ anyone can send B-roll or photos/);
+  P.run('openPhotoUpload()'); const form = P.html('#modal-body');
+  assert.match(form, /id="up-cat"[\s\S]*Meet the Squad[\s\S]*Behind the Scenes/); assert.match(form, /id="up-agree"/); assert.match(form, /accept="image\/jpeg,image\/png,image\/heic,image\/heif,image\/webp"/);
+  P.run('renderGuides()'); assert.match(P.html('#public-guides'), /data-tool-page="photos.html"/); // a public page, like the B-roll library
+}
+console.log('PASS: Photo Bucket page: filters, search, paging, no Drive links');
