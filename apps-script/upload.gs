@@ -745,13 +745,13 @@ function doGet(e) {
   if (action === 'casting') return castingReply(e.parameter); // public calls for everyone; Creators Club calls only with a sign-in
   if (action === 'broll-library' && !isMentor(e.parameter.key)) return brollLibraryPublic(); // signed out: folders and clip previews, never a link
   if (action === 'cast-videos' && !isMentor(e.parameter.key)) return castVideosPublic(); // signed out: who sent footage for public calls, with a preview, never a link
+  if (action === 'photo-library') return photoLibraryReply(e.parameter); // the whole Squad, no sign-in (Taylor, Nov 30, 2026): approved photos only, no Drive links (photos.gs)
+  if (action === 'photo-thumbs') return photoThumbsReply(e.parameter); // previews as image data; the files stay private in Drive
+  if (action === 'photo-full') return photoFullReply(e.parameter); // one photo, larger; coordinators also get the Drive link
   if (action && !isMentor(e.parameter.key)) return locked();
   if (action === 'ideas') { const list = readIdeas(); return reply({ ok: true, ideas: list, counts: discussionCounts(list) }); } // creators only; counts = live discussion comments per idea
   if (action === 'broll-library') return brollLibraryReply(e.parameter); // creators only: approved B-roll, synced from Drive
   if (action === 'cast-videos') return castVideosReply(e.parameter); // creators only: videos sent in for each casting call
-  if (action === 'photo-library') return photoLibraryReply(e.parameter); // creators only: approved Photo Bucket photos, no Drive links (photos.gs)
-  if (action === 'photo-thumbs') return photoThumbsReply(e.parameter); // creators only: previews as image data, files stay private
-  if (action === 'photo-full') return photoFullReply(e.parameter); // creators only: one photo, larger; coordinators also get the Drive link
   if (action === 'club') { const me = accountName(e.parameter.key); return reply(clubForCreator(me ? rosterName(me) : clean(e.parameter.name))); }
   if (action === 'gate') return reply({ ok: true });
   if (action === 'activity') return reply({ ok: true, activity: readActivity() });

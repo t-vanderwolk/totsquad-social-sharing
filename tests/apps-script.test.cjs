@@ -748,9 +748,8 @@ function photoDrive(t) {
   const run = s => { const v = vm.runInContext(s, t.ctx); return v === undefined ? v : JSON.parse(JSON.stringify(v)); }; // plain objects (the script runs in another realm)
   t.post({ action: 'admin-seed', ...coordK, members: [{ name: 'Lora' }] });
   const lora = t.post({ action: 'account-setup', agreed: true, key: 'shared-test-pass', name: 'Lora Bell', claim: 'Lora', password: 'photo-pass-77' }).key;
-  // Not set up yet: members see "not open yet", signed out sees nothing at all, submissions wait.
-  assert.equal(t.get({ action: 'photo-library', key: lora }).notSetUp, true);
-  for (const a of ['photo-library', 'photo-thumbs', 'photo-full']) for (const k of [undefined, '', 'shared-test-pass', 'acct.fake.key']) assert.equal(t.get({ action: a, key: k, ids: 'sc-aaaaaaaaaaaa', id: 'sc-aaaaaaaaaaaa' }).locked, true, a + ' ' + k);
+  // Not set up yet: "not open yet" for everyone, submissions wait.
+  for (const k of [lora, undefined]) assert.equal(t.get({ action: 'photo-library', key: k }).notSetUp, true);
   assert.equal(t.post({ action: 'photo-start', name: 'Pat', agreed: true, consent: true, category: 'squad-cup', type: 'image/jpeg', size: 10 }).ok, false);
   // Taylor made the Photo Bucket folder and uploaded the archive into it herself. Setup uses that folder and makes only the sheet.
   const shared = run('ROOTS.collab'), pb = t.g.DriveApp.getFolderById(shared).createFolder('Photo Bucket');
@@ -814,7 +813,17 @@ function photoDrive(t) {
   for (const leak of ['fA', 'drive.google', 'googleapis', '001-Sydney', 'people-visible', 'Rights', P]) assert.ok(!JSON.stringify(lib).includes(leak), leak);
   assert.equal(t.post({ action: 'admin-photos', key: lora, coordKey: 'nope' }).coordLocked, true);
   r = t.post({ action: 'admin-photos', ...coordK }); assert.deepEqual([r.ok, r.approved, r.needsCategory], [true, 2, 1]);
+  // The whole Squad: no sign-in needed. Signed out sees the same approved photos, names as "First L.", still no Drive details.
+  for (const k of [undefined, '', 'shared-test-pass', 'acct.fake.key']) {
+    const pub = t.get({ action: 'photo-library', key: k }); assert.equal(pub.public, true, String(k));
+    assert.deepEqual(pub.photos.map(p => [p.id, p.by, p.usage]), [['sc-aaaaaaaaaaaa', 'Sydney P.', 'community-archive']]);
+    for (const leak of ['fA', 'drive.google', 'Sydney Proctor', '001-Sydney', 'people-visible']) assert.ok(!JSON.stringify(pub).includes(leak), leak);
+  }
+  assert.equal(lib.public, undefined); // members get full names
+  assert.deepEqual(Object.keys(t.get({ action: 'photo-thumbs', ids: 'sc-aaaaaaaaaaaa,sc-cccccccccccc' }).thumbs), ['sc-aaaaaaaaaaaa']); // still approved only
+  assert.equal(t.get({ action: 'photo-full', id: 'sc-aaaaaaaaaaaa' }).original, ''); assert.equal(t.get({ action: 'photo-full', id: 'sc-cccccccccccc' }).ok, false);
   // Previews: only approved photos, fetched with the script's token, a dozen at most, then served from cache.
+  run('photoRefresh()'); vm.runInContext("CacheService.getScriptCache().remove('pt1-sc-aaaaaaaaaaaa')", t.ctx);
   const before = d.log.lh3; let th = t.get({ action: 'photo-thumbs', key: lora, ids: 'sc-aaaaaaaaaaaa,sc-cccccccccccc,../x,sc-zzzz' });
   assert.deepEqual(Object.keys(th.thumbs), ['sc-aaaaaaaaaaaa']); assert.match(th.thumbs['sc-aaaaaaaaaaaa'], /^data:image\/jpeg;base64,/);
   assert.equal(Buffer.from(th.thumbs['sc-aaaaaaaaaaaa'].split(',')[1], 'base64').length, 4000); // the 400 px size was asked for
@@ -853,4 +862,4 @@ function photoDrive(t) {
   t.ctx.UrlFetchApp = { fetch: (url, opts) => { t.g.made.push(JSON.parse(opts.payload).parents[0]); return { getHeaders: () => ({ Location: 'https://upload.example/x' }), getResponseCode: () => 200 }; } };
   assert.equal(t.post({ action: 'broll-start', name: 'Pat', fileName: 'x.mov', type: 'video/mp4', size: 10, agreed: true }).ok, true); assert.match(t.g.made.at(-1), /B-roll to review\/Pat$/);
 }
-console.log('PASS: Photo Bucket: one folder, sheet-controlled, members only, safe re-imports, private previews, submissions');
+console.log('PASS: Photo Bucket: one folder, sheet-controlled, open to the Squad, safe re-imports, private previews, submissions');

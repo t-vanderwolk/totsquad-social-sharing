@@ -966,11 +966,10 @@ console.log('PASS: UX pass: active projects, formats, B-roll paths, nav');
   assert.match(br, /id="broll-grid"/); // the B-roll page keeps its URL and sections
   const P = boot(undefined, false, new Map()); P.run('renderPhotos()'); // signed out
   assert.match(P.html('#photo-add'), /data-action="upload" data-dest="photos">Add photos</);
-  // Signed out: no photos are ever asked for. A sign-in prompt, and Add photos stays open to every specialist.
-  let asked = 0; P.ctx.fetch = async () => { asked++; return { json: async () => ({ ok: true, photos: [] }) }; };
-  P.run('loadPhotos(true)'); assert.equal(asked, 0); assert.equal(P.run('photoState'), 'members');
-  assert.match(P.html('#photo-grid'), /Sign in to browse the Photo Bucket\.[\s\S]*#mentor-signin">Sign in<\/a>[\s\S]*data-dest="photos">Add photos/);
-  assert.match(P.html('#photo-access'), /Browsing is for Creators Club members/);
+  // Signed out: the gallery loads for everyone (the whole Squad), no sign-in prompt.
+  let asked = ''; P.ctx.fetch = async url => { asked = url; return { json: async () => ({ ok: true, public: true, photos: [] }) }; };
+  P.run('loadPhotos(true)'); assert.match(asked, /action=photo-library$/); // no key when signed out
+  assert.match(P.html('#photo-access'), /For the whole Squad: browse, and add your own\./); assert.doesNotMatch(P.html('#photo-grid'), /Sign in to browse/);
   P.run(`photoState = 'done'; photoLive = { ok:true, public:true, photos:[
     { id:'sc-aaaaaaaaaaaa', category:'welcome-hours', caption:'Got my welcome kit!', by:'Karina S.', region:'Western Wanderers', date:'2026-11-15' },
     { id:'sc-bbbbbbbbbbbb', category:'behind-the-scenes', caption:'Meet Benny', by:'Kristin J.' },

@@ -18,9 +18,11 @@
      Usage     Community archive only (the default) | Creators Club content | Marketing and website
    Approving a photo for the gallery never changes its usage. A new file is always Pending and Community archive only.
 
-   Who sees what: photo-library, photo-thumbs and photo-full need a Creators Club sign-in (doGet checks isMentor before
-   they're reached); signed-out visitors see no photos. photo-start is open to any specialist: the photo lands in Photo
-   Bucket with a Pending row. The page never gets a Drive file ID or link; coordinators alone get the Drive link to an
+   Who sees what (Taylor's decision, Nov 30, 2026: the Photo Bucket is for the whole Squad, not a Creators Club benefit):
+   anyone can browse approved photos and add photos, with no sign-in. Signed out, names show as "First L."; signed-in
+   members see full names. Only Approved photos are ever listed or previewed. Disco can't tell the page who is viewing
+   (checked Nov 30: it loads the plain page URL), so this is open to anyone with the page or script address.
+   photo-start lands the photo in Photo Bucket with a Pending row. The page never gets a Drive file ID or link; coordinators alone get the Drive link to an
    original, and Drive still checks their access. Previews are fetched by this script with its own access and sent as
    image data, so no file is ever shared "anyone with the link". */
 const PHOTO_CATS = [['meet-the-squad', 'Meet the Squad'], ['welcome-hours', 'Welcome Hours'], ['scavenger-hunts', 'Scavenger Hunts'], ['squad-cup', 'Squad Cup'], ['behind-the-scenes', 'Behind the Scenes']];
@@ -253,9 +255,13 @@ function photoLibrary(props) {
 }
 const photoNotSetUp = () => reply({ ok: false, notSetUp: true, error: 'The Photo Bucket isn’t open yet.' });
 function photoLibraryReply(params) {
-  if (!isMentor(params && params.key)) return locked(); // checked again here: never list photos without a sign-in
   const props = photoProps(); if (!props) return photoNotSetUp();
-  try { return ContentService.createTextOutput(photoLibrary(props).json).setMimeType(ContentService.MimeType.JSON); }
+  try {
+    const json = photoLibrary(props).json;
+    if (isMentor(params && params.key)) return ContentService.createTextOutput(json).setMimeType(ContentService.MimeType.JSON);
+    const lib = JSON.parse(json); lib.public = true; lib.photos.forEach(p => { p.by = shortName(p.by); }); // signed out: "First L."
+    return reply(lib);
+  }
   catch (err) { console.error(err); return reply({ ok: false, error: 'The Photo Bucket couldn’t load from Drive. Try again in a minute.' }); }
 }
 // Drive previews, fetched with the script's own access (the files stay private) and sent as image data.
@@ -279,7 +285,6 @@ function photoImageData(driveIds, size) {
   return out;
 }
 function photoThumbsReply(params) {
-  if (!isMentor(params && params.key)) return locked();
   const props = photoProps(); if (!props) return photoNotSetUp();
   try {
     const ids = String(params.ids || '').split(',').map(s => s.trim()).filter(id => PHOTO_ID.test(id)).slice(0, PHOTO_BATCH);
@@ -291,7 +296,6 @@ function photoThumbsReply(params) {
   } catch (err) { console.error(err); return reply({ ok: false, error: 'Previews couldn’t load from Drive. Try again in a minute.' }); }
 }
 function photoFullReply(params) {
-  if (!isMentor(params && params.key)) return locked();
   const props = photoProps(); if (!props) return photoNotSetUp();
   try {
     const id = String(params.id || ''); const index = photoLibrary(props).index;
