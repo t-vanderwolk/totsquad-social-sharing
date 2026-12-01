@@ -1085,7 +1085,8 @@ console.log('PASS: Squad Scrapbook: landing entry to the Photo Bucket and Meet t
   // Drive unreachable: the saved list stays rather than an error.
   const c = boot(undefined, false, store); c.ctx.fetch = async () => { throw new Error('offline'); }; await c.run('loadBroll()'); assert.equal(c.run('brollState'), 'done');
   // Refresh from Drive (force) never uses it; an hour-old copy is ignored; a signed-in visitor never gets the signed-out copy, or the reverse.
-  const d = boot(undefined, false, store); d.ctx.fetch = () => new Promise(() => {}); d.run('loadBroll(true)'); assert.equal(d.run('brollState'), 'loading');
+  const d = boot(undefined, false, store); d.ctx.fetch = () => new Promise(() => {}); d.run('loadBroll(true, true)'); assert.equal(d.run('brollState'), 'loading');
+  const g = boot(undefined, false, store); g.ctx.fetch = () => new Promise(() => {}); g.run('loadBroll(true)'); assert.equal(g.run('brollState'), 'done'); // the page's first load (forced past the busy check) still uses it
   store.set('totsquad-broll-v1', JSON.stringify({ ...saved, at: Date.now() - 3600001 })); const e = boot(undefined, false, store); e.ctx.fetch = () => new Promise(() => {}); e.run('loadBroll()'); assert.equal(e.run('brollState'), 'loading');
   store.set('totsquad-broll-v1', JSON.stringify({ ...saved, at: Date.now() }));
   const m = boot(undefined, false, new Map([...store, ['totsquad-mentor-key', 'acct.testaccount1.testsecretsecretsecretsecret']])); m.ctx.fetch = () => new Promise(() => {}); m.run('loadBroll()'); assert.equal(m.run('brollState'), 'loading');

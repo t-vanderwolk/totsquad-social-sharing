@@ -555,9 +555,9 @@ const BROLL_SAVED = 'totsquad-broll-v1', BROLL_SAVED_MS = 3600000;
 function brollSaved(view) {
   try { const s = JSON.parse(storageGet(BROLL_SAVED) || 'null'); return s && s.view === view && Date.now() - s.at < BROLL_SAVED_MS && s.d && Array.isArray(s.d.folders) ? s.d : null; } catch { return null; }
 }
-async function loadBroll(force) {
+async function loadBroll(force, fromDrive) { // fromDrive: Refresh from Drive or Try again, never the saved list
   if (!UPLOAD_ON() || typeof fetch !== 'function' || (brollState === 'loading' && !force)) return;
-  const key = LOCKED() ? '' : mentorKey(), view = key ? 'member' : 'public', saved = !force && brollSaved(view);
+  const key = LOCKED() ? '' : mentorKey(), view = key ? 'member' : 'public', saved = !fromDrive && brollSaved(view);
   if (saved) { brollLive = saved; brollState = 'done'; } else brollState = 'loading';
   if (has('#broll-folders')) renderBroll();
   try {
@@ -2582,12 +2582,12 @@ document.addEventListener('click', e => {
   if (rm) { const step = +rm.dataset.month; const now = new Date(); reelsMonth = step ? new Date(reelsMonth.getFullYear(), reelsMonth.getMonth() + step, 1) : new Date(now.getFullYear(), now.getMonth(), 1); renderReels(); return; }
   const rr = t.closest('[data-reel]');
   if (rr) { if (!modal.open) opener = rr; openPanel('reel', { reel: rr.dataset.reel }); return; }
-  if (t.closest('[data-broll-retry]')) { loadBroll(true); return; }
+  if (t.closest('[data-broll-retry]')) { loadBroll(true, true); return; }
   if (t.closest('[data-cast-videos-retry]')) return loadCastVideos(true);
   const cvr = t.closest('[data-cast-videos-refresh]');
   if (cvr) { cvr.disabled = true; cvr.textContent = 'Refreshing…'; uploadRequest({ action:'admin-cast-videos', coordKey: storageGet(COORD_CODE_KEY) || '', coordName: storageGet(UPLOAD_NAME_KEY) || 'Coordinator' }).then(() => loadCastVideos(true)).catch(() => loadCastVideos(true)); return; } // coordinators: show Drive changes now
   const br = t.closest('[data-broll-refresh]');
-  if (br) { br.disabled = true; br.textContent = 'Refreshing…'; uploadRequest({ action:'admin-broll', coordKey: storageGet(COORD_CODE_KEY) || '', coordName: storageGet(UPLOAD_NAME_KEY) || 'Coordinator' }).then(() => loadBroll(true)).catch(() => loadBroll(true)); return; } // coordinators: show Drive changes now
+  if (br) { br.disabled = true; br.textContent = 'Refreshing…'; uploadRequest({ action:'admin-broll', coordKey: storageGet(COORD_CODE_KEY) || '', coordName: storageGet(UPLOAD_NAME_KEY) || 'Coordinator' }).then(() => loadBroll(true, true)).catch(() => loadBroll(true, true)); return; } // coordinators: show Drive changes now
   const bf = t.closest('[data-broll]');
   if (bf) { brollFilter = bf.dataset.broll; renderBroll(); document.querySelector(`[data-broll="${CSS.escape(brollFilter)}"]`)?.focus(); return; }
   const action = t.closest('[data-action]');
