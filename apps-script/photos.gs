@@ -30,6 +30,7 @@
    image data, so no file is ever shared "anyone with the link". */
 const PHOTO_CATS = [['meet-the-squad', 'Meet the Squad'], ['welcome-hours', 'Welcome Hours'], ['scavenger-hunts', 'Scavenger Hunts'], ['squad-cup', 'Squad Cup'], ['behind-the-scenes', 'Behind the Scenes']];
 const PHOTO_UNCAT = 'Uncategorized'; // archive photos without a confirmed category: shown under All until one is picked
+const PHOTO_PORTRAIT = 'Hub profile photo'; // the Source of a Specialist portrait: Meet the Squad shows these as its yearbook
 const galleryCat = label => photoCatSlug(label) || (sameName(label, PHOTO_UNCAT) ? 'uncategorized' : ''); // what the gallery shows
 const PHOTO_GALLERY = ['Pending', 'Approved', 'Declined', 'Excluded', 'Duplicate'];
 const PHOTO_USAGE = [['community-archive', 'Community archive only'], ['creators-content', 'Creators Club content'], ['marketing', 'Marketing and website']];
@@ -256,14 +257,18 @@ function approveSquadCupArchive() {
 
 /* ----- Gallery (everyone; full names for signed-in members) ----- */
 const PHOTO_CACHE = 'photo-library-v1';
+// Anything up to 90 KB is one cache entry ('=' + value), so ~460 previews stay well inside the cache; bigger values go in parts.
 function cachePutBig(key, s, ttl) {
   const cache = CacheService.getScriptCache(), parts = [];
+  if (s.length <= 90000) { cache.put(key, '=' + s, ttl); return; }
   for (let i = 0; i < s.length; i += 90000) parts.push(s.slice(i, i + 90000));
   if (parts.length > 20) return;
   parts.forEach((p, i) => cache.put(key + '-' + i, p, ttl)); cache.put(key, String(parts.length), ttl);
 }
-function cacheGetBig(key) {
-  const cache = CacheService.getScriptCache(), n = Number(cache.get(key) || 0); if (!n) return null;
+function cacheGetBig(key, v) {
+  const cache = CacheService.getScriptCache(); if (v === undefined) v = cache.get(key);
+  if (v == null) return null; if (v.charAt(0) === '=') return v.slice(1);
+  const n = Number(v || 0); if (!n) return null;
   let s = ''; for (let i = 0; i < n; i++) { const p = cache.get(key + '-' + i); if (p == null) return null; s += p; }
   return s;
 }
@@ -271,7 +276,7 @@ function photoRefresh() { const c = CacheService.getScriptCache(); c.removeAll([
 // A fingerprint of everything the gallery shows from the index sheet (Drive's "last edited" time for a Sheet can lag
 // by many minutes, so the sheet itself is read: about a second).
 function photoSheetVersion() {
-  return sha(JSON.stringify(photoRows().map(r => [r.photoId, r.gallery, r.category, r.caption, r.uploader, r.region, String(r.postedDate), r.usage, r.driveFileId])));
+  return sha(JSON.stringify(photoRows().map(r => [r.photoId, r.gallery, r.category, r.caption, r.uploader, r.region, String(r.postedDate), r.usage, r.driveFileId, r.source])));
 }
 // Shown: rows marked Approved, with one of the five categories or Uncategorized, whose file is in Photo Bucket right now.
 // One card per image: a second row pointing at the same file or the same fingerprint is left out.
@@ -285,9 +290,10 @@ function readPhotoLibrary(props) {
   }
   rows = rows.filter(r => sameName(r.gallery, 'Approved') && galleryCat(r.category) && here[r.driveFileId]);
   const seen = {}; rows = rows.filter(r => { const keys = [r.driveFileId, r.sha256 && 'sha:' + r.sha256].filter(Boolean); if (keys.some(k => seen[k])) return false; keys.forEach(k => { seen[k] = true; }); return true; });
-  rows.sort((a, b) => String(isoDay(b.postedDate)).localeCompare(String(isoDay(a.postedDate))) || a.photoId.localeCompare(b.photoId));
+  // Newest first; photos without a date (the Specialist portraits) after them, A to Z by name.
+  rows.sort((a, b) => String(isoDay(b.postedDate)).localeCompare(String(isoDay(a.postedDate))) || clean(a.uploader).localeCompare(clean(b.uploader), 'en', { sensitivity: 'base' }) || a.photoId.localeCompare(b.photoId));
   const index = {};
-  const photos = rows.map(r => { index[r.photoId] = r.driveFileId; return { id: r.photoId, category: galleryCat(r.category), caption: String(r.caption).slice(0, 500), by: clean(r.uploader), region: clean(r.region), date: isoDay(r.postedDate), usage: photoUsageSlug(r.usage), w: Number(r.width) || 0, h: Number(r.height) || 0 }; });
+  const photos = rows.map(r => { index[r.photoId] = r.driveFileId; return { id: r.photoId, category: galleryCat(r.category), caption: String(r.caption).slice(0, 500), by: clean(r.uploader), region: clean(r.region), date: isoDay(r.postedDate), usage: photoUsageSlug(r.usage), w: Number(r.width) || 0, h: Number(r.height) || 0, ...(sameName(r.source, PHOTO_PORTRAIT) ? { portrait: true } : {}) }; });
   return { lib: { ok: true, updated: new Date().toISOString(), total: photos.length, batch: PHOTO_BATCH, photos: photos }, index: index };
 }
 // The saved list when there is one; rebuild = true (the scheduled check found a sheet edit) makes it again.
@@ -336,7 +342,8 @@ function photoThumbsReply(params) {
     const lib = photoLibrary(props), index = lib.index, thumbs = {}, need = [];
     const ids = params.first ? JSON.parse(lib.json).photos.slice(0, Math.min(PHOTO_BATCH, Number(params.first) || PHOTO_BATCH)).map(p => p.id) // the first photos of the gallery, asked for alongside the list
       : String(params.ids || '').split(',').map(s => s.trim()).filter(id => PHOTO_ID.test(id)).slice(0, PHOTO_BATCH);
-    ids.forEach(id => { if (!index[id]) return; const hit = cacheGetBig('pt1-' + id); if (hit) thumbs[id] = hit; else need.push(id); }); // approved photos only
+    const saved = CacheService.getScriptCache().getAll(ids.map(id => 'pt1-' + id)); // one cache read for the whole batch
+    ids.forEach(id => { if (!index[id]) return; const hit = cacheGetBig('pt1-' + id, saved['pt1-' + id]); if (hit) thumbs[id] = hit; else need.push(id); }); // approved photos only
     const got = photoImageData(need.map(id => index[id]), PHOTO_THUMB);
     need.forEach(id => { const g = got[index[id]]; if (!g) return; thumbs[id] = g.uri; cachePutBig('pt1-' + id, g.uri, PHOTO_THUMB_TTL - Math.floor(Math.random() * 3600)); }); // a PNG's preview can pass 100 KB: stored in parts
     return reply({ ok: true, thumbs: thumbs });

@@ -1635,3 +1635,66 @@ dialog:has(.weekly-brief-view) #modal-title{font-size:clamp(28px,3.5vw,40px);lin
 @media (max-width:560px){.photo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s4) var(--s3)}.photo-search{flex-basis:100%}}
 body.embed .photo-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 body.embed .media-switch{margin-bottom:var(--s4)}
+
+/* Meet the Squad: the yearbook (Dec 1, 2026). A scrapbook page of Polaroid portraits, A to Z, then candid snapshots
+   mounted with photo corners. CSS only: the paper, tape and corners are gradients, the squiggle is inline SVG. */
+.photo-grid>.yearbook{grid-column:1/-1}
+.yearbook{--paper-edge:#eadfce;--pol:#fffdf8;--tape-mint:#bfe5d9d9;--tape-mint2:#dff3ecd9;--tape-lav:#e2cfe0d9;--tape-lav2:#f3eaf1d9;
+  position:relative;padding:clamp(36px,6vw,64px) clamp(14px,4vw,48px) clamp(32px,5vw,64px);border-radius:6px;
+  background:radial-gradient(circle at 1px 1px,#8757821a 1px,transparent 1.5px) 0 0/18px 18px,linear-gradient(176deg,#fdf9f2,#f7eee2);
+  box-shadow:inset 0 0 0 1px var(--paper-edge),0 2px 0 #fff,0 18px 40px -28px #3b213940}
+.yearbook::before,.yearbook::after{content:'';position:absolute;top:-11px;width:120px;height:28px;box-shadow:0 1px 2px #3b21391a;pointer-events:none}
+.yearbook::before{left:clamp(16px,6vw,56px);transform:rotate(-4deg);background:repeating-linear-gradient(-45deg,var(--tape-mint) 0 7px,var(--tape-mint2) 7px 14px)}
+.yearbook::after{right:clamp(16px,6vw,56px);transform:rotate(3.5deg);background:repeating-linear-gradient(90deg,var(--tape-lav) 0 10px,var(--tape-lav2) 10px 20px)}
+.yb-head{text-align:center;max-width:34rem;margin:0 auto var(--s6)}
+.yb-title{margin:0;font:800 clamp(36px,6.5vw,58px)/1 var(--serif);color:var(--plum-ink);letter-spacing:-.01em}
+.yb-squiggle{display:block;width:min(220px,58%);height:14px;margin:8px auto 10px;color:var(--teal)}
+.yb-sub{margin:0;font:500 16px/1.4 var(--sans);color:var(--plum-text)}
+.yb-az{position:sticky;top:8px;z-index:3;display:flex;flex-wrap:wrap;justify-content:center;gap:2px;width:max-content;max-width:100%;margin:0 auto var(--s4);padding:6px 8px;border-radius:18px;background:#fffdf8eb;box-shadow:inset 0 0 0 1px var(--paper-edge),0 8px 18px -10px #3b213940;backdrop-filter:blur(6px)}
+.yb-az>*{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 4px;border:0;border-radius:15px;background:none;font:700 13px var(--sans);color:var(--plum)}
+.yb-az span{color:#c9b8c6;font-weight:500}
+.yb-az button{cursor:pointer}
+.yb-az button:hover{background:var(--lavender)}
+.yb-az button:focus-visible{outline:2px solid var(--plum);outline-offset:1px}
+.yb-az [data-yb-jump=snaps]{padding:0 10px;margin-left:4px;background:var(--teal-soft);color:var(--teal-dark)}
+.yb-letter{margin-top:var(--s6)}
+.yb-mark{display:flex;align-items:center;gap:12px;margin:0 0 var(--s5);scroll-margin-top:72px;outline:0}
+.yb-mark::after{content:'';flex:1;border-top:2px dashed #dccbd8}
+.yb-tab{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--lavender);box-shadow:0 0 0 3px #fff,0 0 0 4px #e3d4e1;font:800 20px/1 var(--serif);color:var(--plum);transform:rotate(-6deg)}
+.yb-mark:focus-visible .yb-tab{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--plum)}
+.yb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:30px 24px;padding:4px 4px 0}
+.polaroid{--tilt:-1.2deg;position:relative;display:flex;flex-direction:column;min-width:0;padding:10px 10px 0;border:0;border-radius:2px;
+  background:linear-gradient(170deg,var(--pol),#f8f3ea);color:var(--plum-ink);font:inherit;text-align:center;cursor:zoom-in;transform:rotate(var(--tilt));
+  box-shadow:0 1px 1px #3b213912,0 4px 10px #3b213914,0 16px 26px -14px #3b213938;transition:transform .2s ease,box-shadow .2s ease}
+.yb-grid .polaroid:nth-child(4n+2){--tilt:1deg}
+.yb-grid .polaroid:nth-child(4n+3){--tilt:-.5deg}
+.yb-grid .polaroid:nth-child(4n){--tilt:1.5deg}
+.polaroid .pol-photo{aspect-ratio:1/1;border-radius:1px;background:#efe6da;box-shadow:inset 0 0 0 1px #3b21390d}
+.polaroid .pol-photo img{object-position:50% 30%}
+.polaroid .pol-photo.loading{background:linear-gradient(100deg,#efe6da 30%,var(--lavender) 50%,#efe6da 70%);background-size:300% 100%}
+.pol-name{display:block;min-height:48px;padding:10px 2px 12px;font:600 15px/1.25 var(--sans);overflow-wrap:anywhere;transform:rotate(calc(var(--tilt) * -1))}
+.polaroid:hover,.polaroid:focus-visible{z-index:1;transform:rotate(0) translateY(-4px);box-shadow:0 2px 2px #3b213912,0 10px 18px #3b21391f,0 26px 36px -18px #3b213950}
+.polaroid:hover .pol-name,.polaroid:focus-visible .pol-name{transform:none}
+.polaroid:focus-visible{outline:3px solid var(--plum);outline-offset:5px}
+.polaroid:active{transform:rotate(0) scale(.985)}
+.yb-grid .polaroid:nth-child(7n+3)::before,.yb-grid .polaroid:nth-child(11n+9)::before{content:'';position:absolute;top:-10px;left:50%;width:62px;height:19px;transform:translateX(-50%) rotate(-3deg);background:repeating-linear-gradient(-45deg,var(--tape-mint) 0 6px,var(--tape-mint2) 6px 12px);box-shadow:0 1px 2px #3b21391a}
+.yb-grid .polaroid:nth-child(11n+9)::before{transform:translateX(-50%) rotate(4deg);background:repeating-linear-gradient(90deg,var(--tape-lav) 0 8px,var(--tape-lav2) 8px 16px)}
+.yb-snaps{margin-top:var(--s10);padding-top:var(--s8);border-top:2px dashed #dccbd8}
+.yb-snaps-title{margin:0;font:800 28px/1.1 var(--serif);color:var(--plum-ink);scroll-margin-top:72px;outline:0}
+.yb-snaps>p{margin:4px 0 var(--s5);color:var(--muted)}
+.yb-snapgrid .photo-card{position:relative;border-radius:2px}
+.yb-snapgrid .photo-card::before,.yb-snapgrid .photo-card::after{content:'';position:absolute;z-index:1;width:22px;height:22px;opacity:.9;pointer-events:none}
+.yb-snapgrid .photo-card::before{top:-3px;left:-3px;background:linear-gradient(135deg,var(--plum) 50%,transparent 50%)}
+.yb-snapgrid .photo-card::after{right:-3px;bottom:-3px;background:linear-gradient(-45deg,var(--plum) 50%,transparent 50%)}
+.photo-view.portrait .photo-frame{padding:14px 14px 0;border-radius:3px;background:#fffdf8;box-shadow:inset 0 0 0 1px #eadfce}
+.photo-view.portrait .photo-frame.loading{background:linear-gradient(100deg,#fffdf8 30%,var(--lavender) 50%,#fffdf8 70%);background-size:300% 100%}
+.photo-view.portrait .photo-frame img{border-radius:1px}
+@media (prefers-reduced-motion:reduce){.polaroid,.pol-name{transition:none}.polaroid:hover,.polaroid:focus-visible{transform:rotate(var(--tilt))}.polaroid:hover .pol-name,.polaroid:focus-visible .pol-name{transform:rotate(calc(var(--tilt) * -1))}}
+@media (max-width:560px){
+  .yb-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 16px}
+  .polaroid{padding:8px 8px 0}.pol-name{min-height:42px;padding:8px 0 10px;font-size:14px}
+  .yb-az{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;border-radius:14px}
+  .yb-az>*{flex:none;min-width:36px;height:36px}
+  .yearbook::before,.yearbook::after{width:84px;height:22px}
+}
+body.embed .yb-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}

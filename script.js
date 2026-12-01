@@ -620,7 +620,7 @@ const PHOTO_CATS = [
 ];
 // Archive photos with no confirmed category yet (Dec 1, 2026): they show under All, with no filter of their own.
 const PHOTO_UNCAT = { id:'uncategorized', label:'Uncategorized' };
-const PHOTO_PAGE = 24, PHOTO_BATCH = 12, PHOTO_ID = /^(sc|pb)-[a-f0-9]{12}$/;
+const PHOTO_PAGE = 24, PHOTO_BATCH = 12, PHOTO_ID = /^(sc|pb|dr)-[a-f0-9]{12}$/; // dr: found in Drive (the Specialist portraits)
 const PHOTO_USAGE = {
   'community-archive': 'Community archive only. Not cleared for Reels, posts, marketing or the website.',
   'creators-content': 'Cleared for Creators Club content (Reels and posts). Not for marketing or the website.',
@@ -698,8 +698,8 @@ function renderPhotos() {
   if (has('#photo-add')) $('#photo-add').innerHTML = uploadButton('Add photos', 'photos');
   if (has('#photo-access')) $('#photo-access').innerHTML = `For the whole Squad: browse, and add your own. Tap a photo to see it larger and what it may be used for.${isCoord() && live ? ' <button type="button" class="text-button" data-photo-refresh>Refresh from Drive</button>' : ''}`;
   { const box = has('#photo-search') && $('#photo-search').closest ? $('#photo-search').closest('.photo-search') : null; if (box) box.hidden = !live || !all.length; } // no search box until there are photos
-  const inCat = photoFilter === 'all' ? all : all.filter(p => p.category === photoFilter);
-  const shown = inCat.filter(p => photoMatches(p, photoQuery));
+  const inCat = photoInView(all);
+  const shown = inCat.filter(p => photoMatches(p, photoQuery)), yearbook = photoFilter === 'meet-the-squad' && shown.some(p => p.portrait);
   if (has('#photo-summary')) $('#photo-summary').textContent = live && all.length ? `${shown.length === all.length ? all.length : `${shown.length} of ${all.length}`}` : '';
   const count = id => all.filter(p => p.category === id).length;
   $('#photo-filters').innerHTML = live && all.length ? [{ id:'all', label:'All' }, ...PHOTO_CATS].map(c => `<button type="button" class="filter" data-photo-cat="${escapeHTML(c.id)}" aria-pressed="${photoFilter === c.id}">${escapeHTML(c.label)} <span class="count">${c.id === 'all' ? all.length : count(c.id)}</span></button>`).join('') : '';
@@ -711,21 +711,55 @@ function renderPhotos() {
     : !all.length ? emptyState('No photos yet.', 'Approved photos show up here. Be the first to add one.', add, ICON.spark)
     : !inCat.length ? emptyState(`No ${photoLabel(photoFilter)} photos yet.`, 'Have one? Add it and pick this category.', add, ICON.spark)
     : !shown.length ? emptyState('No photos match that search.', 'Try a first name, a store moment or a team, like “Western”.', '<button type="button" class="button secondary" data-photo-clear>Clear search</button>', ICON.spark)
+    : yearbook ? photoYearbook(shown) // every portrait at once (A–Z jumps need them all); previews still load as they come into view
     : shown.slice(0, photoShown).map(photoCard).join('');
-  $('#photo-more').innerHTML = live && shown.length > photoShown ? `<button type="button" class="button secondary" data-photo-more>Show more photos <span class="count">${shown.length - photoShown} more</span></button>` : '';
+  $('#photo-more').innerHTML = live && !yearbook && shown.length > photoShown ? `<button type="button" class="button secondary" data-photo-more>Show more photos <span class="count">${shown.length - photoShown} more</span></button>` : '';
   if (live) watchPhotoThumbs();
 }
+// The photos for the chosen filter. Meet the Squad is a yearbook: the Specialist portraits A to Z by name, then the
+// candid snapshots in the script's order.
+const photoName = p => String(p.by || p.caption || '');
+function photoInView(all) {
+  if (photoFilter === 'all') return all;
+  const list = all.filter(p => p.category === photoFilter);
+  if (photoFilter !== 'meet-the-squad') return list;
+  return [...list.filter(p => p.portrait).sort((a, b) => photoName(a).localeCompare(photoName(b), 'en', { sensitivity: 'base' })), ...list.filter(p => !p.portrait)];
+}
+// Meet the Squad, yearbook style: Polaroid portraits under A–Z dividers, a jump bar, and the candid snapshots after.
+const ybLetter = p => { const c = photoName(p).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; };
+function photoPolaroid(p) {
+  const src = photoThumbs.get(p.id), name = photoName(p);
+  return `<button type="button" class="polaroid" data-photo="${escapeHTML(p.id)}" aria-label="${escapeHTML('Open portrait of ' + name)}">
+    <span class="photo-thumb pol-photo${src ? '' : ' loading'}" data-photo-thumb="${escapeHTML(p.id)}">${src ? `<img src="${escapeHTML(src)}" alt="" loading="lazy">` : ''}</span>
+    <span class="pol-name">${escapeHTML(name)}</span></button>`;
+}
+function photoYearbook(shown) {
+  const faces = shown.filter(p => p.portrait), snaps = shown.filter(p => !p.portrait), groups = new Map();
+  faces.forEach(p => { const L = ybLetter(p); if (!groups.has(L)) groups.set(L, []); groups.get(L).push(p); });
+  const az = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', ...(groups.has('#') ? ['#'] : [])];
+  const jump = (to, label, text) => `<button type="button" data-yb-jump="${to}" aria-label="${escapeHTML(label)}">${escapeHTML(text)}</button>`;
+  return `<div class="yearbook">
+    <header class="yb-head"><h3 class="yb-title">Meet the Squad</h3>
+      <svg class="yb-squiggle" viewBox="0 0 240 14" aria-hidden="true" focusable="false"><path d="M3 9c18-8 30 6 48-1s30-7 47 0 31 7 48-1 31-7 47 0 22 4 44-2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <p class="yb-sub">The faces behind the Squad</p></header>
+    ${faces.length > 12 ? `<nav class="yb-az" aria-label="Jump to a letter">${az.map(L => groups.has(L) ? jump(L, `Names starting with ${L === '#' ? 'other characters' : L}`, L) : `<span aria-hidden="true">${L}</span>`).join('')}${snaps.length ? jump('snaps', 'Snapshots', 'Snapshots') : ''}</nav>` : ''}
+    ${[...groups].map(([L, list]) => `<section class="yb-letter" aria-labelledby="yb-${L === '#' ? 'other' : L}"><h4 class="yb-mark" id="yb-${L === '#' ? 'other' : L}" tabindex="-1"><span class="yb-tab">${escapeHTML(L)}</span></h4><div class="yb-grid">${list.map(photoPolaroid).join('')}</div></section>`).join('')}
+    ${snaps.length ? `<section class="yb-snaps" aria-labelledby="yb-snaps"><h4 class="yb-snaps-title" id="yb-snaps" tabindex="-1">Snapshots</h4><p>Candid moments the Squad shared.</p><div class="photo-grid yb-snapgrid">${snaps.map(photoCard).join('')}</div></section>` : ''}
+  </div>`;
+}
 function photoNeighbors(id) {
-  const list = (photoFilter === 'all' ? photoList() : photoList().filter(p => p.category === photoFilter)).filter(p => photoMatches(p, photoQuery));
+  const list = photoInView(photoList()).filter(p => photoMatches(p, photoQuery));
   const i = list.findIndex(p => p.id === id); return { list, i, prev: list[i - 1], next: list[i + 1] };
 }
 async function openPhoto(id) {
   const { list, i, prev, next } = photoNeighbors(id), p = list[i]; if (!p) return;
-  title.textContent = p.caption ? (p.caption.length > 60 ? p.caption.slice(0, 57).trim() + '…' : p.caption) : photoLabel(p.category);
+  title.textContent = p.portrait ? photoName(p) : p.caption ? (p.caption.length > 60 ? p.caption.slice(0, 57).trim() + '…' : p.caption) : photoLabel(p.category);
   const when = p.date ? fmt(p.date, { month:'short', day:'numeric', year:'numeric' }) : '';
   const usage = PHOTO_USAGE[p.usage] || PHOTO_USAGE['community-archive']; // approval for the gallery never clears a photo for content
-  body.innerHTML = `<figure class="photo-view"><div class="photo-frame loading" data-photo-full="${escapeHTML(p.id)}">${photoThumbs.has(p.id) ? `<img src="${escapeHTML(photoThumbs.get(p.id))}" alt="${escapeHTML(p.alt || p.caption || photoLabel(p.category))}">` : ''}</div>
-    <figcaption>${p.caption ? `<p>${escapeHTML(p.caption)}</p>` : ''}<p class="photo-facts">${escapeHTML([p.by ? 'Shared by ' + p.by : '', photoLabel(p.category), p.region, when].filter(Boolean).join(' · '))}</p><p class="photo-usage">${escapeHTML(usage)}</p></figcaption></figure>
+  const alt = p.portrait ? 'Portrait of ' + photoName(p) : p.alt || p.caption || photoLabel(p.category);
+  const facts = p.portrait ? [photoLabel(p.category), 'Profile photo from the Tot Squad Hub', p.region] : [p.by ? 'Shared by ' + p.by : '', photoLabel(p.category), p.region, when]; // a portrait: the Specialist's own Hub photo, no story added
+  body.innerHTML = `<figure class="photo-view${p.portrait ? ' portrait' : ''}"><div class="photo-frame loading" data-photo-full="${escapeHTML(p.id)}">${photoThumbs.has(p.id) ? `<img src="${escapeHTML(photoThumbs.get(p.id))}" alt="${escapeHTML(alt)}">` : ''}</div>
+    <figcaption>${p.caption && !p.portrait ? `<p>${escapeHTML(p.caption)}</p>` : ''}<p class="photo-facts">${escapeHTML(facts.filter(Boolean).join(' · '))}</p><p class="photo-usage">${escapeHTML(usage)}</p></figcaption></figure>
     <div class="button-row photo-nav"><button type="button" class="button secondary" data-photo="${escapeHTML(prev ? prev.id : '')}"${prev ? '' : ' disabled'}>Previous</button><span class="photo-pos">${i + 1} of ${list.length}</span><button type="button" class="button secondary" data-photo="${escapeHTML(next ? next.id : '')}"${next ? '' : ' disabled'}>Next</button><span data-photo-original></span></div>`;
   showModal();
   try {
@@ -733,7 +767,7 @@ async function openPhoto(id) {
     const d = await (await fetch(`${publicUrl(content.uploadEndpoint)}?action=photo-full&id=${encodeURIComponent(p.id)}${key ? '&key=' + encodeURIComponent(key) : ''}${coord ? '&coord=' + encodeURIComponent(coord) : ''}`)).json();
     const frame = document.querySelector?.(`[data-photo-full="${CSS.escape(p.id)}"]`); if (!frame || !modal.open) return; // still showing this photo
     frame.classList.remove('loading');
-    if (d && d.ok && /^data:image\/(jpeg|png|webp);base64,/.test(String(d.src))) frame.innerHTML = `<img src="${escapeHTML(d.src)}" alt="${escapeHTML(p.alt || p.caption || photoLabel(p.category))}">`;
+    if (d && d.ok && /^data:image\/(jpeg|png|webp);base64,/.test(String(d.src))) frame.innerHTML = `<img src="${escapeHTML(d.src)}" alt="${escapeHTML(alt)}">`;
     const orig = publicUrl(d && d.original), slot = document.querySelector?.('[data-photo-original]');
     if (slot && orig && !LOCKED()) slot.innerHTML = externalLink(orig, 'Open original in Drive', 'text-button');
   } catch { document.querySelector?.('[data-photo-full]')?.classList.remove('loading'); }
@@ -793,6 +827,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     const t = e.target; if (!t.closest) return;
     const ph = t.closest('[data-photo]'); if (ph && ph.dataset.photo) { e.preventDefault(); if (!modal.open) opener = ph; openPhoto(ph.dataset.photo); return; }
     const cat = t.closest('[data-photo-cat]'); if (cat) { photoFilter = cat.dataset.photoCat; photoShown = PHOTO_PAGE; renderPhotos(); document.querySelector(`[data-photo-cat="${CSS.escape(photoFilter)}"]`)?.focus(); return; }
+    const jump = t.closest('[data-yb-jump]'); if (jump) { const h = document.getElementById?.('yb-' + (jump.dataset.ybJump === '#' ? 'other' : jump.dataset.ybJump)); if (h) { h.scrollIntoView({ block: 'start', behavior: reduceMotion() ? 'auto' : 'smooth' }); h.focus({ preventScroll: true }); } return; }
     if (t.closest('[data-photo-more]')) { const first = photoShown; photoShown += PHOTO_PAGE; renderPhotos(); document.querySelectorAll('.photo-card')[first]?.focus(); return; }
     if (t.closest('[data-photo-clear]')) { photoQuery = ''; $('#photo-search').value = ''; renderPhotos(); $('#photo-search').focus(); return; }
     if (t.closest('[data-photo-retry]')) { loadPhotos(true); return; }

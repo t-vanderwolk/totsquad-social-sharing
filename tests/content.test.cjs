@@ -1003,6 +1003,31 @@ console.log('PASS: UX pass: active projects, formats, B-roll paths, nav');
   P.run(`photoQuery = 'uncategorized'; renderPhotos()`); assert.match(P.html('#photo-more'), /12 more/); // 24 + 12 = the 36 Uncategorized
   P.run(`photoQuery = ''; photoFilter = 'squad-cup'; renderPhotos()`); assert.match(P.html('#photo-filters'), /Squad Cup <span class="count">54<\/span>/);
   P.run(`photoFilter = 'all'; renderPhotos()`);
+  // Specialist portraits (Dec 1): Meet the Squad is a yearbook. Portraits (dr- IDs, marked by the script) A to Z as
+  // Polaroids under letter dividers with a jump bar; the candid photos after them as snapshots.
+  P.run(`photoLive.photos = [
+    { id: 'sc-000000000001', category: 'meet-the-squad', caption: 'Meet the Team!', by: 'Tré M.', date: '2026-11-13' },
+    { id: 'dr-00000000000a', category: 'meet-the-squad', caption: 'Meet Zahra', by: 'Zahra D.', portrait: true },
+    { id: 'dr-00000000000b', category: 'meet-the-squad', caption: 'Meet abigail', by: 'abigail D.', portrait: true },
+    { id: 'dr-00000000000c', category: 'meet-the-squad', caption: 'Meet Kesha', by: 'Kesha J.', portrait: true, region: 'East' },
+    { id: 'dr-00000000000d', category: 'meet-the-squad', caption: 'Meet Élise', by: 'Élise R.', portrait: true },
+    { id: 'sc-000000000002', category: 'scavenger-hunts', caption: 'Car seat wall', by: 'Karina S.', date: '2026-11-19' }];
+    photoFilter = 'meet-the-squad'; photoQuery = ''; photoShown = PHOTO_PAGE; renderPhotos()`);
+  const ids = () => [...P.html('#photo-grid').matchAll(/data-photo="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(ids(), ['dr-00000000000b', 'dr-00000000000d', 'dr-00000000000c', 'dr-00000000000a', 'sc-000000000001']);
+  const yb = P.html('#photo-grid');
+  assert.match(yb, /class="yearbook"/); assert.match(yb, /<h3 class="yb-title">Meet the Squad<\/h3>/); assert.match(yb, /The faces behind the Squad/);
+  assert.equal((yb.match(/class="polaroid"/g) || []).length, 4); assert.match(yb, /aria-label="Open portrait of abigail D\."/); assert.match(yb, /<span class="pol-name">Élise R\.<\/span>/);
+  assert.deepEqual([...yb.matchAll(/id="yb-([A-Za-z]+)"/g)].map(m => m[1]), ['A', 'E', 'K', 'Z', 'snaps']); // É files under E
+  assert.match(yb, /class="photo-grid yb-snapgrid"><button type="button" class="photo-card" data-photo="sc-000000000001"/); // the candid one is a snapshot, not a Polaroid
+  assert.doesNotMatch(yb, /East/); // no details on the cards beyond the name
+  assert.match(P.html('#photo-filters'), /Meet the Squad <span class="count">5<\/span>/); assert.equal(P.html('#photo-more'), ''); // no paging in the yearbook
+  P.run(`photoQuery = 'kesha'; renderPhotos()`); assert.deepEqual(ids(), ['dr-00000000000c']); assert.doesNotMatch(P.html('#photo-grid'), /yb-snaps/);
+  P.run(`photoQuery = 'team'; renderPhotos()`); assert.deepEqual(ids(), ['sc-000000000001']); assert.doesNotMatch(P.html('#photo-grid'), /yearbook/); // only snapshots match: the plain grid
+  P.run(`photoQuery = ''`);
+  assert.deepEqual(P.run(`photoNeighbors('dr-00000000000c').prev.id + ' ' + photoNeighbors('dr-00000000000c').next.id`), 'dr-00000000000d dr-00000000000a'); // the larger view steps in yearbook order
+  P.run(`photoFilter = 'all'; renderPhotos()`); assert.equal(ids().length, 6); assert.doesNotMatch(P.html('#photo-grid'), /yearbook|polaroid/); // All and the other categories keep the plain grid
+  P.run(`photoFilter = 'scavenger-hunts'; renderPhotos()`); assert.doesNotMatch(P.html('#photo-grid'), /yearbook|polaroid/); P.run(`photoFilter = 'all'; renderPhotos()`);
   // A backend from before the Photo Bucket answers without photos: "opens soon", with Add photos still there.
   P.run(`photoState = 'soon'; renderPhotos()`); assert.match(P.html('#photo-grid'), /The Photo Bucket opens soon\./);
   // Anyone can add photos without signing in, as with B-roll; the form asks for a category and permission first.

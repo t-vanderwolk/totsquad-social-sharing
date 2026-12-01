@@ -895,6 +895,15 @@ function photoDrive(t) {
   run('warmPhotoBucket()'); assert.ok(was.every(id => t.g.cache.has('pt1-' + id))); // every approved photo's preview is ready
   const after = d.log.lh3; t.get({ action: 'photo-thumbs', ids: was.join(',') }); assert.equal(d.log.lh3, after); // served from the ready previews, no Drive call
   assert.ok(after > lh3); assert.equal(d.log.lists, builds); // sheet unchanged: the warm-up didn't rebuild the list either
+  // Each preview is one cache entry (Dec 1: ~460 previews with the Specialist portraits); older split entries still read.
+  assert.ok(was.every(id => String(t.g.cache.get('pt1-' + id)).startsWith('=data:') && !t.g.cache.has('pt1-' + id + '-0')));
+  assert.equal(run("cachePutBig('big', 'x'.repeat(200000), 60); [cacheGetBig('big').length, CacheService.getScriptCache().get('big')].join()"), '200000,3');
+  const one = was[0], uri = t.g.cache.get('pt1-' + one).slice(1); t.g.cache.set('pt1-' + one, '1'); t.g.cache.set('pt1-' + one + '-0', uri);
+  assert.equal(t.get({ action: 'photo-thumbs', ids: one }).thumbs[one], uri);
+  // Specialist portraits (Source: Hub profile photo) are marked, so Meet the Squad can show them as its yearbook.
+  put(was[1], 'source', 'Hub profile photo'); run('warmPhotoBucket()');
+  const lib2 = t.get({ action: 'photo-library' }).photos; assert.equal(lib2.find(p => p.id === was[1]).portrait, true);
+  assert.deepEqual(lib2.filter(p => p.portrait).map(p => p.id), [was[1]]); assert.ok(!('portrait' in lib2.find(p => p.id === was[0])));
   // Submissions still can't pick Uncategorized: the five categories only.
   assert.match(t.post({ ...sub, category: 'uncategorized' }).error, /category/);
   assert.deepEqual(d.log.writes, []); // nothing in this whole flow changed a Drive file
