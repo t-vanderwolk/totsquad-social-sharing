@@ -877,20 +877,22 @@ function photoDrive(t) {
   put('sc-dddddddddddd', 'gallery', 'Approved'); put('sc-dddddddddddd', 'category', 'Welcome Hours'); run('photoRefresh()');
   lib = t.get({ action: 'photo-library', key: lora }); assert.equal(lib.total, 4); assert.equal(new Set(lib.photos.map(p => p.id)).size, 4);
   put('sc-dddddddddddd', 'gallery', 'Duplicate'); run('photoRefresh()');
-  // Speed (Dec 1): the list is kept while the sheet is unchanged and rebuilt on the next visit after an edit, with no cache
-  // clearing. Previews never rebuild it; the first photos' previews can be asked for alongside the list; the scheduled
-  // warm-up makes every approved photo's preview ahead of time.
+  // Speed (Dec 1): visitors always get the saved list; the scheduled check rebuilds it after a sheet edit (no cache
+  // clearing) and only then. Previews never rebuild it; the first photos' previews can be asked for alongside the list;
+  // the scheduled warm-up makes every approved photo's preview ahead of time.
   run('photoRefresh()'); t.get({ action: 'photo-library' }); const listed = () => t.get({ action: 'photo-library' }).photos.map(p => p.id);
-  const was = listed(); put('sc-bbbbbbbbbbbb', 'gallery', 'Declined'); // an edit in the sheet, no cache clearing
-  assert.deepEqual(listed(), was); // the sheet's edit time hasn't moved yet: still the saved list
-  t.g.sheetClock.v++; assert.ok(!listed().includes('sc-bbbbbbbbbbbb')); assert.equal(listed().length, was.length - 1); // the next visit after the edit sees it
-  put('sc-bbbbbbbbbbbb', 'gallery', 'Approved'); t.g.sheetClock.v++; assert.deepEqual(listed().sort(), was.slice().sort());
+  const was = listed(), lists1 = d.log.lists; run('warmPhotoBucket()'); run('warmPhotoBucket()'); assert.equal(d.log.lists, lists1); // sheet unchanged since the list was made: nothing rebuilt
+  put('sc-bbbbbbbbbbbb', 'gallery', 'Declined'); t.g.sheetClock.v++; // an edit in the sheet, no cache clearing
+  assert.deepEqual(listed(), was); // visitors keep the saved list until the scheduled check
+  run('warmPhotoBucket()'); assert.ok(!listed().includes('sc-bbbbbbbbbbbb')); assert.equal(listed().length, was.length - 1); // then the edit shows
+  put('sc-bbbbbbbbbbbb', 'gallery', 'Approved'); t.g.sheetClock.v++; run('warmPhotoBucket()'); assert.deepEqual(listed().sort(), was.slice().sort());
   const lh3 = d.log.lh3; t.g.cache.forEach((v, k) => { if (/^pt1-/.test(k)) t.g.cache.delete(k); });
-  t.g.sheetClock.v++; t.get({ action: 'photo-library' }); const builds = d.log.lists || 0;
+  t.get({ action: 'photo-library' }); const builds = d.log.lists || 0;
   const first = t.get({ action: 'photo-thumbs', first: 12 }); assert.deepEqual(Object.keys(first.thumbs).sort(), was.slice(0, 12).sort()); // in gallery order
+  assert.equal(d.log.lists || 0, builds); // previews never rebuild the list
   run('warmPhotoBucket()'); assert.ok(was.every(id => t.g.cache.has('pt1-' + id))); // every approved photo's preview is ready
   const after = d.log.lh3; t.get({ action: 'photo-thumbs', ids: was.join(',') }); assert.equal(d.log.lh3, after); // served from the ready previews, no Drive call
-  assert.ok(after > lh3); assert.equal(d.log.lists || 0, builds); // previews never rebuilt the list
+  assert.ok(after > lh3); assert.equal(d.log.lists, builds); // sheet unchanged: the warm-up didn't rebuild the list either
   // Submissions still can't pick Uncategorized: the five categories only.
   assert.match(t.post({ ...sub, category: 'uncategorized' }).error, /category/);
   assert.deepEqual(d.log.writes, []); // nothing in this whole flow changed a Drive file

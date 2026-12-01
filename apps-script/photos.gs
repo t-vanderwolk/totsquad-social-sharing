@@ -47,10 +47,10 @@ const MANIFEST_KEYS = ['photoId', 'fileName', 'uploader', 'caption', 'captionOri
 const PHOTO_ID = /^(sc|pb|dr)-[a-f0-9]{12}$/; // sc = Squad Cup archive (manifest), pb = submitted on the page, dr = found in Drive
 /* Sizes measured on the 306 archive photos, Nov 30: a 400 px preview is 35 KB of data typically, 94 KB at most as JPEG
    (a dozen = about 0.4 MB); 1200 px for the larger view keeps it about 0.2 MB. */
-/* Speed (Dec 1, 2026): the gallery list is kept for up to 6 hours and checked against the index sheet's last edit on
-   every page load, so an approval or category change shows on the next visit while unchanged lists cost no rebuild.
-   Previews never rebuild the list, and warmPhotoBucket() (scheduled every 30 minutes) keeps every approved photo's
-   preview ready, so visitors almost never wait on Drive. */
+/* Speed (Dec 1, 2026): visitors always get the saved gallery list and ready-made previews; nothing on their path
+   waits on Drive. warmPhotoBucket(), scheduled every 10 minutes, checks the index sheet's last edit and rebuilds the
+   list only when it changed (an approval, a category, a caption shows within about 10 minutes, no cache clearing),
+   and makes any missing previews. Approving from the editor or "Refresh from Drive" still shows changes at once. */
 const PHOTO_THUMB = 400, PHOTO_FULL = 1200, PHOTO_BATCH = 12, PHOTO_TTL = 21600, PHOTO_THUMB_TTL = 21600;
 const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
 const PHOTO_FOLDER_NAME = 'Photo Bucket', PHOTO_STAGING = 'Manifest staging';
@@ -287,22 +287,14 @@ function readPhotoLibrary(props) {
   const photos = rows.map(r => { index[r.photoId] = r.driveFileId; return { id: r.photoId, category: galleryCat(r.category), caption: String(r.caption).slice(0, 500), by: clean(r.uploader), region: clean(r.region), date: isoDay(r.postedDate), usage: photoUsageSlug(r.usage), w: Number(r.width) || 0, h: Number(r.height) || 0 }; });
   return { lib: { ok: true, updated: new Date().toISOString(), total: photos.length, batch: PHOTO_BATCH, photos: photos }, index: index };
 }
-// quick = true (previews): the saved list is enough. Otherwise the saved list is used while the sheet hasn't changed;
-// while one request rebuilds it, others keep using the saved list instead of rebuilding too.
-function photoLibrary(props, quick) {
-  const cache = CacheService.getScriptCache(), hit = cacheGetBig(PHOTO_CACHE), idx = cacheGetBig(PHOTO_CACHE + '-index');
-  const saved = hit && idx ? { json: hit, index: JSON.parse(idx) } : null;
-  if (saved && quick) return saved;
-  const ver = photoSheetVersion(props);
-  if (saved && ver && cache.get(PHOTO_CACHE + '-ver') === ver) return saved;
-  if (saved && cache.get(PHOTO_CACHE + '-building')) return saved;
-  cache.put(PHOTO_CACHE + '-building', '1', 60);
-  try {
-    const r = readPhotoLibrary(props), json = JSON.stringify(r.lib);
-    cachePutBig(PHOTO_CACHE, json, PHOTO_TTL); cachePutBig(PHOTO_CACHE + '-index', JSON.stringify(r.index), PHOTO_TTL);
-    if (ver) cache.put(PHOTO_CACHE + '-ver', ver, PHOTO_TTL);
-    return { json: json, index: r.index };
-  } finally { cache.remove(PHOTO_CACHE + '-building'); }
+// The saved list when there is one; rebuild = true (the scheduled check found a sheet edit) makes it again.
+function photoLibrary(props, rebuild) {
+  const hit = cacheGetBig(PHOTO_CACHE), idx = cacheGetBig(PHOTO_CACHE + '-index');
+  if (hit && idx && !rebuild) return { json: hit, index: JSON.parse(idx) };
+  const ver = photoSheetVersion(props), r = readPhotoLibrary(props), json = JSON.stringify(r.lib);
+  cachePutBig(PHOTO_CACHE, json, PHOTO_TTL); cachePutBig(PHOTO_CACHE + '-index', JSON.stringify(r.index), PHOTO_TTL);
+  if (ver) CacheService.getScriptCache().put(PHOTO_CACHE + '-ver', ver, PHOTO_TTL);
+  return { json: json, index: r.index };
 }
 const photoNotSetUp = () => reply({ ok: false, notSetUp: true, error: 'The Photo Bucket isn’t open yet.' });
 function photoLibraryReply(params) {
@@ -338,7 +330,7 @@ function photoImageData(driveIds, size) {
 function photoThumbsReply(params) {
   const props = photoProps(); if (!props) return photoNotSetUp();
   try {
-    const lib = photoLibrary(props, true), index = lib.index, thumbs = {}, need = [];
+    const lib = photoLibrary(props), index = lib.index, thumbs = {}, need = [];
     const ids = params.first ? JSON.parse(lib.json).photos.slice(0, Math.min(PHOTO_BATCH, Number(params.first) || PHOTO_BATCH)).map(p => p.id) // the first photos of the gallery, asked for alongside the list
       : String(params.ids || '').split(',').map(s => s.trim()).filter(id => PHOTO_ID.test(id)).slice(0, PHOTO_BATCH);
     ids.forEach(id => { if (!index[id]) return; const hit = cacheGetBig('pt1-' + id); if (hit) thumbs[id] = hit; else need.push(id); }); // approved photos only
@@ -357,18 +349,19 @@ function photoFullReply(params) {
   } catch (err) { console.error(err); return reply({ ok: false, error: 'The photo couldn’t load from Drive. Try again in a minute.' }); }
 }
 
-// Scheduled every 30 minutes (Apps Script editor > Triggers): keeps the list current and every approved photo's preview
-// ready, so a visitor almost never waits on Drive. Changes nothing in Drive or the sheet beyond normal indexing.
+// Scheduled every 10 minutes (Apps Script editor > Triggers): rebuilds the list after a sheet edit and makes any missing
+// previews, so a visitor almost never waits on Drive. Changes nothing in Drive or the sheet beyond normal indexing.
 function warmPhotoBucket() {
   const props = photoProps(); if (!props) return;
-  const start = Date.now(), lib = photoLibrary(props), ids = JSON.parse(lib.json).photos.map(p => p.id);
+  const ver = photoSheetVersion(props), changed = !ver || CacheService.getScriptCache().get(PHOTO_CACHE + '-ver') !== ver;
+  const start = Date.now(), lib = photoLibrary(props, changed), ids = JSON.parse(lib.json).photos.map(p => p.id);
   const have = CacheService.getScriptCache().getAll(ids.map(id => 'pt1-' + id)), need = ids.filter(id => !have['pt1-' + id]);
   let made = 0, bytes = 0;
   for (let i = 0; i < need.length && Date.now() - start < 240000; i += PHOTO_BATCH) {
     const chunk = need.slice(i, i + PHOTO_BATCH), got = photoImageData(chunk.map(id => lib.index[id]), PHOTO_THUMB);
     chunk.forEach(id => { const g = got[lib.index[id]]; if (!g) return; cachePutBig('pt1-' + id, g.uri, PHOTO_THUMB_TTL - Math.floor(Math.random() * 3600)); made++; bytes += g.bytes; });
   }
-  console.log('Photo Bucket warm: ' + ids.length + ' photos · ' + (ids.length - need.length) + ' previews already ready · ' + made + ' made (' + Math.round(bytes / 1024) + ' KB) in ' + (Date.now() - start) + ' ms');
+  console.log('Photo Bucket warm: ' + (changed ? 'list rebuilt · ' : 'list unchanged · ') + ids.length + ' photos · ' + (ids.length - need.length) + ' previews already ready · ' + made + ' made (' + Math.round(bytes / 1024) + ' KB) in ' + (Date.now() - start) + ' ms');
 }
 
 /* ----- Submissions: any specialist, no password. Stored in Photo Bucket with a Pending row; shown only once approved. ----- */
