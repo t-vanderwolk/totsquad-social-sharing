@@ -14,7 +14,7 @@
    A file is linked to one row at most, so nothing is indexed twice.
 
    Two separate decisions per photo, both in the sheet:
-     Gallery   Pending | Approved | Declined | Excluded | Duplicate   (only Approved shows, and only to signed-in members)
+     Gallery   Pending | Approved | Declined | Excluded | Duplicate   (only Approved shows)
      Usage     Community archive only (the default) | Creators Club content | Marketing and website
    Approving a photo for the gallery never changes its usage. A new file is always Pending and Community archive only.
 
@@ -217,7 +217,7 @@ function refreshPhotoBucket() {
     needsCategory: rows.filter(r => sameName(r.gallery, 'Approved') && !photoCatSlug(r.category)).length };
 }
 
-/* ----- Gallery (signed-in creators and coordinators only) ----- */
+/* ----- Gallery (everyone; full names for signed-in members) ----- */
 const PHOTO_CACHE = 'photo-library-v1';
 function cachePutBig(key, s, ttl) {
   const cache = CacheService.getScriptCache(), parts = [];
