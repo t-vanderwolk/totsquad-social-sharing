@@ -904,6 +904,14 @@ function photoDrive(t) {
   put(was[1], 'source', 'Hub profile photo'); run('warmPhotoBucket()');
   const lib2 = t.get({ action: 'photo-library' }).photos; assert.equal(lib2.find(p => p.id === was[1]).portrait, true);
   assert.deepEqual(lib2.filter(p => p.portrait).map(p => p.id), [was[1]]); assert.ok(!('portrait' in lib2.find(p => p.id === was[0])));
+  // Signed out, portraits that share a "First L." get a few more letters of the last name; nothing else changes.
+  [[was[1], 'Sarah Gardner'], [was[2], 'Sarah De La Garza'], [was[0], 'Kesha Jones']].forEach(([id, n]) => { put(id, 'source', 'Hub profile photo'); put(id, 'uploader', n); });
+  put(was[3], 'uploader', 'Sarah Gale'); run('warmPhotoBucket()');
+  const pubBy = id => t.get({ action: 'photo-library' }).photos.find(p => p.id === id).by;
+  assert.deepEqual([1, 2, 0, 3].map(i => pubBy(was[i])), ['Sarah Gard.', 'Sarah Garz.', 'Kesha J.', 'Sarah G.']); // the photo Sarah Gale shared keeps "Sarah G."
+  assert.ok(!JSON.stringify(t.get({ action: 'photo-library' })).match(/Gardner|Garza|Jones|Gale/)); // never a whole last name
+  assert.deepEqual([1, 2, 0].map(i => t.get({ action: 'photo-library', key: lora }).photos.find(p => p.id === was[i]).by), ['Sarah Gardner', 'Sarah De La Garza', 'Kesha Jones']); // members: full names
+  assert.deepEqual(run(`[portraitShortNames([{ portrait: true, by: 'Amy McDowell' }, { portrait: true, by: 'Amy Miner-Fletcher' }, { portrait: true, by: 'Amy Mitchell-Walsh' }, { portrait: true, by: 'Jo Lee' }, { portrait: true, by: 'Jo Lee' }])]`)[0], { 'Amy McDowell': 'Amy McD.', 'Amy Miner-Fletcher': 'Amy Min.', 'Amy Mitchell-Walsh': 'Amy Mit.' }); // same full name twice: both stay "Jo L."
   // Submissions still can't pick Uncategorized: the five categories only.
   assert.match(t.post({ ...sub, category: 'uncategorized' }).error, /category/);
   assert.deepEqual(d.log.writes, []); // nothing in this whole flow changed a Drive file

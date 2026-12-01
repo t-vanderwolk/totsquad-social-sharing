@@ -311,10 +311,26 @@ function photoLibraryReply(params) {
   try {
     const json = photoLibrary(props).json;
     if (isMentor(params && params.key)) return ContentService.createTextOutput(json).setMimeType(ContentService.MimeType.JSON);
-    const lib = JSON.parse(json); lib.public = true; lib.photos.forEach(p => { p.by = shortName(p.by); }); // signed out: "First L."
+    const lib = JSON.parse(json), told = portraitShortNames(lib.photos); lib.public = true;
+    lib.photos.forEach(p => { p.by = (p.portrait && told[p.by]) || shortName(p.by); }); // signed out: "First L."
     return reply(lib);
   }
   catch (err) { console.error(err); return reply({ ok: false, error: 'The Photo Bucket couldn’t load from Drive. Try again in a minute.' }); }
+}
+/* Signed out, the yearbook is still for telling Specialists apart: a portrait whose "First L." another portrait shares
+   gets just enough more of the last name ("Sarah Gard.", "Sarah Garz."). Never the whole last name, and every other
+   photo keeps "First L.". Full names stay for signed-in members: this reply is open to anyone with the address. */
+function portraitShortNames(photos) {
+  const last = n => { const w = n.split(/\s+/); return w.length > 1 ? w[w.length - 1] : ''; }, groups = {}, out = {};
+  photos.forEach(p => { const n = String(p.by || '').trim(); if (!p.portrait || !last(n)) return; const g = shortName(n).toLowerCase(); (groups[g] = groups[g] || []).indexOf(n) < 0 && groups[g].push(n); });
+  Object.keys(groups).forEach(g => {
+    const list = groups[g]; if (list.length < 2) return; // a "First L." of their own (or the same full name twice): unchanged
+    const shortest = Math.min(...list.map(n => last(n).length)), cut = (n, k) => last(n).slice(0, k).toLowerCase();
+    for (let k = 2; k < shortest; k++) if (new Set(list.map(n => cut(n, k))).size === list.length) {
+      list.forEach(n => { const ln = last(n); out[n] = n.split(/\s+/)[0] + ' ' + ln.charAt(0).toUpperCase() + ln.slice(1, k) + '.'; }); return;
+    }
+  });
+  return out;
 }
 // Drive previews, fetched with the script's own access (the files stay private) and sent as image data.
 function photoImageData(driveIds, size) {
