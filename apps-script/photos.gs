@@ -48,8 +48,8 @@ const PHOTO_ID = /^(sc|pb|dr)-[a-f0-9]{12}$/; // sc = Squad Cup archive (manifes
 /* Sizes measured on the 306 archive photos, Nov 30: a 400 px preview is 35 KB of data typically, 94 KB at most as JPEG
    (a dozen = about 0.4 MB); 1200 px for the larger view keeps it about 0.2 MB. */
 /* Speed (Dec 1, 2026): visitors always get the saved gallery list and ready-made previews; nothing on their path
-   waits on Drive. warmPhotoBucket(), scheduled every 10 minutes, checks the index sheet's last edit and rebuilds the
-   list only when it changed (an approval, a category, a caption shows within about 10 minutes, no cache clearing),
+   waits on Drive. warmPhotoBucket(), scheduled every 10 minutes, reads the index sheet and rebuilds the list when
+   anything the gallery shows changed (and at least hourly, for files added or removed in Drive) (an approval, a category, a caption shows within about 10 minutes, no cache clearing),
    and makes any missing previews. Approving from the editor or "Refresh from Drive" still shows changes at once. */
 const PHOTO_THUMB = 400, PHOTO_FULL = 1200, PHOTO_BATCH = 12, PHOTO_TTL = 21600, PHOTO_THUMB_TTL = 21600;
 const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
@@ -267,9 +267,12 @@ function cacheGetBig(key) {
   let s = ''; for (let i = 0; i < n; i++) { const p = cache.get(key + '-' + i); if (p == null) return null; s += p; }
   return s;
 }
-function photoRefresh() { const c = CacheService.getScriptCache(); c.removeAll([PHOTO_CACHE, PHOTO_CACHE + '-index', PHOTO_CACHE + '-ver']); }
-// When the index sheet was last edited (an approval, a category, a caption): the list is rebuilt only after a change.
-function photoSheetVersion(props) { try { return String(DriveApp.getFileById(props.sheet).getLastUpdated().getTime()); } catch (err) { return ''; } }
+function photoRefresh() { const c = CacheService.getScriptCache(); c.removeAll([PHOTO_CACHE, PHOTO_CACHE + '-index', PHOTO_CACHE + '-ver', PHOTO_CACHE + '-fresh']); }
+// A fingerprint of everything the gallery shows from the index sheet (Drive's "last edited" time for a Sheet can lag
+// by many minutes, so the sheet itself is read: about a second).
+function photoSheetVersion() {
+  return sha(JSON.stringify(photoRows().map(r => [r.photoId, r.gallery, r.category, r.caption, r.uploader, r.region, String(r.postedDate), r.usage, r.driveFileId])));
+}
 // Shown: rows marked Approved, with one of the five categories or Uncategorized, whose file is in Photo Bucket right now.
 // One card per image: a second row pointing at the same file or the same fingerprint is left out.
 function readPhotoLibrary(props) {
@@ -291,9 +294,9 @@ function readPhotoLibrary(props) {
 function photoLibrary(props, rebuild) {
   const hit = cacheGetBig(PHOTO_CACHE), idx = cacheGetBig(PHOTO_CACHE + '-index');
   if (hit && idx && !rebuild) return { json: hit, index: JSON.parse(idx) };
-  const ver = photoSheetVersion(props), r = readPhotoLibrary(props), json = JSON.stringify(r.lib);
+  const ver = photoSheetVersion(), r = readPhotoLibrary(props), json = JSON.stringify(r.lib), cache = CacheService.getScriptCache();
   cachePutBig(PHOTO_CACHE, json, PHOTO_TTL); cachePutBig(PHOTO_CACHE + '-index', JSON.stringify(r.index), PHOTO_TTL);
-  if (ver) CacheService.getScriptCache().put(PHOTO_CACHE + '-ver', ver, PHOTO_TTL);
+  cache.put(PHOTO_CACHE + '-ver', ver, PHOTO_TTL); cache.put(PHOTO_CACHE + '-fresh', '1', 3600); // -fresh: rebuilt within the hour
   return { json: json, index: r.index };
 }
 const photoNotSetUp = () => reply({ ok: false, notSetUp: true, error: 'The Photo Bucket isn’t open yet.' });
@@ -349,11 +352,11 @@ function photoFullReply(params) {
   } catch (err) { console.error(err); return reply({ ok: false, error: 'The photo couldn’t load from Drive. Try again in a minute.' }); }
 }
 
-// Scheduled every 10 minutes (Apps Script editor > Triggers): rebuilds the list after a sheet edit and makes any missing
-// previews, so a visitor almost never waits on Drive. Changes nothing in Drive or the sheet beyond normal indexing.
+// Scheduled every 10 minutes (Apps Script editor > Triggers): rebuilds the list after a sheet edit (and hourly) and makes
+// any missing previews, so a visitor almost never waits on Drive. Changes nothing in Drive or the sheet beyond indexing.
 function warmPhotoBucket() {
   const props = photoProps(); if (!props) return;
-  const ver = photoSheetVersion(props), changed = !ver || CacheService.getScriptCache().get(PHOTO_CACHE + '-ver') !== ver;
+  const cache = CacheService.getScriptCache(), changed = !cache.get(PHOTO_CACHE + '-fresh') || cache.get(PHOTO_CACHE + '-ver') !== photoSheetVersion();
   const start = Date.now(), lib = photoLibrary(props, changed), ids = JSON.parse(lib.json).photos.map(p => p.id);
   const have = CacheService.getScriptCache().getAll(ids.map(id => 'pt1-' + id)), need = ids.filter(id => !have['pt1-' + id]);
   let made = 0, bytes = 0;

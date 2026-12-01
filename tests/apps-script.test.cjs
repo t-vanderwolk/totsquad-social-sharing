@@ -882,10 +882,12 @@ function photoDrive(t) {
   // the scheduled warm-up makes every approved photo's preview ahead of time.
   run('photoRefresh()'); t.get({ action: 'photo-library' }); const listed = () => t.get({ action: 'photo-library' }).photos.map(p => p.id);
   const was = listed(), lists1 = d.log.lists; run('warmPhotoBucket()'); run('warmPhotoBucket()'); assert.equal(d.log.lists, lists1); // sheet unchanged since the list was made: nothing rebuilt
-  put('sc-bbbbbbbbbbbb', 'gallery', 'Declined'); t.g.sheetClock.v++; // an edit in the sheet, no cache clearing
+  put('sc-bbbbbbbbbbbb', 'gallery', 'Declined'); // an edit in the sheet, no cache clearing (Drive's edit time doesn't move: it often lags)
   assert.deepEqual(listed(), was); // visitors keep the saved list until the scheduled check
   run('warmPhotoBucket()'); assert.ok(!listed().includes('sc-bbbbbbbbbbbb')); assert.equal(listed().length, was.length - 1); // then the edit shows
-  put('sc-bbbbbbbbbbbb', 'gallery', 'Approved'); t.g.sheetClock.v++; run('warmPhotoBucket()'); assert.deepEqual(listed().sort(), was.slice().sort());
+  put('sc-bbbbbbbbbbbb', 'caption', 'A new caption'); run('warmPhotoBucket()'); assert.equal(t.get({ action: 'photo-library' }).photos.find(p => p.id === 'sc-bbbbbbbbbbbb'), undefined);
+  put('sc-bbbbbbbbbbbb', 'gallery', 'Approved'); run('warmPhotoBucket()'); assert.deepEqual(listed().sort(), was.slice().sort()); assert.equal(t.get({ action: 'photo-library' }).photos.find(p => p.id === 'sc-bbbbbbbbbbbb').caption, 'A new caption');
+  t.g.cache.delete('photo-library-v1-fresh'); const l2 = d.log.lists; run('warmPhotoBucket()'); assert.ok(d.log.lists > l2); // at least hourly: a full rebuild, for files added or removed in Drive
   const lh3 = d.log.lh3; t.g.cache.forEach((v, k) => { if (/^pt1-/.test(k)) t.g.cache.delete(k); });
   t.get({ action: 'photo-library' }); const builds = d.log.lists || 0;
   const first = t.get({ action: 'photo-thumbs', first: 12 }); assert.deepEqual(Object.keys(first.thumbs).sort(), was.slice(0, 12).sort()); // in gallery order
