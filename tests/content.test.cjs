@@ -1071,3 +1071,30 @@ console.log('PASS: Photo Bucket page: filters, search, paging, no Drive links, 3
   for (const [h, want] of [['#meet-the-squad', 'meet-the-squad'], ['#squad-cup', 'squad-cup'], ['#nope', 'all'], ['', 'all'], ['#%E0%A4%A', 'all']]) assert.equal(boot(undefined, false, new Map(), h).run('photoFilter'), want, h);
 }
 console.log('PASS: Squad Scrapbook: landing entry to the Photo Bucket and Meet the Squad');
+
+// B-roll speed (Dec 1): the browser keeps the last list for an hour, per view, so a repeat visit draws at once; the fresh
+// list replaces it. Watch shows the clip's preview still until Drive's player has loaded.
+(async () => {
+  const store = new Map(), list = { ok: true, public: true, total: 1, folders: [{ name: 'Taylor', count: 1, clips: [{ title: 'Halo', category: 'nursery', thumbnail: 'https://lh3.googleusercontent.com/a=s400', length: '0:09' }] }] };
+  const a = boot(undefined, false, store); a.ctx.fetch = async () => ({ json: async () => list });
+  await a.run('loadBroll()'); assert.equal(a.run('brollState'), 'done');
+  const saved = JSON.parse(store.get('totsquad-broll-v1')); assert.equal(saved.view, 'public'); assert.equal(saved.d.folders[0].name, 'Taylor');
+  // Next visit: drawn from the saved list before the script answers (the request is still out).
+  const b = boot(undefined, false, store); let asked = 0; b.ctx.fetch = () => { asked++; return new Promise(() => {}); };
+  b.run('loadBroll()'); assert.equal(asked, 1); assert.equal(b.run('brollState'), 'done'); assert.match(b.html('#broll-folders'), /data-broll-folder="Taylor"/);
+  // Drive unreachable: the saved list stays rather than an error.
+  const c = boot(undefined, false, store); c.ctx.fetch = async () => { throw new Error('offline'); }; await c.run('loadBroll()'); assert.equal(c.run('brollState'), 'done');
+  // Refresh from Drive (force) never uses it; an hour-old copy is ignored; a signed-in visitor never gets the signed-out copy, or the reverse.
+  const d = boot(undefined, false, store); d.ctx.fetch = () => new Promise(() => {}); d.run('loadBroll(true)'); assert.equal(d.run('brollState'), 'loading');
+  store.set('totsquad-broll-v1', JSON.stringify({ ...saved, at: Date.now() - 3600001 })); const e = boot(undefined, false, store); e.ctx.fetch = () => new Promise(() => {}); e.run('loadBroll()'); assert.equal(e.run('brollState'), 'loading');
+  store.set('totsquad-broll-v1', JSON.stringify({ ...saved, at: Date.now() }));
+  const m = boot(undefined, false, new Map([...store, ['totsquad-mentor-key', 'acct.testaccount1.testsecretsecretsecretsecret']])); m.ctx.fetch = () => new Promise(() => {}); m.run('loadBroll()'); assert.equal(m.run('brollState'), 'loading');
+  // Watch: a B-roll clip's preview still holds the player's place; Drive's player fades in once loaded.
+  const me = boot();
+  me.run(`brollLive = { ok: true, total: 1, folders: [{ name: 'Taylor', url: 'https://drive.google.com/drive/folders/t', count: 1, clips: [{ id: '1kX2vbg7lZjkb65qQd6RMqxcW6tpfg6im', title: 'Halo', category: 'nursery', url: 'https://drive.google.com/file/d/1kX2vbg7lZjkb65qQd6RMqxcW6tpfg6im/view', thumbnail: 'https://lh3.googleusercontent.com/h=s400' }] }] }; brollState = 'done'; brollPerson = 'Taylor'; renderBroll()`);
+  assert.match(me.html('#broll-grid'), /data-watch-url="[^"]+" data-watch-poster="https:\/\/lh3\.googleusercontent\.com\/h=s400">Watch</);
+  me.run("openPlayer('1kX2vbg7lZjkb65qQd6RMqxcW6tpfg6im', 'Halo', '', '', false, 'https://lh3.googleusercontent.com/h=s400')");
+  assert.match(me.html('#modal-body'), /<img class="player-poster" src="https:\/\/lh3\.googleusercontent\.com\/h=s400" alt="" referrerpolicy="no-referrer"><iframe class="player-waiting" src="https:\/\/drive\.google\.com\/file\/d\/1kX2vbg7lZjkb65qQd6RMqxcW6tpfg6im\/preview"/);
+  me.run("openPlayer('1kX2vbg7lZjkb65qQd6RMqxcW6tpfg6im', 'Halo', '', '', false, 'javascript:alert(1)')"); assert.doesNotMatch(me.html('#modal-body'), /player-poster|javascript:/); // only real image links
+  console.log('PASS: B-roll speed: saved list per view, preview still while the player loads');
+})().catch(err => { console.error(err); process.exit(1); });

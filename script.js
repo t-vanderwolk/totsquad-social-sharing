@@ -332,14 +332,28 @@ function castVideoStrip(p) {
 /* Watch in the app (signed-in creators): Drive's own player in a dialog. Folders shared "anyone with the link" play for
    everyone; anything else shows Drive's request-access screen, so Open in Drive stays one tap away. */
 const DRIVE_ID = /^[\w-]{20,80}$/;
-function openPlayer(id, name, url, back, open) {
+/* Speed (Dec 1, 2026): Drive's player takes about 3 seconds to load. A B-roll clip shows its own preview still in the
+   player straight away and Drive's player fades in once it has loaded (or after 8 seconds at the most). Pointing at or
+   touching Watch opens the connections to Drive's player hosts early. The videos themselves stay where they are in Drive. */
+const PLAYER_HOSTS = ['https://drive.google.com', 'https://www.gstatic.com', 'https://youtube.googleapis.com'];
+function warmPlayer() {
+  if (warmPlayer.done || !document.head) return; warmPlayer.done = true;
+  PLAYER_HOSTS.forEach(h => { const l = document.createElement('link'); l.rel = 'preconnect'; l.href = h; document.head.appendChild(l); });
+}
+function openPlayer(id, name, url, back, open, poster) {
   if (!DRIVE_ID.test(String(id || '')) || (LOCKED() && !open)) return; // open: an example clip anyone may watch
   title.textContent = name || 'Clip';
-  body.innerHTML = `<div class="player"><iframe src="https://drive.google.com/file/d/${encodeURIComponent(id)}/preview" title="${escapeHTML((name || 'Clip') + ', video')}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>
+  const still = imageUrl(poster);
+  body.innerHTML = `<div class="player">${still ? `<img class="player-poster" src="${escapeHTML(still)}" alt="" referrerpolicy="no-referrer">` : ''}<iframe${still ? ' class="player-waiting"' : ''} src="https://drive.google.com/file/d/${encodeURIComponent(id)}/preview" title="${escapeHTML((name || 'Clip') + ', video')}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>
     <div class="button-row player-actions">${back ? `<button class="button secondary" type="button" data-action="cast-videos" data-project="${escapeHTML(back)}">Back to all videos</button>` : ''}${externalLink(url || `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`, 'Open in Drive', 'text-button')}<button class="text-button" type="button" data-copy="${escapeHTML(url || `https://drive.google.com/file/d/${id}/view`)}" data-done="Clip link copied.">Copy link</button></div>`;
   showModal();
+  const frame = still && body.querySelector ? body.querySelector('.player iframe') : null;
+  if (frame) { const show = () => frame.classList.remove('player-waiting'); frame.addEventListener('load', show); setTimeout(show, 8000); }
 }
-if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', e => { const w = e.target.closest && e.target.closest('[data-watch]'); if (w) { e.preventDefault(); if (!modal.open) opener = w; openPlayer(w.dataset.watch, w.dataset.watchTitle, w.dataset.watchUrl, w.dataset.watchBack, w.hasAttribute('data-watch-open')); } });
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('click', e => { const w = e.target.closest && e.target.closest('[data-watch]'); if (w) { e.preventDefault(); if (!modal.open) opener = w; openPlayer(w.dataset.watch, w.dataset.watchTitle, w.dataset.watchUrl, w.dataset.watchBack, w.hasAttribute('data-watch-open'), w.dataset.watchPoster); } });
+  ['pointerover', 'focusin', 'touchstart'].forEach(t => document.addEventListener(t, e => { if (e.target && e.target.closest && e.target.closest('[data-watch]')) warmPlayer(); }, { passive: true }));
+}
 let castVideosOpen = '';
 function openCastVideos(id) {
   const p = projectById(id); if (!p) return;
@@ -534,21 +548,30 @@ function brollFolder() { return publicUrl(brollLive && brollLive.libraryUrl) || 
    If Drive can't be reached for a signed-out visitor, the preview stills in content.js show instead. */
 let brollLive = null, brollState = 'idle';
 const memberBroll = () => !LOCKED() && !!brollLive && !brollLive.public; // links only ever come from the signed-in answer
+/* Speed (Dec 1, 2026): this browser keeps the last list for an hour, so a repeat visit draws at once and the fresh list
+   replaces it a moment later. Kept per view (signed in or out), never used across them; Refresh from Drive skips it.
+   Drive's preview links in it are signed and short-lived: an expired one shows the category illustration until then. */
+const BROLL_SAVED = 'totsquad-broll-v1', BROLL_SAVED_MS = 3600000;
+function brollSaved(view) {
+  try { const s = JSON.parse(storageGet(BROLL_SAVED) || 'null'); return s && s.view === view && Date.now() - s.at < BROLL_SAVED_MS && s.d && Array.isArray(s.d.folders) ? s.d : null; } catch { return null; }
+}
 async function loadBroll(force) {
   if (!UPLOAD_ON() || typeof fetch !== 'function' || (brollState === 'loading' && !force)) return;
-  brollState = 'loading'; if (has('#broll-folders')) renderBroll();
+  const key = LOCKED() ? '' : mentorKey(), view = key ? 'member' : 'public', saved = !force && brollSaved(view);
+  if (saved) { brollLive = saved; brollState = 'done'; } else brollState = 'loading';
+  if (has('#broll-folders')) renderBroll();
   try {
-    const key = LOCKED() ? '' : mentorKey();
     const res = await fetch(`${publicUrl(content.uploadEndpoint)}?action=broll-library${key ? '&key=' + encodeURIComponent(key) : ''}`); const d = await res.json();
-    if (d && d.ok && Array.isArray(d.folders)) { brollLive = d; brollState = 'done'; }
-    else brollState = d && d.locked ? 'signin' : 'failed';
-  } catch { brollState = 'failed'; }
+    if (d && d.ok && Array.isArray(d.folders)) { brollLive = d; brollState = 'done'; storageSet(BROLL_SAVED, JSON.stringify({ view, at: Date.now(), d })); }
+    else if (d && d.locked) { brollState = 'signin'; brollLive = null; try { localStorage.removeItem(BROLL_SAVED); } catch {} }
+    else if (!saved) brollState = 'failed'; // a saved list stays on screen if Drive can't be reached just now
+  } catch { if (!saved) brollState = 'failed'; }
   if (has('#broll-folders')) renderBroll();
 }
 const brollLiveFolders = () => ((brollLive && brollLive.folders) || []).filter(f => f && f.name).map(f => ({ name: f.name, url: f.url, count: f.count, clips: (f.clips || []).map(c => ({ ...c, credit: f.name, live: true })) }));
 function clipCard(x, inFolder) {
   const thumb = imageUrl(x.thumbnail), member = x.live && memberBroll(), url = member ? publicUrl(x.url) : ''; // Drive links: only clips the signed-in creators' endpoint sent
-  const watch = member && DRIVE_ID.test(String(x.id || '')) ? `<button class="button secondary" type="button" data-watch="${escapeHTML(x.id)}" data-watch-title="${escapeHTML(x.title)}" data-watch-url="${escapeHTML(url)}">Watch</button>` : '';
+  const watch = member && DRIVE_ID.test(String(x.id || '')) ? `<button class="button secondary" type="button" data-watch="${escapeHTML(x.id)}" data-watch-title="${escapeHTML(x.title)}" data-watch-url="${escapeHTML(url)}"${thumb ? ` data-watch-poster="${escapeHTML(thumb)}"` : ''}>Watch</button>` : '';
   return `<article class="clip-card tint-${brollTint(x.category)}"><div class="clip-thumb" data-art="${escapeHTML(BROLL_ART[x.category] || 'phone')}">${thumb ? `<img src="${escapeHTML(thumb)}" alt="" loading="lazy"${x.live ? ' referrerpolicy="no-referrer"' : ''}>` : SVG(ART[BROLL_ART[x.category]] || ART.phone)}${x.length ? `<span class="clip-length">${escapeHTML(x.length)}</span>` : ''}</div>
     <h3>${escapeHTML(x.title)}</h3><p>${escapeHTML(brollLabel(x.category))}${x.credit && !inFolder ? ' · shot by '+escapeHTML(x.credit) : ''}</p>
     ${url ? `<div class="button-row">${watch || externalLink(url,'Open in Drive','button secondary')}<button class="text-button" type="button" data-copy="${escapeHTML(url)}" data-done="Clip link copied.">Copy link</button></div>` : ''}</article>`; // Watch, Open in Drive and Copy link: signed-in creators only

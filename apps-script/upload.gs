@@ -841,8 +841,11 @@ function reply(obj) { return ContentService.createTextOutput(JSON.stringify(obj)
    Never "B-roll to review", which is where new uploads wait (it lives at the shared drive's top level, and any
    folder named like it is skipped). The request takes no folder ID, so nobody can ask for another folder.
    Approving a clip = moving it, in Drive, from B-roll to review / <Name> into B-Roll Library / <Name>.
-   The answer is cached for 3 minutes; brollRefresh() (or Coordinator tools > admin-broll) clears it. */
-const BROLL_CACHE = 'broll-library-v1', BROLL_TTL = 180, BROLL_MAX_FOLDERS = 60, BROLL_MAX_CLIPS = 300;
+   Speed (Dec 1, 2026): one Drive scan makes both answers (members' with links, everyone's with previews only) and is
+   saved for 30 minutes. warmBrollLibrary() runs every 10 minutes from a time-driven trigger, so visitors always get a
+   saved answer and Drive's preview links (signed, short-lived) are never more than a few minutes old. brollRefresh()
+   (Coordinator tools > Refresh from Drive, admin-broll) rebuilds it on the spot. */
+const BROLL_CACHE = 'broll-library-v2', BROLL_TTL = 1800, BROLL_MAX_FOLDERS = 60, BROLL_MAX_CLIPS = 300, BROLL_QUERY_FOLDERS = 20;
 const BROLL_CATS = ['aisles', 'strollers', 'car-seats', 'nursery', 'feeding', 'babywearing', 'registry', 'squad'];
 // Filename words → category. Conservative on purpose: anything unclear is "other" rather than a wrong label.
 const BROLL_WORDS = [
@@ -897,9 +900,16 @@ function brollApprovedFolders() {
   return kids.slice(0, BROLL_MAX_FOLDERS);
 }
 function readBrollLibrary() {
+  const approved = brollApprovedFolders(), inFolder = {}; approved.forEach(f => { inFolder[f.id] = []; });
+  // One Drive request for every folder's clips (20 folders a query keeps the address short), instead of one per folder.
+  for (let i = 0; i < approved.length; i += BROLL_QUERY_FOLDERS) {
+    const ids = approved.slice(i, i + BROLL_QUERY_FOLDERS).map(f => "'" + f.id + "' in parents").join(' or ');
+    driveList('(' + ids + ") and trashed = false and mimeType contains 'video/'", 'id,name,mimeType,description,webViewLink,thumbnailLink,videoMediaMetadata(durationMillis),parents', 2000)
+      .forEach(x => (x.parents || []).forEach(p => { if (inFolder[p]) inFolder[p].push(x); }));
+  }
   let total = 0;
-  const folders = brollApprovedFolders().map(f => {
-    const files = total >= BROLL_MAX_CLIPS ? [] : driveList("'" + f.id + "' in parents and trashed = false and mimeType contains 'video/'", 'id,name,mimeType,description,webViewLink,thumbnailLink,videoMediaMetadata(durationMillis)', BROLL_MAX_CLIPS - total);
+  const folders = approved.map(f => {
+    const files = inFolder[f.id].slice(0, Math.max(0, BROLL_MAX_CLIPS - total)); // the same 300-clip cap, folder by folder
     total += files.length;
     return { id: f.id, name: clean(f.name), url: 'https://drive.google.com/drive/folders/' + f.id, count: files.length,
       clips: files.map(x => ({ id: x.id, title: brollTitle(x.name), mimeType: x.mimeType, url: x.webViewLink || 'https://drive.google.com/file/d/' + x.id + '/view',
@@ -909,28 +919,34 @@ function readBrollLibrary() {
 }
 function brollLibraryReply(params) {
   if (!isMentor(params && params.key)) return locked(); // checked again here: never list clips without a sign-in
-  try {
-    const cache = CacheService.getScriptCache(), hit = cache.get(BROLL_CACHE);
-    if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
-    const out = JSON.stringify(readBrollLibrary());
-    if (out.length < 95000) cache.put(BROLL_CACHE, out, BROLL_TTL); // CacheService holds up to 100 KB per key
-    return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
-  } catch (err) { console.error(err); return reply({ ok: false, error: 'The B-roll library couldn’t load from Drive. Try again in a minute.' }); }
+  try { return ContentService.createTextOutput(brollAnswer(false)).setMimeType(ContentService.MimeType.JSON); }
+  catch (err) { console.error(err); return reply({ ok: false, error: 'The B-roll library couldn’t load from Drive. Try again in a minute.' }); }
 }
-function brollRefresh() { const c = CacheService.getScriptCache(); c.remove(BROLL_CACHE); c.remove(BROLL_PUBLIC_CACHE); }
+// One scan, both answers, saved together (in parts when large: cachePutBig in photos.gs).
+function brollBuild() {
+  const lib = readBrollLibrary(), full = JSON.stringify(lib), pub = JSON.stringify(brollPublicFrom(lib));
+  cachePutBig(BROLL_CACHE, full, BROLL_TTL); cachePutBig(BROLL_PUBLIC_CACHE, pub, BROLL_TTL);
+  return { full: full, pub: pub, lib: lib };
+}
+function brollAnswer(isPublic) { const hit = cacheGetBig(isPublic ? BROLL_PUBLIC_CACHE : BROLL_CACHE); if (hit) return hit; const b = brollBuild(); return isPublic ? b.pub : b.full; }
+// Show Drive changes now (a coordinator's Refresh from Drive, adding or removing a folder). If Drive can't be read,
+// the saved answers are dropped so the next visit tries again rather than showing an old list.
+function brollRefresh() {
+  try { brollBuild(); } catch (err) { console.error(err); CacheService.getScriptCache().removeAll([BROLL_CACHE, BROLL_PUBLIC_CACHE]); }
+}
+// Time-driven trigger, every 10 minutes: keeps the saved answers (and their preview links) fresh.
+function warmBrollLibrary() {
+  const start = Date.now(), b = brollBuild();
+  console.log('B-roll warm: ' + b.lib.folders.length + ' folders · ' + b.lib.total + ' clips · ' + Math.round(b.full.length / 1024) + ' KB in ' + (Date.now() - start) + ' ms');
+}
 /* Signed out (every specialist, Taylor's decision Nov 28, 2026): the same approved folders and clips with their titles,
    categories, lengths and preview images, but no Drive links, file IDs or folder links. Watching stays with signed-in creators. */
-const BROLL_PUBLIC_CACHE = 'broll-library-public-v1';
+const BROLL_PUBLIC_CACHE = 'broll-library-public-v2';
+const brollPublicFrom = lib => ({ ok: true, public: true, updated: lib.updated, total: lib.total,
+  folders: lib.folders.map(f => ({ name: f.name, count: f.count, clips: f.clips.map(c => ({ title: c.title, category: c.category, thumbnail: c.thumbnail, length: c.length })) })) });
 function brollLibraryPublic() {
-  try {
-    const cache = CacheService.getScriptCache(), hit = cache.get(BROLL_PUBLIC_CACHE);
-    if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
-    const lib = readBrollLibrary();
-    const out = JSON.stringify({ ok: true, public: true, updated: lib.updated, total: lib.total,
-      folders: lib.folders.map(f => ({ name: f.name, count: f.count, clips: f.clips.map(c => ({ title: c.title, category: c.category, thumbnail: c.thumbnail, length: c.length })) })) });
-    if (out.length < 95000) cache.put(BROLL_PUBLIC_CACHE, out, BROLL_TTL);
-    return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
-  } catch (err) { console.error(err); return reply({ ok: false, error: 'The B-roll library couldn’t load from Drive. Try again in a minute.' }); }
+  try { return ContentService.createTextOutput(brollAnswer(true)).setMimeType(ContentService.MimeType.JSON); }
+  catch (err) { console.error(err); return reply({ ok: false, error: 'The B-roll library couldn’t load from Drive. Try again in a minute.' }); }
 }
 // Coordinators: run from the editor to show approved footage kept outside the B-Roll Library, e.g. addBrollFolder('FOLDER_ID', 'Sarah').
 function addBrollFolder(id, name) {

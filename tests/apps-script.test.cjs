@@ -475,11 +475,11 @@ console.log('PASS: Creators Club 2.0 backend workflows');
     [REVIEW, [{ id: 'pending1', name: 'Unreviewed.mov', mimeType: 'video/mp4' }]],
     ['stray-review', [{ id: 'pending2', name: 'Old pending.mov', mimeType: 'video/mp4' }]]
   ]);
-  const asked = [];
+  const asked = [], requests = [];
   t.ctx.UrlFetchApp = { fetch: url => {
-    const u = new URL(url), q = u.searchParams.get('q'), parent = q.match(/'([^']+)' in parents/)[1]; asked.push(parent);
+    const u = new URL(url), q = u.searchParams.get('q'), parents = [...q.matchAll(/'([^']+)' in parents/g)].map(m => m[1]); asked.push(...parents); requests.push(parents.length);
     assert.equal(u.searchParams.get('supportsAllDrives'), 'true'); assert.equal(u.searchParams.get('includeItemsFromAllDrives'), 'true');
-    let items = (drive.get(parent) || []).filter(f => /mimeType = 'application\/vnd.google-apps.folder'/.test(q) ? f.mimeType === 'application/vnd.google-apps.folder' : /video\//.test(q) ? /^video\//.test(f.mimeType) : true);
+    let items = parents.flatMap(p => (drive.get(p) || []).map(f => ({ ...f, parents: [p] }))).filter(f => /mimeType = 'application\/vnd.google-apps.folder'/.test(q) ? f.mimeType === 'application/vnd.google-apps.folder' : /video\//.test(q) ? /^video\//.test(f.mimeType) : true);
     const start = Number(u.searchParams.get('pageToken') || 0), page = items.slice(start, start + 200);
     return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ files: page, nextPageToken: start + 200 < items.length ? String(start + 200) : undefined }) };
   } };
@@ -524,6 +524,21 @@ console.log('PASS: Creators Club 2.0 backend workflows');
   vm.runInContext("addBrollFolder('elsewhere01', 'Kristin')", t.ctx);
   r = t.get({ action: 'broll-library', key: sk }); const k = r.folders.find(f => f.name === 'Kristin'); assert.equal(k.count, 1); assert.equal(k.clips[0].category, 'feeding');
   vm.runInContext("removeBrollFolder('elsewhere01')", t.ctx); assert.ok(!t.get({ action: 'broll-library', key: sk }).folders.some(f => f.name === 'Kristin'));
+  // Speed (Dec 1): one scan for everyone. Clips for all folders in one Drive request (plus pages), and one scan makes
+  // both answers: the signed-out view after a member's visit doesn't go back to Drive.
+  vm.runInContext("addBrollFolder('elsewhere01', 'Kristin')", t.ctx); requests.length = 0; vm.runInContext('brollRefresh()', t.ctx);
+  assert.deepEqual(requests, [1, 3, 3]); // the folder list, then Sarah + Taylor + Kristin together (Taylor's 205 clips: two pages)
+  requests.length = 0; assert.equal(t.get({ action: 'broll-library', key: sk }).folders.length, 3); assert.equal(t.get({ action: 'broll-library' }).folders.length, 3); assert.deepEqual(requests, []);
+  assert.deepEqual(t.get({ action: 'broll-library' }).folders.map(f => [f.name, f.count]), [['Sarah', 2], ['Taylor', 205], ['Kristin', 1]]);
+  vm.runInContext("removeBrollFolder('elsewhere01')", t.ctx);
+  // The scheduled warm-up (every 10 minutes) picks up a newly approved clip for members and everyone, with no visit needed.
+  drive.get(SARAH).push({ id: 'sv4', name: 'feeding_bottle-warmer.mov', mimeType: 'video/mp4' });
+  assert.equal(t.get({ action: 'broll-library' }).folders[0].count, 2); // saved answer until then
+  vm.runInContext('warmBrollLibrary()', t.ctx);
+  assert.equal(t.get({ action: 'broll-library' }).folders[0].count, 3); assert.equal(t.get({ action: 'broll-library', key: sk }).folders[0].clips[2].id, 'sv4');
+  assert.ok(!JSON.stringify(t.get({ action: 'broll-library' })).includes('sv4')); // still no IDs signed out
+  // Saved for 30 minutes at most, so a missed warm-up never serves stale preview links for long.
+  assert.equal(vm.runInContext('BROLL_TTL', t.ctx), 1800);
   // A Drive error is reported, not cached.
   t.ctx.UrlFetchApp = { fetch: () => ({ getResponseCode: () => 500, getContentText: () => '{}' }) }; vm.runInContext('brollRefresh()', t.ctx);
   assert.match(t.get({ action: 'broll-library', key: sk }).error, /couldn’t load/);

@@ -1725,3 +1725,10 @@ body.embed .yb-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
   .scrapbook-doodle{display:none}
 }
 @media (max-width:460px){.scrapbook-copy .button-row .button{flex:1 1 100%}}
+
+/* B-roll Watch (Dec 1, 2026): the clip's own preview still holds the player's place while Drive's player loads. */
+.player{position:relative}
+.player-poster{position:absolute;top:0;left:50%;transform:translateX(-50%);width:min(100%, calc(72vh * 9 / 16));aspect-ratio:9/16;object-fit:contain;background:#000;border-radius:var(--r-md)}
+.player iframe{position:relative;transition:opacity .25s ease}
+.player iframe.player-waiting{opacity:0}
+@media (prefers-reduced-motion:reduce){.player iframe{transition:none}}
