@@ -971,6 +971,9 @@ console.log('PASS: UX pass: active projects, formats, B-roll paths, nav');
   // Signed out: the gallery loads for everyone (the whole Squad), no sign-in prompt.
   let asked = ''; P.ctx.fetch = async url => { asked = url; return { json: async () => ({ ok: true, public: true, photos: [] }) }; };
   P.run('loadPhotos(true)'); assert.match(asked, /action=photo-library$/); // no key when signed out
+  // Speed (Dec 1): the first previews are asked for together with the list, and later previews come three requests at a time.
+  const urls = []; P.ctx.fetch = async url => { urls.push(url); return { json: async () => ({ ok: true, public: true, photos: [] }) }; };
+  P.run('photoThumbs.clear(); loadPhotos(true)'); assert.equal(urls.length, 2); assert.match(urls[0], /action=photo-thumbs&first=12$/); assert.match(urls[1], /action=photo-library$/);
   assert.match(P.html('#photo-access'), /For the whole Squad: browse, and add your own\./); assert.doesNotMatch(P.html('#photo-grid'), /Sign in to browse/);
   P.run(`photoState = 'done'; photoLive = { ok:true, public:true, photos:[
     { id:'sc-aaaaaaaaaaaa', category:'welcome-hours', caption:'Got my welcome kit!', by:'Karina S.', region:'Western Wanderers', date:'2026-11-15' },
@@ -1012,3 +1015,15 @@ console.log('PASS: UX pass: active projects, formats, B-roll paths, nav');
   P.run('renderGuides()'); assert.match(P.html('#public-guides'), /data-tool-page="photos.html"/); // a public page, like the B-roll library
 }
 console.log('PASS: Photo Bucket page: filters, search, paging, no Drive links, 306-photo launch');
+
+// Preview batches run three at a time (async, so it runs last).
+(async () => {
+  const P = boot(undefined, false, new Map()); P.run('renderPhotos(); showPhotoThumbs = () => {}'); // the fake page has no real cards
+  { const started = [], open = []; P.ctx.fetch = url => new Promise(res => { started.push(url); open.push(() => res({ json: async () => ({ ok: true, thumbs: {} }) })); });
+    P.run(`photoFirst = null; photoAsked.clear(); loadPhotoThumbs(Array.from({ length: 48 }, (_, i) => 'sc-' + String(i).padStart(12, '0')))`);
+    await new Promise(r => setImmediate(r)); assert.equal(started.length, 3); // three at once, not one after another
+    assert.ok(started.every(u => (decodeURIComponent(u.split('ids=')[1]).split(',').length === 12)));
+    while (open.length) { open.shift()(); await new Promise(r => setImmediate(r)); }
+    assert.equal(started.length, 4); P.run(`loadPhotoThumbs(['sc-000000000000'])`); await new Promise(r => setImmediate(r)); assert.equal(started.length, 4); } // each preview asked for once
+  console.log('PASS: Photo Bucket previews: three requests at a time, each preview once');
+})().catch(err => { console.error(err); process.exit(1); });

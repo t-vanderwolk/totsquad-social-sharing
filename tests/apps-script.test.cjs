@@ -37,14 +37,14 @@ function fakeGoogle(props) {
     createFolder(n) { const f = folder(this.id + '/' + n, n); this.kids.set(n, f); made.push(f.id); return f; } }); return folders.get(id); };
   const validation = { requireValueInList() { return this; }, setAllowInvalid() { return this; }, build() { return {}; } };
   const store = new Map(Object.entries(props));
-  const cache = new Map();
-  return { books, made,
+  const cache = new Map(), sheetClock = { v: 1 }; // sheetClock: when the index sheet was last edited
+  return { books, made, sheetClock, cache,
     SpreadsheetApp: { create: makeBook, openById: id => { const b = books.get(id); if (!b) throw Error('missing'); return b; }, newDataValidation: () => validation,
       newRichTextValue: () => { const v = {}; return { setText(t) { v.text = t; return this; }, setLinkUrl(l) { v.link = l; return this; }, build: () => v }; } },
-    DriveApp: { getFileById: () => ({ moveTo() {} }), getFolderById: id => folder(id) },
+    DriveApp: { getFileById: () => ({ moveTo() {}, getLastUpdated: () => new Date(sheetClock.v) }), getFolderById: id => folder(id) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => store.get(k) ?? null, setProperty: (k, v) => store.set(k, v), getProperties: () => Object.fromEntries(store) }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
-    CacheService: { getScriptCache: () => ({ get: k => cache.get(k) ?? null, put: (k, v) => cache.set(k, v), remove: k => cache.delete(k) }) },
+    CacheService: { getScriptCache: () => ({ get: k => cache.get(k) ?? null, put: (k, v) => cache.set(k, v), remove: k => cache.delete(k), removeAll: ks => ks.forEach(k => cache.delete(k)), getAll: ks => Object.fromEntries(ks.filter(k => cache.has(k)).map(k => [k, cache.get(k)])) }) },
     Utilities: { DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' }, getUuid: () => require('node:crypto').randomUUID(),
       computeDigest: (alg, v) => [...require('node:crypto').createHash(alg).update(String(v), 'utf8').digest()].map(x => x > 127 ? x - 256 : x),
       computeHmacSha256Signature: (v, k) => [...require('node:crypto').createHmac('sha256', String(k)).update(String(v), 'utf8').digest()].map(x => x > 127 ? x - 256 : x),
@@ -877,6 +877,20 @@ function photoDrive(t) {
   put('sc-dddddddddddd', 'gallery', 'Approved'); put('sc-dddddddddddd', 'category', 'Welcome Hours'); run('photoRefresh()');
   lib = t.get({ action: 'photo-library', key: lora }); assert.equal(lib.total, 4); assert.equal(new Set(lib.photos.map(p => p.id)).size, 4);
   put('sc-dddddddddddd', 'gallery', 'Duplicate'); run('photoRefresh()');
+  // Speed (Dec 1): the list is kept while the sheet is unchanged and rebuilt on the next visit after an edit, with no cache
+  // clearing. Previews never rebuild it; the first photos' previews can be asked for alongside the list; the scheduled
+  // warm-up makes every approved photo's preview ahead of time.
+  run('photoRefresh()'); t.get({ action: 'photo-library' }); const listed = () => t.get({ action: 'photo-library' }).photos.map(p => p.id);
+  const was = listed(); put('sc-bbbbbbbbbbbb', 'gallery', 'Declined'); // an edit in the sheet, no cache clearing
+  assert.deepEqual(listed(), was); // the sheet's edit time hasn't moved yet: still the saved list
+  t.g.sheetClock.v++; assert.ok(!listed().includes('sc-bbbbbbbbbbbb')); assert.equal(listed().length, was.length - 1); // the next visit after the edit sees it
+  put('sc-bbbbbbbbbbbb', 'gallery', 'Approved'); t.g.sheetClock.v++; assert.deepEqual(listed().sort(), was.slice().sort());
+  const lh3 = d.log.lh3; t.g.cache.forEach((v, k) => { if (/^pt1-/.test(k)) t.g.cache.delete(k); });
+  t.g.sheetClock.v++; t.get({ action: 'photo-library' }); const builds = d.log.lists || 0;
+  const first = t.get({ action: 'photo-thumbs', first: 12 }); assert.deepEqual(Object.keys(first.thumbs).sort(), was.slice(0, 12).sort()); // in gallery order
+  run('warmPhotoBucket()'); assert.ok(was.every(id => t.g.cache.has('pt1-' + id))); // every approved photo's preview is ready
+  const after = d.log.lh3; t.get({ action: 'photo-thumbs', ids: was.join(',') }); assert.equal(d.log.lh3, after); // served from the ready previews, no Drive call
+  assert.ok(after > lh3); assert.equal(d.log.lists || 0, builds); // previews never rebuilt the list
   // Submissions still can't pick Uncategorized: the five categories only.
   assert.match(t.post({ ...sub, category: 'uncategorized' }).error, /category/);
   assert.deepEqual(d.log.writes, []); // nothing in this whole flow changed a Drive file

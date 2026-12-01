@@ -629,12 +629,16 @@ const PHOTO_USAGE = {
 const photoLabel = id => ([...PHOTO_CATS, PHOTO_UNCAT].find(c => c.id === id) || {}).label || 'Photo';
 let photoLive = null, photoState = 'idle', photoFilter = 'all', photoQuery = '', photoShown = PHOTO_PAGE;
 const photoThumbs = new Map(), photoAsked = new Set();
+let photoFirst = null; // the first previews, asked for alongside the list
 async function loadPhotos(force) {
   if (!UPLOAD_ON() || typeof fetch !== 'function' || (photoState === 'loading' && !force)) return;
   photoState = 'loading'; renderPhotos();
   try {
-    const key = LOCKED() ? '' : mentorKey();
-    const d = await (await fetch(`${publicUrl(content.uploadEndpoint)}?action=photo-library${key ? '&key=' + encodeURIComponent(key) : ''}`)).json();
+    const key = LOCKED() ? '' : mentorKey(), base = publicUrl(content.uploadEndpoint), k = key ? '&key=' + encodeURIComponent(key) : '';
+    // The first previews are asked for at the same time as the list (the script knows the gallery's order), so the top
+    // of the gallery doesn't wait for two trips in a row.
+    if (!photoThumbs.size) photoFirst = fetch(`${base}?action=photo-thumbs&first=${PHOTO_BATCH}${k}`).then(r => r.json()).then(t => { const ids = Object.keys((t && t.thumbs) || {}); keepPhotoThumbs(t, ids); if (photoState === 'done') showPhotoThumbs(ids); }).catch(() => {});
+    const d = await (await fetch(`${base}?action=photo-library${k}`)).json();
     if (d && d.ok && Array.isArray(d.photos)) { photoLive = d; photoState = 'done'; }
     else photoState = d && d.locked ? 'signin' : d && (d.notSetUp || (d.ok && !d.photos)) ? 'soon' : 'failed'; // ok without photos: a backend from before the Photo Bucket
   } catch { photoState = 'failed'; }
@@ -655,19 +659,25 @@ function photoCard(p, i) {
     <span class="photo-thumb${src ? '' : ' loading'}" data-photo-thumb="${escapeHTML(p.id)}">${src ? `<img src="${escapeHTML(src)}" alt="" loading="lazy">` : ''}</span>
     <span class="photo-meta"><span class="photo-cap">${escapeHTML(p.caption || photoLabel(p.category))}</span><span class="photo-by">${escapeHTML([p.by, photoLabel(p.category)].filter(Boolean).join(' · '))}</span></span></button>`;
 }
-// Previews for the cards on screen, 24 at a time. Each preview is fetched once per visit.
+function keepPhotoThumbs(d, want) {
+  Object.entries((d && d.thumbs) || {}).forEach(([id, src]) => { if (want.includes(id) && /^data:image\/(jpeg|png|webp);base64,/.test(String(src))) photoThumbs.set(id, src); });
+}
+// Previews for the cards on or near the screen, a dozen per request (about 0.4 MB), up to three requests at once.
+// Each preview is fetched once per visit.
 async function loadPhotoThumbs(ids) {
+  if (photoFirst) await photoFirst; // don't ask twice for the previews already on their way
   const all = ids.filter(id => !photoThumbs.has(id) && !photoAsked.has(id)); if (!all.length) return;
   all.forEach(id => photoAsked.add(id));
-  for (let i = 0; i < all.length; i += PHOTO_BATCH) { // a dozen per request: about 0.4 MB, the script's batch size
-    const want = all.slice(i, i + PHOTO_BATCH);
+  const batches = []; for (let i = 0; i < all.length; i += PHOTO_BATCH) batches.push(all.slice(i, i + PHOTO_BATCH));
+  const next = async () => {
+    const want = batches.shift(); if (!want) return;
     try {
       const key = LOCKED() ? '' : mentorKey();
-      const d = await (await fetch(`${publicUrl(content.uploadEndpoint)}?action=photo-thumbs&ids=${want.map(encodeURIComponent).join(',')}${key ? '&key=' + encodeURIComponent(key) : ''}`)).json();
-      Object.entries((d && d.thumbs) || {}).forEach(([id, src]) => { if (want.includes(id) && /^data:image\/(jpeg|png|webp);base64,/.test(String(src))) photoThumbs.set(id, src); });
+      keepPhotoThumbs(await (await fetch(`${publicUrl(content.uploadEndpoint)}?action=photo-thumbs&ids=${want.map(encodeURIComponent).join(',')}${key ? '&key=' + encodeURIComponent(key) : ''}`)).json(), want);
     } catch {}
-    showPhotoThumbs(want);
-  }
+    showPhotoThumbs(want); return next();
+  };
+  await Promise.all([next(), next(), next()]);
 }
 function showPhotoThumbs(want) {
   want.forEach(id => { const el = document.querySelector?.(`[data-photo-thumb="${CSS.escape(id)}"]`); if (!el) return; el.classList.remove('loading'); const src = photoThumbs.get(id); if (src) el.innerHTML = `<img src="${escapeHTML(src)}" alt="">`; else el.classList.add('missing'); });
