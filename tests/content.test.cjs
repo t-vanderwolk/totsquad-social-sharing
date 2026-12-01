@@ -10,11 +10,11 @@ const FIXTURE_IDEAS = [
   { id: 'fx-reel', title: 'Fixture Reel Idea', series: 'reels', credit: ['Kristin'], date: '', summary: 'A made-up Reel idea for tests.' },
   { id: 'fx-hub', title: 'Fixture Hub Idea', series: 'hub', credit: ['Lora'], date: '2026-09-25', summary: 'A made-up hub idea for tests.' }
 ];
-function boot(config, storageFailure = false, stored = new Map([['totsquad-mentor-key','acct.testaccount1.testsecretsecretsecretsecret'],['totsquad-account-name','Taylor Vanderwolk'],['totsquad-account-claim','Taylor']])) {
+function boot(config, storageFailure = false, stored = new Map([['totsquad-mentor-key','acct.testaccount1.testsecretsecretsecretsecret'],['totsquad-account-name','Taylor Vanderwolk'],['totsquad-account-claim','Taylor']]), hash = '') {
   const elements = new Map();
   const el = id => { if (!elements.has(id)) elements.set(id, { innerHTML: '', textContent: '', hidden: false, addEventListener() {}, classList: { toggle() {} }, replaceChildren() {}, showModal() { this.open = true; } }); return elements.get(id); };
   const storage = { getItem(k) { if (storageFailure) throw Error('blocked'); return stored.get(k) ?? null; }, setItem(k, v) { if (storageFailure) throw Error('blocked'); stored.set(k, String(v)); }, removeItem(k) { if (storageFailure) throw Error('blocked'); stored.delete(k); } };
-  const ctx = vm.createContext({ window: {}, document: { querySelector: el, querySelectorAll: () => [], body: { classList: { toggle() {} } }, addEventListener() {} }, URL, URLSearchParams, location: { search: '?embed=1' }, Intl, Date, Map, Set, console, localStorage: storage, FormData: class { constructor(form) { return form.formData || []; } } });
+  const ctx = vm.createContext({ window: {}, document: { querySelector: el, querySelectorAll: () => [], body: { classList: { toggle() {} } }, addEventListener() {} }, URL, URLSearchParams, location: { search: '?embed=1', hash }, Intl, Date, Map, Set, console, localStorage: storage, FormData: class { constructor(form) { return form.formData || []; } } });
   vm.runInContext(fs.readFileSync(root + '/content.js', 'utf8'), ctx);
   ctx.window.HUB_CONTENT.ideas = FIXTURE_IDEAS.map(i => ({ ...i })); // the real Idea Bank lives in a private sheet
   if (config) Object.assign(ctx.window.HUB_CONTENT, config);
@@ -1052,3 +1052,22 @@ console.log('PASS: Photo Bucket page: filters, search, paging, no Drive links, 3
     assert.equal(started.length, 4); P.run(`loadPhotoThumbs(['sc-000000000000'])`); await new Promise(r => setImmediate(r)); assert.equal(started.length, 4); } // each preview asked for once
   console.log('PASS: Photo Bucket previews: three requests at a time, each preview once');
 })().catch(err => { console.error(err); process.exit(1); });
+
+// The Squad Scrapbook (Dec 1): the landing page's way into the Photo Bucket, above Current opportunities and Creator
+// resources. Two buttons open the existing gallery in the tool panel (the second straight to Meet the Squad); the art is
+// the four small snapshots the Photo Bucket card already uses, so the homepage never loads the gallery.
+{
+  const html = fs.readFileSync(root + '/index.html', 'utf8'), at = id => html.indexOf(`id="${id}"`);
+  assert.ok(at('participate') < at('scrapbook') && at('scrapbook') < at('casting') && at('scrapbook') < at('guides'));
+  const sec = html.slice(html.indexOf('<section class="section scrapbook"'), html.indexOf('</section>', at('scrapbook')));
+  assert.match(sec, /data-public>/); assert.match(sec, /<h2 id="scrapbook-title">The Squad Scrapbook <span aria-hidden="true">📸<\/span><\/h2>/);
+  assert.match(sec, /From Welcome Hours and scavenger hunts to the faces behind the Squad, we’ve been collecting some pretty great memories\. Come see what everyone’s been up to!/);
+  assert.match(sec, /<a class="button" href="photos.html" data-tool-page="photos.html" data-label="Photo Bucket">Explore the Photo Bucket<\/a>/);
+  assert.match(sec, /<a class="button secondary" href="photos.html#meet-the-squad" data-tool-page="photos.html#meet-the-squad" data-label="Photo Bucket">Meet the Squad<\/a>/);
+  assert.deepEqual([...sec.matchAll(/<img src="([^"]+)"/g)].map(m => m[1]), [1, 2, 3, 4].map(n => `images/photo-bucket-${n}.jpg`)); // nothing new, nothing from Drive
+  assert.doesNotMatch(sec, /script\.google|photo-thumbs|photo-library/);
+  const T = boot(undefined, false, new Map()); T.run('renderGuides()'); assert.match(T.html('#public-guides'), /data-tool-page="photos.html" data-label="Photo Bucket"/); // the Photo Bucket card stays
+  // photos.html#<category> opens with that category chosen; anything else opens All.
+  for (const [h, want] of [['#meet-the-squad', 'meet-the-squad'], ['#squad-cup', 'squad-cup'], ['#nope', 'all'], ['', 'all'], ['#%E0%A4%A', 'all']]) assert.equal(boot(undefined, false, new Map(), h).run('photoFilter'), want, h);
+}
+console.log('PASS: Squad Scrapbook: landing entry to the Photo Bucket and Meet the Squad');

@@ -627,7 +627,9 @@ const PHOTO_USAGE = {
   'marketing': 'Cleared for Creators Club content, marketing and the website.'
 };
 const photoLabel = id => ([...PHOTO_CATS, PHOTO_UNCAT].find(c => c.id === id) || {}).label || 'Photo';
-let photoLive = null, photoState = 'idle', photoFilter = 'all', photoQuery = '', photoShown = PHOTO_PAGE;
+// A link can open one category: photos.html#meet-the-squad (the landing page's Squad Scrapbook uses it).
+const photoLinkedCat = (() => { try { const h = decodeURIComponent(String(location.hash || '').slice(1)); return PHOTO_CATS.some(c => c.id === h) ? h : ''; } catch { return ''; } })();
+let photoLive = null, photoState = 'idle', photoFilter = photoLinkedCat || 'all', photoQuery = '', photoShown = PHOTO_PAGE;
 const photoThumbs = new Map(), photoAsked = new Set();
 let photoFirst = null; // the first previews, asked for alongside the list
 async function loadPhotos(force) {
@@ -715,6 +717,7 @@ function renderPhotos() {
     : shown.slice(0, photoShown).map(photoCard).join('');
   $('#photo-more').innerHTML = live && !yearbook && shown.length > photoShown ? `<button type="button" class="button secondary" data-photo-more>Show more photos <span class="count">${shown.length - photoShown} more</span></button>` : '';
   if (live) watchPhotoThumbs();
+  if (live && photoLinkedCat && !renderPhotos.jumped && has('#photo-gallery')) { renderPhotos.jumped = true; setTimeout(() => document.getElementById('photo-gallery')?.scrollIntoView?.({ block: 'start' }), 0); } // a linked category: straight to it
 }
 // The photos for the chosen filter. Meet the Squad is a yearbook: the Specialist portraits A to Z by name, then the
 // candid snapshots in the script's order.
@@ -983,6 +986,7 @@ function renderContent() {
   document.body.classList.toggle('panel', PANEL);
   (document.querySelectorAll ? [...document.querySelectorAll('[data-squad-chat]')] : []).forEach(a => { const u = publicUrl(content.squadChatUrl); if (u) a.href = u; else a.hidden = true; }); // Instagram group chat invite
   if (EMBED) document.querySelectorAll('a[href="ideas.html"], a[href="index.html"], a[href="b-roll.html"], a[href="photos.html"], a[href="reels.html"]').forEach(a => a.setAttribute('href', pageUrl(a.getAttribute('href'))));
+  if (EMBED) document.querySelectorAll('a[href^="photos.html#"]').forEach(a => { const [page, hash] = a.getAttribute('href').split('#'); a.setAttribute('href', pageUrl(page) + '#' + hash); }); // ?embed=1 before the #
   if (has('#welcome')) $('#welcome').hidden = storageGet('totsquad-welcome-dismissed') === '1';
   const sections = [['#hero-reels',renderHero],['#casting-projects',renderCasting],['#idea-grid',renderIdeas],['#production-board',renderProduction],['#project-gallery',renderGallery],['#squad-grid',renderSquad],['#wanted-shots',renderWanted],['#week-events',renderWeek],['#ways',renderWays],['#broll-grid',renderBroll],['#photo-grid',renderPhotos],['#reels-view',loadReels],['#deadlines',renderDeadlines],['#resource-links',renderResources],['#public-guides',renderGuides],['#nav-menu',renderMenu]];
   for (const [sel,render] of sections) if (has(sel)) render();
