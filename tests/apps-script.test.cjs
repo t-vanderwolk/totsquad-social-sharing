@@ -857,9 +857,31 @@ function photoDrive(t) {
   const count = rows().length; r = t.post({ action: 'admin-photos', ...coordK }); assert.equal(row(pid).driveFileId, 'fS'); assert.equal(rows().length, count); // linked to its row, no extra row
   assert.equal(t.get({ action: 'photo-library', key: lora }).total, 1); // still private until approved
   put(pid, 'gallery', 'Approved'); run('photoRefresh()'); assert.ok(t.get({ action: 'photo-library', key: lora }).photos.some(p => p.id === pid));
+  // Launch (Dec 1): the whole archive goes live at once. Only the manifest's gallery candidates still Pending change; no
+  // category in the manifest = Uncategorized (shown under All); usage stays Community archive only; excluded, duplicates,
+  // decisions already made, submissions and other Drive files keep the normal review.
+  put('sc-999999999999', 'gallery', 'Declined');
+  const others = rows().filter(x => !/^sc-/.test(x.photoId)).map(x => x.gallery + x.category);
+  r = run('approveSquadCupArchive()');
+  assert.deepEqual(r, { candidates: 5, approvedNow: 2, alreadyApproved: 2, leftAsDecided: 1, byCategory: { Uncategorized: 2 }, notInPhotoBucketYet: 1 });
+  assert.deepEqual(['sc-bbbbbbbbbbbb', 'sc-121212121212'].map(id => [row(id).gallery, row(id).category, row(id).usage, row(id).reviewNote, row(id).flags]),
+    [['Approved', 'Uncategorized', 'Community archive only', 'Squad Cup archive: approved for the gallery at launch, Dec 1, 2026', 'people-visible'], ['Approved', 'Uncategorized', 'Community archive only', 'Squad Cup archive: approved for the gallery at launch, Dec 1, 2026', '']]);
+  assert.deepEqual(['sc-cccccccccccc', 'sc-dddddddddddd', 'sc-999999999999', 'sc-ffffffffffff'].map(id => row(id).gallery), ['Excluded', 'Duplicate', 'Declined', 'Approved']);
+  assert.equal(row('sc-bbbbbbbbbbbb').uploader, 'Sydney Proctor'); assert.equal(row('sc-bbbbbbbbbbbb').source, 'Squad Cup archive'); // contributor and source kept
+  assert.deepEqual(rows().filter(x => !/^sc-/.test(x.photoId)).map(x => x.gallery + x.category), others); // submissions and other files untouched
+  lib = t.get({ action: 'photo-library', key: lora });
+  assert.deepEqual(lib.photos.map(p => [p.id, p.category, p.usage]).sort(), [['sc-121212121212', 'uncategorized', 'community-archive'], ['sc-aaaaaaaaaaaa', 'welcome-hours', 'community-archive'], ['sc-bbbbbbbbbbbb', 'uncategorized', 'community-archive'], [pid, 'behind-the-scenes', 'community-archive']].sort());
+  assert.equal(lib.total, 4); assert.equal(t.get({ action: 'photo-library' }).total, 4); // same for everyone, signed in or not
+  assert.equal(run('approveSquadCupArchive()').approvedNow, 0); // running it again changes nothing
+  // One card per image: a second approved row for the same picture (same fingerprint) is never listed twice.
+  put('sc-dddddddddddd', 'gallery', 'Approved'); put('sc-dddddddddddd', 'category', 'Welcome Hours'); run('photoRefresh()');
+  lib = t.get({ action: 'photo-library', key: lora }); assert.equal(lib.total, 4); assert.equal(new Set(lib.photos.map(p => p.id)).size, 4);
+  put('sc-dddddddddddd', 'gallery', 'Duplicate'); run('photoRefresh()');
+  // Submissions still can't pick Uncategorized: the five categories only.
+  assert.match(t.post({ ...sub, category: 'uncategorized' }).error, /category/);
   assert.deepEqual(d.log.writes, []); // nothing in this whole flow changed a Drive file
   // The rest of the Creators Club is untouched: B-roll uploads still go to their own review folder.
   t.ctx.UrlFetchApp = { fetch: (url, opts) => { t.g.made.push(JSON.parse(opts.payload).parents[0]); return { getHeaders: () => ({ Location: 'https://upload.example/x' }), getResponseCode: () => 200 }; } };
   assert.equal(t.post({ action: 'broll-start', name: 'Pat', fileName: 'x.mov', type: 'video/mp4', size: 10, agreed: true }).ok, true); assert.match(t.g.made.at(-1), /B-roll to review\/Pat$/);
 }
-console.log('PASS: Photo Bucket: one folder, sheet-controlled, open to the Squad, safe re-imports, private previews, submissions');
+console.log('PASS: Photo Bucket: one folder, sheet-controlled, open to the Squad, safe re-imports, private previews, submissions, archive launch');

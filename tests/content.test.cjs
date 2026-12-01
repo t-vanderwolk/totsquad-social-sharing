@@ -984,6 +984,20 @@ console.log('PASS: UX pass: active projects, formats, B-roll paths, nav');
   P.run(`photoQuery = 'nobody here'; renderPhotos()`); assert.match(P.html('#photo-grid'), /No photos match that search\.[\s\S]*data-photo-clear/);
   P.run(`photoQuery = ''; photoLive.photos = Array.from({ length: 30 }, (_, i) => ({ id: 'sc-' + String(i).padStart(12, '0'), category: 'squad-cup' })); renderPhotos()`);
   assert.equal((P.html('#photo-grid').match(/class="photo-card"/g) || []).length, 24); assert.match(P.html('#photo-more'), /Show more photos <span class="count">6 more<\/span>/);
+  // Launch size (Dec 1): the 306-photo archive, 36 of them Uncategorized. Those show under All with their label but get no
+  // filter of their own; the total is right and a photo ID sent twice is still one card.
+  P.run(`const cats = ['scavenger-hunts', 'behind-the-scenes', 'meet-the-squad', 'welcome-hours', 'squad-cup'];
+    photoLive.photos = Array.from({ length: 306 }, (_, i) => ({ id: 'sc-' + i.toString(16).padStart(12, '0'), category: i < 36 ? 'uncategorized' : cats[i % 5], caption: i === 7 ? 'Bugaboo display before and after' : 'Photo ' + i, by: 'Karina S.' }));
+    photoLive.photos.push({ ...photoLive.photos[0] }); photoFilter = 'all'; photoShown = PHOTO_PAGE; renderPhotos()`);
+  assert.match(P.html('#photo-filters'), /All <span class="count">306<\/span>/);
+  assert.equal((P.html('#photo-filters').match(/data-photo-cat=/g) || []).length, 6); assert.doesNotMatch(P.html('#photo-filters'), /Uncategorized/);
+  assert.equal((P.html('#photo-grid').match(/class="photo-card"/g) || []).length, 24); assert.match(P.html('#photo-more'), /282 more/);
+  assert.match(P.html('#photo-grid'), /Karina S\. · Uncategorized/);
+  const cardIds = [...P.html('#photo-grid').matchAll(/data-photo="([^"]+)"/g)].map(m => m[1]); assert.equal(new Set(cardIds).size, cardIds.length);
+  P.run(`photoQuery = 'bugaboo'; renderPhotos()`); assert.equal((P.html('#photo-grid').match(/class="photo-card"/g) || []).length, 1);
+  P.run(`photoQuery = 'uncategorized'; renderPhotos()`); assert.match(P.html('#photo-more'), /12 more/); // 24 + 12 = the 36 Uncategorized
+  P.run(`photoQuery = ''; photoFilter = 'squad-cup'; renderPhotos()`); assert.match(P.html('#photo-filters'), /Squad Cup <span class="count">54<\/span>/);
+  P.run(`photoFilter = 'all'; renderPhotos()`);
   // A backend from before the Photo Bucket answers without photos: "opens soon", with Add photos still there.
   P.run(`photoState = 'soon'; renderPhotos()`); assert.match(P.html('#photo-grid'), /The Photo Bucket opens soon\./);
   // Anyone can add photos without signing in, as with B-roll; the form asks for a category and permission first.
@@ -995,4 +1009,4 @@ console.log('PASS: UX pass: active projects, formats, B-roll paths, nav');
   assert.match(P.run("PHOTO_USAGE['community-archive']"), /Not cleared for Reels, posts, marketing or the website/);
   P.run('renderGuides()'); assert.match(P.html('#public-guides'), /data-tool-page="photos.html"/); // a public page, like the B-roll library
 }
-console.log('PASS: Photo Bucket page: filters, search, paging, no Drive links');
+console.log('PASS: Photo Bucket page: filters, search, paging, no Drive links, 306-photo launch');

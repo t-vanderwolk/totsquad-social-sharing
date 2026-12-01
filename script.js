@@ -618,13 +618,15 @@ const PHOTO_CATS = [
   { id:'meet-the-squad', label:'Meet the Squad' }, { id:'welcome-hours', label:'Welcome Hours' },
   { id:'scavenger-hunts', label:'Scavenger Hunts' }, { id:'squad-cup', label:'Squad Cup' }, { id:'behind-the-scenes', label:'Behind the Scenes' }
 ];
+// Archive photos with no confirmed category yet (Dec 1, 2026): they show under All, with no filter of their own.
+const PHOTO_UNCAT = { id:'uncategorized', label:'Uncategorized' };
 const PHOTO_PAGE = 24, PHOTO_BATCH = 12, PHOTO_ID = /^(sc|pb)-[a-f0-9]{12}$/;
 const PHOTO_USAGE = {
   'community-archive': 'Community archive only. Not cleared for Reels, posts, marketing or the website.',
   'creators-content': 'Cleared for Creators Club content (Reels and posts). Not for marketing or the website.',
   'marketing': 'Cleared for Creators Club content, marketing and the website.'
 };
-const photoLabel = id => (PHOTO_CATS.find(c => c.id === id) || {}).label || 'Photo';
+const photoLabel = id => ([...PHOTO_CATS, PHOTO_UNCAT].find(c => c.id === id) || {}).label || 'Photo';
 let photoLive = null, photoState = 'idle', photoFilter = 'all', photoQuery = '', photoShown = PHOTO_PAGE;
 const photoThumbs = new Map(), photoAsked = new Set();
 async function loadPhotos(force) {
@@ -638,7 +640,10 @@ async function loadPhotos(force) {
   } catch { photoState = 'failed'; }
   renderPhotos();
 }
-const photoList = () => ((photoLive && photoLive.photos) || []).filter(p => p && PHOTO_ID.test(String(p.id)) && PHOTO_CATS.some(c => c.id === p.category));
+const photoList = () => { // one card per photo ID, in the script's order
+  const seen = new Set();
+  return ((photoLive && photoLive.photos) || []).filter(p => p && PHOTO_ID.test(String(p.id)) && (p.category === PHOTO_UNCAT.id || PHOTO_CATS.some(c => c.id === p.category)) && !seen.has(p.id) && seen.add(p.id));
+};
 function photoMatches(p, q) {
   if (!q) return true;
   const hay = [p.caption, p.by, p.region, photoLabel(p.category)].join(' ').toLowerCase();

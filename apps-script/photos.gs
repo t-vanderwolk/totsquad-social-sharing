@@ -15,8 +15,11 @@
 
    Two separate decisions per photo, both in the sheet:
      Gallery   Pending | Approved | Declined | Excluded | Duplicate   (only Approved shows)
+     Category  one of the five, or Uncategorized (an approved archive photo with no confirmed category: under All only)
      Usage     Community archive only (the default) | Creators Club content | Marketing and website
    Approving a photo for the gallery never changes its usage. A new file is always Pending and Community archive only.
+   Launch (Taylor, Dec 1, 2026): the Squad Cup archive went live all at once with approveSquadCupArchive(), which approves
+   the manifest's 306 gallery candidates and nothing else. Submissions and other new files keep the normal review.
 
    Who sees what (Taylor's decision, Nov 30, 2026: the Photo Bucket is for the whole Squad, not a Creators Club benefit):
    anyone can browse approved photos and add photos, with no sign-in. Signed out, names show as "First L."; signed-in
@@ -26,6 +29,8 @@
    original, and Drive still checks their access. Previews are fetched by this script with its own access and sent as
    image data, so no file is ever shared "anyone with the link". */
 const PHOTO_CATS = [['meet-the-squad', 'Meet the Squad'], ['welcome-hours', 'Welcome Hours'], ['scavenger-hunts', 'Scavenger Hunts'], ['squad-cup', 'Squad Cup'], ['behind-the-scenes', 'Behind the Scenes']];
+const PHOTO_UNCAT = 'Uncategorized'; // archive photos without a confirmed category: shown under All until one is picked
+const galleryCat = label => photoCatSlug(label) || (sameName(label, PHOTO_UNCAT) ? 'uncategorized' : ''); // what the gallery shows
 const PHOTO_GALLERY = ['Pending', 'Approved', 'Declined', 'Excluded', 'Duplicate'];
 const PHOTO_USAGE = [['community-archive', 'Community archive only'], ['creators-content', 'Creators Club content'], ['marketing', 'Marketing and website']];
 const PHOTO_COLS = [
@@ -79,7 +84,7 @@ function setupPhotoBucket() {
   RUN.photoSheet = null;
   const sh = photoSheet(); sh.setFrozenRows(1);
   statusList(sh, PHOTO_COLS, 'gallery', PHOTO_GALLERY);
-  statusList(sh, PHOTO_COLS, 'category', PHOTO_CATS.map(c => c[1]));
+  statusList(sh, PHOTO_COLS, 'category', PHOTO_CATS.map(c => c[1]).concat(PHOTO_UNCAT));
   statusList(sh, PHOTO_COLS, 'usage', PHOTO_USAGE.map(u => u[1]));
   if (!ss.getSheetByName(PHOTO_STAGING)) ss.insertSheet(PHOTO_STAGING);
   console.log('Photo Bucket ready. Folder: https://drive.google.com/drive/folders/' + folder.getId() + ' · Index sheet: https://docs.google.com/spreadsheets/d/' + ss.getId());
@@ -217,6 +222,34 @@ function refreshPhotoBucket() {
     needsCategory: rows.filter(r => sameName(r.gallery, 'Approved') && !photoCatSlug(r.category)).length };
 }
 
+/* ----- Launch (run once from the editor, Taylor's decision Dec 1, 2026): the whole Squad Cup archive goes live at once.
+   Approves every archive row the manifest marked as a gallery candidate (ready-for-review or needs-review: 306 photos) with
+   the manifest's category, or Uncategorized when it had none. Excluded files and duplicates stay out. Usage is set to
+   Community archive only: being in the gallery never clears a photo for content. Only archive rows still Pending change,
+   so a photo already approved, declined or recategorized keeps that decision; submissions (pb-) and other new files (dr-)
+   keep the normal review. Safe to run again. */
+function approveSquadCupArchive() {
+  if (!photoProps()) throw new Error('Run setupPhotoBucket() first.');
+  const sh = photoSheet(), manifest = {}, updates = {}, byCat = {}, keep = { approved: 0, other: 0 };
+  statusList(sh, PHOTO_COLS, 'category', PHOTO_CATS.map(c => c[1]).concat(PHOTO_UNCAT));
+  const staged = stagingRows(); if (!staged) throw new Error('Import the manifest into "' + PHOTO_STAGING + '" first.');
+  staged.forEach(m => { manifest[String(m.photoId).trim()] = m; });
+  const rows = photoRows(); let candidates = 0, noFile = 0;
+  rows.forEach(r => {
+    const m = manifest[r.photoId];
+    if (!/^sc-/.test(r.photoId) || !m || ['ready-for-review', 'needs-review'].indexOf(String(m.reviewStatus).trim()) < 0) return;
+    candidates++; if (!r.driveFileId) noFile++;
+    if (!sameName(r.gallery, 'Pending')) { keep[sameName(r.gallery, 'Approved') ? 'approved' : 'other']++; return; }
+    const category = photoCatLabel(photoCatSlug(r.category)) || photoCatLabel(photoCatSlug(m.category)) || PHOTO_UNCAT;
+    updates[r._row] = { gallery: 'Approved', category: category, usage: PHOTO_USAGE[0][1], reviewNote: 'Squad Cup archive: approved for the gallery at launch, Dec 1, 2026', reviewedBy: 'Taylor (archive launch)' };
+    byCat[category] = (byCat[category] || 0) + 1;
+  });
+  updateRows(sh, PHOTO_COLS, updates); photoRefresh();
+  const out = { candidates: candidates, approvedNow: Object.keys(updates).length, alreadyApproved: keep.approved, leftAsDecided: keep.other, byCategory: byCat, notInPhotoBucketYet: noFile };
+  console.log('Squad Cup archive: ' + JSON.stringify(out));
+  return out;
+}
+
 /* ----- Gallery (everyone; full names for signed-in members) ----- */
 const PHOTO_CACHE = 'photo-library-v1';
 function cachePutBig(key, s, ttl) {
@@ -231,7 +264,8 @@ function cacheGetBig(key) {
   return s;
 }
 function photoRefresh() { const c = CacheService.getScriptCache(); c.remove(PHOTO_CACHE); c.remove(PHOTO_CACHE + '-index'); }
-// Shown: rows marked Approved, with one of the five categories, whose file is in Photo Bucket right now.
+// Shown: rows marked Approved, with one of the five categories or Uncategorized, whose file is in Photo Bucket right now.
+// One card per image: a second row pointing at the same file or the same fingerprint is left out.
 function readPhotoLibrary(props) {
   const files = photoDriveFiles(props.folder), here = {}; files.forEach(f => { here[f.id] = true; });
   let rows = photoRows();
@@ -240,10 +274,11 @@ function readPhotoLibrary(props) {
     const lock = LockService.getScriptLock();
     if (lock.tryLock(10000)) { try { indexPhotoBucket(props, files); rows = photoRows(); } finally { lock.releaseLock(); } }
   }
-  rows = rows.filter(r => sameName(r.gallery, 'Approved') && photoCatSlug(r.category) && here[r.driveFileId]);
+  rows = rows.filter(r => sameName(r.gallery, 'Approved') && galleryCat(r.category) && here[r.driveFileId]);
+  const seen = {}; rows = rows.filter(r => { const keys = [r.driveFileId, r.sha256 && 'sha:' + r.sha256].filter(Boolean); if (keys.some(k => seen[k])) return false; keys.forEach(k => { seen[k] = true; }); return true; });
   rows.sort((a, b) => String(isoDay(b.postedDate)).localeCompare(String(isoDay(a.postedDate))) || a.photoId.localeCompare(b.photoId));
   const index = {};
-  const photos = rows.map(r => { index[r.photoId] = r.driveFileId; return { id: r.photoId, category: photoCatSlug(r.category), caption: String(r.caption).slice(0, 500), by: clean(r.uploader), region: clean(r.region), date: isoDay(r.postedDate), usage: photoUsageSlug(r.usage), w: Number(r.width) || 0, h: Number(r.height) || 0 }; });
+  const photos = rows.map(r => { index[r.photoId] = r.driveFileId; return { id: r.photoId, category: galleryCat(r.category), caption: String(r.caption).slice(0, 500), by: clean(r.uploader), region: clean(r.region), date: isoDay(r.postedDate), usage: photoUsageSlug(r.usage), w: Number(r.width) || 0, h: Number(r.height) || 0 }; });
   return { lib: { ok: true, updated: new Date().toISOString(), total: photos.length, batch: PHOTO_BATCH, photos: photos }, index: index };
 }
 function photoLibrary(props) {
