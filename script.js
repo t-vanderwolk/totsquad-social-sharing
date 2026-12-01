@@ -864,7 +864,7 @@ function toolkitItems() {
     ...(UPLOAD_ON() ? [{ label:'Upload clips', action:'upload', dest:'collab', desc:'Send footage straight to the Squad’s Drive', icon:'upload' }] : []),
     { label:'Idea Bank', page:'ideas.html', desc:'Every Squad idea, ready to lead or build on', icon:'bulb' },
     { label:'B-roll library', page:'b-roll.html', desc:'Add clips anytime; members open them in Drive', icon:'film' },
-    { label:'Photo Bucket', page:'photos.html', desc:'Squad moments from across the country', icon:'frame' },
+    { label:'Photo Bucket', page:'photos.html', desc:'Browse and share Squad moments from across the country.', icon:'frame' },
     ...(UPLOAD_ON() && isCoord() ? [{ label:'New applications', action:'applications', desc:'Meet the creators who want to join', icon:'wave' }] : []), // applicants' details: coordinators only
     ...(content.resources || []).filter(r => r && r.label && (r.page || r.action)),
     { label:'My ideas', action:'my-ideas', desc:'Your ideas by stage, casting calls and drafts', icon:'draft' }
@@ -887,7 +887,10 @@ const GUIDE_PREVIEW = {
   checklist: () => `<span class="pv pv-check" aria-hidden="true">${svgArt('0 0 180 60', [10, 26, 42].map((y, i) => `<rect x="50" y="${y - 6}" width="12" height="12" rx="3" fill="#fff" stroke-width="2.5"/><path d="M53 ${y}l2.5 2.5 4.5-5" stroke-width="2.5"/><path d="M70 ${y}h${[60, 46, 54][i]}" stroke-width="4"/>`).join(''))}</span>`,
   templates: () => `<span class="pv pv-templates" aria-hidden="true">${svgArt('0 0 180 60', `<rect x="20" y="4" width="42" height="52" rx="4" fill="#fff"/><circle cx="41" cy="22" r="9" stroke-width="2.5"/><path d="M30 40h22M33 47h16" stroke-width="2.5"/><rect x="69" y="4" width="42" height="52" rx="4" fill="#fff"/><path d="M78 20q0-6 6-7M88 20q0-6 6-7" stroke-width="3"/><path d="M78 32h24M78 39h20M78 46h14" stroke-width="2.5"/><rect x="118" y="4" width="42" height="52" rx="4" fill="#fff"/><rect x="123" y="12" width="14" height="22" rx="3" stroke-width="2.5"/><rect x="141" y="12" width="14" height="22" rx="3" stroke-width="2.5"/><path d="M128 44h22" stroke-width="2.5"/>`)}</span>`,
   guidelines: () => `<span class="pv pv-guidelines" aria-hidden="true">${svgArt('0 0 180 60', `<path d="M60 10h28v44H60q-6 0-6-6V16q0-6 6-6zM92 10h28q6 0 6 6v32q0 6-6 6H92z" fill="#fff" stroke-width="2.5"/><path d="M90 40c-6-4-9-7-9-10 0-2 2-4 4-4s3 1 5 3c2-2 3-3 5-3s4 2 4 4c0 3-3 6-9 10z" fill="currentColor" stroke="none"/>`)}</span>`,
-  'b-roll.html': () => `<span class="pv pv-film" aria-hidden="true">${['broll-inside-target', 'broll-wagons', 'broll-halo'].map(n => `<img src="images/${n}.jpg" alt="" loading="lazy" width="54" height="80">`).join('')}</span>`
+  'b-roll.html': () => `<span class="pv pv-film" aria-hidden="true">${['broll-inside-target', 'broll-wagons', 'broll-halo'].map(n => `<img src="images/${n}.jpg" alt="" loading="lazy" width="54" height="80">`).join('')}</span>`,
+  // Four small snapshots from the Photo Bucket (store display, Baby Concierge cards, a bouquet, a Squad pet: no faces
+  // or names), saved as 160 px local copies so the homepage never loads the gallery.
+  'photos.html': () => `<span class="pv pv-photos" aria-hidden="true">${[1, 2, 3, 4].map(n => `<img src="images/photo-bucket-${n}.jpg" alt="" loading="lazy" width="56" height="56">`).join('')}</span>`
 };
 function guideTile(r) {
   const pv = GUIDE_PREVIEW[r.action || r.page]; if (!pv) return toolTile(r);

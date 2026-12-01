@@ -712,7 +712,9 @@ console.log('PASS: release checks');
   assert.doesNotMatch(shots, /<svg/);
   assert.match(shots, /Walk slowly; keep the phone steady\./); assert.doesNotMatch(shots, /<button|<a |data-action/);
   const guides = G.html('#public-guides'); assert.match(guides, /pv-brand/); assert.match(guides, /pv-film/); assert.match(guides, /images\/broll-wagons\.jpg/);
-  assert.equal((guides.match(/class="tool tool-preview"/g) || []).length, 6);
+  assert.equal((guides.match(/class="tool tool-preview"/g) || []).length, 7); // Photo Bucket has a header too, like B-roll
+  assert.match(guides, /href="photos\.html[^"]*"[^>]*><span class="pv pv-photos" aria-hidden="true">(<img src="images\/photo-bucket-[1-4]\.jpg" alt="" loading="lazy" width="56" height="56">){4}<\/span><span class="tool-text"><strong>Photo Bucket<\/strong><span>Browse and share Squad moments from across the country\.<\/span>/);
+  for (let n = 1; n <= 4; n++) assert.ok(fs.statSync(root + '/images/photo-bucket-' + n + '.jpg').size < 15000); // small local copies, never the gallery
   assert.doesNotMatch(html + cards + guides, /squad-cup|Squad Cup/i); // the Squad Cup recap is an idea, not published content
 }
 console.log('PASS: graphics');

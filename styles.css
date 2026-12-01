@@ -1436,6 +1436,12 @@ svg.art .art-guide{stroke-opacity:.75}
 .pv-templates{background:var(--peach);color:#7a4330}
 .pv-film{gap:0;background:var(--plum-ink);padding:.5rem 0;background-image:repeating-linear-gradient(90deg,#ffffff55 0 6px,transparent 6px 14px),repeating-linear-gradient(90deg,#ffffff55 0 6px,transparent 6px 14px);background-size:100% 4px;background-position:0 4px,0 calc(100% - 4px);background-repeat:no-repeat}
 .pv-film img{height:3.5rem;width:auto;aspect-ratio:2/3;object-fit:cover;margin:0 3px;border-radius:3px}
+/* Photo Bucket: loose snapshots on lavender, with a mint and a cream dot behind them */
+.pv-photos{gap:0;background:radial-gradient(circle at 16% 76%,var(--teal-soft) 0 1.4rem,transparent 1.45rem),radial-gradient(circle at 84% 26%,var(--linen) 0 1.6rem,transparent 1.65rem),var(--lavender)}
+.pv-photos img{width:3.5rem;height:3.5rem;object-fit:cover;margin:0 -2px;border:3px solid var(--white);border-radius:6px;box-shadow:0 2px 6px rgba(59,33,57,.16);transform:rotate(-4deg)}
+.pv-photos img:nth-child(2){transform:rotate(3deg) translateY(-3px)}
+.pv-photos img:nth-child(3){transform:rotate(-2deg) translateY(3px)}
+.pv-photos img:nth-child(4){transform:rotate(4deg)}
 
 /* Restrained press feedback */
 @media (prefers-reduced-motion:no-preference){
