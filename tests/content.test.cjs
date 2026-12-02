@@ -1029,17 +1029,22 @@ console.log('PASS: UX pass: active projects, formats, B-roll paths, nav');
   P.run(`photoFilter = 'all'; renderPhotos()`); assert.equal(ids().length, 6); assert.doesNotMatch(P.html('#photo-grid'), /yearbook|polaroid/); // All and the other categories keep the plain grid
   P.run(`photoFilter = 'scavenger-hunts'; renderPhotos()`); assert.doesNotMatch(P.html('#photo-grid'), /yearbook|polaroid/); P.run(`photoFilter = 'all'; renderPhotos()`);
   assert.doesNotMatch(yb, /inner-squad|data-spotlight/); // no team portraits in the gallery: no Inner Squad
-  // The Inner Squad (Dec 1): Tot Squad's team as spotlights at the top of the yearbook, each with their own portrait,
-  // opening a scrapbook spread. They're in the A–Z too.
+  // The Inner Squad (Dec 1): people who shaped Tot Squad's story, as spotlights at the top of the yearbook, each with
+  // their own portrait, opening a scrapbook page. Professional for now: name, title, description, note, doodles.
   {
-    const team = { jen: ['Jen Saxton', 'The Queen', 'dr-6bacf05d11b3'], rachel: ['Rachel Szabo', 'The Queen’s Right Hand', 'dr-b36eeb332276'], mia: ['Mia Kennedy', 'The Original Plot Twist', 'dr-1d3e835db1c1'],
-      priscilla: ['Priscilla Chioy', 'The Talent Scout', 'dr-7cebe1ab0ea0'], linden: ['Linden Lehner', 'The Creative Director of Chaos', 'dr-2b6887ce2475'], angela: ['Angela Fong-Habeger', 'The Secret Superstar', 'dr-e2b350268b1f'] };
+    const team = { jen: ['Jen Saxton', 'Founder & CEO', 'dr-6bacf05d11b3'], rachel: ['Rachel Szabo', 'Chief Operating Officer', 'dr-b36eeb332276'], mia: ['Mia Kennedy', 'General Manager, Target Baby Concierge', 'dr-1d3e835db1c1'],
+      priscilla: ['Priscilla Chioy', 'People & Talent', 'dr-7cebe1ab0ea0'], linden: ['Linden Lehner', 'Specialist Engagement & Marketing', 'dr-2b6887ce2475'], angela: ['Angela Fong-Habeger', 'Babywearing Education & Events', 'dr-e2b350268b1f'] };
     const squad = P.run('content.innerSquad');
     assert.deepEqual([...squad.map(s => s.id)], Object.keys(team));
-    squad.forEach(s => { assert.deepEqual([s.name, s.aka, s.photo], team[s.id]); assert.ok(s.headline && s.story.length); [...s.doodles].forEach(d => assert.ok(P.run(`!!DOODLES[${JSON.stringify(d)}]`), d)); });
+    squad.forEach(s => {
+      assert.deepEqual([s.name, s.title || s.focus, s.photo], team[s.id]); assert.ok(s.about && s.about.length < 160);
+      assert.equal(s.doodles.length, 4); [...s.doodles].forEach(d => assert.ok(P.run(`!!DOODLES[${JSON.stringify(d)}]`), d));
+      // nothing personal in the public site until it's approved: only these fields
+      Object.keys(s).forEach(k => assert.ok(['id', 'photo', 'name', 'title', 'focus', 'about', 'doodles', 'simple'].includes(k), s.id + ' has ' + k));
+    });
+    assert.deepEqual([...squad.filter(s => s.title).map(s => s.id)], ['jen', 'rachel', 'mia']); // published titles; the others name an area of work
     assert.equal(new Set(squad.map(s => s.photo)).size, 6); // six different portraits
-    assert.ok(!squad.some(s => s.photo === 'dr-830d5c6529d9')); // never Taylor's portrait (Angela has her own)
-    assert.equal(squad.find(s => s.id === 'mia').simple, true); assert.ok(!squad.some(s => s.role && !['jen', 'rachel'].includes(s.id))); // titles only where confirmed
+    assert.ok(!squad.some(s => s.photo === 'dr-830d5c6529d9')); // never Taylor's portrait (she's in the A–Z yearbook)
     P.run(`photoLive.photos = [
       ${Object.values(team).map(([n, , id]) => `{ id: '${id}', category: 'meet-the-squad', caption: 'Meet', by: '${n.split(' ')[0]} ${n.split(' ')[1][0]}.', portrait: true }`).join(',\n')},
       { id: 'dr-00000000000a', category: 'meet-the-squad', caption: 'Meet Zahra', by: 'Zahra D.', portrait: true },
@@ -1049,8 +1054,10 @@ console.log('PASS: UX pass: active projects, formats, B-roll paths, nav');
     assert.deepEqual(cards, Object.keys(team)); // in order, once each
     assert.ok(g.indexOf('yb-title') < g.indexOf('inner-squad') && g.indexOf('inner-squad') < g.indexOf('class="yb-letter"') && g.indexOf('class="yb-letter"') < g.indexOf('yb-snaps')); // heading, Inner Squad, A–Z, Snapshots
     assert.match(g, /<h4 class="is-title" id="inner-squad-title">The Inner Squad<\/h4><p class="is-sub">The people behind the people\.<\/p>/);
-    assert.match(g, /aria-label="Open spotlight: Angela Fong-Habeger, AKA The Secret Superstar"/); assert.match(g, /<span class="spot-name">Rachel Szabo<\/span><span class="spot-aka">AKA The Queen’s Right Hand <span aria-hidden="true">👑<\/span>/);
+    assert.match(g, /aria-label="Open spotlight: Angela Fong-Habeger, Babywearing Education &amp; Events"/); assert.match(g, /<span class="spot-name">Rachel Szabo<\/span><span class="spot-role">Chief Operating Officer<\/span><span class="spot-open">/);
+    assert.doesNotMatch(g, /AKA|spot-aka/);
     Object.values(team).forEach(([, , id]) => { assert.match(g, new RegExp(`spot-photo loading" data-photo-thumb="${id}"`)); assert.match(g, new RegExp(`class="polaroid" data-photo="${id}"`)); }); // a card and a Polaroid each
+    assert.match(g, /<svg class="doodle spot-sticker" viewBox="0 0 24 24" aria-hidden="true" focusable="false">/); assert.doesNotMatch(g, /<title>/); // decoration only, no captions
     assert.match(g, /data-yb-jump="all">Jump to all portraits<\/button>[\s\S]*id="yb-all"/);
     assert.equal((g.match(/class="polaroid"/g) || []).length, 7); assert.match(g, /class="yb-snaps"/);
     P.run(`photoQuery = 'zahra'; renderPhotos()`); assert.doesNotMatch(P.html('#photo-grid'), /inner-squad/); P.run(`photoQuery = ''`); // a search shows just the matches
@@ -1058,21 +1065,25 @@ console.log('PASS: UX pass: active projects, formats, B-roll paths, nav');
     assert.deepEqual([...P.html('#photo-grid').matchAll(/data-spotlight="([a-z]+)"/g)].map(m => m[1]), ['jen', 'rachel', 'priscilla', 'linden', 'angela']);
     P.run(`photoLive.photos.push({ id: 'dr-1d3e835db1c1', category: 'meet-the-squad', caption: 'Meet', by: 'Mia K.', portrait: true }); renderPhotos()`);
     P.ctx.fetch = () => new Promise(() => {}); // the larger portrait is on its way
-    P.run(`openSpotlight('jen')`); let sp = P.html('#modal-body');
-    assert.equal(P.el('#modal-title').textContent, 'Jen Saxton'); assert.match(sp, /class="spot-spread" data-spread="jen"/); assert.match(sp, /data-spot-full="dr-6bacf05d11b3"/);
-    assert.match(sp, /<p class="spot-role">Founder &amp; CEO<\/p>/); assert.match(sp, /From NASA to Baby Gear — No Big Deal\./); assert.match(sp, /<h3>Details<\/h3>[\s\S]*<h3>Highlights<\/h3>[\s\S]*<h3>Fun facts<\/h3>/);
-    assert.equal((sp.match(/class="doodle spot-d/g) || []).length, 5);
-    assert.match(sp, /data-spotlight="angela" data-spot-step="prev"[^>]*>Previous<\/button><span class="photo-pos">1 of 6<\/span><button[^>]*data-spotlight="rachel" data-spot-step="next"/); // round and round
-    P.run(`openSpotlight('rachel')`); sp = P.html('#modal-body');
-    assert.match(sp, /class="spot-note"[\s\S]*“The Queen has ideas\. Rachel has a plan\.”[\s\S]*— the yearbook committee/); // a joke, labeled as one
-    P.run(`openSpotlight('mia')`); sp = P.html('#modal-body');
-    assert.match(sp, /class="spot-spread simple"/); assert.doesNotMatch(sp, /Details|Highlights|Fun facts|spot-role/);
-    assert.match(sp, /As the Squad tells it, Mia was there at the start/); // the Kellogg story is told as the Squad's, until Mia confirms it
-    assert.deepEqual([...sp.matchAll(/<li>([^<]+)<\/li>/g)].map(m => m[1]), ['Kellogg', 'Digital Innovation', 'Target Baby Concierge']);
-    P.run(`openSpotlight('angela')`); sp = P.html('#modal-body'); assert.doesNotMatch(sp, /spot-role/); assert.match(sp, /From the Wrestling Ring to Babywearing\./); assert.match(sp, /6 of 6/);
-    P.run(`openSpotlight('linden')`); assert.match(P.html('#modal-body'), /“From art markets to the Hub\.”/);
-    P.run(`openSpotlight('nobody')`); assert.match(P.html('#modal-body'), /data-spread="linden"/); // an unknown name changes nothing
-    P.run(`openPhoto('dr-e2b350268b1f')`); sp = P.html('#modal-body'); // her Polaroid in the A–Z: her name, and a way to her spotlight
+    const page = who => { P.run(`openSpotlight('${who}')`); return P.html('#modal-body'); };
+    Object.entries(team).forEach(([id, [name, role, photo]], i) => { // the same page for everyone
+      const sp = page(id), first = name.split(' ')[0];
+      assert.equal(P.el('#modal-title').textContent, name);
+      assert.match(sp, new RegExp(`data-spot-full="${photo}"`)); assert.match(sp, new RegExp(`<figcaption>${first}</figcaption>`));
+      assert.match(sp, new RegExp(`<p class="spot-fullname" aria-hidden="true">${name}</p><p class="spot-role">${role.replace('&', '&amp;')}</p>`));
+      assert.match(sp, /<p class="spot-about">[^<]+<\/p>/); assert.match(sp, new RegExp(`Thank you, ${first}! <span class="spot-thanks-by">— the Squad</span>`));
+      assert.equal((sp.match(/<svg class="doodle spot-d spot-d\d" viewBox="0 0 24 24" aria-hidden="true"/g) || []).length, 4);
+      assert.doesNotMatch(sp, /AKA|spot-headline|spot-story|spot-list|spot-timeline|spot-note"|yearbook committee/); // nothing held back slips through
+      assert.match(sp, new RegExp(`<span class="photo-pos">${i + 1} of 6</span>`));
+    });
+    assert.match(page('jen'), /data-spotlight="angela" data-spot-step="prev"[^>]*>Previous<\/button><span class="photo-pos">1 of 6<\/span><button[^>]*data-spotlight="rachel" data-spot-step="next"/); // round and round
+    assert.match(page('mia'), /class="spot-spread simple"/);
+    P.run(`openSpotlight('nobody')`); assert.match(P.html('#modal-body'), /data-spread="mia"/); // an unknown name changes nothing
+    // Approved stories can come back without rebuilding the page.
+    P.run(`content.innerSquad[0] = { ...content.innerSquad[0], aka: 'Test Name', headline: 'Test headline', story: ['A test story.'], fun: ['A test fact.'] }`);
+    const back = page('jen'); assert.match(back, /<p class="spot-aka">AKA Test Name<\/p>/); assert.match(back, /Test headline[\s\S]*A test story\.[\s\S]*<h3>Fun facts<\/h3>/);
+    P.run(`content.innerSquad[0] = { id: 'jen', photo: 'dr-6bacf05d11b3', name: 'Jen Saxton', title: 'Founder & CEO', about: 'x', doodles: ['rocket', 'crown', 'train', 'star'] }`);
+    let sp = (P.run(`openPhoto('dr-e2b350268b1f')`), P.html('#modal-body')); // her Polaroid in the A–Z: her name, and a way to her spotlight
     assert.equal(P.el('#modal-title').textContent, 'Angela Fong-Habeger'); assert.match(sp, /Meet the Squad · The Inner Squad/); assert.match(sp, /data-spotlight="angela">Read Angela’s spotlight<\/button>/); assert.doesNotMatch(sp, /Profile photo from the Tot Squad Hub/);
     P.run(`openPhoto('dr-00000000000a')`); assert.match(P.html('#modal-body'), /Profile photo from the Tot Squad Hub/); assert.doesNotMatch(P.html('#modal-body'), /data-spotlight/);
     P.run(`photoFilter = 'all'; renderPhotos()`); assert.doesNotMatch(P.html('#photo-grid'), /inner-squad/); // only in Meet the Squad

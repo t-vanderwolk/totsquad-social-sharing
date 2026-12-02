@@ -774,47 +774,46 @@ function photoYearbook(shown) {
     ${snaps.length ? `<section class="yb-snaps" aria-labelledby="yb-snaps"><h4 class="yb-snaps-title" id="yb-snaps" tabindex="-1">Snapshots</h4><p>Candid moments the Squad shared.</p><div class="photo-grid yb-snapgrid">${snaps.map(photoCard).join('')}</div></section>` : ''}
   </div>`;
 }
-/* The Inner Squad (Dec 1, 2026): Tot Squad's own team as yearbook spotlights at the top of Meet the Squad, each opening
-   a scrapbook spread. The words come from content.innerSquad (sources in docs/inner-squad-sources.md); the portraits are
-   the people's own photos in the Photo Bucket, found by Photo ID, and a card only shows when its portrait is there.
-   They stay in the A–Z yearbook too, alongside every Specialist. Doodles are inline SVG, drawn in the page's colors. */
+/* The Inner Squad (Dec 1, 2026): people who shaped Tot Squad's story, as yearbook spotlights at the top of Meet the
+   Squad, each opening a scrapbook page: portrait, name, title, a short description and a handwritten note. The words
+   come from content.innerSquad; the portraits are the people's own photos in the Photo Bucket, found by Photo ID, and a
+   card only shows when its portrait is there. They stay in the A–Z yearbook too, alongside every Specialist.
+   The doodles are decoration in the page corners: inline SVG, hidden from screen readers, never captioned. */
 const DOODLES = {
   crown: '<path d="M3 17.5 4.4 8l4.6 4.2L12 5.5l3 6.7L19.6 8 21 17.5z"/><path d="M4 20.5h16"/><circle cx="12" cy="14.5" r=".9"/>',
   rocket: '<path d="M12 2.5c3.6 2.6 5 6.8 4 11.2l-1.7 2.4H9.7L8 13.7C7 9.3 8.4 5.1 12 2.5z"/><circle cx="12" cy="9" r="1.8"/><path d="m8.4 13-3 3.6 3.6.4m6.6-4 3 3.6-3.6.4m-4.5 1.6L12 21.5l1.5-3"/>',
-  ticket: '<path d="M3 7h18v3.2a1.8 1.8 0 0 0 0 3.6V17H3v-3.2a1.8 1.8 0 0 0 0-3.6z"/><path d="M15 7.5v1.5m0 2v2m0 2v1.5"/><path d="M6.5 10.5h5m-5 3h3.5"/>',
-  stroller: '<path d="M4.5 11h16a8 8 0 0 1-8 6.5 8 8 0 0 1-8-6.5z"/><path d="M12.5 11V3.5a7.5 7.5 0 0 1 7.5 7.5"/><path d="M4.5 11 3 6.5H1.5"/><circle cx="8.5" cy="20" r="1.6"/><circle cx="16.5" cy="20" r="1.6"/>',
-  notebook: '<rect x="6" y="3" width="13.5" height="18" rx="1.6"/><path d="M4 7h3.5M4 11h3.5M4 15h3.5M10.5 8h6m-6 3.5h4.5"/>',
-  coffee: '<path d="M5 9.5h11v5.5a4.5 4.5 0 0 1-4.5 4.5h-2A4.5 4.5 0 0 1 5 15z"/><path d="M16 11h1.6a2.4 2.4 0 0 1 0 4.8H16"/><path d="M8.6 3.5c-1.1 1.3 1.1 2 0 3.3m3.6-3.3c-1.1 1.3 1.1 2 0 3.3"/>',
+  train: '<path d="M4.5 15.5v-9h5.5v4h8.5v5z"/><path d="M14 10.5v-3h2v3M6.5 9h2"/><circle cx="7.5" cy="17.8" r="1.9"/><circle cx="15.5" cy="17.8" r="1.9"/><path d="M2.5 20.8h19M18.5 13.5l2.2 2"/><path d="M15 5.2c.8-.9 2-.9 2.6-.2"/>',
+  star: '<path d="m12 3 2.6 5.6 6 .7-4.4 4.1 1.2 6L12 16.4l-5.4 3 1.2-6-4.4-4.1 6-.7z"/>',
   planner: '<rect x="4" y="5" width="16" height="15.5" rx="2"/><path d="M4 10h16M9 3v4m6-4v4"/><path d="M7.5 13.5h2m3 0h2m-7 3.5h2"/><path d="m15 16.5 1 1 2-2.2"/>',
+  coffee: '<path d="M5 9.5h11v5.5a4.5 4.5 0 0 1-4.5 4.5h-2A4.5 4.5 0 0 1 5 15z"/><path d="M16 11h1.6a2.4 2.4 0 0 1 0 4.8H16"/><path d="M8.6 3.5c-1.1 1.3 1.1 2 0 3.3m3.6-3.3c-1.1 1.3 1.1 2 0 3.3"/>',
   checklist: '<path d="m3.5 6.5 1.6 1.6L8 5.2m-4.5 7.3 1.6 1.6L8 11.2m-4.5 7.3 1.6 1.6L8 17.2"/><path d="M11 7h9.5M11 13h9.5M11 19h6"/>',
-  note: '<rect x="3" y="6" width="18" height="13" rx="1.6"/><path d="m3.6 7 8.4 6.4L20.4 7"/><path d="M14.5 3.5c.6-1 2-1 2.4 0 .4-1 1.8-1 2.4 0 .5 1-1 2.4-2.4 3.2-1.4-.8-2.9-2.2-2.4-3.2z"/>',
-  carrier: '<path d="M7.5 3.5c.2 2.6 1.6 4 4.5 4s4.3-1.4 4.5-4"/><path d="M7 8.5c0 6.5 2 11 5 11s5-4.5 5-11"/><circle cx="12" cy="12" r="2.2"/><path d="M9.7 16.5c1.4.9 3.2.9 4.6 0"/>',
-  nametag: '<rect x="3" y="6.5" width="18" height="13" rx="2"/><path d="M3 10.5h18"/><path d="M7 15.5c1.5-1.4 2.4.8 3.8-.4s2.3.6 3.6-.3 2.1.1 2.6.2"/><path d="M10 3.5h4v3h-4z"/>',
+  gradcap: '<path d="M2 9.5 12 5l10 4.5L12 14z"/><path d="M6.5 11.5V16c0 1.3 2.6 2.8 5.5 2.8s5.5-1.5 5.5-2.8v-4.5"/><path d="M21 10v5m0 0-.8 2h1.6z"/>',
+  clapper: '<path d="M3.5 10h17v9.2a1.3 1.3 0 0 1-1.3 1.3H4.8a1.3 1.3 0 0 1-1.3-1.3z"/><path d="m3.2 9.6-.9-3.8L18.9 2l.9 3.8z"/><path d="m6.4 4.9 2.5 3m3.1-4.3 2.5 3m3.1-4.3 1.6 1.9M3.5 13.5h17"/>',
+  arrows: '<path d="M4 9.5c3.6-3.4 8.4-3.6 12-.6"/><path d="m13.6 6.6 2.6 2.6-3.4.9"/><path d="M20 14.5c-3.6 3.4-8.4 3.6-12 .6"/><path d="m10.4 17.4-2.6-2.6 3.4-.9"/>',
   heart: '<path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.6 4.2 4.2 0 0 1 19.5 10C19.5 15.4 12 20 12 20z"/>',
-  card: '<path d="M4 5.5 12 7v13l-8-1.5z"/><path d="m12 7 8-1.5v13L12 20"/><circle cx="16" cy="11" r="1.6"/><path d="M16 12.6v3.2m-1.4-1.6c.5-.5 1-.6 1.4-.4"/>',
+  note: '<rect x="3" y="6" width="18" height="13" rx="1.6"/><path d="m3.6 7 8.4 6.4L20.4 7"/><path d="M14.5 3.5c.6-1 2-1 2.4 0 .4-1 1.8-1 2.4 0 .5 1-1 2.4-2.4 3.2-1.4-.8-2.9-2.2-2.4-3.2z"/>',
+  nametag: '<rect x="3" y="6.5" width="18" height="13" rx="2"/><path d="M3 10.5h18"/><path d="M7 15.5c1.5-1.4 2.4.8 3.8-.4s2.3.6 3.6-.3 2.1.1 2.6.2"/><path d="M10 3.5h4v3h-4z"/>',
+  carrier: '<path d="M7.5 3.5c.2 2.6 1.6 4 4.5 4s4.3-1.4 4.5-4"/><path d="M7 8.5c0 6.5 2 11 5 11s5-4.5 5-11"/><circle cx="12" cy="12" r="2.2"/><path d="M9.7 16.5c1.4.9 3.2.9 4.6 0"/>',
   brush: '<path d="m20 3.5-8.2 9"/><path d="M11.6 12.3c-2.1-.6-4.3.5-4.7 3.1-.3 2-1.6 3.6-3.4 4.1 3.1 1.2 7.9.2 8.8-3.6.4-1.3.1-2.6-.7-3.6z"/>',
+  card: '<path d="M4 5.5 12 7v13l-8-1.5z"/><path d="m12 7 8-1.5v13L12 20"/><circle cx="16" cy="11" r="1.6"/><path d="M16 12.6v3.2m-1.4-1.6c.5-.5 1-.6 1.4-.4"/>',
   flower: '<circle cx="12" cy="9" r="1.8"/><path d="M12 7.2c-1.6-2.8 1.6-4.8 1.8-2.1M13.8 8.4c2.6-1.5 4.5 1.6 1.8 2M13.4 10.6c1.6 2.6-1.5 4.4-1.8 1.7M10.6 10.5c-2.6 1.6-4.4-1.5-1.7-1.8M10.4 8.1c-1.7-2.5 1.2-4.6 1.6-2.2"/><path d="M12 11v10m0-4c1.6-2 3.2-2.2 4.5-1.6M12 19c-1.3-1.6-2.6-1.8-3.8-1.3"/>',
   pancakes: '<ellipse cx="12" cy="8.5" rx="7" ry="2.2"/><path d="M5 8.5V11c0 1.2 3.1 2.2 7 2.2s7-1 7-2.2V8.5M5 11v2.6c0 1.2 3.1 2.2 7 2.2s7-1 7-2.2V11"/><path d="M10.8 7h2.6v1.5M3 19h18"/>',
-  washi: '<path d="m3 9.5 17.2-4 1.2 5-17.2 4z"/><path d="m3 9.5-.6 1.6 1.6.7-.6 1.6 1.2.6m16.8-8.5.6 1.6-1.6.7.6 1.6-1.2.6"/><path d="m8 8.6 1 4.4m3.2-5.2 1 4.4m3.2-5.2 1 4.4"/>',
-  belt: '<path d="M2.5 9.5h4.5m10 0h4.5m-19 5h4.5m10 0h4.5"/><path d="M7 8.5 9 7h6l2 1.5v7L15 17H9l-2-1.5z"/><path d="m12 9.3.8 1.6 1.7.2-1.2 1.2.3 1.7-1.6-.8-1.6.8.3-1.7-1.2-1.2 1.7-.2z"/>',
-  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4m-3 0h6"/><path d="M9 7.5h2m2 0h2"/>',
-  star: '<path d="m12 3 2.6 5.6 6 .7-4.4 4.1 1.2 6L12 16.4l-5.4 3 1.2-6-4.4-4.1 6-.7z"/>',
-  pass: '<path d="m8 2 4 5 4-5"/><rect x="6" y="7" width="12" height="14" rx="2"/><circle cx="12" cy="11.5" r="1.7"/><path d="M9 16h6m-5 2.5h4"/>',
-  gradcap: '<path d="M2 9.5 12 5l10 4.5L12 14z"/><path d="M6.5 11.5V16c0 1.3 2.6 2.8 5.5 2.8s5.5-1.5 5.5-2.8v-4.5"/><path d="M21 10v5m0 0-.8 2h1.6z"/>',
-  film: '<rect x="3" y="5" width="18" height="14" rx="1.6"/><path d="M7 5v14m10-14v14M3 9h4m-4 3h4m-4 3h4m10-6h4m-4 3h4m-4 3h4"/><path d="m10.5 9.5 3.5 2.5-3.5 2.5z"/>',
-  cart: '<path d="M2.5 4.5h3l2.2 10h10.6L20.6 7.5H6.4"/><circle cx="9.5" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/><path d="M11 10.5c1 .9 2.5.9 3.5 0"/>'
+  glove: '<path d="M8 15.5V9.2a5.6 5.6 0 0 1 5.6-5.7A5.4 5.4 0 0 1 19 9v3.4a5.1 5.1 0 0 1-5.1 5.1H9.6"/><path d="M8 11.6a2.5 2.5 0 0 0 0 5h3"/><rect x="7.5" y="17.5" width="9" height="3.5" rx="1"/><path d="M11.2 9.6c1.5 1 3.5 1 5 0"/>',
+  belt: '<path d="M2.5 9.5h4.5m10 0h4.5m-19 5h4.5m10 0h4.5"/><path d="M7 8.5 9 7h6l2 1.5v7L15 17H9l-2-1.5z"/><path d="m12 9.3.8 1.6 1.7.2-1.2 1.2.3 1.7-1.6-.8-1.6.8.3-1.7-1.2-1.2 1.7-.2z"/>'
 };
 const doodle = (name, cls) => DOODLES[name] ? `<svg class="doodle${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${DOODLES[name]}</svg>` : '';
 const innerSquad = () => (Array.isArray(content.innerSquad) ? content.innerSquad : []).filter(s => s && /^[a-z]+$/.test(String(s.id)) && s.name && PHOTO_ID.test(String(s.photo)));
 const spotPortrait = s => photoList().find(p => p.id === s.photo && p.portrait); // the person's own portrait, only if the gallery has it
 const spotShown = () => innerSquad().filter(spotPortrait);
 const spotFor = photoId => spotShown().find(s => s.photo === photoId);
+const spotRole = s => String(s.title || s.focus || ''); // an official title, or an area of work
 const spotAka = s => `AKA ${escapeHTML(s.aka)}${s.emoji ? ` <span aria-hidden="true">${escapeHTML(s.emoji)}</span>` : ''}`;
 function spotCard(s) {
   const src = photoThumbs.get(s.photo);
-  return `<li><button type="button" class="spot-card" data-spotlight="${escapeHTML(s.id)}" aria-label="${escapeHTML(`Open spotlight: ${s.name}, AKA ${s.aka}`)}">
+  const role = spotRole(s);
+  return `<li><button type="button" class="spot-card" data-spotlight="${escapeHTML(s.id)}" aria-label="${escapeHTML(`Open spotlight: ${s.name}${role ? ', ' + role : ''}`)}">
     <span class="photo-thumb spot-photo${src ? '' : ' loading'}" data-photo-thumb="${escapeHTML(s.photo)}">${src ? `<img src="${escapeHTML(src)}" alt="" loading="lazy">` : ''}</span>
-    ${doodle((s.doodles || [])[0], 'spot-sticker')}<span class="spot-name">${escapeHTML(s.name)}</span><span class="spot-aka">${spotAka(s)}</span><span class="spot-open">Open spotlight</span></button></li>`;
+    ${doodle((s.doodles || [])[0], 'spot-sticker')}<span class="spot-name">${escapeHTML(s.name)}</span>${role ? `<span class="spot-role">${escapeHTML(role)}</span>` : ''}${s.aka ? `<span class="spot-aka">${spotAka(s)}</span>` : ''}<span class="spot-open">Open spotlight</span></button></li>`;
 }
 function innerSquadSection() {
   const list = spotShown(); if (!list.length || photoQuery) return ''; // a search shows just the matching portraits
@@ -834,16 +833,19 @@ function openSpotlight(id) {
   body.innerHTML = `<article class="spot-spread${s.simple ? ' simple' : ''}" data-spread="${escapeHTML(s.id)}">
     <div class="spot-left">
       <figure class="spot-portrait"><div class="spot-frame${src ? '' : ' loading'}" data-spot-full="${escapeHTML(s.photo)}">${src ? `<img src="${escapeHTML(src)}" alt="${escapeHTML(alt)}">` : ''}</div><figcaption>${escapeHTML(first)}</figcaption></figure>
-      ${(s.doodles || []).slice(0, 5).map((d, k) => doodle(d, 'spot-d spot-d' + (k + 1))).join('')}
     </div>
     <div class="spot-right">
-      <p class="spot-aka">${spotAka(s)}</p>${s.role ? `<p class="spot-role">${escapeHTML(s.role)}</p>` : ''}
+      <p class="spot-fullname" aria-hidden="true">${escapeHTML(s.name)}</p>${spotRole(s) ? `<p class="spot-role">${escapeHTML(spotRole(s))}</p>` : ''}
+      ${s.about ? `<p class="spot-about">${escapeHTML(s.about)}</p>` : ''}
+      ${s.aka ? `<p class="spot-aka">${spotAka(s)}</p>` : ''}
       ${s.headline ? `<p class="spot-headline">${escapeHTML(s.headline)}</p>` : ''}
       ${(s.story || []).map(t => `<p class="spot-story">${escapeHTML(t)}</p>`).join('')}
       ${Array.isArray(s.timeline) && s.timeline.length ? `<ol class="spot-timeline" aria-label="${escapeHTML(first + '’s path')}">${s.timeline.map(t => `<li>${escapeHTML(t)}</li>`).join('')}</ol>` : ''}
       ${s.simple ? '' : spotList('Details', s.details) + spotList('Highlights', s.highlights) + spotList('Fun facts', s.fun)}
       ${s.note ? `<aside class="spot-note" aria-label="A note from the yearbook committee"><p>“${escapeHTML(s.note)}”</p><p class="spot-note-by">— the yearbook committee</p></aside>` : ''}
-    </div></article>
+      <p class="spot-thanks">Thank you, ${escapeHTML(first)}! <span class="spot-thanks-by">— the Squad</span></p>
+    </div>
+    ${(s.doodles || []).slice(0, 4).map((d, k) => doodle(d, 'spot-d spot-d' + (k + 1))).join('')}</article>
     <div class="button-row photo-nav spot-nav"><button type="button" class="button secondary" data-spotlight="${escapeHTML(prev.id)}" data-spot-step="prev" aria-label="${escapeHTML('Previous spotlight: ' + prev.name)}">Previous</button><span class="photo-pos">${i + 1} of ${n}</span><button type="button" class="button secondary" data-spotlight="${escapeHTML(next.id)}" data-spot-step="next" aria-label="${escapeHTML('Next spotlight: ' + next.name)}">Next</button></div>`;
   showModal();
   photoFull(s.photo).then(d => {

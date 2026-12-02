@@ -237,54 +237,35 @@ window.HUB_CONTENT = {
   // Leader spotlight, shown above the squad cards. Same optional fields as specialists, plus title and aka.
   leader: { name: 'Jen', photo: 'images/squad-jen.jpg', title: 'Tot Squad CEO', aka: 'AKA The Queen', instagram: 'jenbsaxton' },
 
-  // The Inner Squad: people who shaped Tot Squad's story, as yearbook spotlights in the Photo Bucket's Meet the Squad
-  // (Dec 1, 2026). A scrapbook, not a staff directory: a spotlight stays when someone's role changes.
-  // photo: the Photo Bucket ID of the person's original portrait (never a stand-in). Facts only from the sources in
-  // docs/inner-squad-sources.md; leave a field out rather than guess. role: only when confirmed.
-  // note: a joke from the yearbook committee, shown on a sticky note and never as a quote.
-  // doodles: crown rocket ticket stroller notebook coffee planner checklist note carrier nametag heart card brush flower
-  //          pancakes washi belt mic star pass gradcap film cart. simple: true is the cleaner layout (story and timeline only).
+  // The Inner Squad: people who shaped Tot Squad's story, as yearbook spotlights in the Photo Bucket's Meet the Squad.
+  // A scrapbook, not a staff directory: a spotlight stays when someone's role changes. Professional for now (Dec 1, 2026):
+  // name, title and a short description. Personal stories and nicknames wait for approval and are kept outside this repo.
+  // photo: the Photo Bucket ID of the person's own original portrait (never a stand-in).
+  // title: an official title, as Tot Squad publishes it. focus: an area of work, for anyone without a published title.
+  // about: one or two neutral sentences about their work at Tot Squad.
+  // doodles: four small drawings for the page corners, never captioned or explained. Choose from crown rocket train star
+  //          planner coffee checklist gradcap clapper arrows heart note nametag carrier brush card flower pancakes glove belt.
+  // When approved, aka, emoji, headline, story, details, highlights, fun, timeline and note can be added back; the
+  // spread already lays them out. simple: true keeps a spread to the story and timeline.
   innerSquad: [
-    { id: 'jen', photo: 'dr-6bacf05d11b3', name: 'Jen Saxton', aka: 'The Queen', emoji: '👑', role: 'Founder & CEO',
-      headline: 'From NASA to Baby Gear — No Big Deal.',
-      story: ['Jen studied math at Duke, worked at NASA and went into management consulting. At Kellogg she had 40 ideas and a spreadsheet. One of those ideas became Tot Squad.'],
-      details: ['Math degree from Duke', 'MBA from Kellogg'],
-      highlights: ['Worked at NASA and The Wonderful Company', 'Won the Kellogg Cup business plan competition', 'Tory Burch Fellow, class of 2017'],
-      fun: ['Her parents ran the Zilker Eagle, the miniature train in Austin’s Zilker Park.', 'In the early days she spent weekends cleaning strollers and car seats out of a van.', 'Tot Squad started out in 2010 as CleanBeeBaby.'],
-      doodles: ['crown', 'rocket', 'ticket', 'stroller', 'notebook'] },
-    { id: 'rachel', photo: 'dr-b36eeb332276', name: 'Rachel Szabo', aka: 'The Queen’s Right Hand', emoji: '👑', role: 'Chief Operating Officer',
-      headline: 'The One Who Makes the Chaos Look Organized.',
-      story: ['Rachel is Tot Squad’s Chief Operating Officer. She came to baby gear by way of fashion, wellness and e-commerce.'],
-      highlights: ['Previously at AG Jeans, Soothe and Fullscreen', 'Co-founded BTS Group, a brand strategy and e-commerce agency', 'Co-founded the nonprofit FEAST'],
-      note: 'The Queen has ideas. Rachel has a plan.',
-      doodles: ['crown', 'coffee', 'planner', 'checklist'] },
-    { id: 'mia', photo: 'dr-1d3e835db1c1', name: 'Mia Kennedy', aka: 'The Original Plot Twist', emoji: '🔄', simple: true,
-      headline: 'Fifteen Years Later, the Idea Came Full Circle.',
-      // TO CONFIRM with Mia: the Kellogg business-case story comes from the team and isn't published anywhere, so the page
-      // tells it as the Squad's story. Accenture, Slack and Target Baby Concierge are on totsquad.com/about-us.
-      story: ['As the Squad tells it, Mia was there at the start: back at Kellogg, she helped Jen work through the business case for the idea that became Tot Squad. After Accenture and Slack, she’s now General Manager of Target Baby Concierge, which is powered by Tot Squad experts.'],
-      timeline: ['Kellogg', 'Digital Innovation', 'Target Baby Concierge'],
-      doodles: ['gradcap', 'film', 'cart'] },
-    { id: 'priscilla', photo: 'dr-7cebe1ab0ea0', name: 'Priscilla Chioy', aka: 'The Talent Scout', emoji: '🔎',
-      headline: 'The One Who Brings Our Squad Together.',
-      story: ['Priscilla is a certified HR professional (SHRM-CP). Before Tot Squad, she was on the HR team at Ergobaby.'],
-      details: ['SHRM-CP certified'],
-      highlights: ['HR team at Ergobaby', 'Served on Ergobaby’s company committees'],
-      doodles: ['note', 'carrier', 'nametag', 'heart', 'checklist'] },
-    { id: 'linden', photo: 'dr-2b6887ce2475', name: 'Linden Lehner', aka: 'The Creative Director of Chaos', emoji: '🎨',
-      headline: 'From Art Markets to the Hub.',
-      story: ['Linden planned to study art history so she could one day open a gallery. She switched to entrepreneurship and marketing at Kent State, where a class project turned into Linden Lane Artworks: watercolor greeting cards she sold at local markets.'],
-      details: ['Entrepreneurship and marketing, Kent State'],
-      highlights: ['Founded Linden Lane Artworks', 'Family tech at Komae, then Robyn, then Tot Squad', 'Founded Linden Lehner Marketing'],
-      fun: ['She used to haul about 20 pounds of shelving to every market.', 'Her Christmas cards sold so well that Linden Lane became a card company.', 'In lockdown she made bite-sized pancake “cereal.”', 'She’s a 200-hour registered yoga teacher.'],
-      note: 'From art markets to the Hub.',
-      doodles: ['card', 'brush', 'flower', 'pancakes', 'washi'] },
-    { id: 'angela', photo: 'dr-e2b350268b1f', name: 'Angela Fong-Habeger', aka: 'The Secret Superstar', emoji: '🥊',
-      headline: 'From the Wrestling Ring to Babywearing.',
-      story: ['Before babywearing, Angela wrestled professionally as Savannah in WWE and as Black Lotus in Lucha Underground. She went on to become a certified babywearing educator and trainer.'],
-      details: ['Certified babywearing educator and trainer', 'Originally from Vancouver'],
-      highlights: ['Wrestled in WWE and Lucha Underground', 'Events and promotions at Ergobaby', 'Taught Babywearing 101 at The Baby Show in Vancouver (2022)'],
-      doodles: ['belt', 'mic', 'star', 'carrier', 'pass'] }
+    { id: 'jen', photo: 'dr-6bacf05d11b3', name: 'Jen Saxton', title: 'Founder & CEO',
+      about: 'Jen founded Tot Squad and leads the company, setting its vision and strategy.',
+      doodles: ['rocket', 'crown', 'train', 'star'] },
+    { id: 'rachel', photo: 'dr-b36eeb332276', name: 'Rachel Szabo', title: 'Chief Operating Officer',
+      about: 'Rachel helps lead Tot Squad as its Chief Operating Officer.',
+      doodles: ['crown', 'planner', 'coffee', 'checklist'] },
+    { id: 'mia', photo: 'dr-1d3e835db1c1', name: 'Mia Kennedy', title: 'General Manager, Target Baby Concierge', simple: true,
+      about: 'Mia leads Target Baby Concierge, which is powered by Tot Squad experts.',
+      doodles: ['gradcap', 'clapper', 'arrows', 'heart'] },
+    { id: 'priscilla', photo: 'dr-7cebe1ab0ea0', name: 'Priscilla Chioy', focus: 'People & Talent',
+      about: 'Priscilla’s work at Tot Squad focuses on people and talent.',
+      doodles: ['note', 'nametag', 'checklist', 'carrier'] },
+    { id: 'linden', photo: 'dr-2b6887ce2475', name: 'Linden Lehner', focus: 'Specialist Engagement & Marketing',
+      about: 'Linden’s work at Tot Squad focuses on Specialist engagement and marketing.',
+      doodles: ['brush', 'card', 'flower', 'pancakes'] },
+    { id: 'angela', photo: 'dr-e2b350268b1f', name: 'Angela Fong-Habeger', focus: 'Babywearing Education & Events',
+      about: 'Angela’s work at Tot Squad focuses on babywearing education and events.',
+      doodles: ['glove', 'belt', 'star', 'carrier'] }
   ],
 
   // Approved first names.
