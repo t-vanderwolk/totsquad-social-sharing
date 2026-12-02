@@ -237,7 +237,8 @@ window.HUB_CONTENT = {
   // Leader spotlight, shown above the squad cards. Same optional fields as specialists, plus title and aka.
   leader: { name: 'Jen', photo: 'images/squad-jen.jpg', title: 'Tot Squad CEO', aka: 'AKA The Queen', instagram: 'jenbsaxton' },
 
-  // The Inner Squad: Tot Squad's own team, as yearbook spotlights in the Photo Bucket's Meet the Squad (Dec 1, 2026).
+  // The Inner Squad: people who shaped Tot Squad's story, as yearbook spotlights in the Photo Bucket's Meet the Squad
+  // (Dec 1, 2026). A scrapbook, not a staff directory: a spotlight stays when someone's role changes.
   // photo: the Photo Bucket ID of the person's original portrait (never a stand-in). Facts only from the sources in
   // docs/inner-squad-sources.md; leave a field out rather than guess. role: only when confirmed.
   // note: a joke from the yearbook committee, shown on a sticky note and never as a quote.
@@ -259,7 +260,9 @@ window.HUB_CONTENT = {
       doodles: ['crown', 'coffee', 'planner', 'checklist'] },
     { id: 'mia', photo: 'dr-1d3e835db1c1', name: 'Mia Kennedy', aka: 'The Original Plot Twist', emoji: '🔄', simple: true,
       headline: 'Fifteen Years Later, the Idea Came Full Circle.',
-      story: ['Back at Kellogg, Mia helped Jen work through the business case for the idea that became Tot Squad. After Accenture and Slack, she’s now General Manager of Target Baby Concierge, which is powered by Tot Squad experts.'],
+      // TO CONFIRM with Mia: the Kellogg business-case story comes from the team and isn't published anywhere, so the page
+      // tells it as the Squad's story. Accenture, Slack and Target Baby Concierge are on totsquad.com/about-us.
+      story: ['As the Squad tells it, Mia was there at the start: back at Kellogg, she helped Jen work through the business case for the idea that became Tot Squad. After Accenture and Slack, she’s now General Manager of Target Baby Concierge, which is powered by Tot Squad experts.'],
       timeline: ['Kellogg', 'Digital Innovation', 'Target Baby Concierge'],
       doodles: ['gradcap', 'film', 'cart'] },
     { id: 'priscilla', photo: 'dr-7cebe1ab0ea0', name: 'Priscilla Chioy', aka: 'The Talent Scout', emoji: '🔎',

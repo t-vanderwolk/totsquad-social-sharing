@@ -1067,6 +1067,7 @@ console.log('PASS: UX pass: active projects, formats, B-roll paths, nav');
     assert.match(sp, /class="spot-note"[\s\S]*“The Queen has ideas\. Rachel has a plan\.”[\s\S]*— the yearbook committee/); // a joke, labeled as one
     P.run(`openSpotlight('mia')`); sp = P.html('#modal-body');
     assert.match(sp, /class="spot-spread simple"/); assert.doesNotMatch(sp, /Details|Highlights|Fun facts|spot-role/);
+    assert.match(sp, /As the Squad tells it, Mia was there at the start/); // the Kellogg story is told as the Squad's, until Mia confirms it
     assert.deepEqual([...sp.matchAll(/<li>([^<]+)<\/li>/g)].map(m => m[1]), ['Kellogg', 'Digital Innovation', 'Target Baby Concierge']);
     P.run(`openSpotlight('angela')`); sp = P.html('#modal-body'); assert.doesNotMatch(sp, /spot-role/); assert.match(sp, /From the Wrestling Ring to Babywearing\./); assert.match(sp, /6 of 6/);
     P.run(`openSpotlight('linden')`); assert.match(P.html('#modal-body'), /“From art markets to the Hub\.”/);
