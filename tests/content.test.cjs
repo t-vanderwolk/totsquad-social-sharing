@@ -1038,7 +1038,7 @@ console.log('PASS: UX pass: active projects, formats, B-roll paths, nav');
     assert.deepEqual([...squad.map(s => s.id)], Object.keys(team));
     squad.forEach(s => {
       assert.deepEqual([s.name, s.title || s.focus, s.photo], team[s.id]); assert.ok(s.about && s.about.length < 160);
-      assert.equal(s.doodles.length, s.id === 'rachel' ? 5 : 4); [...s.doodles].forEach(d => assert.ok(P.run(`!!DOODLES[${JSON.stringify(d)}]`), d));
+      assert.equal(s.doodles.length, { rachel: 5, priscilla: 7 }[s.id] || 4); [...s.doodles].forEach(d => assert.ok(P.run(`!!DOODLES[${JSON.stringify(d)}]`), d));
       // nothing personal in the public site until it's approved: only these fields
       Object.keys(s).forEach(k => assert.ok(['id', 'photo', 'name', 'title', 'focus', 'about', 'doodles', 'simple'].includes(k), s.id + ' has ' + k));
     });
@@ -1072,7 +1072,7 @@ console.log('PASS: UX pass: active projects, formats, B-roll paths, nav');
       assert.match(sp, new RegExp(`data-spot-full="${photo}"`)); assert.match(sp, new RegExp(`<figcaption>${first}</figcaption>`));
       assert.match(sp, new RegExp(`<p class="spot-fullname" aria-hidden="true">${name}</p><p class="spot-role">${role.replace('&', '&amp;')}</p>`));
       assert.match(sp, /<p class="spot-about">[^<]+<\/p>/); assert.match(sp, new RegExp(`Thank you, ${first}! <span class="spot-thanks-by">— the Squad</span>`));
-      assert.equal((sp.match(/<svg class="doodle spot-d spot-d\d" viewBox="0 0 24 24" aria-hidden="true"/g) || []).length, id === 'rachel' ? 5 : 4);
+      assert.equal((sp.match(/<svg class="doodle spot-d spot-d\d" viewBox="0 0 24 24" aria-hidden="true"/g) || []).length, { rachel: 5, priscilla: 7 }[id] || 4);
       assert.doesNotMatch(sp, /AKA|spot-headline|spot-story|spot-list|spot-timeline|spot-note"|yearbook committee/); // nothing held back slips through
       assert.match(sp, new RegExp(`<span class="photo-pos">${i + 1} of 6</span>`));
     });

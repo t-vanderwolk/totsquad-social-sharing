@@ -1758,6 +1758,8 @@ dialog.spread .eyebrow,dialog.spread #modal-title{position:absolute;width:1px;he
 .spot-d3{top:16px;right:18px;color:var(--teal-dark);transform:rotate(10deg)}
 .spot-d4{bottom:16px;right:20px;transform:rotate(-8deg)}
 .spot-d5{top:calc(50% - 23px);left:14px;color:#a8607a;transform:rotate(-6deg)}
+.spot-d6{top:calc(50% - 23px);right:14px;color:var(--teal-dark);transform:rotate(7deg)}
+.spot-d7{bottom:16px;left:calc(50% + 22px);color:#a8607a;transform:rotate(-5deg)}
 .spot-right{align-self:center;padding:44px 48px 44px 36px}
 .spot-fullname{margin:0;font:800 clamp(30px,3.6vw,42px)/1.05 var(--serif);color:var(--plum-ink);letter-spacing:-.01em}
 .spot-right>.spot-role{display:inline-block;margin:14px 0 0;padding:4px 12px 5px;border-radius:2px;background:var(--lavender);font:600 14px/1.35 var(--sans);color:var(--plum);transform:rotate(-1deg);box-shadow:0 2px 6px #3b21391a}
@@ -1788,7 +1790,7 @@ dialog .spot-note .spot-note-by{margin-top:6px;font:500 12px/1.4 var(--sans);col
   .spot-left{padding:40px 52px 18px}
   .spot-portrait{width:min(270px,100%)}
   .spot-d{width:40px;height:40px}
-  .spot-d1{top:12px;left:12px}.spot-d2{bottom:14px;left:14px}.spot-d3{top:12px;right:12px}.spot-d4{bottom:14px;right:14px}.spot-d5{top:28%;left:10px}
+  .spot-d1{top:12px;left:12px}.spot-d2{bottom:14px;left:14px}.spot-d3{top:12px;right:12px}.spot-d4{bottom:14px;right:14px}.spot-d5{top:28%;left:10px}.spot-d6{top:40%;right:10px}.spot-d7{bottom:auto;top:40%;left:10px}
   .spot-right{align-self:auto;padding:6px 24px 40px;text-align:center}
   dialog .spot-about{margin-left:auto;margin-right:auto}
   .spot-note{margin-right:4px}

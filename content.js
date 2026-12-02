@@ -243,9 +243,9 @@ window.HUB_CONTENT = {
   // photo: the Photo Bucket ID of the person's own original portrait (never a stand-in).
   // title: an official title, as Tot Squad publishes it. focus: an area of work, for anyone without a published title.
   // about: one or two neutral sentences about their work at Tot Squad.
-  // doodles: four or five small drawings for the page corners and margin, never captioned or explained. Choose from crown
-  //          rocket train star planner coffee checklist jeans gradcap clapper arrows heart note nametag carrier brush card
-  //          flower pancakes glove belt.
+  // doodles: four to seven small drawings for the page corners and margins, never captioned or explained. Choose from
+  //          crown rocket train star planner coffee checklist jeans gradcap clapper arrows heart note nametag carrier
+  //          whistle family pennant brush card flower pancakes glove belt.
   // When approved, aka, emoji, headline, story, details, highlights, fun, timeline and note can be added back; the
   // spread already lays them out. simple: true keeps a spread to the story and timeline.
   innerSquad: [
@@ -260,7 +260,7 @@ window.HUB_CONTENT = {
       doodles: ['gradcap', 'clapper', 'arrows', 'heart'] },
     { id: 'priscilla', photo: 'dr-7cebe1ab0ea0', name: 'Priscilla Chioy', focus: 'People & Talent',
       about: 'Priscilla’s work at Tot Squad focuses on people and talent.',
-      doodles: ['note', 'nametag', 'checklist', 'carrier'] },
+      doodles: ['note', 'nametag', 'checklist', 'carrier', 'whistle', 'family', 'pennant'] },
     { id: 'linden', photo: 'dr-2b6887ce2475', name: 'Linden Lehner', focus: 'Specialist Engagement & Marketing',
       about: 'Linden’s work at Tot Squad focuses on Specialist engagement and marketing.',
       doodles: ['brush', 'card', 'flower', 'pancakes'] },
