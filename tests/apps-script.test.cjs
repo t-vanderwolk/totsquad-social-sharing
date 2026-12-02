@@ -33,7 +33,7 @@ function fakeGoogle(props) {
     insertSheet(x) { const s = makeSheet(x); this.sheets.push(s); return s; }, setSpreadsheetTimeZone() {} }; books.set(id, book); return book; };
   const folders = new Map(), made = [];
   const folder = (id, name = id) => { if (!folders.has(id)) folders.set(id, { id, name, kids: new Map(), getId() { return this.id; }, getName() { return this.name; }, getUrl() { return 'https://drive.google.com/drive/folders/' + this.id; },
-    getParents: () => ({ hasNext: () => false }), isTrashed: () => false, getFoldersByName(n) { const f = this.kids.get(n); return { hasNext: () => !!f, next: () => f }; },
+    getParents: () => ({ hasNext: () => false }), isTrashed: () => false, getFoldersByName(n) { const f = this.kids.get(n); return { hasNext: () => !!f, next: () => f }; }, getFolders() { const all = [...this.kids.values()]; let i = 0; return { hasNext: () => i < all.length, next: () => all[i++] }; },
     createFolder(n) { const f = folder(this.id + '/' + n, n); this.kids.set(n, f); made.push(f.id); return f; } }); return folders.get(id); };
   const validation = { requireValueInList() { return this; }, setAllowInvalid() { return this; }, build() { return {}; } };
   const store = new Map(Object.entries(props));
@@ -938,3 +938,38 @@ function photoDrive(t) {
   assert.equal(t.post({ action: 'broll-start', name: 'Pat', fileName: 'x.mov', type: 'video/mp4', size: 10, agreed: true }).ok, true); assert.match(t.g.made.at(-1), /B-roll to review\/Pat$/);
 }
 console.log('PASS: Photo Bucket: one folder, sheet-controlled, open to the Squad, safe re-imports, private previews, submissions, archive launch');
+
+// Contributors (Dec 2, 2026): who a B-roll upload is from. Signed in = the account, always. Signed out = the typed name,
+// matched to the roster only when the match is clear. Folders are reused across capitals and spacing, never merged.
+{
+  const t = boot(), shared = 'shared-test-pass', sent = [];
+  t.ctx.UrlFetchApp = { fetch: (url, opts) => { const p = JSON.parse(opts.payload); sent.push(p); t.g.made.push(p.parents[0]); return { getHeaders: () => ({ Location: 'https://upload.example/x' }), getResponseCode: () => 200 }; } };
+  t.post({ action: 'admin-seed', ...coord, members: [{ name: 'Kristin Jenkins' }, { name: 'Victoria Mattson' }, { name: 'Summer Roger' }, { name: 'Sarah Stewart' }, { name: 'Sarah Lee' }, { name: 'Atiba' }] });
+  const victoria = t.post({ action: 'account-setup', agreed: true, key: shared, name: 'Victoria Mattson', password: 'tulip-stroller-4' }); assert.equal(victoria.ok, true);
+  const send = (body, who) => { const r = t.post({ type: 'video/mp4', size: 10, fileName: 'clip.mov', ...body, ...(who ? { key: who } : {}) }); assert.equal(r.ok, true, JSON.stringify(r)); const p = sent.at(-1); return { folder: t.g.made.at(-1).split('/').pop(), desc: p.description, props: p.appProperties }; };
+  const out = n => send({ action: 'broll-start', agreed: true, name: n });
+  // Signed out: a clear roster match uses the roster's spelling; the file says what was typed.
+  let u = out('  kristin   JENKINS '); assert.equal(u.folder, 'Kristin Jenkins'); assert.match(u.desc, /^B-roll from Kristin Jenkins \(typed as “kristin JENKINS”\)/);
+  assert.deepEqual({ ...u.props }, { contributor: 'Kristin Jenkins', contributorId: '', attribution: 'self-reported' });
+  u = out('Summer'); assert.equal(u.folder, 'Summer Roger'); // the only Summer on the roster
+  u = out('Sarah'); assert.equal(u.folder, 'Sarah'); // two Sarahs: no guess
+  u = out('atiba'); assert.equal(u.folder, 'Atiba'); // a first-name roster entry
+  u = out('Victoria Mattson'); assert.equal(u.props.contributorId, victoria.key.split('.')[1]); // a match with an account carries its ID
+  // Someone not on the roster keeps their name, and a different spelling reuses their folder instead of making a new one.
+  const before = t.g.made.length; u = out('Pat Quinn'); assert.equal(u.folder, 'Pat Quinn');
+  u = out('pat  quinn'); assert.equal(u.folder, 'Pat Quinn'); assert.equal(t.g.made.slice(before).filter(x => /Pat Quinn$/i.test(x)).length, 3); // created once (+2 uploads), not twice
+  // An existing folder keeps its own name (nothing is renamed or merged).
+  const review = t.ctx.brollReviewFolder(); review.createFolder('kristin jenkins (old)'); review.createFolder('summer roger');
+  assert.equal(out('Summer Roger').folder, 'Summer Roger'); // exact folder wins over the loose one
+  const fresh = boot(); fresh.ctx.UrlFetchApp = t.ctx.UrlFetchApp; fresh.ctx.brollReviewFolder().createFolder('victoria mattson');
+  fresh.post({ action: 'admin-seed', ...coord, members: [{ name: 'Victoria Mattson' }] });
+  assert.equal(fresh.post({ action: 'broll-start', agreed: true, name: 'Victoria Mattson', type: 'video/mp4', size: 10, fileName: 'c.mov' }).ok, true);
+  assert.equal(t.g.made.at(-1), fresh.ctx.brollReviewFolder().getId() + '/victoria mattson'); // reused as it is
+  // Signed in: always the account, whatever name the page sent.
+  u = send({ action: 'start', dest: 'broll', name: 'Kristin Jenkins' }, victoria.key);
+  assert.equal(u.folder, 'Victoria Mattson'); assert.deepEqual({ ...u.props }, { contributor: 'Victoria Mattson', contributorId: victoria.key.split('.')[1], attribution: 'account' });
+  // A coordinator uploads for someone: their pick is matched to the roster too.
+  u = send({ action: 'start', dest: 'broll', name: 'summer roger' }, key); assert.equal(u.folder, 'Summer Roger'); assert.equal(u.props.attribution, 'coordinator');
+  u = send({ action: 'start', dest: 'broll', name: 'New Person' }, key); assert.equal(u.folder, 'New Person');
+}
+console.log('PASS: Contributors: signed-in uploads are the account, typed names match the roster when clear, folders reused, nothing merged');

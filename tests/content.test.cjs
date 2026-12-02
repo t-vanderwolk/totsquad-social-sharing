@@ -247,7 +247,7 @@ assert.match(t.html('#casting-projects'), /data-action="cast" data-project="meet
 t.run("openPanel('upload',{dest:'collab',project:'meet-the-squad-part-2'})");
 const up = t.html('#modal-body');
 assert.match(up, /<option value="Meet the Squad, Part 2: Pass the Toy" selected>/); assert.match(up, /Daddy’s Home/);
-assert.match(up, /<option>Taylor<\/option>/); assert.match(up, /type="file" accept="video\/\*,image\/\*" multiple/); assert.doesNotMatch(up, /Squad passcode/); // signed-in creators skip the upload passcode
+assert.match(up, /<p class="upload-as">Uploading as <strong>Taylor Vanderwolk<\/strong><\/p>/); assert.doesNotMatch(up, /Choose a name|<option>Taylor<\/option>/); assert.match(up, /type="file" accept="video\/\*,image\/\*" multiple/); assert.doesNotMatch(up, /Squad passcode/); // signed-in creators skip the upload passcode
 t.run("openPanel('upload',{dest:'broll'})"); assert.match(t.html('#modal-body'), /<option value="broll" selected>B-roll library/);
 t.run("openPanel('tracker')"); assert.match(t.html('#modal-body'), /data-action="upload" data-dest="collab" data-project="Daddy’s Home"/);
 assert.ok(validate({ ...load(), uploadEndpoint: 'https://example.com/x' }).some(e => /Apps Script/.test(e)));
@@ -1158,4 +1158,71 @@ console.log('PASS: Squad Scrapbook: landing entry to the Photo Bucket and Meet t
   assert.match(me.html('#modal-body'), /<img class="player-poster" src="https:\/\/lh3\.googleusercontent\.com\/h=s400" alt="" referrerpolicy="no-referrer"><iframe class="player-waiting" src="https:\/\/drive\.google\.com\/file\/d\/1kX2vbg7lZjkb65qQd6RMqxcW6tpfg6im\/preview"/);
   me.run("openPlayer('1kX2vbg7lZjkb65qQd6RMqxcW6tpfg6im', 'Halo', '', '', false, 'javascript:alert(1)')"); assert.doesNotMatch(me.html('#modal-body'), /player-poster|javascript:/); // only real image links
   console.log('PASS: B-roll speed: saved list per view, preview still while the player loads');
+})().catch(err => { console.error(err); process.exit(1); });
+
+// Creators Club audit fixes (Dec 2, 2026): who B-roll is credited to, the live roster for coordinators, password-manager
+// fields, and signing in on the full page from inside Disco.
+(async () => {
+  const EP2 = 'https://script.google.com/macros/s/AKfyc-test_123/exec', sent = [];
+  const roster = ['Atiba', 'Kristin Jenkins', 'Summer Roger', 'Taylor Vanderwolk', 'Victoria Mattson'];
+  const wire = P => { P.ctx.fetch = async (url, opts) => {
+    if (/action=club/.test(String(url))) return { json: async () => ({ ok: true, roster }) };
+    if (opts && opts.body) sent.push(JSON.parse(opts.body));
+    return { json: async () => ({ ok: false, error: 'stop here' }) };
+  }; };
+  const send = async (P, set) => { // fill the form and press Upload; the request that starts the upload is what's checked
+    set(P); P.el('#up-files').files = [{ name: 'clip.mov', type: 'video/mp4', size: 10 }];
+    P.el('#up-0').querySelector = () => ({}); P.el('#up-0').classList = { add() {} };
+    const before = sent.length; await P.run('runUpload()'); return sent.slice(before)[0];
+  };
+  // A signed-in member: credited to their account, no list to get stuck on, and someone else's clips still possible.
+  const M = boot({ uploadEndpoint: EP2 }); wire(M);
+  M.run("openPanel('upload',{dest:'broll'})"); let up = M.html('#modal-body');
+  assert.match(up, /<p class="upload-as">Uploading as <strong>Taylor Vanderwolk<\/strong><\/p>\s*<input id="up-name" type="hidden" value="Taylor Vanderwolk">/);
+  assert.doesNotMatch(up, /<select id="up-name"|Choose a name|Someone else/); assert.match(up, /data-upload-other>Uploading for someone else\?<\/button>/);
+  let r = await send(M, P => { P.el('#up-name').value = 'Taylor Vanderwolk'; P.el('#up-dest').value = 'broll'; });
+  assert.equal(r.action, 'start'); assert.equal(r.key, 'acct.testaccount1.testsecretsecretsecretsecret'); // the script credits the account from the key
+  M.run("openUpload({ dest: 'broll', open: true })"); up = M.html('#modal-body'); // "Uploading for someone else?"
+  assert.match(up, /Send B-roll for someone else/); assert.match(up, /<label for="up-name">Their name, as it appears in Disco<\/label>\s*<input id="up-name" type="text" autocomplete="off" maxlength="80" value="" required>/);
+  r = await send(M, P => { P.el('#up-name').value = 'Lora Smith'; P.el('#up-dest').value = 'broll'; });
+  assert.equal(r.action, 'broll-start'); assert.equal(r.name, 'Lora Smith'); assert.equal(M.run("storageGet(UPLOAD_NAME_KEY)"), null); // not remembered as this device's name
+  // A coordinator: the live roster, so members missing from Meet the Squad (Victoria, Summer) are there, plus "Someone else".
+  const C = boot({ uploadEndpoint: EP2 }, false, new Map([['totsquad-mentor-key', 'Coord-123'], ['totsquad-coordinator-code', 'Coord-123']])); wire(C);
+  C.run("openPanel('upload',{dest:'broll'})"); up = C.html('#modal-body');
+  assert.match(up, /<label for="up-name">Whose clips are these\?<\/label>/); assert.match(up, /<option value="-">Someone else<\/option><\/select>/);
+  assert.doesNotMatch(up, /Victoria Mattson/); // before the roster arrives: the Meet the Squad names stand in
+  await C.run('loadUploadRoster()'); C.run("openPanel('upload',{dest:'broll'})"); up = C.html('#modal-body');
+  assert.match(up, /<option value="">Choose a name<\/option><option>Atiba<\/option><option>Kristin Jenkins<\/option><option>Summer Roger<\/option><option>Taylor Vanderwolk<\/option><option>Victoria Mattson<\/option><option value="-">Someone else<\/option>/);
+  r = await send(C, P => { P.el('#up-name').value = 'Victoria Mattson'; P.el('#up-dest').value = 'broll'; }); assert.equal(r.action, 'start'); assert.equal(r.name, 'Victoria Mattson');
+  r = await send(C, P => { P.el('#up-name').value = '-'; P.el('#up-other').value = '  Dana Cruz '; }); assert.equal(r.name, 'Dana Cruz'); // someone not on the roster
+  assert.equal(await send(C, P => { P.el('#up-name').value = '-'; P.el('#up-other').value = ''; P.el('#up-other').focus = () => {}; }), undefined); assert.equal(C.el('#status').textContent, 'Add their name first.');
+  assert.equal(await send(C, P => { P.el('#up-name').value = ''; P.el('#up-name').focus = () => {}; }), undefined); assert.equal(C.el('#status').textContent, 'Choose a name first.');
+  // Signed out: no account, no list; the typed name is sent as is (the script matches it to the roster) and remembered.
+  const O = boot({ uploadEndpoint: EP2 }, false, new Map()); wire(O);
+  O.run("openPanel('upload',{dest:'broll'})"); up = O.html('#modal-body');
+  assert.match(up, /<label for="up-name">Your name, as it appears in Disco<\/label>\s*<input id="up-name" type="text" autocomplete="name"/); assert.doesNotMatch(up, /Uploading as/);
+  r = await send(O, P => { P.el('#up-name').value = 'kristin jenkins'; P.el('#up-dest').value = 'broll'; });
+  assert.equal(r.action, 'broll-start'); assert.equal(r.name, 'kristin jenkins'); assert.equal(r.agreed, true);
+  // Password managers: sign-in fields say username / current-password; set-up saves the new password under the full name.
+  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8');
+  assert.match(html, /<input id="signin-name" class="signin-name" name="username" type="text" autocomplete="username"/);
+  assert.match(html, /<input id="signin-key" name="password" type="password" autocomplete="current-password" required>/);
+  const S = boot({ uploadEndpoint: EP2 }, false, new Map()); wire(S);
+  ['#acct-claim', '#acct-last', '#acct-pw'].forEach(id => { S.el(id).focus = () => {}; });
+  S.run("openAccountSetup('shared', 'Victoria Mattson')"); const setup = S.html('#modal-body');
+  assert.ok(setup.indexOf('id="acct-username"') < setup.indexOf('id="acct-pw"')); // the name comes before the password
+  assert.match(setup, /<input id="acct-username" class="pm-username" name="username" type="text" autocomplete="username" tabindex="-1" aria-hidden="true" value="Victoria Mattson">/);
+  assert.match(setup, /<input id="acct-pw" name="new-password" type="password" autocomplete="new-password" minlength="8" required>/);
+  assert.match(setup, /<input id="acct-pw2" name="confirm-password" type="password" autocomplete="new-password" required>/);
+  S.el('#acct-claim').value = '-'; S.el('#acct-first').value = 'Summer'; S.el('#acct-last').value = 'Roger'; S.el('#acct-last').oninput();
+  assert.equal(S.el('#acct-username').value, 'Summer Roger'); // follows what they type
+  S.el('#acct-last').value = ''; S.el('#acct-last').oninput(); assert.equal(S.el('#acct-username').value, ''); // never a half name
+  // Inside Disco (these tests run as ?embed=1): set-up offers the full page first, and the link goes to the real site.
+  assert.ok(setup.indexOf('Set up in your browser') < setup.indexOf('id="acct-form"'));
+  assert.match(setup, /<a class="button" href="https:\/\/t-vanderwolk\.github\.io\/totsquad-social-sharing\/#mentor-signin" target="_blank" rel="noopener" data-signin-browser>Set up in your browser<\/a>/);
+  assert.doesNotMatch(setup + html, /Safari will|opens in Safari|opens Safari/); // no promise about which app opens it
+  assert.equal(S.run("location.href = 'https://t-vanderwolk.github.io/totsquad-social-sharing/ideas.html?embed=1&panel=1#x'; standaloneSignin()"), 'https://t-vanderwolk.github.io/totsquad-social-sharing/#mentor-signin');
+  assert.match(html, /<div class="signin-browser" id="signin-browser" hidden>\s*<a class="button" id="signin-browser-link" href="https:\/\/t-vanderwolk\.github\.io\/totsquad-social-sharing\/#mentor-signin" target="_blank" rel="noopener">Sign in in your browser<\/a>/);
+  assert.ok(html.indexOf('id="signin-browser"') < html.indexOf('id="signin-form"')); // first, with the form in the frame below it
+  console.log('PASS: Audit fixes: signed-in uploads credited to the account, live roster for coordinators, signed-out uploads, password fields, sign in from Disco');
 })().catch(err => { console.error(err); process.exit(1); });

@@ -589,6 +589,19 @@ html.unlocked [data-public]{display:none!important}
 .check.agree{margin-top:var(--s5);font-weight:500}
 .signin-apply{margin:var(--s3) 0 0;font-size:14px;color:var(--body)}
 .signin-apply .text-button{font-size:14px}
+/* Inside Disco: sign in on the full page first (Dec 2, 2026); the form in the frame stays below it. */
+.signin-browser{display:grid;gap:var(--s2);margin:var(--s3) 0 var(--s4)}
+.signin-browser .button{justify-self:stretch;text-align:center}
+.signin-browser .quiet{margin:0;font-size:14px}
+.signin-or{display:flex;align-items:center;gap:var(--s3);margin:var(--s2) 0 0;font-size:14px;font-weight:600;color:var(--muted)}
+.signin-or::before,.signin-or::after{content:'';flex:1;height:1px;background:#e6dbe4}
+.mentor-signin .signin-browser p{margin:0}
+.gate-card .signin-browser .button{justify-self:stretch;margin-top:0}
+/* What a password manager saves a new password under (the full name); never seen or tabbed to. */
+.pm-username{position:absolute;width:1px;height:1px;padding:0;margin:-1px;border:0;opacity:0;overflow:hidden;clip:rect(0 0 0 0);pointer-events:none}
+/* B-roll upload, signed in: who it's credited to. */
+.upload-as{margin:var(--s2) 0 0;padding:var(--s3) var(--s4);border-radius:14px;background:var(--lavender);color:var(--plum-ink)}
+.upload-other{margin:var(--s2) 0 var(--s3)}
 
 /* Idea Bank: same pieces as the Reels board (segmented tabs, linen groups, compact white cards) */
 .series-switch{display:flex;flex-wrap:wrap;width:fit-content;max-width:100%;margin-bottom:var(--s5);border-radius:22px}

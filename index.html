@@ -13,7 +13,7 @@
 <meta property="og:image" content="https://t-vanderwolk.github.io/totsquad-social-sharing/images/meet-the-squad.jpg">
 <meta property="og:image:alt" content="Tot Squad Baby Specialists in the Meet the Squad Reel">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="styles.css?v=20261201-12">
+<link rel="stylesheet" href="styles.css?v=20261202-1">
 <script>try{if(localStorage.getItem('totsquad-mentor-key'))document.documentElement.classList.add('unlocked')}catch(e){}</script>
 </head>
 <body class="landing">
@@ -247,11 +247,16 @@
   <section class="mentor-signin" id="mentor-signin">
     <h2 id="signin-title">Creators Club sign in</h2>
     <p>Your brief, dashboard, uploads and the full toolkit. First time? Use the creator password from Sarah or Taylor, and you’ll set up your own.</p>
+    <div class="signin-browser" id="signin-browser" hidden>
+      <a class="button" id="signin-browser-link" href="https://t-vanderwolk.github.io/totsquad-social-sharing/#mentor-signin" target="_blank" rel="noopener">Sign in in your browser</a>
+      <p class="quiet">Opens the full Creators Club page, where your password manager can save and fill your password. Disco signs in separately, so keep using that page once you’re in.</p>
+      <p class="signin-or">Or sign in here</p>
+    </div>
     <form id="signin-form" novalidate>
       <label for="signin-name">Your full name</label>
-      <input id="signin-name" class="signin-name" type="text" autocomplete="username" autocapitalize="words" maxlength="80" placeholder="First and last name">
+      <input id="signin-name" class="signin-name" name="username" type="text" autocomplete="username" autocapitalize="words" maxlength="80" placeholder="First and last name">
       <label for="signin-key">Password</label>
-      <input id="signin-key" type="password" autocomplete="current-password" required>
+      <input id="signin-key" name="password" type="password" autocomplete="current-password" required>
       <p class="gate-note" id="signin-note" role="alert"></p>
       <div class="form-actions"><button class="button" type="submit" id="signin-go">Sign in</button></div>
       <p class="signin-help">Forgot your password? Contact Sarah or Taylor.</p>
@@ -268,9 +273,9 @@
   <p id="status" role="status" aria-live="polite"></p>
 </dialog>
 
-<script src="content.js?v=20261201-12" defer></script>
+<script src="content.js?v=20261202-1" defer></script>
 <script src="reels-data.js?v=20261130-1" defer></script>
-<script src="script.js?v=20261201-12" defer></script>
+<script src="script.js?v=20261202-1" defer></script>
 <script src="club.js?v=20261130-2" defer></script>
 </body>
 </html>

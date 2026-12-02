@@ -2108,17 +2108,31 @@ function uploadButton(label, dest, project, cls='button', fallbackUrl) {
   return `<button type="button" class="${escapeHTML(cls)}" data-action="upload" data-dest="${escapeHTML(dest)}"${project ? ` data-project="${escapeHTML(project)}"` : ''}>${escapeHTML(label)}</button>`;
 }
 const sizeLabel = n => n >= 1e9 ? (n/1e9).toFixed(1)+' GB' : n >= 1e6 ? Math.round(n/1e6)+' MB' : Math.max(1, Math.round(n/1e3))+' KB';
+/* Who clips are from (Dec 2, 2026). Signed out: you type your name (no account needed). Signed in with your own
+   password: "Uploading as <your name>", because the script credits your account whatever the page sends; clips for
+   someone else go through the no-sign-in form. Coordinators upload for anyone: their list is the live Creators Club
+   roster (?action=club), so new members show up without editing content.js, plus "Someone else". */
+let uploadMode = 'open', uploadRoster = null;
+async function loadUploadRoster() {
+  if (uploadRoster || !UPLOAD_ON() || typeof fetch !== 'function') return uploadRoster;
+  try { const d = await (await fetch(`${publicUrl(content.uploadEndpoint)}?action=club&key=${encodeURIComponent(mentorKey())}`)).json(); if (d && d.ok && Array.isArray(d.roster)) uploadRoster = [...new Set(d.roster.map(n => String(n || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)); } catch {}
+  return uploadRoster;
+}
+const uploadNames = () => uploadRoster || squadNames(); // the Meet the Squad names stand in until the roster loads
+const uploadOptions = pick => `<option value="">Choose a name</option>${uploadNames().map(n => `<option${sameName(n, pick) ? ' selected' : ''}>${escapeHTML(n)}</option>`).join('')}<option value="-">Someone else</option>`;
 function openUpload(d={}) {
   title.textContent = 'Upload your clips';
   const targets = uploadTargets();
   const project = d.project ? (allProjects.find(p => p.id === d.project) || {}).title || d.project : '';
   const dest = d.dest === 'collab' ? (project || targets[0] || '') : 'broll';
   const savedName = storageGet(UPLOAD_NAME_KEY) || '';
-  if (LOCKED()) { // any specialist, no password: B-roll only
-    body.innerHTML = `<p>Share clips any specialist can drop into a Squad Reel. A coordinator checks every clip before it joins the library.</p>
+  uploadMode = LOCKED() || d.open ? 'open' : isAccount() && myName() ? 'member' : 'coord';
+  if (uploadMode === 'open') { // any specialist, no password: B-roll only
+    const forOther = !LOCKED(); // a signed-in creator sending someone else's clips
+    body.innerHTML = `<p>${forOther ? 'Send B-roll for someone else. It’s credited to the name you type, and a coordinator checks every clip before it joins the library.' : 'Share clips any specialist can drop into a Squad Reel. A coordinator checks every clip before it joins the library.'}</p>
       <form id="upload-form" novalidate>
-        <label for="up-name">Your name, as it appears in Disco</label>
-        <input id="up-name" type="text" autocomplete="name" maxlength="80" value="${escapeHTML(savedName)}" required>
+        <label for="up-name">${forOther ? 'Their name, as it appears in Disco' : 'Your name, as it appears in Disco'}</label>
+        <input id="up-name" type="text" autocomplete="${forOther ? 'off' : 'name'}" maxlength="80" value="${forOther ? '' : escapeHTML(savedName)}" required>
         <input id="up-dest" type="hidden" value="broll">
         <label for="up-files">Videos or photos</label>
         <input id="up-files" type="file" accept="video/*,image/*" multiple required>
@@ -2130,10 +2144,15 @@ function openUpload(d={}) {
     $('#upload-form').onsubmit = ev => { ev.preventDefault(); runUpload(); };
     return showModal();
   }
-  body.innerHTML = `<p>Your clips go straight into the Squad’s Google Drive, in a folder with your name. No Drive link needed.</p>
+  const member = uploadMode === 'member';
+  body.innerHTML = `<p>${member ? 'Your clips go straight into the Squad’s Google Drive, in a folder with your name. No Drive link needed.' : 'Clips go straight into the Squad’s Google Drive, in a folder with that person’s name. No Drive link needed.'}</p>
     <form id="upload-form" novalidate>
-      <label for="up-name">Who’s uploading?</label>
-      <select id="up-name" required><option value="">Choose your name</option>${squadNames().map(n => `<option${n === savedName ? ' selected' : ''}>${escapeHTML(n)}</option>`).join('')}</select>
+      ${member ? `<p class="upload-as">Uploading as <strong>${escapeHTML(myName())}</strong></p>
+      <input id="up-name" type="hidden" value="${escapeHTML(myName())}">
+      <p class="quiet upload-other">Clips are credited to your account. <button class="text-button" type="button" data-upload-other>Uploading for someone else?</button></p>`
+      : `<label for="up-name">Whose clips are these?</label>
+      <select id="up-name" required>${uploadOptions(savedName)}</select>
+      <div id="up-other-row" hidden><label for="up-other">Their name, as it appears in Disco</label><input id="up-other" type="text" autocomplete="off" maxlength="80"></div>`}
       <label for="up-dest">What are these for?</label>
       <select id="up-dest"><option value="broll"${dest === 'broll' ? ' selected' : ''}>B-roll library (extra footage for Reels)</option>${targets.map(t => `<option value="${escapeHTML(t)}"${t === dest ? ' selected' : ''}>${escapeHTML(t)}</option>`).join('')}</select>
       <label for="up-files">Videos or photos</label>
@@ -2143,6 +2162,15 @@ function openUpload(d={}) {
       <div class="form-actions"><button class="button" type="submit" id="up-go">Upload</button></div>
     </form>`;
   $('#upload-form').onsubmit = ev => { ev.preventDefault(); runUpload(); };
+  if (member) { const other = body.querySelector ? body.querySelector('[data-upload-other]') : null; if (other) other.onclick = () => openUpload({ dest: 'broll', open: true }); }
+  else {
+    const pick = $('#up-name'), otherRow = $('#up-other-row'), sync = () => { otherRow.hidden = pick.value !== '-'; };
+    pick.onchange = sync;
+    loadUploadRoster().then(names => { // the roster arrived: rebuild the list, keeping the choice
+      if (!names || uploadMode !== 'coord' || !modal.open || $('#up-name') !== pick) return;
+      const was = pick.value; pick.innerHTML = uploadOptions(was && was !== '-' ? was : savedName); if (was === '-') pick.value = '-'; sync();
+    });
+  }
   showModal();
 }
 async function uploadRequest(payload) {
@@ -2162,11 +2190,13 @@ function putFile(url, file, onProgress) {
   });
 }
 async function runUpload() {
-  const name = $('#up-name').value, destVal = $('#up-dest').value;
+  const picked = $('#up-name').value, other = uploadMode === 'coord' && picked === '-';
+  const name = other ? String($('#up-other').value || '').trim() : picked, destVal = $('#up-dest').value;
   const files = [...($('#up-files').files || [])];
   const list = $('#upload-list'), go = $('#up-go');
   status.textContent = '';
-  if (!name.trim()) { status.textContent = LOCKED() ? 'Add your name first.' : 'Choose your name first.'; $('#up-name').focus(); return; }
+  if (other && !name) { status.textContent = 'Add their name first.'; $('#up-other').focus(); return; }
+  if (!String(name).trim()) { status.textContent = uploadMode === 'open' ? 'Add your name first.' : 'Choose a name first.'; $('#up-name').focus(); return; }
   const agree = document.getElementById ? document.getElementById('up-agree') : null;
   if (agree && !agree.checked) { status.textContent = 'Check the permission box first.'; agree.focus(); return; }
   if (!files.length) { status.textContent = 'Choose at least one video or photo.'; $('#up-files').focus(); return; }
@@ -2180,10 +2210,10 @@ async function runUpload() {
     const row = $('#up-'+i), bar = row.querySelector('progress'), state = row.querySelector('.up-state');
     try {
       state.textContent = 'Starting';
-      const start = await uploadRequest(LOCKED() ? { action:'broll-start', name: name.trim(), agreed: true, fileName:f.name, type:f.type, size:f.size, origin: location.origin }
+      const start = await uploadRequest(uploadMode === 'open' ? { action:'broll-start', name: name.trim(), agreed: true, fileName:f.name, type:f.type, size:f.size, origin: location.origin }
         : { action:'start', name, dest: destVal === 'broll' ? 'broll' : 'collab', project: destVal === 'broll' ? '' : destVal, fileName:f.name, type:f.type, size:f.size, origin: location.origin });
       if (!start.ok) { state.textContent = start.error || 'Couldn’t start'; row.classList.add('failed'); if (start.locked) break; continue; }
-      storageSet(UPLOAD_NAME_KEY, name);
+      if (LOCKED()) storageSet(UPLOAD_NAME_KEY, name); // remembered for next time on this device: only someone's own name, typed signed out
       uploadDone(await putFile(start.uploadUrl, f, p => { bar.value = p; state.textContent = Math.round(p*100)+'%'; }));
       bar.value = 1; state.textContent = 'Uploaded'; row.classList.add('done'); done++;
     } catch { state.textContent = 'Upload stopped. Check your connection and try again.'; row.classList.add('failed'); }
@@ -2740,7 +2770,7 @@ function passwordForm(form, input, note$, go, label, nameEl) {
     try {
       if (isFullName(name) && UPLOAD_ON()) {
         const res = await accountRequest({ action:'account-login', name, password: key });
-        if (res && res.ok) { ready(); input.value = ''; return finishSignin(res); }
+        if (res && res.ok) { ready(); finishSignin(res); input.value = ''; return; } // cleared after the dialog closes, so a password manager still sees what was used
         if (res && !res.wrong) { note$.textContent = res.error || 'That didn’t work. Try again in a minute.'; return ready(); }
       }
       const setup = await isSharedPassword(key); // first time here: the creator password opens "Set up your password"
@@ -2797,7 +2827,7 @@ function openAccountSetup(sharedKey, name = '', moving = false) {
   title.textContent = 'Set up your password';
   const squad = baseSquadNames(), words = String(name || '').trim().split(/\s+/).filter(Boolean);
   const pre = squad.find(n => sameName(n, words[0])) || '', preLast = pre && words.length > 1 ? words.slice(1).join(' ') : '';
-  body.innerHTML = `<p>${moving ? 'Each creator now has their own password. ' : 'Welcome to the Creators Club! '}Claim your name, add your last name and pick a password only you know. You’ll sign in with these from now on, and you can write your own bio for Meet the Squad.</p>
+  body.innerHTML = `${EMBED ? browserSigninHTML('Set up in your browser', 'Opens the full Creators Club page, where your password manager can save your new password. You’ll enter the creator password again there.') : ''}<p>${moving ? 'Each creator now has their own password. ' : 'Welcome to the Creators Club! '}Claim your name, add your last name and pick a password only you know. You’ll sign in with these from now on, and you can write your own bio for Meet the Squad.</p>
     <form id="acct-form" novalidate>
       <label for="acct-claim">Your name on the Squad</label>
       <select id="acct-claim"><option value="">Choose your name</option>${squad.map(n => `<option value="${escapeHTML(n)}"${n === pre ? ' selected' : ''}>${escapeHTML(n)}</option>`).join('')}<option value="-">I’m new, my name isn’t here</option></select>
@@ -2806,11 +2836,12 @@ function openAccountSetup(sharedKey, name = '', moving = false) {
         <div id="acct-last-row"><label for="acct-last">Last name</label><input id="acct-last" type="text" maxlength="40" autocomplete="family-name" autocapitalize="words" value="${escapeHTML(preLast)}"></div>
       </div>
       <p class="quiet" id="acct-preview" aria-live="polite"></p>
+      <input id="acct-username" class="pm-username" name="username" type="text" autocomplete="username" tabindex="-1" aria-hidden="true" value="${escapeHTML(isFullName(name) ? name : '')}">
       <label for="acct-pw">New password</label>
-      <input id="acct-pw" type="password" autocomplete="new-password" minlength="8" required>
+      <input id="acct-pw" name="new-password" type="password" autocomplete="new-password" minlength="8" required>
       <p class="quiet">At least 8 characters, and not the shared creator password.</p>
       <label for="acct-pw2">Type it again</label>
-      <input id="acct-pw2" type="password" autocomplete="new-password" required>
+      <input id="acct-pw2" name="confirm-password" type="password" autocomplete="new-password" required>
       ${guidelinesFold()}
       <label class="check agree"><input type="checkbox" id="acct-agree">I agree to the Creators Club guidelines: at least one feed post a month, one story a week, and showing up for each other.</label>
       <div class="form-actions"><button class="button" type="submit" id="acct-go">Save my password</button></div>
@@ -2846,6 +2877,7 @@ function openAccountSetup(sharedKey, name = '', moving = false) {
     const pick = v('#acct-claim'); $('#acct-first-row').hidden = pick !== '-';
     const lastRow = $('#acct-last-row'); if (lastRow) lastRow.hidden = fullPick(pick);
     const nm = fullFromForm(); $('#acct-preview').textContent = isFullName(nm) ? `You’ll sign in as ${nm}.` : '';
+    const u = $('#acct-username'); if (u) u.value = isFullName(nm) ? nm : ''; // what a password manager saves the new password under: the full name you'll sign in with
   };
   ['acct-claim', 'acct-first', 'acct-last'].forEach(id => { const el = $('#' + id); el.oninput = el.onchange = refresh; });
   refresh();
@@ -2957,6 +2989,12 @@ async function coordinatorLogin(code) {
 }
 /* Member sign in: the landing page's sign-in form lives in its own dialog. #mentor-signin links, askSignin and a
    page opened at #mentor-signin all open it. Focus starts on Full name, Esc closes, focus returns to the opener. */
+/* Inside Disco the page is a frame on Disco's site, where browsers keep a separate sign-in and many password managers
+   can't save or fill passwords (docs: the Dec 2 Creators Club audit). Sign-in and password set-up there offer the full
+   page first, with the form in the frame as the second choice. The full page opens at the sign-in dialog (or the
+   dashboard, if that browser is already signed in). */
+const standaloneSignin = () => { try { return new URL('./', location.href).href.split(/[?#]/)[0] + '#mentor-signin'; } catch (e) { return 'https://t-vanderwolk.github.io/totsquad-social-sharing/#mentor-signin'; } };
+const browserSigninHTML = (label, note, or = 'Or continue here') => `<div class="signin-browser"><a class="button" href="${escapeHTML(standaloneSignin())}" target="_blank" rel="noopener" data-signin-browser>${escapeHTML(label)}</a><p class="quiet">${escapeHTML(note)} Disco signs in separately, so keep using that page once you’re in.</p><p class="signin-or">${escapeHTML(or)}</p></div>`;
 let signinOpener = null;
 const signinDialog = () => document.getElementById ? document.getElementById('signin-dialog') : null;
 function openSignin(note = '', from) {
@@ -2969,7 +3007,7 @@ function openSignin(note = '', from) {
     placeModal(d); if (EMBED && !onScreen && d.style) { d.style.marginTop = '24px'; d.style.marginBottom = 'auto'; }
     d.showModal(); placeModal(d);
   }
-  setTimeout(() => document.getElementById('signin-name')?.focus({ preventScroll: true }), 0);
+  setTimeout(() => (EMBED && document.getElementById('signin-browser-link') || document.getElementById('signin-name'))?.focus({ preventScroll: true }), 0); // in Disco the browser option comes first
 }
 function closeSignin(restore = true) {
   const d = signinDialog(); if (!d || !d.open) return;
@@ -2978,6 +3016,8 @@ function closeSignin(restore = true) {
 }
 function setupSignin() {
   const d = signinDialog(); if (!d) return;
+  const nb = document.getElementById('signin-browser'), nl = document.getElementById('signin-browser-link');
+  if (nb && EMBED) { nb.hidden = false; if (nl) nl.href = standaloneSignin(); }
   d.querySelector('[data-signin-close]').onclick = () => d.close();
   d.addEventListener('keydown', e => { // Tab stays inside the dialog
     if (e.key !== 'Tab') return;
@@ -3036,17 +3076,18 @@ function showGate(note = '') {
     <img class="gate-logo" src="https://cdn.prod.website-files.com/5f4a9ffd91010361e130f380/68407ea76a2d0b8be6420f9e_Tot-Squad-Logo-NEW-REG.png" alt="Tot Squad">
     <h1 id="gate-title">Creators Club</h1>
     <p>This page is for Tot Squad creators. Sign in with your full name and password. First time? Use the creator password from Sarah or Taylor.</p>
+    ${EMBED ? browserSigninHTML('Sign in in your browser', 'Opens the full Creators Club page, where your password manager can save and fill your password.', 'Or sign in here') : ''}
     <label for="gate-name">Your full name</label>
-    <input id="gate-name" type="text" autocomplete="username" autocapitalize="words" maxlength="80" placeholder="First and last name">
+    <input id="gate-name" name="username" type="text" autocomplete="username" autocapitalize="words" maxlength="80" placeholder="First and last name">
     <label for="gate-key">Password</label>
-    <input id="gate-key" type="password" autocomplete="current-password" required>
+    <input id="gate-key" name="password" type="password" autocomplete="current-password" required>
     <button class="button" type="submit" id="gate-go">Come in</button>
     <p class="gate-note" id="gate-note" role="alert">${escapeHTML(note)}</p>
     <a class="gate-back" href="${escapeHTML(pageUrl('index.html'))}">Back to the Creators Club</a>
   </form>`;
   document.body.append(gate);
   const input = gate.querySelector('#gate-key');
-  setTimeout(() => (gate.querySelector('#gate-name').value ? input : gate.querySelector('#gate-name')).focus(), 0);
+  setTimeout(() => (EMBED && gate.querySelector('[data-signin-browser]') || (gate.querySelector('#gate-name').value ? input : gate.querySelector('#gate-name'))).focus(), 0); // in Disco the browser option comes first
   passwordForm(gate.querySelector('#gate-form'), input, gate.querySelector('#gate-note'), gate.querySelector('#gate-go'), 'Come in', gate.querySelector('#gate-name'));
 }
 // Signed-out visitors on the landing page: actions other than sharing a published Reel, casting calls (and who sent footage) ask for the password.

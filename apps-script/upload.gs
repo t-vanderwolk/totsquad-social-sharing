@@ -74,16 +74,19 @@ function doPost(e) {
     if (!/^(video|image)\//.test(type)) return reply({ ok: false, error: 'Only videos and photos can be uploaded here.' });
     if (!(size > 0 && size <= MAX_BYTES)) return reply({ ok: false, error: 'Files can be up to 2 GB each.' });
 
+    // Who it's from: a signed-in creator is always their own account (set above). A coordinator picks a name; it's
+    // matched to the roster the same way as a typed name (contributorName), so spelling doesn't split folders.
+    const who = signedIn ? { name: name, id: accountIdOf(req.key), by: 'account' } : Object.assign(contributorName(name), { by: 'coordinator' });
     let folder = dest === 'broll' ? brollReviewFolder() : DriveApp.getFolderById(ROOTS[dest]); // B-roll waits for review before it joins the library
     if (dest === 'collab') folder = childFolder(folder, project);
-    folder = childFolder(folder, name);
+    folder = personFolder(folder, who.name);
 
     const origin = ORIGINS.indexOf(req.origin) >= 0 ? req.origin : ORIGINS[0];
     const res = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true', {
       method: 'post',
       contentType: 'application/json; charset=UTF-8',
       headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Upload-Content-Type': type, 'X-Upload-Content-Length': String(size), Origin: origin },
-      payload: JSON.stringify({ name: cleanFile(req.fileName), parents: [folder.getId()], description: 'Uploaded by ' + name + ' from the Tot Squad Creators Club' }),
+      payload: JSON.stringify({ name: cleanFile(req.fileName), parents: [folder.getId()], description: 'Uploaded by ' + who.name + ' from the Tot Squad Creators Club', appProperties: contributorProps(who) }),
       muteHttpExceptions: true
     });
     const headers = res.getHeaders();
@@ -688,12 +691,13 @@ function startBrollUpload(req) {
   const cache = CacheService.getScriptCache(), count = Number(cache.get('broll-count') || 0);
   if (count >= 120) return reply({ ok: false, error: 'Lots of clips are coming in right now. Try again in an hour.' });
   cache.put('broll-count', String(count + 1), 3600);
-  const folder = childFolder(brollReviewFolder(), name);
+  const who = Object.assign(contributorName(name), { by: 'self-reported' }); // no sign-in: the name is what they typed, matched to the roster when it clearly fits
+  const folder = personFolder(brollReviewFolder(), who.name);
   const origin = ORIGINS.indexOf(req.origin) >= 0 ? req.origin : ORIGINS[0];
   const res = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true', {
     method: 'post', contentType: 'application/json; charset=UTF-8',
     headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Upload-Content-Type': type, 'X-Upload-Content-Length': String(size), Origin: origin },
-    payload: JSON.stringify({ name: cleanFile(req.fileName), parents: [folder.getId()], description: 'B-roll from ' + name + ' (sent from the B-roll library page, not yet reviewed)' }),
+    payload: JSON.stringify({ name: cleanFile(req.fileName), parents: [folder.getId()], description: 'B-roll from ' + who.name + (who.name !== name ? ' (typed as “' + name + '”)' : '') + ' (sent from the B-roll library page, not yet reviewed)', appProperties: contributorProps(who) }),
     muteHttpExceptions: true
   });
   const headers = res.getHeaders(), uploadUrl = headers.Location || headers.location;
@@ -827,6 +831,31 @@ function locked() { return reply({ ok: false, locked: true, error: 'That mentor 
 function childFolder(parent, name) {
   const found = parent.getFoldersByName(name);
   return found.hasNext() ? found.next() : parent.createFolder(name);
+}
+/* Contributors (Dec 2, 2026). Uploads used to file under whatever name came in, matched to Drive folders exactly, so
+   "kristin jenkins" and "Kristin Jenkins" made two folders. Now a name is matched to the Creators Club roster when the
+   match is clear: the same full name ignoring capitals, spacing and punctuation, or a first name that only one roster
+   member has. Anything else stays as typed. The person's folder is found the same loose way, so a different spelling
+   reuses the folder that's there. Existing folders and files are never merged, moved or renamed. */
+const looseName = s => clean(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+function contributorName(typed) {
+  const name = clean(typed), key = looseName(name); if (!key) return { name: name, id: '' };
+  let roster = []; try { roster = readTable(clubSheet('Members'), CLUB_TABS['Members']).map(m => String(m.name || '').trim()).filter(Boolean); } catch (err) { console.error(err); }
+  const exact = roster.filter(n => looseName(n) === key);
+  const firsts = key.indexOf(' ') < 0 ? roster.filter(n => looseName(n.split(/\s+/)[0]) === key) : [];
+  const hit = exact.length === 1 ? exact[0] : !exact.length && firsts.length === 1 ? firsts[0] : '';
+  const acct = hit ? findAccount(hit) : null;
+  return { name: hit || name, id: acct && acct.hash ? String(acct.id) : '' };
+}
+// The account ID inside a signed-in key ("acct.<id>.<secret>"); only used after accountName has checked the key.
+function accountIdOf(key) { const m = String(key || '').match(/^acct\.([\w-]{8,40})\./); return m ? m[1] : ''; }
+// Stable attribution on the Drive file itself: survives a folder being renamed or a clip being moved into the library.
+function contributorProps(who) { return { contributor: String(who.name).slice(0, 60), contributorId: who.id || '', attribution: who.by }; }
+// A person's folder: the existing one whose name matches loosely (an exact match wins), otherwise a new one.
+function personFolder(parent, name) {
+  const want = looseName(name), it = parent.getFolders(); let loose = null;
+  while (it.hasNext()) { const f = it.next(); if (f.getName() === name) return f; if (!loose && looseName(f.getName()) === want) loose = f; }
+  return loose || parent.createFolder(name);
 }
 function clean(s) { return String(s || '').replace(/[^\p{L}\p{N} '’&.,#:()!?-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 80); }
 function cleanFile(s) { return String(s || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').trim().slice(0, 120) || 'clip'; }
