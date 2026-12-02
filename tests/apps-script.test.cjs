@@ -919,6 +919,9 @@ function photoDrive(t) {
   put(was[1], 'source', 'Hub profile photo'); run('warmPhotoBucket()');
   const lib2 = t.get({ action: 'photo-library' }).photos; assert.equal(lib2.find(p => p.id === was[1]).portrait, true);
   assert.deepEqual(lib2.filter(p => p.portrait).map(p => p.id), [was[1]]); assert.ok(!('portrait' in lib2.find(p => p.id === was[0])));
+  // The Inner Squad (Dec 1): a Tot Squad team portrait (Source: Team portrait) is a yearbook portrait too.
+  put(was[2], 'source', 'Team portrait'); run('warmPhotoBucket()');
+  assert.equal(t.get({ action: 'photo-library' }).photos.find(p => p.id === was[2]).portrait, true); put(was[2], 'source', 'Squad Cup archive'); run('warmPhotoBucket()');
   // Signed out, portraits that share a "First L." get a few more letters of the last name; nothing else changes.
   [[was[1], 'Sarah Gardner'], [was[2], 'Sarah De La Garza'], [was[0], 'Kesha Jones']].forEach(([id, n]) => { put(id, 'source', 'Hub profile photo'); put(id, 'uploader', n); });
   put(was[3], 'uploader', 'Sarah Gale'); run('warmPhotoBucket()');

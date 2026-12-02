@@ -1699,6 +1699,101 @@ body.embed .media-switch{margin-bottom:var(--s4)}
 }
 body.embed .yb-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
 
+/* The Inner Squad (Dec 1, 2026): Tot Squad's team as spotlight cards at the top of the yearbook, and a scrapbook spread
+   in the dialog. Same paper, tape and Polaroids as the yearbook; the doodles are inline SVG; handwriting is the
+   system's own script face, so nothing new loads. */
+.yearbook,dialog.spread{--hand:'Bradley Hand','Segoe Print','Noteworthy','Chalkboard SE','Comic Sans MS',cursive}
+.inner-squad{position:relative;margin:0 auto var(--s6);padding:clamp(26px,4vw,38px) clamp(14px,3.5vw,34px) clamp(20px,3vw,28px);border-radius:3px;
+  background:linear-gradient(178deg,#fbf6fa,#f4ebf2);box-shadow:inset 0 0 0 1px #e6d6e3,0 14px 28px -22px #3b213955;transform:rotate(-.35deg)}
+.inner-squad::before{content:'';position:absolute;top:-12px;left:50%;width:132px;height:26px;transform:translateX(-50%) rotate(1.5deg);
+  background:repeating-linear-gradient(-45deg,var(--tape-lav) 0 7px,var(--tape-lav2) 7px 14px);box-shadow:0 1px 2px #3b21391a}
+.inner-squad::after{content:'';position:absolute;left:0;right:0;bottom:-8px;height:9px;pointer-events:none; /* a torn bottom edge */
+  background:linear-gradient(45deg,transparent 33%,#f4ebf2 33% 66%,transparent 66%) 0 -9px/14px 18px repeat-x,linear-gradient(-45deg,transparent 33%,#f4ebf2 33% 66%,transparent 66%) 0 -9px/14px 18px repeat-x}
+.is-head{text-align:center;margin:0 auto var(--s5)}
+.is-title{margin:0;font:800 clamp(26px,4vw,34px)/1.05 var(--serif);color:var(--plum-ink);transform:rotate(.35deg)}
+.is-sub{margin:6px 0 0;font:400 clamp(18px,2.6vw,21px)/1.2 var(--hand);color:var(--plum-text)}
+.is-grid{list-style:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:30px clamp(14px,2.2vw,26px);max-width:1040px;margin:0 auto;padding:6px 4px 0} /* about the size of the yearbook's Polaroids */
+.is-grid>li{min-width:0}
+.spot-card{--tilt:-1.4deg;position:relative;display:flex;flex-direction:column;align-items:center;gap:0;width:100%;height:100%;padding:10px 10px 14px;border:0;border-radius:2px;
+  background:linear-gradient(170deg,var(--pol),#f8f3ea);color:var(--plum-ink);font:inherit;text-align:center;cursor:pointer;transform:rotate(var(--tilt));
+  box-shadow:0 1px 1px #3b213912,0 4px 10px #3b213914,0 16px 26px -14px #3b213938;transition:transform .2s ease,box-shadow .2s ease}
+.is-grid>li:nth-child(3n+2) .spot-card{--tilt:1.1deg}
+.is-grid>li:nth-child(3n) .spot-card{--tilt:-.4deg}
+.spot-photo{display:block;width:100%;aspect-ratio:1/1;border-radius:1px;background:#efe6da;box-shadow:inset 0 0 0 1px #3b21390d;overflow:hidden}
+.spot-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+.spot-photo.loading{background:linear-gradient(100deg,#efe6da 30%,var(--lavender) 50%,#efe6da 70%);background-size:300% 100%}
+.spot-sticker{position:absolute;top:-14px;right:-12px;width:40px;height:40px;padding:7px;border-radius:50%;background:#fffdf8;color:var(--plum);
+  box-shadow:0 0 0 2px #fff,0 3px 8px #3b213930;transform:rotate(10deg)}
+.doodle{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.is-grid>li:nth-child(2n) .spot-sticker{color:var(--teal-dark);transform:rotate(-8deg)}
+.spot-name{margin-top:10px;font:800 16px/1.15 var(--serif);color:var(--plum-ink)}
+.spot-aka{margin-top:4px;font:400 15px/1.2 var(--hand);color:var(--plum-text)}
+.spot-open{margin-top:auto;padding:4px 12px;border-radius:999px;background:var(--teal-soft);font:600 13px/1.4 var(--sans);color:#2f5f57}
+.spot-card:hover,.spot-card:focus-visible{z-index:1;transform:rotate(0) translateY(-4px);box-shadow:0 2px 2px #3b213912,0 10px 18px #3b21391f,0 26px 36px -18px #3b213950}
+.spot-card:hover .spot-open{background:var(--teal);color:var(--plum-ink)}
+.spot-card:focus-visible{outline:3px solid var(--plum);outline-offset:5px}
+.is-jump{margin:var(--s6) 0 0;text-align:center}
+.yb-all{margin:var(--s8) 0 var(--s4);text-align:center;font:400 24px/1.2 var(--hand);color:var(--plum);scroll-margin-top:16px;outline:0}
+.yb-all:focus-visible{text-decoration:underline;text-decoration-color:var(--teal)}
+
+@media (min-width:561px){dialog.spread{width:min(1000px,calc(100% - 24px))}} /* phones: full screen, like every dialog */
+dialog.spread #modal-title{margin-bottom:var(--s4)}
+.spot-spread{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-radius:6px;
+  background:linear-gradient(90deg,#0000 calc(50% - 14px),#3b21390f 50%,#0000 calc(50% + 14px)),radial-gradient(circle at 1px 1px,#8757821a 1px,transparent 1.5px) 0 0/18px 18px,linear-gradient(176deg,#fdf9f2,#f7eee2);
+  box-shadow:inset 0 0 0 1px #eadfce,0 18px 40px -28px #3b213940}
+.spot-left{position:relative;display:grid;place-items:center;min-height:380px;padding:48px 40px}
+.spot-portrait{position:relative;width:min(320px,100%);margin:0;padding:12px 12px 0;background:linear-gradient(170deg,#fffdf8,#f8f3ea);transform:rotate(-2deg);
+  box-shadow:0 1px 1px #3b213912,0 6px 14px #3b213918,0 22px 34px -18px #3b213945}
+.spot-portrait::before{content:'';position:absolute;top:-12px;left:50%;width:96px;height:24px;transform:translateX(-50%) rotate(-3deg);
+  background:repeating-linear-gradient(-45deg,var(--tape-mint) 0 7px,var(--tape-mint2) 7px 14px);box-shadow:0 1px 2px #3b21391a}
+.spot-frame{aspect-ratio:1/1;overflow:hidden;background:#efe6da}
+.spot-frame.loading{background:linear-gradient(100deg,#efe6da 30%,var(--lavender) 50%,#efe6da 70%);background-size:300% 100%}
+.spot-frame img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+.spot-portrait figcaption{padding:10px 4px 14px;text-align:center;font:400 24px/1 var(--hand);color:var(--plum-ink)}
+.spot-d{position:absolute;width:44px;height:44px;color:var(--plum)}
+.spot-d1{top:20px;left:22px;transform:rotate(-12deg)}
+.spot-d2{top:26px;right:26px;color:var(--teal-dark);transform:rotate(9deg)}
+.spot-d3{bottom:24px;left:30px;color:var(--teal-dark);transform:rotate(6deg)}
+.spot-d4{bottom:20px;right:34px;transform:rotate(-7deg)}
+.spot-d5{top:50%;right:8px;width:36px;height:36px;color:#b0697c;transform:rotate(14deg)}
+.spot-right{padding:40px 40px 34px 34px}
+.spot-right>.spot-aka{display:inline-block;margin:0;padding:4px 14px 5px;border-radius:2px;background:var(--lavender);font:400 21px/1.2 var(--hand);color:var(--plum);transform:rotate(-1.5deg);box-shadow:0 2px 6px #3b21391a}
+.spot-role{margin:12px 0 0;font:600 14px/1.4 var(--sans);color:var(--muted)}
+.spot-headline{margin:12px 0 14px;font:800 clamp(22px,2.6vw,28px)/1.15 var(--serif);color:var(--plum-ink)}
+dialog .spot-story{margin:0 0 var(--s3);font-size:15px;line-height:1.65}
+.spot-list h3{margin:var(--s4) 0 var(--s1);font:400 20px/1.2 var(--hand);color:var(--plum)}
+.spot-list ul{list-style:none;margin:0;padding:0}
+.spot-list li{position:relative;margin:0 0 4px;padding-left:20px;font-size:14px;line-height:1.5}
+.spot-list li::before{content:'';position:absolute;left:3px;top:.55em;width:8px;height:8px;border-radius:50%;border:2px solid var(--teal)}
+.spot-note{position:relative;max-width:320px;margin:var(--s5) 0 var(--s2) auto;padding:16px 18px 12px;background:#e6f5ef;transform:rotate(1.4deg);box-shadow:0 2px 2px #3b21390d,0 10px 18px -10px #3b213940}
+.spot-note::before{content:'';position:absolute;top:-10px;left:22px;width:62px;height:20px;transform:rotate(-4deg);background:repeating-linear-gradient(90deg,var(--tape-lav) 0 8px,var(--tape-lav2) 8px 16px)}
+dialog .spot-note p{margin:0;font:400 20px/1.25 var(--hand);color:var(--plum-ink)}
+dialog .spot-note .spot-note-by{margin-top:6px;font:500 12px/1.4 var(--sans);color:var(--muted)}
+.spot-timeline{list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 0;margin:var(--s5) 0 var(--s2);padding:0;font:400 21px/1.2 var(--hand);color:var(--plum)}
+.spot-timeline li+li::before{content:'⟶';margin:0 10px;color:var(--teal-dark);font-family:var(--sans)}
+.spot-spread.simple .spot-right{align-self:center}
+.spot-spread.simple .spot-story{font-size:16px}
+.spot-nav{justify-content:center}
+@media (max-width:1080px){.is-grid{grid-template-columns:repeat(3,minmax(0,1fr));max-width:640px}}
+.spot-aka+.spot-open{margin-top:12px}
+@media (prefers-reduced-motion:reduce){.spot-card{transition:none}.spot-card:hover,.spot-card:focus-visible{transform:rotate(var(--tilt))}}
+@media (max-width:720px){
+  .spot-spread{grid-template-columns:1fr;background:radial-gradient(circle at 1px 1px,#8757821a 1px,transparent 1.5px) 0 0/18px 18px,linear-gradient(176deg,#fdf9f2,#f7eee2)}
+  .spot-left{min-height:0;padding:36px 56px 20px}
+  .spot-portrait{width:min(250px,100%)}
+  .spot-d{width:34px;height:34px}.spot-d5{display:none}
+  .spot-d1{top:14px;left:12px}.spot-d2{top:14px;right:12px}.spot-d3{bottom:auto;top:46%;left:10px}.spot-d4{bottom:auto;top:46%;right:12px}
+  .spot-right{padding:8px 20px 24px}
+  .spot-note{margin-right:4px}
+}
+@media (max-width:560px){
+  .is-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 16px}
+  .spot-card{padding:8px 8px 12px}.spot-name{font-size:16px}.spot-aka{font-size:15px}.spot-open{font-size:12px;padding:3px 10px}
+  .spot-sticker{width:38px;height:38px;padding:6px;top:-12px;right:-8px}
+  .spot-left{padding:32px 44px 16px}
+  .spot-right{padding:6px 14px 20px}
+}
+
 /* Landing page: The Squad Scrapbook (Dec 1, 2026). The way into the Photo Bucket: cream paper, washi tape and four
    Polaroid snapshots (the same 160 px images as the Photo Bucket card), lavender and mint accents. */
 .scrapbook-page{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:center;gap:var(--s8);padding:clamp(32px,5vw,56px) clamp(20px,5vw,56px);border-radius:6px;

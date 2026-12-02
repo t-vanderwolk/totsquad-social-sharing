@@ -31,6 +31,8 @@
 const PHOTO_CATS = [['meet-the-squad', 'Meet the Squad'], ['welcome-hours', 'Welcome Hours'], ['scavenger-hunts', 'Scavenger Hunts'], ['squad-cup', 'Squad Cup'], ['behind-the-scenes', 'Behind the Scenes']];
 const PHOTO_UNCAT = 'Uncategorized'; // archive photos without a confirmed category: shown under All until one is picked
 const PHOTO_PORTRAIT = 'Hub profile photo'; // the Source of a Specialist portrait: Meet the Squad shows these as its yearbook
+const PHOTO_TEAM_PORTRAIT = 'Team portrait'; // the Source of a Tot Squad team portrait (The Inner Squad): in the yearbook just the same
+const photoIsPortrait = source => sameName(source, PHOTO_PORTRAIT) || sameName(source, PHOTO_TEAM_PORTRAIT);
 const galleryCat = label => photoCatSlug(label) || (sameName(label, PHOTO_UNCAT) ? 'uncategorized' : ''); // what the gallery shows
 const PHOTO_GALLERY = ['Pending', 'Approved', 'Declined', 'Excluded', 'Duplicate'];
 const PHOTO_USAGE = [['community-archive', 'Community archive only'], ['creators-content', 'Creators Club content'], ['marketing', 'Marketing and website']];
@@ -293,7 +295,7 @@ function readPhotoLibrary(props) {
   // Newest first; photos without a date (the Specialist portraits) after them, A to Z by name.
   rows.sort((a, b) => String(isoDay(b.postedDate)).localeCompare(String(isoDay(a.postedDate))) || clean(a.uploader).localeCompare(clean(b.uploader), 'en', { sensitivity: 'base' }) || a.photoId.localeCompare(b.photoId));
   const index = {};
-  const photos = rows.map(r => { index[r.photoId] = r.driveFileId; return { id: r.photoId, category: galleryCat(r.category), caption: String(r.caption).slice(0, 500), by: clean(r.uploader), region: clean(r.region), date: isoDay(r.postedDate), usage: photoUsageSlug(r.usage), w: Number(r.width) || 0, h: Number(r.height) || 0, ...(sameName(r.source, PHOTO_PORTRAIT) ? { portrait: true } : {}) }; });
+  const photos = rows.map(r => { index[r.photoId] = r.driveFileId; return { id: r.photoId, category: galleryCat(r.category), caption: String(r.caption).slice(0, 500), by: clean(r.uploader), region: clean(r.region), date: isoDay(r.postedDate), usage: photoUsageSlug(r.usage), w: Number(r.width) || 0, h: Number(r.height) || 0, ...(photoIsPortrait(r.source) ? { portrait: true } : {}) }; });
   return { lib: { ok: true, updated: new Date().toISOString(), total: photos.length, batch: PHOTO_BATCH, photos: photos }, index: index };
 }
 // The saved list when there is one; rebuild = true (the scheduled check found a sheet edit) makes it again.

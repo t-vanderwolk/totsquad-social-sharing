@@ -705,7 +705,7 @@ async function loadPhotoThumbs(ids) {
   await Promise.all([next(), next(), next()]);
 }
 function showPhotoThumbs(want) {
-  want.forEach(id => { const el = document.querySelector?.(`[data-photo-thumb="${CSS.escape(id)}"]`); if (!el) return; el.classList.remove('loading'); const src = photoThumbs.get(id); if (src) el.innerHTML = `<img src="${escapeHTML(src)}" alt="">`; else el.classList.add('missing'); });
+  want.forEach(id => (document.querySelectorAll?.(`[data-photo-thumb="${CSS.escape(id)}"]`) || []).forEach(el => { el.classList.remove('loading'); const src = photoThumbs.get(id); if (src) el.innerHTML = `<img src="${escapeHTML(src)}" alt="">`; else el.classList.add('missing'); })); // every copy: the Inner Squad's faces show twice
 }
 let photoObserver = null;
 function watchPhotoThumbs() {
@@ -768,10 +768,93 @@ function photoYearbook(shown) {
     <header class="yb-head"><h3 class="yb-title">Meet the Squad</h3>
       <svg class="yb-squiggle" viewBox="0 0 240 14" aria-hidden="true" focusable="false"><path d="M3 9c18-8 30 6 48-1s30-7 47 0 31 7 48-1 31-7 47 0 22 4 44-2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
       <p class="yb-sub">The faces behind the Squad</p></header>
+    ${innerSquadSection()}
     ${faces.length > 12 ? `<nav class="yb-az" aria-label="Jump to a letter">${az.map(L => groups.has(L) ? jump(L, `Names starting with ${L === '#' ? 'other characters' : L}`, L) : `<span aria-hidden="true">${L}</span>`).join('')}${snaps.length ? jump('snaps', 'Snapshots', 'Snapshots') : ''}</nav>` : ''}
     ${[...groups].map(([L, list]) => `<section class="yb-letter" aria-labelledby="yb-${L === '#' ? 'other' : L}"><h4 class="yb-mark" id="yb-${L === '#' ? 'other' : L}" tabindex="-1"><span class="yb-tab">${escapeHTML(L)}</span></h4><div class="yb-grid">${list.map(photoPolaroid).join('')}</div></section>`).join('')}
     ${snaps.length ? `<section class="yb-snaps" aria-labelledby="yb-snaps"><h4 class="yb-snaps-title" id="yb-snaps" tabindex="-1">Snapshots</h4><p>Candid moments the Squad shared.</p><div class="photo-grid yb-snapgrid">${snaps.map(photoCard).join('')}</div></section>` : ''}
   </div>`;
+}
+/* The Inner Squad (Dec 1, 2026): Tot Squad's own team as yearbook spotlights at the top of Meet the Squad, each opening
+   a scrapbook spread. The words come from content.innerSquad (sources in docs/inner-squad-sources.md); the portraits are
+   the people's own photos in the Photo Bucket, found by Photo ID, and a card only shows when its portrait is there.
+   They stay in the A–Z yearbook too, alongside every Specialist. Doodles are inline SVG, drawn in the page's colors. */
+const DOODLES = {
+  crown: '<path d="M3 17.5 4.4 8l4.6 4.2L12 5.5l3 6.7L19.6 8 21 17.5z"/><path d="M4 20.5h16"/><circle cx="12" cy="14.5" r=".9"/>',
+  rocket: '<path d="M12 2.5c3.6 2.6 5 6.8 4 11.2l-1.7 2.4H9.7L8 13.7C7 9.3 8.4 5.1 12 2.5z"/><circle cx="12" cy="9" r="1.8"/><path d="m8.4 13-3 3.6 3.6.4m6.6-4 3 3.6-3.6.4m-4.5 1.6L12 21.5l1.5-3"/>',
+  ticket: '<path d="M3 7h18v3.2a1.8 1.8 0 0 0 0 3.6V17H3v-3.2a1.8 1.8 0 0 0 0-3.6z"/><path d="M15 7.5v1.5m0 2v2m0 2v1.5"/><path d="M6.5 10.5h5m-5 3h3.5"/>',
+  stroller: '<path d="M4.5 11h16a8 8 0 0 1-8 6.5 8 8 0 0 1-8-6.5z"/><path d="M12.5 11V3.5a7.5 7.5 0 0 1 7.5 7.5"/><path d="M4.5 11 3 6.5H1.5"/><circle cx="8.5" cy="20" r="1.6"/><circle cx="16.5" cy="20" r="1.6"/>',
+  notebook: '<rect x="6" y="3" width="13.5" height="18" rx="1.6"/><path d="M4 7h3.5M4 11h3.5M4 15h3.5M10.5 8h6m-6 3.5h4.5"/>',
+  coffee: '<path d="M5 9.5h11v5.5a4.5 4.5 0 0 1-4.5 4.5h-2A4.5 4.5 0 0 1 5 15z"/><path d="M16 11h1.6a2.4 2.4 0 0 1 0 4.8H16"/><path d="M8.6 3.5c-1.1 1.3 1.1 2 0 3.3m3.6-3.3c-1.1 1.3 1.1 2 0 3.3"/>',
+  planner: '<rect x="4" y="5" width="16" height="15.5" rx="2"/><path d="M4 10h16M9 3v4m6-4v4"/><path d="M7.5 13.5h2m3 0h2m-7 3.5h2"/><path d="m15 16.5 1 1 2-2.2"/>',
+  checklist: '<path d="m3.5 6.5 1.6 1.6L8 5.2m-4.5 7.3 1.6 1.6L8 11.2m-4.5 7.3 1.6 1.6L8 17.2"/><path d="M11 7h9.5M11 13h9.5M11 19h6"/>',
+  note: '<rect x="3" y="6" width="18" height="13" rx="1.6"/><path d="m3.6 7 8.4 6.4L20.4 7"/><path d="M14.5 3.5c.6-1 2-1 2.4 0 .4-1 1.8-1 2.4 0 .5 1-1 2.4-2.4 3.2-1.4-.8-2.9-2.2-2.4-3.2z"/>',
+  carrier: '<path d="M7.5 3.5c.2 2.6 1.6 4 4.5 4s4.3-1.4 4.5-4"/><path d="M7 8.5c0 6.5 2 11 5 11s5-4.5 5-11"/><circle cx="12" cy="12" r="2.2"/><path d="M9.7 16.5c1.4.9 3.2.9 4.6 0"/>',
+  nametag: '<rect x="3" y="6.5" width="18" height="13" rx="2"/><path d="M3 10.5h18"/><path d="M7 15.5c1.5-1.4 2.4.8 3.8-.4s2.3.6 3.6-.3 2.1.1 2.6.2"/><path d="M10 3.5h4v3h-4z"/>',
+  heart: '<path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.6 4.2 4.2 0 0 1 19.5 10C19.5 15.4 12 20 12 20z"/>',
+  card: '<path d="M4 5.5 12 7v13l-8-1.5z"/><path d="m12 7 8-1.5v13L12 20"/><circle cx="16" cy="11" r="1.6"/><path d="M16 12.6v3.2m-1.4-1.6c.5-.5 1-.6 1.4-.4"/>',
+  brush: '<path d="m20 3.5-8.2 9"/><path d="M11.6 12.3c-2.1-.6-4.3.5-4.7 3.1-.3 2-1.6 3.6-3.4 4.1 3.1 1.2 7.9.2 8.8-3.6.4-1.3.1-2.6-.7-3.6z"/>',
+  flower: '<circle cx="12" cy="9" r="1.8"/><path d="M12 7.2c-1.6-2.8 1.6-4.8 1.8-2.1M13.8 8.4c2.6-1.5 4.5 1.6 1.8 2M13.4 10.6c1.6 2.6-1.5 4.4-1.8 1.7M10.6 10.5c-2.6 1.6-4.4-1.5-1.7-1.8M10.4 8.1c-1.7-2.5 1.2-4.6 1.6-2.2"/><path d="M12 11v10m0-4c1.6-2 3.2-2.2 4.5-1.6M12 19c-1.3-1.6-2.6-1.8-3.8-1.3"/>',
+  pancakes: '<ellipse cx="12" cy="8.5" rx="7" ry="2.2"/><path d="M5 8.5V11c0 1.2 3.1 2.2 7 2.2s7-1 7-2.2V8.5M5 11v2.6c0 1.2 3.1 2.2 7 2.2s7-1 7-2.2V11"/><path d="M10.8 7h2.6v1.5M3 19h18"/>',
+  washi: '<path d="m3 9.5 17.2-4 1.2 5-17.2 4z"/><path d="m3 9.5-.6 1.6 1.6.7-.6 1.6 1.2.6m16.8-8.5.6 1.6-1.6.7.6 1.6-1.2.6"/><path d="m8 8.6 1 4.4m3.2-5.2 1 4.4m3.2-5.2 1 4.4"/>',
+  belt: '<path d="M2.5 9.5h4.5m10 0h4.5m-19 5h4.5m10 0h4.5"/><path d="M7 8.5 9 7h6l2 1.5v7L15 17H9l-2-1.5z"/><path d="m12 9.3.8 1.6 1.7.2-1.2 1.2.3 1.7-1.6-.8-1.6.8.3-1.7-1.2-1.2 1.7-.2z"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4m-3 0h6"/><path d="M9 7.5h2m2 0h2"/>',
+  star: '<path d="m12 3 2.6 5.6 6 .7-4.4 4.1 1.2 6L12 16.4l-5.4 3 1.2-6-4.4-4.1 6-.7z"/>',
+  pass: '<path d="m8 2 4 5 4-5"/><rect x="6" y="7" width="12" height="14" rx="2"/><circle cx="12" cy="11.5" r="1.7"/><path d="M9 16h6m-5 2.5h4"/>',
+  gradcap: '<path d="M2 9.5 12 5l10 4.5L12 14z"/><path d="M6.5 11.5V16c0 1.3 2.6 2.8 5.5 2.8s5.5-1.5 5.5-2.8v-4.5"/><path d="M21 10v5m0 0-.8 2h1.6z"/>',
+  film: '<rect x="3" y="5" width="18" height="14" rx="1.6"/><path d="M7 5v14m10-14v14M3 9h4m-4 3h4m-4 3h4m10-6h4m-4 3h4m-4 3h4"/><path d="m10.5 9.5 3.5 2.5-3.5 2.5z"/>',
+  cart: '<path d="M2.5 4.5h3l2.2 10h10.6L20.6 7.5H6.4"/><circle cx="9.5" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/><path d="M11 10.5c1 .9 2.5.9 3.5 0"/>'
+};
+const doodle = (name, cls) => DOODLES[name] ? `<svg class="doodle${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${DOODLES[name]}</svg>` : '';
+const innerSquad = () => (Array.isArray(content.innerSquad) ? content.innerSquad : []).filter(s => s && /^[a-z]+$/.test(String(s.id)) && s.name && PHOTO_ID.test(String(s.photo)));
+const spotPortrait = s => photoList().find(p => p.id === s.photo && p.portrait); // the person's own portrait, only if the gallery has it
+const spotShown = () => innerSquad().filter(spotPortrait);
+const spotFor = photoId => spotShown().find(s => s.photo === photoId);
+const spotAka = s => `AKA ${escapeHTML(s.aka)}${s.emoji ? ` <span aria-hidden="true">${escapeHTML(s.emoji)}</span>` : ''}`;
+function spotCard(s) {
+  const src = photoThumbs.get(s.photo);
+  return `<li><button type="button" class="spot-card" data-spotlight="${escapeHTML(s.id)}" aria-label="${escapeHTML(`Open spotlight: ${s.name}, AKA ${s.aka}`)}">
+    <span class="photo-thumb spot-photo${src ? '' : ' loading'}" data-photo-thumb="${escapeHTML(s.photo)}">${src ? `<img src="${escapeHTML(src)}" alt="" loading="lazy">` : ''}</span>
+    ${doodle((s.doodles || [])[0], 'spot-sticker')}<span class="spot-name">${escapeHTML(s.name)}</span><span class="spot-aka">${spotAka(s)}</span><span class="spot-open">Open spotlight</span></button></li>`;
+}
+function innerSquadSection() {
+  const list = spotShown(); if (!list.length || photoQuery) return ''; // a search shows just the matching portraits
+  return `<section class="inner-squad" aria-labelledby="inner-squad-title">
+    <header class="is-head"><h4 class="is-title" id="inner-squad-title">The Inner Squad</h4><p class="is-sub">The people behind the people.</p></header>
+    <ul class="is-grid">${list.map(spotCard).join('')}</ul>
+    <p class="is-jump"><button type="button" class="text-button" data-yb-jump="all">Jump to all portraits</button></p>
+  </section>
+  <h4 class="yb-all" id="yb-all" tabindex="-1">Everyone, A to Z</h4>`;
+}
+const spotList = (label, items) => Array.isArray(items) && items.length ? `<section class="spot-list"><h3>${escapeHTML(label)}</h3><ul>${items.map(x => `<li>${escapeHTML(x)}</li>`).join('')}</ul></section>` : '';
+function openSpotlight(id) {
+  const list = spotShown(), i = list.findIndex(s => s.id === id), s = list[i]; if (!s) return;
+  const n = list.length, prev = list[(i - 1 + n) % n], next = list[(i + 1) % n], first = s.name.split(' ')[0], src = photoThumbs.get(s.photo), alt = 'Portrait of ' + s.name;
+  modal.classList.toggle('spread', true); title.textContent = s.name;
+  if (modal.open && opener && opener.classList && opener.classList.contains('spot-card')) opener = document.querySelector?.(`.spot-card[data-spotlight="${CSS.escape(s.id)}"]`) || opener; // closing returns to this person's card
+  body.innerHTML = `<article class="spot-spread${s.simple ? ' simple' : ''}" data-spread="${escapeHTML(s.id)}">
+    <div class="spot-left">
+      <figure class="spot-portrait"><div class="spot-frame${src ? '' : ' loading'}" data-spot-full="${escapeHTML(s.photo)}">${src ? `<img src="${escapeHTML(src)}" alt="${escapeHTML(alt)}">` : ''}</div><figcaption>${escapeHTML(first)}</figcaption></figure>
+      ${(s.doodles || []).slice(0, 5).map((d, k) => doodle(d, 'spot-d spot-d' + (k + 1))).join('')}
+    </div>
+    <div class="spot-right">
+      <p class="spot-aka">${spotAka(s)}</p>${s.role ? `<p class="spot-role">${escapeHTML(s.role)}</p>` : ''}
+      ${s.headline ? `<p class="spot-headline">${escapeHTML(s.headline)}</p>` : ''}
+      ${(s.story || []).map(t => `<p class="spot-story">${escapeHTML(t)}</p>`).join('')}
+      ${Array.isArray(s.timeline) && s.timeline.length ? `<ol class="spot-timeline" aria-label="${escapeHTML(first + '’s path')}">${s.timeline.map(t => `<li>${escapeHTML(t)}</li>`).join('')}</ol>` : ''}
+      ${s.simple ? '' : spotList('Details', s.details) + spotList('Highlights', s.highlights) + spotList('Fun facts', s.fun)}
+      ${s.note ? `<aside class="spot-note" aria-label="A note from the yearbook committee"><p>“${escapeHTML(s.note)}”</p><p class="spot-note-by">— the yearbook committee</p></aside>` : ''}
+    </div></article>
+    <div class="button-row photo-nav spot-nav"><button type="button" class="button secondary" data-spotlight="${escapeHTML(prev.id)}" data-spot-step="prev" aria-label="${escapeHTML('Previous spotlight: ' + prev.name)}">Previous</button><span class="photo-pos">${i + 1} of ${n}</span><button type="button" class="button secondary" data-spotlight="${escapeHTML(next.id)}" data-spot-step="next" aria-label="${escapeHTML('Next spotlight: ' + next.name)}">Next</button></div>`;
+  showModal();
+  photoFull(s.photo).then(d => {
+    const frame = document.querySelector?.(`[data-spot-full="${CSS.escape(s.photo)}"]`); if (!frame || !modal.open) return; // still this spread
+    frame.classList.remove('loading'); if (d && d.ok && /^data:image\/(jpeg|png|webp);base64,/.test(String(d.src))) frame.innerHTML = `<img src="${escapeHTML(d.src)}" alt="${escapeHTML(alt)}">`;
+  }).catch(() => document.querySelector?.('[data-spot-full]')?.classList.remove('loading'));
+}
+// The larger view of a photo, as image data (the same request the photo view uses).
+async function photoFull(id) {
+  const coord = isCoord() ? storageGet(COORD_CODE_KEY) || '' : '', key = LOCKED() ? '' : mentorKey();
+  return (await fetch(`${publicUrl(content.uploadEndpoint)}?action=photo-full&id=${encodeURIComponent(id)}${key ? '&key=' + encodeURIComponent(key) : ''}${coord ? '&coord=' + encodeURIComponent(coord) : ''}`)).json();
 }
 function photoNeighbors(id) {
   const list = photoInView(photoList()).filter(p => photoMatches(p, photoQuery));
@@ -779,18 +862,18 @@ function photoNeighbors(id) {
 }
 async function openPhoto(id) {
   const { list, i, prev, next } = photoNeighbors(id), p = list[i]; if (!p) return;
-  title.textContent = p.portrait ? photoName(p) : p.caption ? (p.caption.length > 60 ? p.caption.slice(0, 57).trim() + '…' : p.caption) : photoLabel(p.category);
+  const spot = p.portrait ? spotFor(p.id) : null; modal.classList.toggle('spread', false);
+  title.textContent = spot ? spot.name : p.portrait ? photoName(p) : p.caption ? (p.caption.length > 60 ? p.caption.slice(0, 57).trim() + '…' : p.caption) : photoLabel(p.category);
   const when = p.date ? fmt(p.date, { month:'short', day:'numeric', year:'numeric' }) : '';
   const usage = PHOTO_USAGE[p.usage] || PHOTO_USAGE['community-archive']; // approval for the gallery never clears a photo for content
   const alt = p.portrait ? 'Portrait of ' + photoName(p) : p.alt || p.caption || photoLabel(p.category);
-  const facts = p.portrait ? [photoLabel(p.category), 'Profile photo from the Tot Squad Hub', p.region] : [p.by ? 'Shared by ' + p.by : '', photoLabel(p.category), p.region, when]; // a portrait: the Specialist's own Hub photo, no story added
+  const facts = spot ? [photoLabel(p.category), 'The Inner Squad'] : p.portrait ? [photoLabel(p.category), 'Profile photo from the Tot Squad Hub', p.region] : [p.by ? 'Shared by ' + p.by : '', photoLabel(p.category), p.region, when]; // a portrait: the Specialist's own Hub photo, no story added
   body.innerHTML = `<figure class="photo-view${p.portrait ? ' portrait' : ''}"><div class="photo-frame loading" data-photo-full="${escapeHTML(p.id)}">${photoThumbs.has(p.id) ? `<img src="${escapeHTML(photoThumbs.get(p.id))}" alt="${escapeHTML(alt)}">` : ''}</div>
-    <figcaption>${p.caption && !p.portrait ? `<p>${escapeHTML(p.caption)}</p>` : ''}<p class="photo-facts">${escapeHTML(facts.filter(Boolean).join(' · '))}</p><p class="photo-usage">${escapeHTML(usage)}</p></figcaption></figure>
+    <figcaption>${p.caption && !p.portrait ? `<p>${escapeHTML(p.caption)}</p>` : ''}<p class="photo-facts">${escapeHTML(facts.filter(Boolean).join(' · '))}</p>${spot ? `<p><button type="button" class="text-button" data-spotlight="${escapeHTML(spot.id)}">Read ${escapeHTML(spot.name.split(' ')[0])}’s spotlight</button></p>` : ''}<p class="photo-usage">${escapeHTML(usage)}</p></figcaption></figure>
     <div class="button-row photo-nav"><button type="button" class="button secondary" data-photo="${escapeHTML(prev ? prev.id : '')}"${prev ? '' : ' disabled'}>Previous</button><span class="photo-pos">${i + 1} of ${list.length}</span><button type="button" class="button secondary" data-photo="${escapeHTML(next ? next.id : '')}"${next ? '' : ' disabled'}>Next</button><span data-photo-original></span></div>`;
   showModal();
   try {
-    const coord = isCoord() ? storageGet(COORD_CODE_KEY) || '' : '', key = LOCKED() ? '' : mentorKey();
-    const d = await (await fetch(`${publicUrl(content.uploadEndpoint)}?action=photo-full&id=${encodeURIComponent(p.id)}${key ? '&key=' + encodeURIComponent(key) : ''}${coord ? '&coord=' + encodeURIComponent(coord) : ''}`)).json();
+    const d = await photoFull(p.id);
     const frame = document.querySelector?.(`[data-photo-full="${CSS.escape(p.id)}"]`); if (!frame || !modal.open) return; // still showing this photo
     frame.classList.remove('loading');
     if (d && d.ok && /^data:image\/(jpeg|png|webp);base64,/.test(String(d.src))) frame.innerHTML = `<img src="${escapeHTML(d.src)}" alt="${escapeHTML(alt)}">`;
@@ -851,6 +934,7 @@ async function runPhotoUpload() {
 if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener('click', e => {
     const t = e.target; if (!t.closest) return;
+    const sp = t.closest('[data-spotlight]'); if (sp) { e.preventDefault(); if (!modal.open) opener = sp; const step = sp.dataset.spotStep; openSpotlight(sp.dataset.spotlight); if (step) document.querySelector(`.spot-nav [data-spot-step="${step}"]`)?.focus(); return; }
     const ph = t.closest('[data-photo]'); if (ph && ph.dataset.photo) { e.preventDefault(); if (!modal.open) opener = ph; openPhoto(ph.dataset.photo); return; }
     const cat = t.closest('[data-photo-cat]'); if (cat) { photoFilter = cat.dataset.photoCat; photoShown = PHOTO_PAGE; renderPhotos(); document.querySelector(`[data-photo-cat="${CSS.escape(photoFilter)}"]`)?.focus(); return; }
     const jump = t.closest('[data-yb-jump]'); if (jump) { const h = document.getElementById?.('yb-' + (jump.dataset.ybJump === '#' ? 'other' : jump.dataset.ybJump)); if (h) { h.scrollIntoView({ block: 'start', behavior: reduceMotion() ? 'auto' : 'smooth' }); h.focus({ preventScroll: true }); } return; }
@@ -861,6 +945,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     if (rf) { rf.disabled = true; rf.textContent = 'Refreshing…'; uploadRequest({ action:'admin-photos', coordKey: storageGet(COORD_CODE_KEY) || '', coordName: storageGet(UPLOAD_NAME_KEY) || 'Coordinator' }).finally(() => { photoThumbs.clear(); photoAsked.clear(); loadPhotos(true); }); }
   });
   document.addEventListener('input', e => { if (e.target && e.target.id === 'photo-search') { clearTimeout(renderPhotos.t); renderPhotos.t = setTimeout(() => { photoQuery = e.target.value.trim().slice(0, 60); photoShown = PHOTO_PAGE; renderPhotos(); }, 180); } });
+  document.addEventListener('keydown', e => { if (!modal || !modal.open || !document.querySelector('.spot-spread') || !/^Arrow(Left|Right)$/.test(e.key) || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) return; e.preventDefault(); const step = e.key === 'ArrowLeft' ? 'prev' : 'next', b = document.querySelector(`.spot-nav [data-spot-step="${step}"]`); if (b) { openSpotlight(b.dataset.spotlight); document.querySelector(`.spot-nav [data-spot-step="${step}"]`)?.focus(); } }); // the Inner Squad spread
   document.addEventListener('keydown', e => { if (!modal || !modal.open || !document.querySelector('[data-photo-full]') || !/^Arrow(Left|Right)$/.test(e.key) || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) return; const b = document.querySelectorAll('.photo-nav [data-photo]')[e.key === 'ArrowLeft' ? 0 : 1]; if (b && !b.disabled) { e.preventDefault(); openPhoto(b.dataset.photo); } });
 }
 
@@ -2597,7 +2682,7 @@ document.addEventListener('click', e => {
 $('#modal .close').onclick = () => modal.close();
 modal.addEventListener('cancel', stash);
 modal.addEventListener('close', () => {
-  stash(); closeTool();
+  stash(); closeTool(); modal.classList.toggle('spread', false);
   // Back to whatever opened the dialog, without scrolling. A tool picked from the closed menu returns to the menu button.
   if (typeof dashFocus !== 'undefined' && dashFocus && !LOCKED()) return focusDashboard(); // just signed in: on to the dashboard heading
   const back = opener && opener.offsetParent !== null ? opener : document.getElementById && document.getElementById('menu-btn');

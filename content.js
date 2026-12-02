@@ -237,6 +237,53 @@ window.HUB_CONTENT = {
   // Leader spotlight, shown above the squad cards. Same optional fields as specialists, plus title and aka.
   leader: { name: 'Jen', photo: 'images/squad-jen.jpg', title: 'Tot Squad CEO', aka: 'AKA The Queen', instagram: 'jenbsaxton' },
 
+  // The Inner Squad: Tot Squad's own team, as yearbook spotlights in the Photo Bucket's Meet the Squad (Dec 1, 2026).
+  // photo: the Photo Bucket ID of the person's original portrait (never a stand-in). Facts only from the sources in
+  // docs/inner-squad-sources.md; leave a field out rather than guess. role: only when confirmed.
+  // note: a joke from the yearbook committee, shown on a sticky note and never as a quote.
+  // doodles: crown rocket ticket stroller notebook coffee planner checklist note carrier nametag heart card brush flower
+  //          pancakes washi belt mic star pass gradcap film cart. simple: true is the cleaner layout (story and timeline only).
+  innerSquad: [
+    { id: 'jen', photo: 'dr-6bacf05d11b3', name: 'Jen Saxton', aka: 'The Queen', emoji: '👑', role: 'Founder & CEO',
+      headline: 'From NASA to Baby Gear — No Big Deal.',
+      story: ['Jen studied math at Duke, worked at NASA and went into management consulting. At Kellogg she had 40 ideas and a spreadsheet. One of those ideas became Tot Squad.'],
+      details: ['Math degree from Duke', 'MBA from Kellogg'],
+      highlights: ['Worked at NASA and The Wonderful Company', 'Won the Kellogg Cup business plan competition', 'Tory Burch Fellow, class of 2017'],
+      fun: ['Her parents ran the Zilker Eagle, the miniature train in Austin’s Zilker Park.', 'In the early days she spent weekends cleaning strollers and car seats out of a van.', 'Tot Squad started out in 2010 as CleanBeeBaby.'],
+      doodles: ['crown', 'rocket', 'ticket', 'stroller', 'notebook'] },
+    { id: 'rachel', photo: 'dr-b36eeb332276', name: 'Rachel Szabo', aka: 'The Queen’s Right Hand', emoji: '👑', role: 'Chief Operating Officer',
+      headline: 'The One Who Makes the Chaos Look Organized.',
+      story: ['Rachel is Tot Squad’s Chief Operating Officer. She came to baby gear by way of fashion, wellness and e-commerce.'],
+      highlights: ['Previously at AG Jeans, Soothe and Fullscreen', 'Co-founded BTS Group, a brand strategy and e-commerce agency', 'Co-founded the nonprofit FEAST'],
+      note: 'The Queen has ideas. Rachel has a plan.',
+      doodles: ['crown', 'coffee', 'planner', 'checklist'] },
+    { id: 'mia', photo: 'dr-1d3e835db1c1', name: 'Mia Kennedy', aka: 'The Original Plot Twist', emoji: '🔄', simple: true,
+      headline: 'Fifteen Years Later, the Idea Came Full Circle.',
+      story: ['Back at Kellogg, Mia helped Jen work through the business case for the idea that became Tot Squad. After Accenture and Slack, she’s now General Manager of Target Baby Concierge, which is powered by Tot Squad experts.'],
+      timeline: ['Kellogg', 'Digital Innovation', 'Target Baby Concierge'],
+      doodles: ['gradcap', 'film', 'cart'] },
+    { id: 'priscilla', photo: 'dr-7cebe1ab0ea0', name: 'Priscilla Chioy', aka: 'The Talent Scout', emoji: '🔎',
+      headline: 'The One Who Brings Our Squad Together.',
+      story: ['Priscilla is a certified HR professional (SHRM-CP). Before Tot Squad, she was on the HR team at Ergobaby.'],
+      details: ['SHRM-CP certified'],
+      highlights: ['HR team at Ergobaby', 'Served on Ergobaby’s company committees'],
+      doodles: ['note', 'carrier', 'nametag', 'heart', 'checklist'] },
+    { id: 'linden', photo: 'dr-2b6887ce2475', name: 'Linden Lehner', aka: 'The Creative Director of Chaos', emoji: '🎨',
+      headline: 'From Art Markets to the Hub.',
+      story: ['Linden planned to study art history so she could one day open a gallery. She switched to entrepreneurship and marketing at Kent State, where a class project turned into Linden Lane Artworks: watercolor greeting cards she sold at local markets.'],
+      details: ['Entrepreneurship and marketing, Kent State'],
+      highlights: ['Founded Linden Lane Artworks', 'Family tech at Komae, then Robyn, then Tot Squad', 'Founded Linden Lehner Marketing'],
+      fun: ['She used to haul about 20 pounds of shelving to every market.', 'Her Christmas cards sold so well that Linden Lane became a card company.', 'In lockdown she made bite-sized pancake “cereal.”', 'She’s a 200-hour registered yoga teacher.'],
+      note: 'From art markets to the Hub.',
+      doodles: ['card', 'brush', 'flower', 'pancakes', 'washi'] },
+    { id: 'angela', photo: 'dr-e2b350268b1f', name: 'Angela Fong-Habeger', aka: 'The Secret Superstar', emoji: '🥊',
+      headline: 'From the Wrestling Ring to Babywearing.',
+      story: ['Before babywearing, Angela wrestled professionally as Savannah in WWE and as Black Lotus in Lucha Underground. She went on to become a certified babywearing educator and trainer.'],
+      details: ['Certified babywearing educator and trainer', 'Originally from Vancouver'],
+      highlights: ['Wrestled in WWE and Lucha Underground', 'Events and promotions at Ergobaby', 'Taught Babywearing 101 at The Baby Show in Vancouver (2022)'],
+      doodles: ['belt', 'mic', 'star', 'carrier', 'pass'] }
+  ],
+
   // Approved first names.
   // region: East, Central or West (from the Squad Cup mentor sub-groups).
   // Optional: bio (one or two sentences), expertise, location, photo (https or images/ file), spotlight, link (https), instagram.
