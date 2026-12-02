@@ -782,24 +782,25 @@ function photoYearbook(shown) {
 const DOODLES = {
   crown: '<path d="M3 17.5 4.4 8l4.6 4.2L12 5.5l3 6.7L19.6 8 21 17.5z"/><path d="M4 20.5h16"/><circle cx="12" cy="14.5" r=".9"/>',
   rocket: '<path d="M12 2.5c3.6 2.6 5 6.8 4 11.2l-1.7 2.4H9.7L8 13.7C7 9.3 8.4 5.1 12 2.5z"/><circle cx="12" cy="9" r="1.8"/><path d="m8.4 13-3 3.6 3.6.4m6.6-4 3 3.6-3.6.4m-4.5 1.6L12 21.5l1.5-3"/>',
-  train: '<path d="M4.5 15.5v-9h5.5v4h8.5v5z"/><path d="M14 10.5v-3h2v3M6.5 9h2"/><circle cx="7.5" cy="17.8" r="1.9"/><circle cx="15.5" cy="17.8" r="1.9"/><path d="M2.5 20.8h19M18.5 13.5l2.2 2"/><path d="M15 5.2c.8-.9 2-.9 2.6-.2"/>',
+  train: '<path d="M2 6h8M3 6v9h15.5v-5H9V6"/><rect x="4.6" y="7.8" width="2.8" height="2.6" rx=".4"/><path d="M14 10V7h2.2v3"/><path d="M15 4.6c.4-1.3 2.2-1.6 2.9-.5.9-.6 2.2 0 2 1"/><circle cx="6" cy="17.6" r="2"/><circle cx="11.5" cy="17.6" r="2"/><circle cx="16.6" cy="18" r="1.5"/><path d="m18.5 15 2.5 3.2M1.5 20.8h21"/>',
   star: '<path d="m12 3 2.6 5.6 6 .7-4.4 4.1 1.2 6L12 16.4l-5.4 3 1.2-6-4.4-4.1 6-.7z"/>',
   planner: '<rect x="4" y="5" width="16" height="15.5" rx="2"/><path d="M4 10h16M9 3v4m6-4v4"/><path d="M7.5 13.5h2m3 0h2m-7 3.5h2"/><path d="m15 16.5 1 1 2-2.2"/>',
   coffee: '<path d="M5 9.5h11v5.5a4.5 4.5 0 0 1-4.5 4.5h-2A4.5 4.5 0 0 1 5 15z"/><path d="M16 11h1.6a2.4 2.4 0 0 1 0 4.8H16"/><path d="M8.6 3.5c-1.1 1.3 1.1 2 0 3.3m3.6-3.3c-1.1 1.3 1.1 2 0 3.3"/>',
   checklist: '<path d="m3.5 6.5 1.6 1.6L8 5.2m-4.5 7.3 1.6 1.6L8 11.2m-4.5 7.3 1.6 1.6L8 17.2"/><path d="M11 7h9.5M11 13h9.5M11 19h6"/>',
+  jeans: '<path d="M6 3h12l1.5 18H14l-2-10-2 10H4.5z"/><path d="M6 6h12M12 6v5"/><path d="M8.2 6c0 1.8-.8 2.8-2.2 3.1M15.8 6c0 1.8.8 2.8 2.2 3.1"/><circle cx="12" cy="4.5" r=".5" fill="currentColor"/>',
   gradcap: '<path d="M2 9.5 12 5l10 4.5L12 14z"/><path d="M6.5 11.5V16c0 1.3 2.6 2.8 5.5 2.8s5.5-1.5 5.5-2.8v-4.5"/><path d="M21 10v5m0 0-.8 2h1.6z"/>',
   clapper: '<path d="M3.5 10h17v9.2a1.3 1.3 0 0 1-1.3 1.3H4.8a1.3 1.3 0 0 1-1.3-1.3z"/><path d="m3.2 9.6-.9-3.8L18.9 2l.9 3.8z"/><path d="m6.4 4.9 2.5 3m3.1-4.3 2.5 3m3.1-4.3 1.6 1.9M3.5 13.5h17"/>',
   arrows: '<path d="M4 9.5c3.6-3.4 8.4-3.6 12-.6"/><path d="m13.6 6.6 2.6 2.6-3.4.9"/><path d="M20 14.5c-3.6 3.4-8.4 3.6-12 .6"/><path d="m10.4 17.4-2.6-2.6 3.4-.9"/>',
   heart: '<path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.6 4.2 4.2 0 0 1 19.5 10C19.5 15.4 12 20 12 20z"/>',
   note: '<rect x="3" y="6" width="18" height="13" rx="1.6"/><path d="m3.6 7 8.4 6.4L20.4 7"/><path d="M14.5 3.5c.6-1 2-1 2.4 0 .4-1 1.8-1 2.4 0 .5 1-1 2.4-2.4 3.2-1.4-.8-2.9-2.2-2.4-3.2z"/>',
-  nametag: '<rect x="3" y="6.5" width="18" height="13" rx="2"/><path d="M3 10.5h18"/><path d="M7 15.5c1.5-1.4 2.4.8 3.8-.4s2.3.6 3.6-.3 2.1.1 2.6.2"/><path d="M10 3.5h4v3h-4z"/>',
-  carrier: '<path d="M7.5 3.5c.2 2.6 1.6 4 4.5 4s4.3-1.4 4.5-4"/><path d="M7 8.5c0 6.5 2 11 5 11s5-4.5 5-11"/><circle cx="12" cy="12" r="2.2"/><path d="M9.7 16.5c1.4.9 3.2.9 4.6 0"/>',
+  nametag: '<rect x="2.5" y="5" width="19" height="14" rx="2.2"/><path d="M2.5 10h19"/><text x="12" y="8.9" font-size="3.3" font-family="Arial,sans-serif" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">HELLO</text><path d="M6.5 15.2c1.4-1.8 2.4.6 3.6-.6s2.2.7 3.4-.4 2.4.2 4 .1"/>',
+  carrier: '<circle cx="12" cy="4.3" r="2.3"/><path d="M3.5 21.5v-4.2c0-4.3 3.8-7.6 8.5-7.6s8.5 3.3 8.5 7.6v4.2"/><circle cx="12" cy="13.2" r="1.9"/><path d="M8.6 15h6.8v2.8a3.4 3.4 0 0 1-6.8 0z"/><path d="M8.4 10.4l.6 4.4M15.6 10.4l-.6 4.4"/>',
   brush: '<path d="m20 3.5-8.2 9"/><path d="M11.6 12.3c-2.1-.6-4.3.5-4.7 3.1-.3 2-1.6 3.6-3.4 4.1 3.1 1.2 7.9.2 8.8-3.6.4-1.3.1-2.6-.7-3.6z"/>',
-  card: '<path d="M4 5.5 12 7v13l-8-1.5z"/><path d="m12 7 8-1.5v13L12 20"/><circle cx="16" cy="11" r="1.6"/><path d="M16 12.6v3.2m-1.4-1.6c.5-.5 1-.6 1.4-.4"/>',
-  flower: '<circle cx="12" cy="9" r="1.8"/><path d="M12 7.2c-1.6-2.8 1.6-4.8 1.8-2.1M13.8 8.4c2.6-1.5 4.5 1.6 1.8 2M13.4 10.6c1.6 2.6-1.5 4.4-1.8 1.7M10.6 10.5c-2.6 1.6-4.4-1.5-1.7-1.8M10.4 8.1c-1.7-2.5 1.2-4.6 1.6-2.2"/><path d="M12 11v10m0-4c1.6-2 3.2-2.2 4.5-1.6M12 19c-1.3-1.6-2.6-1.8-3.8-1.3"/>',
-  pancakes: '<ellipse cx="12" cy="8.5" rx="7" ry="2.2"/><path d="M5 8.5V11c0 1.2 3.1 2.2 7 2.2s7-1 7-2.2V8.5M5 11v2.6c0 1.2 3.1 2.2 7 2.2s7-1 7-2.2V11"/><path d="M10.8 7h2.6v1.5M3 19h18"/>',
-  glove: '<path d="M8 15.5V9.2a5.6 5.6 0 0 1 5.6-5.7A5.4 5.4 0 0 1 19 9v3.4a5.1 5.1 0 0 1-5.1 5.1H9.6"/><path d="M8 11.6a2.5 2.5 0 0 0 0 5h3"/><rect x="7.5" y="17.5" width="9" height="3.5" rx="1"/><path d="M11.2 9.6c1.5 1 3.5 1 5 0"/>',
-  belt: '<path d="M2.5 9.5h4.5m10 0h4.5m-19 5h4.5m10 0h4.5"/><path d="M7 8.5 9 7h6l2 1.5v7L15 17H9l-2-1.5z"/><path d="m12 9.3.8 1.6 1.7.2-1.2 1.2.3 1.7-1.6-.8-1.6.8.3-1.7-1.2-1.2 1.7-.2z"/>'
+  card: '<path d="M5 4.5h11v15H5z"/><path d="m16 4.5 3.5 2v15l-3.5-2"/><path d="M10.5 14.6s-3-1.8-3-3.7a1.5 1.5 0 0 1 3-.4 1.5 1.5 0 0 1 3 .4c0 1.9-3 3.7-3 3.7z"/>',
+  flower: '<ellipse cx="12" cy="5.5" rx="1.9" ry="2.6"/><ellipse cx="12" cy="5.5" rx="1.9" ry="2.6" transform="rotate(72 12 9)"/><ellipse cx="12" cy="5.5" rx="1.9" ry="2.6" transform="rotate(144 12 9)"/><ellipse cx="12" cy="5.5" rx="1.9" ry="2.6" transform="rotate(216 12 9)"/><ellipse cx="12" cy="5.5" rx="1.9" ry="2.6" transform="rotate(288 12 9)"/><circle cx="12" cy="9" r="1.5" fill="currentColor"/><path d="M12 13.2V21.5M12 18c1.6-2.2 3.8-2.6 5-1.8-.9 1.9-3 2.6-5 1.8"/>',
+  pancakes: '<path d="M4 9.5c0-1.3 3.6-2.3 8-2.3s8 1 8 2.3-3.6 2.3-8 2.3-8-1-8-2.3z"/><path d="M4 9.5v2.6c0 1.3 3.6 2.3 8 2.3s8-1 8-2.3V9.5M4 12.1v2.6c0 1.3 3.6 2.3 8 2.3s8-1 8-2.3v-2.6"/><path d="M10.4 8.4l.5-1.9h2.6l.5 1.9"/><path d="M17.4 11.2v2.6a.65.65 0 0 0 1.3 0v-2"/><path d="M2.5 19.6h19"/>',
+  glove: '<path d="M7 15V9.5A6 6 0 0 1 13 3.5h.8a5.7 5.7 0 0 1 5.7 5.7V12a5.5 5.5 0 0 1-5.5 5.5H9"/><path d="M7 11.2c-1.6 0-2.8 1.1-2.8 2.6S5.4 16.4 7 16.4h4.2"/><path d="M7.5 17.5h9v3.6h-9z"/><path d="M10.5 7.5c1.8.9 4 .9 5.6-.2"/>',
+  belt: '<path d="M2 9.5h3.5M2 14.5h3.5M18.5 9.5H22M18.5 14.5H22"/><path d="M5.5 8.5h2.6v7H5.5zM15.9 8.5h2.6v7h-2.6z"/><ellipse cx="12" cy="12" rx="4.2" ry="5"/><path d="m12 9.6.8 1.6 1.8.2-1.3 1.2.3 1.8-1.6-.9-1.6.9.3-1.8-1.3-1.2 1.8-.2z"/>'
 };
 const doodle = (name, cls) => DOODLES[name] ? `<svg class="doodle${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${DOODLES[name]}</svg>` : '';
 const innerSquad = () => (Array.isArray(content.innerSquad) ? content.innerSquad : []).filter(s => s && /^[a-z]+$/.test(String(s.id)) && s.name && PHOTO_ID.test(String(s.photo)));
@@ -845,7 +846,7 @@ function openSpotlight(id) {
       ${s.note ? `<aside class="spot-note" aria-label="A note from the yearbook committee"><p>“${escapeHTML(s.note)}”</p><p class="spot-note-by">— the yearbook committee</p></aside>` : ''}
       <p class="spot-thanks">Thank you, ${escapeHTML(first)}! <span class="spot-thanks-by">— the Squad</span></p>
     </div>
-    ${(s.doodles || []).slice(0, 4).map((d, k) => doodle(d, 'spot-d spot-d' + (k + 1))).join('')}</article>
+    ${(s.doodles || []).slice(0, 5).map((d, k) => doodle(d, 'spot-d spot-d' + (k + 1))).join('')}</article>
     <div class="button-row photo-nav spot-nav"><button type="button" class="button secondary" data-spotlight="${escapeHTML(prev.id)}" data-spot-step="prev" aria-label="${escapeHTML('Previous spotlight: ' + prev.name)}">Previous</button><span class="photo-pos">${i + 1} of ${n}</span><button type="button" class="button secondary" data-spotlight="${escapeHTML(next.id)}" data-spot-step="next" aria-label="${escapeHTML('Next spotlight: ' + next.name)}">Next</button></div>`;
   showModal();
   photoFull(s.photo).then(d => {

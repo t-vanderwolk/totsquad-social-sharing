@@ -1722,7 +1722,7 @@ body.embed .yb-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
 .spot-photo{display:block;width:100%;aspect-ratio:1/1;border-radius:1px;background:#efe6da;box-shadow:inset 0 0 0 1px #3b21390d;overflow:hidden}
 .spot-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
 .spot-photo.loading{background:linear-gradient(100deg,#efe6da 30%,var(--lavender) 50%,#efe6da 70%);background-size:300% 100%}
-.spot-sticker{position:absolute;top:-14px;right:-12px;width:40px;height:40px;padding:7px;border-radius:50%;background:#fffdf8;color:var(--plum);
+.spot-sticker{position:absolute;top:-16px;right:-14px;width:50px;height:50px;padding:8px;border-radius:50%;background:#fffdf8;color:var(--plum);
   box-shadow:0 0 0 2px #fff,0 3px 8px #3b213930;transform:rotate(10deg)}
 .doodle{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .is-grid>li:nth-child(2n) .spot-sticker{color:var(--teal-dark);transform:rotate(-8deg)}
@@ -1752,11 +1752,12 @@ dialog.spread .eyebrow,dialog.spread #modal-title{position:absolute;width:1px;he
 .spot-frame.loading{background:linear-gradient(100deg,#efe6da 30%,var(--lavender) 50%,#efe6da 70%);background-size:300% 100%}
 .spot-frame img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
 .spot-portrait figcaption{padding:10px 4px 14px;text-align:center;font:400 24px/1 var(--hand);color:var(--plum-ink)}
-.spot-d{position:absolute;width:32px;height:32px;color:var(--plum);opacity:.85;pointer-events:none} /* tucked into the page corners */
+.spot-d{position:absolute;width:46px;height:46px;color:var(--plum);pointer-events:none} /* tucked into the page corners */
 .spot-d1{top:16px;left:18px;transform:rotate(-12deg)}
 .spot-d2{bottom:16px;left:20px;color:var(--teal-dark);transform:rotate(7deg)}
 .spot-d3{top:16px;right:18px;color:var(--teal-dark);transform:rotate(10deg)}
 .spot-d4{bottom:16px;right:20px;transform:rotate(-8deg)}
+.spot-d5{top:calc(50% - 23px);left:14px;color:#a8607a;transform:rotate(-6deg)}
 .spot-right{align-self:center;padding:44px 48px 44px 36px}
 .spot-fullname{margin:0;font:800 clamp(30px,3.6vw,42px)/1.05 var(--serif);color:var(--plum-ink);letter-spacing:-.01em}
 .spot-right>.spot-role{display:inline-block;margin:14px 0 0;padding:4px 12px 5px;border-radius:2px;background:var(--lavender);font:600 14px/1.35 var(--sans);color:var(--plum);transform:rotate(-1deg);box-shadow:0 2px 6px #3b21391a}
@@ -1786,8 +1787,8 @@ dialog .spot-note .spot-note-by{margin-top:6px;font:500 12px/1.4 var(--sans);col
   .spot-spread{grid-template-columns:1fr;background:radial-gradient(circle at 1px 1px,#8757821a 1px,transparent 1.5px) 0 0/18px 18px,linear-gradient(176deg,#fdf9f2,#f7eee2)}
   .spot-left{padding:40px 52px 18px}
   .spot-portrait{width:min(270px,100%)}
-  .spot-d{width:28px;height:28px}
-  .spot-d1{top:12px;left:12px}.spot-d2{bottom:14px;left:14px}.spot-d3{top:12px;right:12px}.spot-d4{bottom:14px;right:14px}
+  .spot-d{width:40px;height:40px}
+  .spot-d1{top:12px;left:12px}.spot-d2{bottom:14px;left:14px}.spot-d3{top:12px;right:12px}.spot-d4{bottom:14px;right:14px}.spot-d5{top:28%;left:10px}
   .spot-right{align-self:auto;padding:6px 24px 40px;text-align:center}
   dialog .spot-about{margin-left:auto;margin-right:auto}
   .spot-note{margin-right:4px}
@@ -1795,7 +1796,7 @@ dialog .spot-note .spot-note-by{margin-top:6px;font:500 12px/1.4 var(--sans);col
 @media (max-width:560px){
   .is-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 16px}
   .spot-card{padding:8px 8px 12px}.spot-name{font-size:16px}.spot-aka{font-size:15px}.spot-open{font-size:12px;padding:3px 10px}
-  .spot-sticker{width:38px;height:38px;padding:6px;top:-12px;right:-8px}
+  .spot-sticker{width:44px;height:44px;padding:7px;top:-14px;right:-10px}
   .spot-left{padding:36px 40px 14px}
   .spot-right{padding:4px 16px 40px}
   .spot-card .spot-role{font-size:12px}

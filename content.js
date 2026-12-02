@@ -243,8 +243,9 @@ window.HUB_CONTENT = {
   // photo: the Photo Bucket ID of the person's own original portrait (never a stand-in).
   // title: an official title, as Tot Squad publishes it. focus: an area of work, for anyone without a published title.
   // about: one or two neutral sentences about their work at Tot Squad.
-  // doodles: four small drawings for the page corners, never captioned or explained. Choose from crown rocket train star
-  //          planner coffee checklist gradcap clapper arrows heart note nametag carrier brush card flower pancakes glove belt.
+  // doodles: four or five small drawings for the page corners and margin, never captioned or explained. Choose from crown
+  //          rocket train star planner coffee checklist jeans gradcap clapper arrows heart note nametag carrier brush card
+  //          flower pancakes glove belt.
   // When approved, aka, emoji, headline, story, details, highlights, fun, timeline and note can be added back; the
   // spread already lays them out. simple: true keeps a spread to the story and timeline.
   innerSquad: [
@@ -253,7 +254,7 @@ window.HUB_CONTENT = {
       doodles: ['rocket', 'crown', 'train', 'star'] },
     { id: 'rachel', photo: 'dr-b36eeb332276', name: 'Rachel Szabo', title: 'Chief Operating Officer',
       about: 'Rachel helps lead Tot Squad as its Chief Operating Officer.',
-      doodles: ['crown', 'planner', 'coffee', 'checklist'] },
+      doodles: ['crown', 'planner', 'coffee', 'checklist', 'jeans'] },
     { id: 'mia', photo: 'dr-1d3e835db1c1', name: 'Mia Kennedy', title: 'General Manager, Target Baby Concierge', simple: true,
       about: 'Mia leads Target Baby Concierge, which is powered by Tot Squad experts.',
       doodles: ['gradcap', 'clapper', 'arrows', 'heart'] },
