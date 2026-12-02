@@ -867,7 +867,7 @@ function photoDrive(t) {
   r = t.post(sub); assert.equal(r.ok, true); assert.equal(r.uploadUrl, 'https://upload.example/photo'); assert.ok(!('folderUrl' in r));
   const up = d.log.uploads.at(-1); assert.deepEqual(up.parents, [P]); const pid = up.description.match(/Photo Bucket submission (pb-[a-f0-9]{12})/)[1];
   assert.deepEqual([row(pid).gallery, row(pid).category, row(pid).source, row(pid).usage, row(pid).uploader], ['Pending', 'Behind the Scenes', 'Submission', 'Community archive only', 'Pat Rivera']);
-  assert.match(row(pid).rights, /Confirmed by Pat Rivera on \d{4}-\d\d-\d\d: took the photo or has permission to share it; everyone pictured agreed/);
+  assert.match(row(pid).rights, /Confirmed by Pat Rivera \(self-reported\) on \d{4}-\d\d-\d\d: took the photo or has permission to share it; everyone pictured agreed/);
   d.add('fS', 'IMG_1.jpg', P, { description: up.description }); // the upload finished
   const count = rows().length; r = t.post({ action: 'admin-photos', ...coordK }); assert.equal(row(pid).driveFileId, 'fS'); assert.equal(rows().length, count); // linked to its row, no extra row
   assert.equal(t.get({ action: 'photo-library', key: lora }).total, 1); // still private until approved
@@ -973,3 +973,42 @@ console.log('PASS: Photo Bucket: one folder, sheet-controlled, open to the Squad
   u = send({ action: 'start', dest: 'broll', name: 'New Person' }, key); assert.equal(u.folder, 'New Person');
 }
 console.log('PASS: Contributors: signed-in uploads are the account, typed names match the roster when clear, folders reused, nothing merged');
+
+// Photo Bucket contributors (Dec 2, 2026): the same as B-roll. Signed in = the account; a coordinator's pick or a typed
+// name is matched to the roster when clear; someone else's photos sent while signed in are self-reported and say who sent
+// them. Every submission is Pending, whoever sent it.
+{
+  const t = boot(), d = photoDrive(t), coordK = { key: 'Coord-123', coordKey: 'Coord-123', coordName: 'Taylor' };
+  const run = s => { const v = vm.runInContext(s, t.ctx); return v === undefined ? v : JSON.parse(JSON.stringify(v)); };
+  t.post({ action: 'admin-seed', ...coordK, members: [{ name: 'Kristin Jenkins' }, { name: 'Victoria Mattson' }, { name: 'Summer Roger' }, { name: 'Sarah Stewart' }, { name: 'Sarah Lee' }] });
+  const vic = t.post({ action: 'account-setup', agreed: true, key: 'shared-test-pass', name: 'Victoria Mattson', password: 'tulip-stroller-4' }); assert.equal(vic.ok, true);
+  t.g.DriveApp.getFolderById(run('ROOTS.collab')).createFolder('Photo Bucket'); run('setupPhotoBucket()');
+  const rows = () => run('photoRows()');
+  const send = (body, key) => {
+    const r = t.post({ action: 'photo-start', agreed: true, consent: true, category: 'behind-the-scenes', caption: '', fileName: 'IMG.jpg', type: 'image/jpeg', size: 2e6, ...body, ...(key ? { key } : {}) });
+    assert.equal(r.ok, true, JSON.stringify(r)); const up = d.log.uploads.at(-1), pid = up.description.match(/submission (pb-[a-f0-9]{12})/)[1], row = rows().find(x => x.photoId === pid);
+    assert.equal(row.gallery, 'Pending'); return { row, up };
+  };
+  const vid = vic.key.split('.')[1];
+  // Signed in: credited to the account, whatever name the page sent.
+  let s = send({ name: 'Kristin Jenkins' }, vic.key);
+  assert.equal(s.row.uploader, 'Victoria Mattson'); assert.match(s.row.rights, /^Confirmed by Victoria Mattson \(signed in\) on /);
+  assert.deepEqual({ ...s.up.appProperties }, { contributor: 'Victoria Mattson', contributorId: vid, attribution: 'account' });
+  // Signed in, sending someone else's: the typed name (matched to the roster), self-reported, and who sent it.
+  s = send({ name: 'summer', onBehalf: true }, vic.key);
+  assert.equal(s.row.uploader, 'Summer Roger'); assert.match(s.row.rights, /^Sent by Victoria Mattson for Summer Roger \(self-reported, Victoria Mattson confirmed\) on /);
+  assert.match(s.up.description, /from Summer Roger, sent by Victoria Mattson\. Private until reviewed\./);
+  assert.deepEqual({ ...s.up.appProperties }, { contributor: 'Summer Roger', contributorId: '', attribution: 'self-reported', sentBy: 'Victoria Mattson' });
+  s = send({ name: 'Dana Cruz', onBehalf: true }, vic.key); assert.equal(s.row.uploader, 'Dana Cruz'); // not on the roster: as typed
+  // A coordinator: their pick, matched to the roster.
+  s = send({ name: 'victoria  mattson' }, 'Coord-123');
+  assert.equal(s.row.uploader, 'Victoria Mattson'); assert.match(s.row.rights, /^Sent by a coordinator for Victoria Mattson \(coordinator confirmed\) on /);
+  assert.deepEqual({ ...s.up.appProperties }, { contributor: 'Victoria Mattson', contributorId: vid, attribution: 'coordinator' });
+  // Signed out: the typed name, self-reported, matched only when clear.
+  s = send({ name: 'kristin jenkins' }); assert.equal(s.row.uploader, 'Kristin Jenkins'); assert.match(s.row.rights, /^Confirmed by Kristin Jenkins \(self-reported\) on /);
+  assert.equal(s.up.appProperties.attribution, 'self-reported');
+  s = send({ name: 'Sarah' }); assert.equal(s.row.uploader, 'Sarah'); // two Sarahs on the roster: no guess
+  s = send({ name: 'Victoria Mattson', onBehalf: true }); assert.equal(s.up.appProperties.sentBy, undefined); // onBehalf without a sign-in proves nothing
+  assert.ok(!rows().some(r => /^pb-/.test(r.photoId) && r.gallery !== 'Pending')); // nobody skips review
+}
+console.log('PASS: Photo Bucket contributors: signed-in account, roster for coordinators, self-reported on someone’s behalf, always Pending');

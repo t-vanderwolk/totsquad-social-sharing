@@ -887,13 +887,13 @@ async function openPhoto(id) {
     if (slot && orig && !LOCKED()) slot.innerHTML = externalLink(orig, 'Open original in Drive', 'text-button');
   } catch { document.querySelector?.('[data-photo-full]')?.classList.remove('loading'); }
 }
-function openPhotoUpload() {
+// Who's sharing: the same three ways as B-roll (contributorFieldHTML). Every photo waits for a coordinator either way.
+function openPhotoUpload(d = {}) {
   title.textContent = 'Add photos';
   const savedName = storageGet(UPLOAD_NAME_KEY) || '';
-  const nameField = LOCKED() ? `<label for="up-name">Your name, as it appears in Disco</label><input id="up-name" type="text" autocomplete="name" maxlength="80" value="${escapeHTML(savedName)}" required>`
-    : `<label for="up-name">Who’s sharing?</label><select id="up-name" required><option value="">Choose your name</option>${squadNames().map(n => `<option${n === savedName ? ' selected' : ''}>${escapeHTML(n)}</option>`).join('')}</select>`;
-  body.innerHTML = `<p>Share a Squad moment. A coordinator checks every photo before it joins the Photo Bucket.</p>
-    <form id="photo-form" novalidate>${nameField}
+  uploadMode = contributorMode(d);
+  body.innerHTML = `<p>${onBehalf() ? 'Send photos for someone else. They’re credited to the name you type, marked as sent by you, and a coordinator checks every photo before it joins the Photo Bucket.' : 'Share a Squad moment. A coordinator checks every photo before it joins the Photo Bucket.'}</p>
+    <form id="photo-form" novalidate>${contributorFieldHTML(uploadMode, savedName, 'Photos')}
       <label for="up-cat">Category</label>
       <select id="up-cat" required><option value="">Choose a category</option>${PHOTO_CATS.map(c => `<option value="${escapeHTML(c.id)}"${photoFilter === c.id ? ' selected' : ''}>${escapeHTML(c.label)}</option>`).join('')}</select>
       <label for="up-caption">Caption <span class="quiet">(optional)</span></label>
@@ -908,13 +908,14 @@ function openPhotoUpload() {
       <div class="form-actions"><button class="button" type="submit" id="up-go">Send for review</button></div>
     </form>`;
   $('#photo-form').onsubmit = ev => { ev.preventDefault(); runPhotoUpload(); };
+  wireContributor(savedName, () => openPhotoUpload({ open: true }));
   showModal();
 }
 async function runPhotoUpload() {
-  const name = $('#up-name').value.trim(), category = $('#up-cat').value, caption = $('#up-caption').value.trim();
+  const who = contributorFromForm(), name = who.name || '', category = $('#up-cat').value, caption = $('#up-caption').value.trim();
   const files = [...($('#up-files').files || [])], list = $('#upload-list'), go = $('#up-go');
   status.textContent = '';
-  if (!name) { status.textContent = LOCKED() ? 'Add your name first.' : 'Choose your name first.'; $('#up-name').focus(); return; }
+  if (who.error) { status.textContent = who.error; $(who.focus).focus(); return; }
   if (!category) { status.textContent = 'Choose a category.'; $('#up-cat').focus(); return; }
   const box = ['#up-agree', '#up-consent'].find(b => !$(b).checked); if (box) { status.textContent = 'Check both permission boxes first.'; $(box).focus(); return; }
   if (!files.length) { status.textContent = 'Choose at least one photo.'; $('#up-files').focus(); return; }
@@ -927,9 +928,9 @@ async function runPhotoUpload() {
     const row = $('#up-' + i), bar = row.querySelector('progress'), state = row.querySelector('.up-state');
     try {
       state.textContent = 'Starting';
-      const start = await uploadRequest({ action:'photo-start', name, category, caption, agreed: true, consent: true, fileName: f.name, type: f.type || 'image/heic', size: f.size, origin: location.origin });
+      const start = await uploadRequest({ action:'photo-start', name, category, caption, agreed: true, consent: true, ...(onBehalf() ? { onBehalf: true } : {}), fileName: f.name, type: f.type || 'image/heic', size: f.size, origin: location.origin }); // signed in: the script credits the account from the key
       if (!start.ok) { state.textContent = start.error || 'Couldn’t start'; row.classList.add('failed'); continue; }
-      storageSet(UPLOAD_NAME_KEY, name);
+      if (LOCKED()) storageSet(UPLOAD_NAME_KEY, name); // remembered only when it's someone's own name, typed signed out
       await putFile(start.uploadUrl, f, p => { bar.value = p; state.textContent = Math.round(p * 100) + '%'; });
       bar.value = 1; state.textContent = 'Sent'; row.classList.add('done'); done++;
     } catch { state.textContent = 'Upload stopped. Check your connection and try again.'; row.classList.add('failed'); }
@@ -2120,19 +2121,48 @@ async function loadUploadRoster() {
 }
 const uploadNames = () => uploadRoster || squadNames(); // the Meet the Squad names stand in until the roster loads
 const uploadOptions = pick => `<option value="">Choose a name</option>${uploadNames().map(n => `<option${sameName(n, pick) ? ' selected' : ''}>${escapeHTML(n)}</option>`).join('')}<option value="-">Someone else</option>`;
+/* The same "who is this from" for the B-roll and Photo Bucket forms. open: a typed name (signed out, or a signed-in
+   creator sending someone else's); member: their own account; coord: the live roster or "Someone else". */
+const contributorMode = (d = {}) => LOCKED() || d.open ? 'open' : isAccount() && myName() ? 'member' : 'coord';
+const onBehalf = () => uploadMode === 'open' && !LOCKED(); // signed in, sending someone else's: self-reported, like a signed-out upload
+function contributorFieldHTML(mode, savedName, noun) {
+  if (mode === 'open') return `<label for="up-name">${onBehalf() ? 'Their name, as it appears in Disco' : 'Your name, as it appears in Disco'}</label>
+        <input id="up-name" type="text" autocomplete="${onBehalf() ? 'off' : 'name'}" maxlength="80" value="${onBehalf() ? '' : escapeHTML(savedName)}" required>`;
+  if (mode === 'member') return `<p class="upload-as">Uploading as <strong>${escapeHTML(myName())}</strong></p>
+      <input id="up-name" type="hidden" value="${escapeHTML(myName())}">
+      <p class="quiet upload-other">${noun} are credited to your account. <button class="text-button" type="button" data-upload-other>Uploading for someone else?</button></p>`;
+  return `<label for="up-name">Whose ${noun.toLowerCase()} are these?</label>
+      <select id="up-name" required>${uploadOptions(savedName)}</select>
+      <div id="up-other-row" hidden><label for="up-other">Their name, as it appears in Disco</label><input id="up-other" type="text" autocomplete="off" maxlength="80"></div>`;
+}
+function wireContributor(savedName, reopen) { // after the form is on the page
+  if (uploadMode === 'member') { const other = body.querySelector ? body.querySelector('[data-upload-other]') : null; if (other) other.onclick = reopen; return; }
+  if (uploadMode !== 'coord') return;
+  const pick = $('#up-name'), otherRow = $('#up-other-row'), mode = uploadMode, sync = () => { otherRow.hidden = pick.value !== '-'; };
+  pick.onchange = sync;
+  loadUploadRoster().then(names => { // the roster arrived: rebuild the list, keeping the choice
+    if (!names || uploadMode !== mode || !modal.open || $('#up-name') !== pick) return;
+    const was = pick.value; pick.innerHTML = uploadOptions(was && was !== '-' ? was : savedName); if (was === '-') pick.value = '-'; sync();
+  });
+}
+function contributorFromForm() { // { name } or { error, focus }
+  const picked = $('#up-name').value, other = uploadMode === 'coord' && picked === '-';
+  const name = String((other ? $('#up-other').value : picked) || '').trim();
+  if (other && !name) return { error: 'Add their name first.', focus: '#up-other' };
+  if (!name) return { error: uploadMode === 'open' ? 'Add your name first.' : 'Choose a name first.', focus: '#up-name' };
+  return { name };
+}
 function openUpload(d={}) {
   title.textContent = 'Upload your clips';
   const targets = uploadTargets();
   const project = d.project ? (allProjects.find(p => p.id === d.project) || {}).title || d.project : '';
   const dest = d.dest === 'collab' ? (project || targets[0] || '') : 'broll';
   const savedName = storageGet(UPLOAD_NAME_KEY) || '';
-  uploadMode = LOCKED() || d.open ? 'open' : isAccount() && myName() ? 'member' : 'coord';
+  uploadMode = contributorMode(d);
   if (uploadMode === 'open') { // any specialist, no password: B-roll only
-    const forOther = !LOCKED(); // a signed-in creator sending someone else's clips
-    body.innerHTML = `<p>${forOther ? 'Send B-roll for someone else. It’s credited to the name you type, and a coordinator checks every clip before it joins the library.' : 'Share clips any specialist can drop into a Squad Reel. A coordinator checks every clip before it joins the library.'}</p>
+    body.innerHTML = `<p>${onBehalf() ? 'Send B-roll for someone else. It’s credited to the name you type, and a coordinator checks every clip before it joins the library.' : 'Share clips any specialist can drop into a Squad Reel. A coordinator checks every clip before it joins the library.'}</p>
       <form id="upload-form" novalidate>
-        <label for="up-name">${forOther ? 'Their name, as it appears in Disco' : 'Your name, as it appears in Disco'}</label>
-        <input id="up-name" type="text" autocomplete="${forOther ? 'off' : 'name'}" maxlength="80" value="${forOther ? '' : escapeHTML(savedName)}" required>
+        ${contributorFieldHTML('open', savedName, 'Clips')}
         <input id="up-dest" type="hidden" value="broll">
         <label for="up-files">Videos or photos</label>
         <input id="up-files" type="file" accept="video/*,image/*" multiple required>
@@ -2147,12 +2177,7 @@ function openUpload(d={}) {
   const member = uploadMode === 'member';
   body.innerHTML = `<p>${member ? 'Your clips go straight into the Squad’s Google Drive, in a folder with your name. No Drive link needed.' : 'Clips go straight into the Squad’s Google Drive, in a folder with that person’s name. No Drive link needed.'}</p>
     <form id="upload-form" novalidate>
-      ${member ? `<p class="upload-as">Uploading as <strong>${escapeHTML(myName())}</strong></p>
-      <input id="up-name" type="hidden" value="${escapeHTML(myName())}">
-      <p class="quiet upload-other">Clips are credited to your account. <button class="text-button" type="button" data-upload-other>Uploading for someone else?</button></p>`
-      : `<label for="up-name">Whose clips are these?</label>
-      <select id="up-name" required>${uploadOptions(savedName)}</select>
-      <div id="up-other-row" hidden><label for="up-other">Their name, as it appears in Disco</label><input id="up-other" type="text" autocomplete="off" maxlength="80"></div>`}
+      ${contributorFieldHTML(uploadMode, savedName, 'Clips')}
       <label for="up-dest">What are these for?</label>
       <select id="up-dest"><option value="broll"${dest === 'broll' ? ' selected' : ''}>B-roll library (extra footage for Reels)</option>${targets.map(t => `<option value="${escapeHTML(t)}"${t === dest ? ' selected' : ''}>${escapeHTML(t)}</option>`).join('')}</select>
       <label for="up-files">Videos or photos</label>
@@ -2162,15 +2187,7 @@ function openUpload(d={}) {
       <div class="form-actions"><button class="button" type="submit" id="up-go">Upload</button></div>
     </form>`;
   $('#upload-form').onsubmit = ev => { ev.preventDefault(); runUpload(); };
-  if (member) { const other = body.querySelector ? body.querySelector('[data-upload-other]') : null; if (other) other.onclick = () => openUpload({ dest: 'broll', open: true }); }
-  else {
-    const pick = $('#up-name'), otherRow = $('#up-other-row'), sync = () => { otherRow.hidden = pick.value !== '-'; };
-    pick.onchange = sync;
-    loadUploadRoster().then(names => { // the roster arrived: rebuild the list, keeping the choice
-      if (!names || uploadMode !== 'coord' || !modal.open || $('#up-name') !== pick) return;
-      const was = pick.value; pick.innerHTML = uploadOptions(was && was !== '-' ? was : savedName); if (was === '-') pick.value = '-'; sync();
-    });
-  }
+  wireContributor(savedName, () => openUpload({ dest: 'broll', open: true }));
   showModal();
 }
 async function uploadRequest(payload) {
@@ -2190,13 +2207,11 @@ function putFile(url, file, onProgress) {
   });
 }
 async function runUpload() {
-  const picked = $('#up-name').value, other = uploadMode === 'coord' && picked === '-';
-  const name = other ? String($('#up-other').value || '').trim() : picked, destVal = $('#up-dest').value;
+  const who = contributorFromForm(), name = who.name || '', destVal = $('#up-dest').value;
   const files = [...($('#up-files').files || [])];
   const list = $('#upload-list'), go = $('#up-go');
   status.textContent = '';
-  if (other && !name) { status.textContent = 'Add their name first.'; $('#up-other').focus(); return; }
-  if (!String(name).trim()) { status.textContent = uploadMode === 'open' ? 'Add your name first.' : 'Choose a name first.'; $('#up-name').focus(); return; }
+  if (who.error) { status.textContent = who.error; $(who.focus).focus(); return; }
   const agree = document.getElementById ? document.getElementById('up-agree') : null;
   if (agree && !agree.checked) { status.textContent = 'Check the permission box first.'; agree.focus(); return; }
   if (!files.length) { status.textContent = 'Choose at least one video or photo.'; $('#up-files').focus(); return; }

@@ -392,10 +392,20 @@ function warmPhotoBucket() {
   console.log('Photo Bucket warm: ' + (changed ? 'list rebuilt · ' : 'list unchanged · ') + ids.length + ' photos · ' + (ids.length - need.length) + ' previews already ready · ' + made + ' made (' + Math.round(bytes / 1024) + ' KB) in ' + (Date.now() - start) + ' ms');
 }
 
-/* ----- Submissions: any specialist, no password. Stored in Photo Bucket with a Pending row; shown only once approved. ----- */
+/* ----- Submissions: any specialist, no password. Stored in Photo Bucket with a Pending row; shown only once approved. -----
+   Who it's from (Dec 2, 2026), the same way as B-roll (upload.gs contributorName): signed in with your own password =
+   your account, whatever name the page sends; a coordinator picks a name; anyone else types one. A typed or picked name
+   is matched to the roster when the match is clear. A signed-in creator sending someone else's photos (onBehalf) is
+   self-reported, and the row says who sent it. Every submission is Pending until a coordinator approves it. */
+function photoContributor(req) {
+  const signedIn = accountName(req.key);
+  if (signedIn && req.onBehalf !== true) return { name: rosterName(signedIn), id: accountIdOf(req.key), by: 'account' };
+  const who = contributorName(req.name);
+  return Object.assign(who, signedIn ? { by: 'self-reported', sentBy: String(signedIn) } : { by: isCoordinator(req.key) ? 'coordinator' : 'self-reported' });
+}
 function startPhotoUpload(req) {
   const props = photoProps(); if (!props) return reply({ ok: false, error: 'The Photo Bucket isn’t taking photos yet.' });
-  const name = clean(req.name), type = String(req.type || '').toLowerCase(), size = Number(req.size), category = photoCatSlug(req.category);
+  const who = photoContributor(req), name = who.name, type = String(req.type || '').toLowerCase(), size = Number(req.size), category = photoCatSlug(req.category);
   if (!name) return reply({ ok: false, error: 'Add your name first.' });
   if (req.agreed !== true || req.consent !== true) return reply({ ok: false, error: 'Check both permission boxes first.' });
   if (!category) return reply({ ok: false, error: 'Choose a category.' });
@@ -409,7 +419,8 @@ function startPhotoUpload(req) {
   const res = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true', {
     method: 'post', contentType: 'application/json; charset=UTF-8',
     headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Upload-Content-Type': type, 'X-Upload-Content-Length': String(size), Origin: origin },
-    payload: JSON.stringify({ name: fileName, parents: [props.folder], description: 'Photo Bucket submission ' + photoId + ' from ' + name + '. Private until reviewed.' }),
+    payload: JSON.stringify({ name: fileName, parents: [props.folder], description: 'Photo Bucket submission ' + photoId + ' from ' + name + (who.sentBy ? ', sent by ' + who.sentBy : '') + '. Private until reviewed.',
+      appProperties: Object.assign(contributorProps(who), who.sentBy ? { sentBy: who.sentBy.slice(0, 60) } : {}) }),
     muteHttpExceptions: true
   });
   const headers = res.getHeaders(), uploadUrl = headers.Location || headers.location;
@@ -417,10 +428,17 @@ function startPhotoUpload(req) {
   const lock = LockService.getScriptLock(); lock.waitLock(15000);
   try {
     appendObjects(photoSheet(), PHOTO_COLS, [{ photoId: photoId, gallery: 'Pending', category: photoCatLabel(category), caption: text(req.caption).slice(0, 300), uploader: name,
-      usage: PHOTO_USAGE[0][1], suggestion: 'needs-review', rights: 'Confirmed by ' + name + ' on ' + todayIso() + ': took the photo or has permission to share it; everyone pictured agreed.',
+      usage: PHOTO_USAGE[0][1], suggestion: 'needs-review', rights: photoRights(who) + ' on ' + todayIso() + ': took the photo or has permission to share it; everyone pictured agreed.',
       source: 'Submission', fileName: fileName, added: new Date() }]);
   } finally { lock.releaseLock(); }
   return reply({ ok: true, uploadUrl: uploadUrl }); // no folder or file link: photos stay private until reviewed
+}
+
+// How the name on a submission was given: shown in the sheet's rights note, next to what was confirmed.
+function photoRights(who) {
+  if (who.sentBy) return 'Sent by ' + who.sentBy + ' for ' + who.name + ' (self-reported, ' + who.sentBy + ' confirmed)';
+  if (who.by === 'coordinator') return 'Sent by a coordinator for ' + who.name + ' (coordinator confirmed)';
+  return 'Confirmed by ' + who.name + (who.by === 'account' ? ' (signed in)' : ' (self-reported)');
 }
 
 /* ----- Real-environment check (run from the editor after the test batch): privacy, previews, sizes, timing ----- */

@@ -1226,3 +1226,46 @@ console.log('PASS: Squad Scrapbook: landing entry to the Photo Bucket and Meet t
   assert.ok(html.indexOf('id="signin-browser"') < html.indexOf('id="signin-form"')); // first, with the form in the frame below it
   console.log('PASS: Audit fixes: signed-in uploads credited to the account, live roster for coordinators, signed-out uploads, password fields, sign in from Disco');
 })().catch(err => { console.error(err); process.exit(1); });
+
+// Photo Bucket contributors (Dec 2, 2026): the same three ways as B-roll, from the same roster and account logic.
+(async () => {
+  const EP3 = 'https://script.google.com/macros/s/AKfyc-test_123/exec', sent = [];
+  const roster = ['Kristin Jenkins', 'Summer Roger', 'Taylor Vanderwolk', 'Victoria Mattson'];
+  const wire = P => { P.ctx.fetch = async (url, opts) => {
+    if (/action=club/.test(String(url))) return { json: async () => ({ ok: true, roster }) };
+    if (opts && opts.body) sent.push(JSON.parse(opts.body));
+    return { json: async () => ({ ok: false, error: 'stop here' }) };
+  }; };
+  const send = async (P, set) => {
+    set(P); P.el('#up-cat').value = 'behind-the-scenes'; P.el('#up-caption').value = ''; P.el('#up-agree').checked = true; P.el('#up-consent').checked = true;
+    P.el('#up-files').files = [{ name: 'IMG.jpg', type: 'image/jpeg', size: 10 }]; P.el('#up-0').querySelector = () => ({}); P.el('#up-0').classList = { add() {} };
+    const before = sent.length; await P.run('runPhotoUpload()'); return sent.slice(before)[0];
+  };
+  // Signed-in member: "Uploading as", credited by the key, and "someone else" is self-reported.
+  const M = boot({ uploadEndpoint: EP3 }); wire(M);
+  M.run("openPanel('upload',{dest:'photos'})"); let f = M.html('#modal-body');
+  assert.match(f, /<p class="upload-as">Uploading as <strong>Taylor Vanderwolk<\/strong><\/p>/); assert.match(f, /Photos are credited to your account\. <button class="text-button" type="button" data-upload-other>Uploading for someone else\?<\/button>/);
+  assert.doesNotMatch(f, /Who’s sharing|<select id="up-name"|<option>Taylor<\/option>/);
+  assert.match(f, /id="up-cat"[\s\S]*Meet the Squad[\s\S]*Behind the Scenes/); assert.match(f, /id="up-agree"/); assert.match(f, /id="up-consent"/); // categories and permissions as before
+  let r = await send(M, P => { P.el('#up-name').value = 'Taylor Vanderwolk'; });
+  assert.equal(r.action, 'photo-start'); assert.equal(r.key, 'acct.testaccount1.testsecretsecretsecretsecret'); assert.equal(r.onBehalf, undefined);
+  M.run('openPhotoUpload({ open: true })'); f = M.html('#modal-body');
+  assert.match(f, /Send photos for someone else\. They’re credited to the name you type, marked as sent by you/); assert.match(f, /Their name, as it appears in Disco/);
+  r = await send(M, P => { P.el('#up-name').value = 'Dana Cruz'; }); assert.equal(r.name, 'Dana Cruz'); assert.equal(r.onBehalf, true);
+  assert.equal(M.run('storageGet(UPLOAD_NAME_KEY)'), null);
+  // Coordinator: the live roster (Victoria, Summer) plus "Someone else".
+  const C = boot({ uploadEndpoint: EP3 }, false, new Map([['totsquad-mentor-key', 'Coord-123'], ['totsquad-coordinator-code', 'Coord-123']])); wire(C);
+  await C.run('loadUploadRoster()'); C.run("openPanel('upload',{dest:'photos'})"); f = C.html('#modal-body');
+  assert.match(f, /<label for="up-name">Whose photos are these\?<\/label>/);
+  assert.match(f, /<option>Summer Roger<\/option><option>Taylor Vanderwolk<\/option><option>Victoria Mattson<\/option><option value="-">Someone else<\/option>/);
+  r = await send(C, P => { P.el('#up-name').value = 'Summer Roger'; }); assert.equal(r.name, 'Summer Roger'); assert.equal(r.onBehalf, undefined);
+  r = await send(C, P => { P.el('#up-name').value = '-'; P.el('#up-other').value = 'Dana Cruz'; }); assert.equal(r.name, 'Dana Cruz');
+  assert.equal(await send(C, P => { P.el('#up-name').value = '-'; P.el('#up-other').value = ' '; P.el('#up-other').focus = () => {}; }), undefined); assert.equal(C.el('#status').textContent, 'Add their name first.');
+  // Signed out: typed, sent as typed (the script matches it to the roster), remembered for next time.
+  const O = boot({ uploadEndpoint: EP3 }, false, new Map()); wire(O);
+  O.run("openPanel('upload',{dest:'photos'})"); f = O.html('#modal-body');
+  assert.match(f, /<label for="up-name">Your name, as it appears in Disco<\/label>\s*<input id="up-name" type="text" autocomplete="name"/); assert.doesNotMatch(f, /Uploading as/);
+  r = await send(O, P => { P.el('#up-name').value = 'kristin jenkins'; }); assert.equal(r.name, 'kristin jenkins'); assert.equal(r.onBehalf, undefined);
+  assert.equal(O.run('storageGet(UPLOAD_NAME_KEY)'), null); // the fake upload stopped before the photo went: not remembered yet
+  console.log('PASS: Photo Bucket contributors: account name signed in, live roster for coordinators, someone else self-reported, signed out as before');
+})().catch(err => { console.error(err); process.exit(1); });
