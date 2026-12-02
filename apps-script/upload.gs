@@ -692,12 +692,15 @@ function startBrollUpload(req) {
   if (count >= 120) return reply({ ok: false, error: 'Lots of clips are coming in right now. Try again in an hour.' });
   cache.put('broll-count', String(count + 1), 3600);
   const who = Object.assign(contributorName(name), { by: 'self-reported' }); // no sign-in: the name is what they typed, matched to the roster when it clearly fits
+  const sender = req.onBehalf === true ? accountName(req.key) : ''; // a signed-in creator sending someone else's clips: who sent them, kept apart from whose they are (as photos.gs)
+  const sentBy = sender ? '. Sent by ' + sender + ' for ' + who.name + ' (self-reported)' : '';
   const folder = personFolder(brollReviewFolder(), who.name);
   const origin = ORIGINS.indexOf(req.origin) >= 0 ? req.origin : ORIGINS[0];
   const res = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true', {
     method: 'post', contentType: 'application/json; charset=UTF-8',
     headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Upload-Content-Type': type, 'X-Upload-Content-Length': String(size), Origin: origin },
-    payload: JSON.stringify({ name: cleanFile(req.fileName), parents: [folder.getId()], description: 'B-roll from ' + who.name + (who.name !== name ? ' (typed as “' + name + '”)' : '') + ' (sent from the B-roll library page, not yet reviewed)', appProperties: contributorProps(who) }),
+    payload: JSON.stringify({ name: cleanFile(req.fileName), parents: [folder.getId()], description: 'B-roll from ' + who.name + (who.name !== name ? ' (typed as “' + name + '”)' : '') + sentBy + ' (sent from the B-roll library page, not yet reviewed)',
+      appProperties: Object.assign(contributorProps(who), sender ? { sentBy: String(sender).slice(0, 60) } : {}) }),
     muteHttpExceptions: true
   });
   const headers = res.getHeaders(), uploadUrl = headers.Location || headers.location;

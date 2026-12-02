@@ -2225,7 +2225,7 @@ async function runUpload() {
     const row = $('#up-'+i), bar = row.querySelector('progress'), state = row.querySelector('.up-state');
     try {
       state.textContent = 'Starting';
-      const start = await uploadRequest(uploadMode === 'open' ? { action:'broll-start', name: name.trim(), agreed: true, fileName:f.name, type:f.type, size:f.size, origin: location.origin }
+      const start = await uploadRequest(uploadMode === 'open' ? { action:'broll-start', name: name.trim(), agreed: true, ...(onBehalf() ? { onBehalf: true } : {}), fileName:f.name, type:f.type, size:f.size, origin: location.origin }
         : { action:'start', name, dest: destVal === 'broll' ? 'broll' : 'collab', project: destVal === 'broll' ? '' : destVal, fileName:f.name, type:f.type, size:f.size, origin: location.origin });
       if (!start.ok) { state.textContent = start.error || 'Couldn’t start'; row.classList.add('failed'); if (start.locked) break; continue; }
       if (LOCKED()) storageSet(UPLOAD_NAME_KEY, name); // remembered for next time on this device: only someone's own name, typed signed out

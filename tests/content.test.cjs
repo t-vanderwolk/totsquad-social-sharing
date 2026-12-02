@@ -1186,6 +1186,7 @@ console.log('PASS: Squad Scrapbook: landing entry to the Photo Bucket and Meet t
   assert.match(up, /Send B-roll for someone else/); assert.match(up, /<label for="up-name">Their name, as it appears in Disco<\/label>\s*<input id="up-name" type="text" autocomplete="off" maxlength="80" value="" required>/);
   r = await send(M, P => { P.el('#up-name').value = 'Lora Smith'; P.el('#up-dest').value = 'broll'; });
   assert.equal(r.action, 'broll-start'); assert.equal(r.name, 'Lora Smith'); assert.equal(M.run("storageGet(UPLOAD_NAME_KEY)"), null); // not remembered as this device's name
+  assert.equal(r.onBehalf, true); assert.equal(r.key, 'acct.testaccount1.testsecretsecretsecretsecret'); // the script names the sender from the key
   // A coordinator: the live roster, so members missing from Meet the Squad (Victoria, Summer) are there, plus "Someone else".
   const C = boot({ uploadEndpoint: EP2 }, false, new Map([['totsquad-mentor-key', 'Coord-123'], ['totsquad-coordinator-code', 'Coord-123']])); wire(C);
   C.run("openPanel('upload',{dest:'broll'})"); up = C.html('#modal-body');
@@ -1202,7 +1203,7 @@ console.log('PASS: Squad Scrapbook: landing entry to the Photo Bucket and Meet t
   O.run("openPanel('upload',{dest:'broll'})"); up = O.html('#modal-body');
   assert.match(up, /<label for="up-name">Your name, as it appears in Disco<\/label>\s*<input id="up-name" type="text" autocomplete="name"/); assert.doesNotMatch(up, /Uploading as/);
   r = await send(O, P => { P.el('#up-name').value = 'kristin jenkins'; P.el('#up-dest').value = 'broll'; });
-  assert.equal(r.action, 'broll-start'); assert.equal(r.name, 'kristin jenkins'); assert.equal(r.agreed, true);
+  assert.equal(r.action, 'broll-start'); assert.equal(r.name, 'kristin jenkins'); assert.equal(r.agreed, true); assert.equal(r.onBehalf, undefined); // their own clips
   // Password managers: sign-in fields say username / current-password; set-up saves the new password under the full name.
   const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8');
   assert.match(html, /<input id="signin-name" class="signin-name" name="username" type="text" autocomplete="username"/);

@@ -968,6 +968,15 @@ console.log('PASS: Photo Bucket: one folder, sheet-controlled, open to the Squad
   // Signed in: always the account, whatever name the page sent.
   u = send({ action: 'start', dest: 'broll', name: 'Kristin Jenkins' }, victoria.key);
   assert.equal(u.folder, 'Victoria Mattson'); assert.deepEqual({ ...u.props }, { contributor: 'Victoria Mattson', contributorId: victoria.key.split('.')[1], attribution: 'account' });
+  // Signed in, sending someone else's clips: whose they are and who sent them stay separate, and it's still self-reported.
+  u = send({ action: 'broll-start', agreed: true, name: 'dana cruz', onBehalf: true }, victoria.key);
+  assert.equal(u.folder, 'dana cruz'); // their folder, not the sender's
+  assert.match(u.desc, /^B-roll from dana cruz\. Sent by Victoria Mattson for dana cruz \(self-reported\) \(sent from the B-roll library page, not yet reviewed\)$/);
+  assert.deepEqual({ ...u.props }, { contributor: 'dana cruz', contributorId: '', attribution: 'self-reported', sentBy: 'Victoria Mattson' });
+  u = send({ action: 'broll-start', agreed: true, name: 'Summer', onBehalf: true }, victoria.key); assert.equal(u.folder, 'Summer Roger'); assert.match(u.desc, /Sent by Victoria Mattson for Summer Roger \(self-reported\)/);
+  assert.equal(t.post({ action: 'broll-start', name: 'Dana Cruz', onBehalf: true, type: 'video/mp4', size: 10, fileName: 'x.mov', key: victoria.key }).ok, false); // still needs the permission box
+  u = send({ action: 'broll-start', agreed: true, name: 'Dana Cruz', onBehalf: true }); assert.equal(u.props.sentBy, undefined); assert.doesNotMatch(u.desc, /Sent by/); // no sign-in: nobody to name
+  u = send({ action: 'broll-start', agreed: true, name: 'Dana Cruz', onBehalf: true }, 'acct.fakefakefake.notarealsecretnotarealsecret'); assert.equal(u.props.sentBy, undefined); // a made-up key names nobody
   // A coordinator uploads for someone: their pick is matched to the roster too.
   u = send({ action: 'start', dest: 'broll', name: 'summer roger' }, key); assert.equal(u.folder, 'Summer Roger'); assert.equal(u.props.attribution, 'coordinator');
   u = send({ action: 'start', dest: 'broll', name: 'New Person' }, key); assert.equal(u.folder, 'New Person');
