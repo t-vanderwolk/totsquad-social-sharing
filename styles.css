@@ -1817,30 +1817,45 @@ dialog .spot-note .spot-note-by{margin-top:6px;font:500 12px/1.4 var(--sans);col
   .spot-card .spot-role{font-size:12px}
 }
 
-/* Landing page: The Squad Scrapbook (Dec 1, 2026). The way into the Photo Bucket: cream paper, washi tape and four
-   Polaroid snapshots (the same 160 px images as the Photo Bucket card), lavender and mint accents. */
-.scrapbook-page{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:center;gap:var(--s8);padding:clamp(32px,5vw,56px) clamp(20px,5vw,56px);border-radius:6px;
+/* Landing page: The Squad Scrapbook (Dec 1, 2026; the moving strip Dec 2). The way into the Photo Bucket: cream paper,
+   washi tape and Polaroid snapshots. The strip (script.js, watchScrapbook) starts as four still Polaroids in a row;
+   once the Photo Bucket's previews arrive it becomes a line of 15 that drifts sideways (.is-live) and can be swiped. */
+.scrapbook-page{position:relative;padding:clamp(32px,5vw,56px) clamp(20px,5vw,56px) clamp(16px,2.5vw,28px);border-radius:6px;
   background:radial-gradient(circle at 1px 1px,#8757821a 1px,transparent 1.5px) 0 0/18px 18px,linear-gradient(176deg,#fdf9f2,#f7eee2);box-shadow:inset 0 0 0 1px #eadfce,0 18px 40px -28px #3b213940}
 .scrapbook-page::before,.scrapbook-page::after{content:'';position:absolute;top:-11px;width:110px;height:26px;box-shadow:0 1px 2px #3b21391a;pointer-events:none}
 .scrapbook-page::before{left:clamp(16px,5vw,48px);transform:rotate(-4deg);background:repeating-linear-gradient(-45deg,#bfe5d9d9 0 7px,#dff3ecd9 7px 14px)}
 .scrapbook-page::after{right:clamp(16px,5vw,48px);transform:rotate(3.5deg);background:repeating-linear-gradient(90deg,#e2cfe0d9 0 10px,#f3eaf1d9 10px 20px)}
+.scrapbook-copy{max-width:44rem}
 .scrapbook-copy h2{margin:0;font:800 clamp(28px,4vw,38px)/1.1 var(--serif);letter-spacing:-.02em;color:var(--plum-ink)}
 .scrapbook-copy p{margin:var(--s3) 0 var(--s6);font-size:1rem;line-height:1.6;color:var(--body)}
 .scrapbook-copy .button-row{margin:0}
-.scrapbook-snaps{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,150px));justify-content:center;gap:18px 20px}
-.snap{display:block;padding:8px 8px 26px;border-radius:2px;background:linear-gradient(170deg,#fffdf8,#f8f3ea);box-shadow:0 1px 1px #3b213912,0 4px 10px #3b213914,0 14px 22px -12px #3b213938;transform:rotate(-3deg)}
-.snap:nth-child(2){transform:rotate(2.5deg) translateY(10px)}
-.snap:nth-child(3){transform:rotate(1.5deg) translateY(-6px)}
-.snap:nth-child(4){transform:rotate(-2deg) translateY(4px)}
-.snap img{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;border-radius:1px}
-.snap:nth-child(3)::before{content:'';position:absolute;top:-9px;left:50%;width:56px;height:17px;transform:translateX(-50%) rotate(-4deg);background:repeating-linear-gradient(-45deg,#bfe5d9d9 0 6px,#dff3ecd9 6px 12px)}
-.snap{position:relative}
-.scrapbook-doodle{position:absolute;right:-6px;top:-18px;width:34px;height:34px;color:var(--teal);transform:rotate(12deg)}
+.scrapbook-doodle{position:absolute;right:clamp(64px,9vw,120px);top:clamp(52px,6vw,72px);width:44px;height:44px;color:var(--teal);transform:rotate(12deg)}
+.scrapbook-reel{margin:var(--s4) calc(-1 * clamp(20px,5vw,56px)) 0;padding:24px 0 26px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x pan-y}
+.scrapbook-reel::-webkit-scrollbar{display:none}
+.reel-track{display:grid;grid-template-columns:repeat(4,minmax(0,150px));justify-content:center;gap:22px;padding:0 22px}
+.reel-snap{position:relative;display:block;padding:8px 8px 30px;border-radius:2px;background:linear-gradient(170deg,#fffdf8,#f8f3ea);text-decoration:none;
+  box-shadow:0 1px 1px #3b213912,0 4px 10px #3b213914,0 16px 24px -14px #3b213940;transform:rotate(var(--tilt,0deg))}
+.reel-snap img{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;object-position:50% 30%;border-radius:1px;background:#efe6da}
+.reel-snap small{position:absolute;left:6px;right:6px;bottom:8px;font:600 12px/1 var(--sans);color:var(--plum-text);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reel-snap:nth-child(4n+2)::before,.reel-snap:nth-child(5n+4)::before{content:'';position:absolute;top:-9px;left:50%;width:54px;height:17px;transform:translateX(-50%) rotate(-4deg);background:repeating-linear-gradient(-45deg,#bfe5d9d9 0 6px,#dff3ecd9 6px 12px);box-shadow:0 1px 2px #3b21391a}
+.reel-snap:nth-child(5n+4)::before{transform:translateX(-50%) rotate(5deg);background:repeating-linear-gradient(90deg,#e2cfe0d9 0 8px,#f3eaf1d9 8px 16px)}
+a.reel-snap:focus-visible{outline:3px solid var(--plum);outline-offset:3px}
+.is-live{-webkit-mask-image:linear-gradient(90deg,#0000,#000 5%,#000 95%,#0000);mask-image:linear-gradient(90deg,#0000,#000 5%,#000 95%,#0000)}
+.is-live .reel-track{display:flex;width:max-content}
+.is-live .reel-snap{flex:none;width:clamp(138px,15vw,184px)}
+.reel-pause{display:flex;align-items:center;gap:6px;margin:2px 0 0 auto;padding:6px 12px;border:1px solid #d9c9d6;border-radius:999px;background:#fffdf8cc;font:600 13px/1.2 var(--sans);color:var(--plum-text);cursor:pointer}
+.reel-pause::before{content:'';width:10px;height:10px;background:linear-gradient(90deg,currentColor 0 3px,transparent 3px 7px,currentColor 7px 10px)}
+.reel-pause.is-paused::before{background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
+.reel-pause:hover{border-color:var(--plum)}
+.reel-pause:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){.is-live .reel-track{animation:reel-in .5s ease-out}}
+@keyframes reel-in{from{opacity:0}}
 @media (max-width:760px){
-  .scrapbook-page{grid-template-columns:1fr;gap:var(--s6)}
-  .scrapbook-snaps{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:420px;width:100%;margin:0 auto}
-  .snap{padding:5px 5px 16px}
   .scrapbook-doodle{display:none}
+  .reel-track{gap:10px;padding:0 16px;max-width:452px;margin:0 auto}
+  .reel-snap{padding:5px 5px 18px}
+  .is-live .reel-track{gap:16px;max-width:none}
+  .is-live .reel-snap{width:132px;padding:6px 6px 26px}
 }
 @media (max-width:460px){.scrapbook-copy .button-row .button{flex:1 1 100%}}
 

@@ -1059,6 +1059,71 @@ function guideTile(r) {
   const pv = GUIDE_PREVIEW[r.action || r.page]; if (!pv) return toolTile(r);
   return toolTile(r).replace(/<span class="tool-icon"[^>]*>[\s\S]*?<\/span><span class="tool-text">/, `${pv()}<span class="tool-text">`).replace('class="tool"', 'class="tool tool-preview"');
 }
+/* The Squad Scrapbook (landing page; drafted Dec 1, finished Dec 2, 2026): a strip of Polaroid snapshots from the
+   Photo Bucket that drifts slowly sideways and loops. The 15 photos are picked by hand (approved photos only: the
+   preview endpoint serves nothing else, so a photo declined later just drops out). Their previews are the Photo
+   Bucket's saved previews, asked for once the strip is on screen; nothing is copied into this repository. Until they
+   arrive, or if they never do, the four still Polaroids in index.html stay. Each photo opens its chapter of the Photo
+   Bucket, like the buttons above it. The strip moves only while it is on screen, loaded, not paused, not pointed at,
+   not keyboard-focused, with no dialog open and motion allowed; otherwise the animation loop stops altogether. */
+const SCRAPBOOK_PHOTOS = [['sc-d575a4a1cdeb','welcome-hours'],['sc-211e1eff97eb','behind-the-scenes'],['sc-2b0cd2406708','squad-cup'],['sc-7b0119c34b55','meet-the-squad'],
+  ['sc-6278552873b8','behind-the-scenes'],['sc-d4425df9f962','scavenger-hunts'],['sc-3352ef61dd69','welcome-hours'],['sc-4a5acbc10f9c','meet-the-squad'],['sc-403f3a9a4b29','behind-the-scenes'],
+  ['sc-7b7fe662d306','squad-cup'],['sc-22a1a9e42ceb','meet-the-squad'],['sc-49a77d778006','behind-the-scenes'],['sc-08db363ef23b','meet-the-squad'],['sc-53743ce5531f','welcome-hours'],['sc-43a8f1fb430b','meet-the-squad']];
+const REEL_SPEED = 0.028; // pixels a millisecond: about 28 a second
+let reelState = 'idle', reelSrc = {}, reelPeriod = 0, reelWake = () => {};
+function reelSnap([id, cat], i, copy) {
+  const label = photoLabel(cat), tilt = [-2.4, 1.6, -1, 2.2, -1.6, 1][i % 6];
+  // A copy (the second half, for the seamless loop) can be clicked but is hidden from screen readers and the Tab key.
+  return `<a class="reel-snap" href="${escapeHTML(pageUrl('photos.html') + '#' + cat)}" data-tool-page="photos.html#${escapeHTML(cat)}" data-label="Photo Bucket" style="--tilt:${tilt}deg"${copy ? ' aria-hidden="true" tabindex="-1"' : ` aria-label="${escapeHTML(label)}: open in the Photo Bucket"`}><img src="${escapeHTML(reelSrc[id])}" alt="" decoding="async"><small>${escapeHTML(label)}</small></a>`;
+}
+function drawScrapbook() {
+  const list = SCRAPBOOK_PHOTOS.filter(([id]) => reelSrc[id]), track = $('#scrapbook-track');
+  track.innerHTML = list.map((p, i) => reelSnap(p, i)).join('') + list.map((p, i) => reelSnap(p, i, true)).join(''); // twice over, for a seamless loop
+  $('#scrapbook-reel').classList.toggle('is-live', true);
+  if (has('#scrapbook-pause')) $('#scrapbook-pause').hidden = reduceMotion();
+  measureScrapbook(); reelWake();
+}
+function measureScrapbook() { // the loop's length: where the second copy starts. Only on drawing and resizing, never per frame.
+  const t = document.getElementById?.('scrapbook-track'), n = t ? t.children.length / 2 : 0;
+  reelPeriod = n ? t.children[n].offsetLeft - t.children[0].offsetLeft : 0;
+}
+async function loadScrapbook() {
+  if (reelState !== 'idle' || typeof fetch !== 'function') return; reelState = 'loading';
+  const ids = SCRAPBOOK_PHOTOS.map(([id]) => id), base = publicUrl(content.uploadEndpoint);
+  const ask = part => fetch(`${base}?action=photo-thumbs&ids=${part.join(',')}`).then(r => r.json()).then(d => (d && d.thumbs) || {}).catch(() => ({}));
+  const got = Object.assign({}, ...(await Promise.all([ask(ids.slice(0, 8)), ask(ids.slice(8))]))); // the endpoint takes 12 at a time
+  Object.keys(got).forEach(id => { if (/^data:image\/(jpeg|png|webp);base64,/.test(String(got[id]))) reelSrc[id] = got[id]; });
+  reelState = Object.keys(reelSrc).length >= 4 ? 'done' : 'failed';
+  if (reelState === 'done') drawScrapbook(); else reelSrc = {}; // too few: the four still Polaroids stay, rather than a short loop
+}
+function watchScrapbook() {
+  const box = document.getElementById?.('scrapbook-reel'), btn = document.getElementById?.('scrapbook-pause');
+  if (!box || box.dataset.ready) return; box.dataset.ready = '1';
+  if (typeof IntersectionObserver !== 'function' || typeof requestAnimationFrame !== 'function') { loadScrapbook(); return; } // still photos, moved by hand
+  let seen = false, hover = false, focused = false, paused = false, hold = 0, holdTimer, settle, pos = 0, last = 0, frame = 0;
+  const moving = () => reelState === 'done' && seen && !hover && !focused && !paused && !modal.open && !document.hidden && !reduceMotion() && performance.now() >= hold;
+  const step = t => {
+    frame = 0; if (!moving()) return; // stopped: nothing runs until something wakes it
+    const dt = last ? Math.min(64, t - last) : 0; last = t;
+    pos += dt * REEL_SPEED; if (reelPeriod && pos >= reelPeriod) pos -= reelPeriod; box.scrollLeft = pos;
+    frame = requestAnimationFrame(step);
+  };
+  const wake = reelWake = () => { if (!frame && moving()) { last = 0; pos = box.scrollLeft; frame = requestAnimationFrame(step); } };
+  const pause = () => { hold = performance.now() + 4000; pos = box.scrollLeft; clearTimeout(holdTimer); holdTimer = setTimeout(wake, 4010); }; // a person moved it: wait, then carry on
+  new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; if (seen) { loadScrapbook(); wake(); } }).observe(box);
+  box.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') hover = true; });
+  box.addEventListener('pointerleave', () => { hover = false; wake(); });
+  box.addEventListener('focusin', e => { focused = !!e.target.matches?.(':focus-visible'); }); // the keyboard holds it still; a click or tap doesn't
+  box.addEventListener('focusout', () => { focused = false; wake(); });
+  ['pointerdown', 'wheel', 'keydown'].forEach(t => box.addEventListener(t, pause, { passive: true }));
+  box.addEventListener('scroll', () => {
+    if (Math.abs(box.scrollLeft - pos) > 2) pause(); // a person scrolling, not the drift
+    clearTimeout(settle); settle = setTimeout(() => { const p = reelPeriod; if (!p) return; let s = box.scrollLeft; if (s >= p) s -= p; else if (s < 1) s += p; if (s !== box.scrollLeft) box.scrollLeft = s; pos = box.scrollLeft; }, 160); // wrap round, out of sight
+  }, { passive: true });
+  btn?.addEventListener('click', () => { paused = !paused; btn.textContent = paused ? 'Play the photos' : 'Pause the photos'; btn.classList.toggle('is-paused', paused); wake(); });
+  modal.addEventListener('close', wake); document.addEventListener('visibilitychange', wake);
+  window.addEventListener('resize', () => { measureScrapbook(); }, { passive: true });
+}
 function renderGuides() { $('#public-guides').innerHTML = toolkitItems().filter(isPublicTool).map(guideTile).join(''); }
 function renderResources() { $('#resource-links').innerHTML = toolkitItems().map(toolTile).join(''); }
 // Hamburger menu: every section plus every tool, in one dropdown.
@@ -1103,7 +1168,7 @@ function renderContent() {
   if (EMBED) document.querySelectorAll('a[href="ideas.html"], a[href="index.html"], a[href="b-roll.html"], a[href="photos.html"], a[href="reels.html"]').forEach(a => a.setAttribute('href', pageUrl(a.getAttribute('href'))));
   if (EMBED) document.querySelectorAll('a[href^="photos.html#"]').forEach(a => { const [page, hash] = a.getAttribute('href').split('#'); a.setAttribute('href', pageUrl(page) + '#' + hash); }); // ?embed=1 before the #
   if (has('#welcome')) $('#welcome').hidden = storageGet('totsquad-welcome-dismissed') === '1';
-  const sections = [['#hero-reels',renderHero],['#casting-projects',renderCasting],['#idea-grid',renderIdeas],['#production-board',renderProduction],['#project-gallery',renderGallery],['#squad-grid',renderSquad],['#wanted-shots',renderWanted],['#week-events',renderWeek],['#ways',renderWays],['#broll-grid',renderBroll],['#photo-grid',renderPhotos],['#reels-view',loadReels],['#deadlines',renderDeadlines],['#resource-links',renderResources],['#public-guides',renderGuides],['#nav-menu',renderMenu]];
+  const sections = [['#hero-reels',renderHero],['#casting-projects',renderCasting],['#idea-grid',renderIdeas],['#production-board',renderProduction],['#project-gallery',renderGallery],['#squad-grid',renderSquad],['#wanted-shots',renderWanted],['#week-events',renderWeek],['#ways',renderWays],['#broll-grid',renderBroll],['#photo-grid',renderPhotos],['#reels-view',loadReels],['#deadlines',renderDeadlines],['#resource-links',renderResources],['#public-guides',renderGuides],['#scrapbook-reel',watchScrapbook],['#nav-menu',renderMenu]];
   for (const [sel,render] of sections) if (has(sel)) render();
   if (has('#broll-grid') && (brollState === 'idle' || (brollState === 'done' && !!(brollLive && brollLive.public) !== LOCKED()))) loadBroll(true); // B-roll page: folders and clips from Drive (links once signed in)
   if (has('#photo-grid') && (photoState === 'idle' || (photoState === 'done' && !!(photoLive && photoLive.public) !== LOCKED()))) { photoThumbs.clear(); photoAsked.clear(); loadPhotos(true); } // Photo Bucket: everyone; full names once signed in

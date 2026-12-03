@@ -13,7 +13,7 @@
 <meta property="og:image" content="https://t-vanderwolk.github.io/totsquad-social-sharing/images/meet-the-squad.jpg">
 <meta property="og:image:alt" content="Tot Squad Baby Specialists in the Meet the Squad Reel">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="styles.css?v=20261202-3">
+<link rel="stylesheet" href="styles.css?v=20261202-4">
 <script>try{if(localStorage.getItem('totsquad-mentor-key'))document.documentElement.classList.add('unlocked')}catch(e){}</script>
 </head>
 <body class="landing">
@@ -111,14 +111,19 @@
         <p>From Welcome Hours and scavenger hunts to the faces behind the Squad, we’ve been collecting some pretty great memories. Come see what everyone’s been up to!</p>
         <div class="button-row"><a class="button" href="photos.html" data-tool-page="photos.html" data-label="Photo Bucket">Explore the Photo Bucket</a><a class="button secondary" href="photos.html#meet-the-squad" data-tool-page="photos.html#meet-the-squad" data-label="Photo Bucket">Meet the Squad</a></div>
       </div>
-      <!-- Four small snapshots already used by the Photo Bucket card (no faces or names): the homepage never loads the gallery. -->
-      <div class="scrapbook-snaps" aria-hidden="true">
-        <span class="snap"><img src="images/photo-bucket-1.jpg" alt="" width="160" height="160"></span>
-        <span class="snap"><img src="images/photo-bucket-2.jpg" alt="" width="160" height="160"></span>
-        <span class="snap"><img src="images/photo-bucket-3.jpg" alt="" width="160" height="160"></span>
-        <span class="snap"><img src="images/photo-bucket-4.jpg" alt="" width="160" height="160"></span>
-        <svg class="scrapbook-doodle" viewBox="0 0 40 40" focusable="false"><path d="M20 6l3.6 9.4L33 16l-7.4 6.2L28 32l-8-5.4L12 32l2.4-9.8L7 16l9.4-.6z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
+      <svg class="scrapbook-doodle" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M20 6l3.6 9.4L33 16l-7.4 6.2L28 32l-8-5.4L12 32l2.4-9.8L7 16l9.4-.6z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
+      <!-- A slowly moving strip of 15 Photo Bucket snapshots (script.js, SCRAPBOOK_PHOTOS), each opening its chapter. It
+           starts as the four small snapshots the Photo Bucket card already uses (no faces or names), which stay if the
+           previews can't load. The homepage never loads the whole gallery. -->
+      <div class="scrapbook-reel" id="scrapbook-reel" role="region" aria-label="Squad photos from the Photo Bucket">
+        <div class="reel-track" id="scrapbook-track">
+          <span class="reel-snap" style="--tilt:-3deg"><img src="images/photo-bucket-1.jpg" alt="" width="160" height="160"></span>
+          <span class="reel-snap" style="--tilt:2.5deg"><img src="images/photo-bucket-2.jpg" alt="" width="160" height="160"></span>
+          <span class="reel-snap" style="--tilt:1.5deg"><img src="images/photo-bucket-3.jpg" alt="" width="160" height="160"></span>
+          <span class="reel-snap" style="--tilt:-2deg"><img src="images/photo-bucket-4.jpg" alt="" width="160" height="160"></span>
+        </div>
       </div>
+      <button type="button" class="reel-pause" id="scrapbook-pause" hidden>Pause the photos</button>
     </div>
   </section>
 
@@ -273,9 +278,9 @@
   <p id="status" role="status" aria-live="polite"></p>
 </dialog>
 
-<script src="content.js?v=20261202-3" defer></script>
+<script src="content.js?v=20261202-4" defer></script>
 <script src="reels-data.js?v=20261130-1" defer></script>
-<script src="script.js?v=20261202-3" defer></script>
+<script src="script.js?v=20261202-4" defer></script>
 <script src="club.js?v=20261130-2" defer></script>
 </body>
 </html>

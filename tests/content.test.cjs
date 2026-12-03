@@ -1126,11 +1126,90 @@ console.log('PASS: Photo Bucket page: filters, search, paging, no Drive links, 3
   assert.match(sec, /<a class="button secondary" href="photos.html#meet-the-squad" data-tool-page="photos.html#meet-the-squad" data-label="Photo Bucket">Meet the Squad<\/a>/);
   assert.deepEqual([...sec.matchAll(/<img src="([^"]+)"/g)].map(m => m[1]), [1, 2, 3, 4].map(n => `images/photo-bucket-${n}.jpg`)); // nothing new, nothing from Drive
   assert.doesNotMatch(sec, /script\.google|photo-thumbs|photo-library/);
+  // Dec 2: those four are the strip's starting point (and its fallback); script.js swaps in the moving strip.
+  assert.match(sec, /<div class="scrapbook-reel" id="scrapbook-reel" role="region" aria-label="Squad photos from the Photo Bucket">\s*<div class="reel-track" id="scrapbook-track">\s*<span class="reel-snap"/);
+  assert.doesNotMatch(sec, /tabindex/); // the photos themselves are the stops for the Tab key once they arrive
+  assert.match(sec, /<button type="button" class="reel-pause" id="scrapbook-pause" hidden>Pause the photos<\/button>/);
+  assert.match(sec, /<svg class="scrapbook-doodle"[^>]*aria-hidden="true"/);
   const T = boot(undefined, false, new Map()); T.run('renderGuides()'); assert.match(T.html('#public-guides'), /data-tool-page="photos.html" data-label="Photo Bucket"/); // the Photo Bucket card stays
   // photos.html#<category> opens with that category chosen; anything else opens All.
   for (const [h, want] of [['#meet-the-squad', 'meet-the-squad'], ['#squad-cup', 'squad-cup'], ['#nope', 'all'], ['', 'all'], ['#%E0%A4%A', 'all']]) assert.equal(boot(undefined, false, new Map(), h).run('photoFilter'), want, h);
 }
 console.log('PASS: Squad Scrapbook: landing entry to the Photo Bucket and Meet the Squad');
+
+// The Squad Scrapbook strip (drafted Dec 1, finished Dec 2): 15 hand-picked Photo Bucket photos that drift and loop.
+// Previews come from the existing photo-thumbs endpoint (approved photos only), never the whole gallery; each photo
+// opens its chapter of the Photo Bucket; the still Polaroids stay if previews fail; the loop runs only when it moves.
+(async () => {
+  const IMG = 'data:image/jpeg;base64,AAAA', MISSING = 'sc-d4425df9f962'; // e.g. a photo declined since it was picked
+  const thumbsFetch = asked => async url => { asked.push(url); const ids = new URL(url).searchParams.get('ids').split(','); return { json: async () => ({ ok: true, thumbs: Object.fromEntries(ids.filter(i => i !== MISSING).map(i => [i, IMG])) }) }; };
+  const T = boot(undefined, false, new Map()), asked = []; T.ctx.fetch = thumbsFetch(asked);
+  assert.equal(T.html('#scrapbook-track'), ''); // nothing drawn until the strip is on screen (the page's four still Polaroids show)
+  await T.run('loadScrapbook()'); await T.run('loadScrapbook()'); // a second call asks for nothing
+  assert.equal(asked.length, 2); assert.ok(asked.every(u => /\?action=photo-thumbs&ids=sc-/.test(u))); // two requests (12 at most each), never the full list
+  assert.deepEqual(asked.map(u => new URL(u).searchParams.get('ids').split(',').length), [8, 7]);
+  assert.equal(T.run('reelState'), 'done');
+  const h = T.html('#scrapbook-track'), snaps = h.match(/<a class="reel-snap"[^>]*>/g);
+  assert.equal(snaps.length, 28); assert.doesNotMatch(h, new RegExp(MISSING)); // 14 photos, twice over for the loop; the missing one drops out
+  const [shown, copies] = [snaps.slice(0, 14), snaps.slice(14)];
+  assert.match(shown[0], /href="photos\.html\?embed=1#welcome-hours" data-tool-page="photos\.html#welcome-hours" data-label="Photo Bucket"/); // the existing Photo Bucket panel, inside Disco too
+  assert.ok(shown.every(a => / aria-label="[^"]+: open in the Photo Bucket"/.test(a) && !/aria-hidden|tabindex/.test(a))); // one name each
+  assert.ok(copies.every(a => /aria-hidden="true" tabindex="-1"/.test(a) && !/aria-label/.test(a))); // copies: clickable, never announced or tabbed to
+  assert.equal((h.match(/ alt=""/g) || []).length, 28); // the link's name says it once; no second announcement from the picture
+  assert.match(shown[3], /aria-label="Meet the Squad: open in the Photo Bucket"/); assert.match(h, /<small>Meet the Squad<\/small><\/a>/);
+  assert.doesNotMatch(h, /\bby\b|Taylor|Vanderwolk/); // no names on the public landing page: categories only
+  // Previews that fail, or too few, leave the still Polaroids; bad data is never used.
+  for (const f of [async () => { throw new Error('offline'); }, async () => ({ json: async () => ({ ok: true, thumbs: { 'sc-d575a4a1cdeb': IMG, 'sc-211e1eff97eb': 'javascript:alert(1)' } }) })]) {
+    const F = boot(undefined, false, new Map()); F.ctx.fetch = f; await F.run('loadScrapbook()');
+    assert.equal(F.run('reelState'), 'failed'); assert.equal(F.html('#scrapbook-track'), ''); assert.equal(F.run('Object.keys(reelSrc).length'), 0);
+  }
+
+  // Motion, with a stand-in strip: 30 Polaroids 206 px apart (a 3,090 px loop), a stand-in clock, frames and timers.
+  const M = boot(undefined, false, new Map()); M.ctx.fetch = thumbsFetch([]);
+  const fake = () => { const o = { h: {}, dataset: {}, classList: { toggle() {} }, addEventListener(t, f) { (o.h[t] ||= []).push(f); }, fire(t, e = {}) { (o.h[t] || []).forEach(f => f(e)); } }; return o; };
+  const box = fake(), btn = fake(), doc = fake(), modalEl = M.el('#modal'), win = M.ctx.window;
+  box.scrollLeft = 0; btn.textContent = 'Pause the photos'; win.addEventListener = () => {};
+  let now = 0, frames = [], timers = [], observe, motion = false;
+  modalEl.addEventListener = (t, f) => (modalEl.h ||= []).push(f);
+  Object.assign(M.ctx, { requestAnimationFrame: f => frames.push(f), setTimeout: (f, ms) => timers.push([now + ms, f]), clearTimeout() {},
+    IntersectionObserver: class { constructor(cb) { observe = cb; } observe() {} }, performance: { now: () => now }, matchMedia: () => ({ matches: motion }) });
+  Object.assign(M.ctx.document, { getElementById: id => ({ 'scrapbook-reel': box, 'scrapbook-pause': btn, 'scrapbook-track': { children: Array.from({ length: 30 }, (_, i) => ({ offsetLeft: 22 + i * 206 })) } })[id], hidden: false, addEventListener: doc.addEventListener });
+  const run = ms => { for (const end = now + ms; now < end;) { now += 16; const due = timers.filter(([t]) => t <= now); timers = timers.filter(([t]) => t > now); due.forEach(([, f]) => f()); const fs = frames; frames = []; fs.forEach(f => f(now)); } };
+  const moved = ms => { const a = box.scrollLeft; run(ms); return box.scrollLeft - a; };
+  const idle = () => frames.length === 0; // no animation frame waiting: the loop has stopped altogether
+  M.run('watchScrapbook()'); M.run('watchScrapbook()'); // once only
+  assert.ok(idle()); assert.equal(M.run('reelState'), 'idle'); // off screen: nothing asked, nothing running
+  observe([{ isIntersecting: true }]); await new Promise(r => setImmediate(r)); await new Promise(r => setImmediate(r));
+  assert.equal(M.run('reelState'), 'done'); assert.equal(M.run('reelPeriod'), 3090); assert.ok(!idle()); // measured once, on drawing
+  run(32); assert.ok(Math.abs(moved(1000) - 28) < 1.5, 'about 28 px a second');
+  // Seamless loop: through the loop point the position keeps its pace and wraps back by exactly one loop length.
+  const seen = []; for (let i = 0; i < 7000; i++) { run(16); seen.push(box.scrollLeft); }
+  assert.ok(seen.every(v => v >= 0 && v < 3090)); const wrap = seen.findIndex((v, i) => i && v < seen[i - 1]); assert.ok(wrap > 0);
+  assert.ok(Math.abs(seen[wrap] + 3090 - seen[wrap - 1] - 0.448) < 0.01); // the same step as every other frame
+  // Hover (mouse only) holds it; leaving carries on.
+  box.fire('pointerenter', { pointerType: 'touch' }); assert.ok(moved(200) > 0);
+  box.fire('pointerenter', { pointerType: 'mouse' }); run(16); assert.ok(idle()); assert.equal(moved(1000), 0);
+  box.fire('pointerleave'); assert.ok(!idle()); assert.ok(moved(500) > 0);
+  // A click or tap focuses a photo without holding the strip; keyboard focus holds it until focus leaves.
+  box.fire('focusin', { target: { matches: () => false } }); assert.ok(moved(500) > 0);
+  box.fire('focusin', { target: { matches: s => s === ':focus-visible' } }); run(16); assert.ok(idle()); assert.equal(moved(1000), 0);
+  box.fire('focusout'); assert.ok(moved(500) > 0);
+  // A press, wheel or key waits 4 seconds, then carries on by itself; a hand scroll carries on from where it was left.
+  box.fire('pointerdown'); run(16); assert.ok(idle()); assert.equal(moved(3900), 0); run(200); assert.ok(moved(1000) > 20);
+  box.scrollLeft = 1500; box.fire('scroll'); run(16); assert.ok(idle()); run(4100); assert.ok(Math.abs(box.scrollLeft - 1500) < 4); assert.ok(moved(1000) > 20);
+  box.scrollLeft = 3200; box.fire('scroll'); run(200); assert.equal(box.scrollLeft, 110); // scrolled past the end by hand: wrapped round, out of sight
+  run(4100);
+  // The pause button stops it for good, and plays it again.
+  btn.fire('click'); assert.equal(btn.textContent, 'Play the photos'); run(16); assert.ok(idle()); assert.equal(moved(10000), 0);
+  btn.fire('click'); assert.equal(btn.textContent, 'Pause the photos'); assert.ok(moved(500) > 0);
+  // Off screen, behind an open dialog (the Photo Bucket panel), in a hidden tab, or with reduced motion: the loop stops.
+  observe([{ isIntersecting: false }]); run(16); assert.ok(idle()); assert.equal(moved(2000), 0); observe([{ isIntersecting: true }]); assert.ok(moved(500) > 0);
+  modalEl.open = true; run(16); assert.ok(idle()); modalEl.open = false; modalEl.h.forEach(f => f()); assert.ok(moved(500) > 0);
+  M.ctx.document.hidden = true; run(16); assert.ok(idle()); doc.fire('visibilitychange'); assert.ok(idle()); M.ctx.document.hidden = false; doc.fire('visibilitychange'); assert.ok(moved(500) > 0);
+  motion = true; run(16); assert.ok(idle()); observe([{ isIntersecting: true }]); assert.ok(idle()); assert.equal(moved(2000), 0);
+  M.run('drawScrapbook()'); assert.equal(M.el('#scrapbook-pause').hidden, true); // nothing moves, so no pause button
+  console.log('PASS: Squad Scrapbook strip: previews, chapter links, names, fallback, loop, pausing, loop stops when idle');
+})().catch(err => { console.error(err); process.exit(1); });
 
 // B-roll speed (Dec 1): the browser keeps the last list for an hour, per view, so a repeat visit draws at once; the fresh
 // list replaces it. Watch shows the clip's preview still until Drive's player has loaded.
