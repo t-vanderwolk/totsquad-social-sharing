@@ -492,9 +492,9 @@ window.HUB_CONTENT = {
       { by: 'Kristin J.', team: 'eastern', date: '2026-11-20', text: 'Central Crawlers team is kicking our butt with these scavenger hunts 😮' }
     ],
     strip: [ // [Photo ID, verified team]
-      ['sc-cdb00eb08840', 'eastern'], ['sc-6b45f3f7b93b', 'western'], ['sc-03d8f6486f31', 'central'], ['sc-76166a9da008'],
-      ['sc-2afda3ce8883', 'western'], ['sc-c93b3d2f4fe2', 'central'], ['sc-dc238c786dfd'], ['sc-8946d9b943ea', 'western'],
-      ['sc-2b0cd2406708', 'eastern'], ['sc-d973e536a57f', 'central'], ['sc-20314e114daa', 'eastern'], ['sc-4f2e339a0063', 'western'],
+      ['sc-6b45f3f7b93b', 'western'], ['sc-03d8f6486f31', 'central'], // the fur babies moved to Chapter 3 on Dec 3: each photo lives in one chapter
+      ['sc-2afda3ce8883', 'western'], ['sc-c93b3d2f4fe2', 'central'], ['sc-8946d9b943ea', 'western'],
+      ['sc-2b0cd2406708', 'eastern'], ['sc-d973e536a57f', 'central'], ['sc-4f2e339a0063', 'western'],
       ['sc-4582e6387659', 'western'], ['sc-eae042aa63ec', 'eastern'], ['sc-4c86e239c706', 'central'], ['sc-7b7fe662d306', 'eastern'],
       ['sc-90df70a5a04a', 'eastern'], ['sc-6a6b6d12c803', 'eastern'], ['sc-35bc297d6979', 'eastern'] // the last two were on the cover until Dec 3
     ],
@@ -507,6 +507,20 @@ window.HUB_CONTENT = {
       { date: '2026-11-23', team: 'eastern', title: 'Round 2 to the Explorers', text: 'The Eastern Explorers won Round 2 with 936 points.' },
       { date: '2026-11-23', title: '81 specialists', text: '81 specialists earned points in Round 2.' },
       { date: '2026-11-23', title: 'Plot twist: work together', text: 'In the Baby Concierge challenge, each Squad got a fictional family and worked out what to recommend, and why.' }
+    ]
+  },
+  /* Squad Scrapbook, Chapter 3: Little Everyday Joys (Dec 3, 2026). The lives behind the Tot Squad lanyards: approved Photo
+     Bucket photos by Photo ID (names, captions and dates come from their records). Each photo lives in one chapter;
+     these left Chapter 2's memory strip when this chapter opened. prompt: the Hub post that started a section, word
+     for word, with the writer's verified Squad Cup team. */
+  everydayJoys: {
+    sections: [
+      { id: 'squad-pets', title: 'The fur (and feather) babies', doodle: 'heart',
+        prompt: { by: 'Kristin J.', team: 'eastern', date: '2026-11-16', text: 'We talk about babies all the time, but was thinking this morning we could give some love to the fur babies in your life 🐱🐶🐰 Share a pic and show them off!' },
+        photos: ['sc-403f3a9a4b29', 'sc-6278552873b8', 'sc-dc238c786dfd', 'sc-76166a9da008', 'sc-56dc1933d661', 'sc-cdb00eb08840', 'sc-14f613747bee', 'sc-49a77d778006',
+          'sc-72b980a90d39', 'sc-b810fdba59e2', 'sc-20314e114daa', 'sc-d723e4d9e60f', 'sc-e7833ab6418f', 'sc-4c04ca4806f3', 'sc-abde2a3cb62d', 'sc-dfcd6238670c'] },
+      { id: 'flowers', title: 'Flowers and fresh air', doodle: 'star',
+        photos: ['sc-211e1eff97eb', 'sc-6cb610177720', 'sc-86c36a4bb569', 'sc-8bbdbf4fe282'] }
     ]
   },
   featuredSpecialists: [

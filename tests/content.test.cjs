@@ -1060,11 +1060,11 @@ console.log('PASS: UX pass: active projects, formats, B-roll paths, nav');
     { id:'sc-aaaaaaaaaaaa', category:'welcome-hours', caption:'Got my welcome kit!', by:'Karina S.', region:'Western Wanderers', date:'2026-11-15' },
     { id:'sc-bbbbbbbbbbbb', category:'behind-the-scenes', caption:'Meet Benny', by:'Kristin J.' },
     { id:'https://drive.google.com/file/d/x', category:'squad-cup', caption:'not our ID' },
-    { id:'sc-cccccccccccc', category:'baby-gear', caption:'not a Photo Bucket category' }] }; renderPhotos()`);
+    { id:'sc-cccccccccccc', category:'baby-gear', caption:'not a Photo Bucket category' }] }; photoFilter = 'all'; renderPhotos()`);
   const grid = P.html('#photo-grid');
   assert.equal((grid.match(/class="photo-card"/g) || []).length, 2); assert.doesNotMatch(grid, /drive\.google|not our ID|not a Photo Bucket/);
-  assert.match(grid, /Karina S\. · Welcome Hours/); assert.match(P.html('#photo-filters'), /Welcome Hours <span class="count">1<\/span>/);
-  assert.match(P.html('#photo-filters'), /Meet the Squad <span class="count">0<\/span>/);
+  assert.match(grid, /Karina S\. · Welcome Hours/); assert.match(P.html('#photo-filters'), /The Squad Cup<\/span><span class="count">2<\/span>/); // Welcome Hours and Behind the Scenes live in Chapter 2
+  assert.match(P.html('#photo-filters'), /Meet the Squad<\/span><span class="count">0<\/span>/);
   P.run(`photoFilter = 'meet-the-squad'; renderPhotos()`); assert.match(P.html('#photo-grid'), /No Meet the Squad photos yet\.[\s\S]*Add photos/);
   P.run(`photoFilter = 'all'; photoQuery = 'western'; renderPhotos()`); assert.match(P.html('#photo-grid'), /Got my welcome kit/); assert.doesNotMatch(P.html('#photo-grid'), /Meet Benny/);
   P.run(`photoQuery = 'nobody here'; renderPhotos()`); assert.match(P.html('#photo-grid'), /No photos match that search\.[\s\S]*data-photo-clear/);
@@ -1075,14 +1075,14 @@ console.log('PASS: UX pass: active projects, formats, B-roll paths, nav');
   P.run(`const cats = ['scavenger-hunts', 'behind-the-scenes', 'meet-the-squad', 'welcome-hours', 'squad-cup'];
     photoLive.photos = Array.from({ length: 306 }, (_, i) => ({ id: 'sc-' + i.toString(16).padStart(12, '0'), category: i < 36 ? 'uncategorized' : cats[i % 5], caption: i === 7 ? 'Bugaboo display before and after' : 'Photo ' + i, by: 'Karina S.' }));
     photoLive.photos.push({ ...photoLive.photos[0] }); photoFilter = 'all'; photoShown = PHOTO_PAGE; renderPhotos()`);
-  assert.match(P.html('#photo-filters'), /All <span class="count">306<\/span>/);
-  assert.equal((P.html('#photo-filters').match(/data-photo-cat=/g) || []).length, 6); assert.doesNotMatch(P.html('#photo-filters'), /Uncategorized/);
+  assert.match(P.html('#photo-filters'), /All photos <span class="count">306<\/span>/);
+  assert.equal((P.html('#photo-filters').match(/data-photo-cat=/g) || []).length, 4); assert.doesNotMatch(P.html('#photo-filters'), /Uncategorized/); // three chapters and the archive
   assert.equal((P.html('#photo-grid').match(/class="photo-card"/g) || []).length, 24); assert.match(P.html('#photo-more'), /282 more/);
   assert.match(P.html('#photo-grid'), /Karina S\. · Uncategorized/);
   const cardIds = [...P.html('#photo-grid').matchAll(/data-photo="([^"]+)"/g)].map(m => m[1]); assert.equal(new Set(cardIds).size, cardIds.length);
   P.run(`photoQuery = 'bugaboo'; renderPhotos()`); assert.equal((P.html('#photo-grid').match(/class="photo-card"/g) || []).length, 1);
   P.run(`photoQuery = 'uncategorized'; renderPhotos()`); assert.match(P.html('#photo-more'), /12 more/); // 24 + 12 = the 36 Uncategorized
-  P.run(`photoQuery = ''; photoFilter = 'squad-cup'; renderPhotos()`); assert.match(P.html('#photo-filters'), /Squad Cup <span class="count">54<\/span>/);
+  P.run(`photoQuery = ''; photoFilter = 'squad-cup'; renderPhotos()`); assert.match(P.html('#photo-filters'), /The Squad Cup<\/span><span class="count">216<\/span>/); // every categorized photo outside Meet the Squad (Uncategorized: All only)
   P.run(`photoFilter = 'all'; renderPhotos()`);
   // Specialist portraits (Dec 1): Meet the Squad is a yearbook. Portraits (dr- IDs, marked by the script) A to Z as
   // Polaroids under letter dividers with a jump bar; the candid photos after them as snapshots.
@@ -1102,13 +1102,13 @@ console.log('PASS: UX pass: active projects, formats, B-roll paths, nav');
   assert.deepEqual([...yb.matchAll(/id="yb-([A-Za-z]+)"/g)].map(m => m[1]), ['A', 'E', 'K', 'Z', 'snaps']); // É files under E
   assert.match(yb, /class="photo-grid yb-snapgrid"><button type="button" class="photo-card" data-photo="sc-000000000001"/); // the candid one is a snapshot, not a Polaroid
   assert.doesNotMatch(yb, /East/); // no details on the cards beyond the name
-  assert.match(P.html('#photo-filters'), /Meet the Squad <span class="count">5<\/span>/); assert.equal(P.html('#photo-more'), ''); // no paging in the yearbook
+  assert.match(P.html('#photo-filters'), /Meet the Squad<\/span><span class="count">5<\/span>/); assert.equal(P.html('#photo-more'), ''); // no paging in the yearbook
   P.run(`photoQuery = 'kesha'; renderPhotos()`); assert.deepEqual(ids(), ['dr-00000000000c']); assert.doesNotMatch(P.html('#photo-grid'), /yb-snaps/);
   P.run(`photoQuery = 'team'; renderPhotos()`); assert.deepEqual(ids(), ['sc-000000000001']); assert.doesNotMatch(P.html('#photo-grid'), /yearbook/); // only snapshots match: the plain grid
   P.run(`photoQuery = ''`);
   assert.deepEqual(P.run(`photoNeighbors('dr-00000000000c').prev.id + ' ' + photoNeighbors('dr-00000000000c').next.id`), 'dr-00000000000d dr-00000000000a'); // the larger view steps in yearbook order
   P.run(`photoFilter = 'all'; renderPhotos()`); assert.equal(ids().length, 6); assert.doesNotMatch(P.html('#photo-grid'), /yearbook|polaroid/); // All and the other categories keep the plain grid
-  P.run(`photoFilter = 'scavenger-hunts'; renderPhotos()`); assert.doesNotMatch(P.html('#photo-grid'), /yearbook|polaroid/); P.run(`photoFilter = 'all'; renderPhotos()`);
+  P.run(`photoFilter = 'all'; renderPhotos()`);
   assert.doesNotMatch(yb, /inner-squad|data-spotlight/); // no team portraits in the gallery: no Inner Squad
   // The Inner Squad (Dec 1): people who shaped Tot Squad's story, as spotlights at the top of the yearbook, each with
   // their own portrait, opening a scrapbook page. Professional for now: name, title, description, note, doodles.
@@ -1213,8 +1213,13 @@ console.log('PASS: Photo Bucket page: filters, search, paging, no Drive links, 3
   assert.match(sec, /<button type="button" class="reel-pause" id="scrapbook-pause" hidden>Pause the photos<\/button>/);
   assert.match(sec, /<svg class="scrapbook-doodle"[^>]*aria-hidden="true"/);
   const T = boot(undefined, false, new Map()); T.run('renderGuides()'); assert.match(T.html('#public-guides'), /data-tool-page="photos.html" data-label="Photo Bucket"/); // the Photo Bucket card stays
-  // photos.html#<category> opens with that category chosen; anything else opens All.
-  for (const [h, want] of [['#meet-the-squad', 'meet-the-squad'], ['#squad-cup', 'squad-cup'], ['#nope', 'all'], ['', 'all'], ['#%E0%A4%A', 'all']]) assert.equal(boot(undefined, false, new Map(), h).run('photoFilter'), want, h);
+  // photos.html opens the scrapbook at Chapter 1; a link opens a chapter or a section of one, and the old category links
+  // open their place in Chapter 2. Anything else: Chapter 1.
+  for (const [h, want, sec] of [['#meet-the-squad', 'meet-the-squad', ''], ['#squad-cup', 'squad-cup', ''], ['#everyday-joys', 'everyday-joys', ''], ['#all', 'all', ''],
+    ['#scavenger-hunt', 'squad-cup', 'scavenger-hunt'], ['#scavenger-hunts', 'squad-cup', 'scavenger-hunt'], ['#welcome-hours', 'squad-cup', 'more-welcome-hours'], ['#behind-the-scenes', 'squad-cup', 'more-behind-the-scenes'],
+    ['#squad-pets', 'everyday-joys', 'squad-pets'], ['#chapter-2', 'squad-cup', ''], ['#nope', 'meet-the-squad', ''], ['', 'meet-the-squad', ''], ['#%E0%A4%A', 'meet-the-squad', '']]) {
+    const B = boot(undefined, false, new Map(), h); assert.equal(B.run('photoFilter'), want, h); assert.equal(B.run('photoSection'), sec, h);
+  }
 }
 console.log('PASS: Squad Scrapbook: landing entry to the Photo Bucket and Meet the Squad');
 
@@ -1252,7 +1257,7 @@ console.log('PASS: Squad Scrapbook: landing entry to the Photo Bucket and Meet t
   const P = boot(undefined, false, new Map());
   P.run(`photoFilter = 'squad-cup'; photoState = 'done'; photoLive = ${JSON.stringify({ ok: true, public: true, photos })}; renderPhotos()`);
   let g = P.html('#photo-grid');
-  assert.match(g, /^<div class="cup-chapter">/); assert.match(P.html('#photo-filters'), new RegExp(`Squad Cup <span class="count">${ids.length}</span>`)); // the chapter's photos
+  assert.match(g, /^<div class="cup-chapter">/); assert.match(P.html('#photo-filters'), new RegExp(`The Squad Cup</span><span class="count">${ids.length}</span>`)); // the chapter's photos
   assert.match(g, /<h3 class="cup-title"><span class="sr-only">The Squad Cup<\/span><span class="cut" aria-hidden="true">/); // cutout letters, read once
   assert.match(g, /<p class="cup-sub">Three squads\. One very competitive family\.<\/p>/);
   assert.doesNotMatch(g.slice(0, g.indexOf('cup-teams')), /animation|is-live|data-cup-cheer/); // the cover just sits there
@@ -1289,7 +1294,7 @@ console.log('PASS: Squad Scrapbook: landing entry to the Photo Bucket and Meet t
   }
   const strip = g.slice(g.indexOf('<div class="scrapbook-reel cup-reel'), g.indexOf('</section>', g.indexOf('id="cup-reel"')));
   assert.match(strip, /class="scrapbook-reel cup-reel is-live" id="cup-reel" role="region" aria-label="Squad Cup photos"/); // the landing strip's styles and engine
-  assert.equal((strip.match(/class="reel-snap" data-photo=/g) || []).length, 38); assert.equal((strip.match(/aria-hidden="true" tabindex="-1"/g) || []).length, 19); // shown twice for the loop; the copy never tabbed to
+  assert.equal((strip.match(/class="reel-snap" data-photo=/g) || []).length, 30); assert.equal((strip.match(/aria-hidden="true" tabindex="-1"/g) || []).length, 15); // shown twice for the loop; the copy never tabbed to
   assert.match(strip, /id="cup-reel-pause">Pause the photos<\/button>/);
   assert.equal((g.match(/class="cup-moment"/g) || []).length, 8); assert.equal((g.match(/data-cup-cheer aria-label="Cheer: /g) || []).length, 8);
   assert.doesNotMatch(g, /More Squad Cup snapshots/); // every Squad Cup photo already has its place
@@ -1322,26 +1327,89 @@ console.log('PASS: Squad Scrapbook: landing entry to the Photo Bucket and Meet t
     assert.ok(v.length && v.every(id => teamOf(id) === t), t); assert.ok(!v.some(id => /08b40b|4853ee|76166a|dc238c/.test(id)), t);
   }
   P.run(`cupTeam = 'central'`);
-  assert.match(P.html('#photo-filters'), new RegExp(`Squad Cup <span class="count">${ids.length}</span>`)); // the count ignores the sticker
+  assert.match(P.html('#photo-filters'), new RegExp(`The Squad Cup</span><span class="count">${ids.length}</span>`)); // the count ignores the sticker
   P.run(`cupTeam = ''`);
   // Only approved photos, only matching quotes: a photo that's gone drops out; a changed caption hides its quote.
   const gone = cup.hunts[2].clues[4].finds[0][0]; // clue 15's only photo
   const fewer = photos.filter(p => ![cup.diaries[1].photos[0], gone, cup.strip[0][0]].includes(p.id)).map(p => p.id === cup.diaries[2].photos[0] ? { ...p, caption: 'Rewritten caption' } : p);
   P.run(`photoLive.photos = ${JSON.stringify(fewer)}; renderPhotos()`); g = P.html('#photo-grid');
-  assert.equal((g.match(/class="cup-spread/g) || []).length, 6); assert.equal((g.match(/<li class="hunt-clue/g) || []).length, 17); assert.equal((g.match(/class="hunt-empty"/g) || []).length, 2); assert.doesNotMatch(g, new RegExp(gone)); assert.equal((g.match(/class="reel-snap" data-photo=/g) || []).length, 36);
+  assert.equal((g.match(/class="cup-spread/g) || []).length, 6); assert.equal((g.match(/<li class="hunt-clue/g) || []).length, 17); assert.equal((g.match(/class="hunt-empty"/g) || []).length, 2); assert.doesNotMatch(g, new RegExp(gone)); assert.equal((g.match(/class="reel-snap" data-photo=/g) || []).length, 28);
   assert.equal((g.match(/<blockquote class="sp-quote">/g) || []).length, 5); assert.doesNotMatch(g, /90-90-90 rule, how/);
   assert.doesNotMatch(g, new RegExp(cup.diaries[1].photos[1])); // a spread without its lead photo shows none of its photos
   // New Squad Cup photos join as snapshots; a search, or no chapter content, shows the plain grid.
   P.run(`photoLive.photos.push({ id: 'pb-0123456789ab', category: 'squad-cup', caption: 'Our new team banner', by: 'Kaylee K.', region: 'Western Wanderers' }); renderPhotos()`);
-  assert.match(P.html('#photo-grid'), /More Squad Cup snapshots[\s\S]*Our new team banner/);
+  assert.match(P.html('#photo-grid'), /More from the Squad Cup[\s\S]*<h5 class="cup-more-h" id="more-squad-cup">Squad Cup snapshots <span class="count">1<\/span><\/h5>[\s\S]*Our new team banner/);
   P.run(`photoQuery = 'banner'; renderPhotos()`); assert.doesNotMatch(P.html('#photo-grid'), /cup-chapter/); assert.match(P.html('#photo-grid'), /class="photo-card"/);
-  P.run(`photoQuery = ''; content.squadCup = null; renderPhotos()`); assert.doesNotMatch(P.html('#photo-grid'), /cup-chapter/); assert.match(P.html('#photo-filters'), /Squad Cup <span class="count">6<\/span>/);
+  P.run(`photoQuery = ''; content.squadCup = null; renderPhotos()`); assert.doesNotMatch(P.html('#photo-grid'), /cup-chapter/); assert.match(P.html('#photo-filters'), new RegExp(`The Squad Cup</span><span class="count">${P.run('photoList().length')}</span>`)); // no chapter content: every photo of its categories
   // Fewer than four strip photos: a still row, no copies, no pause button.
   const T = boot(undefined, false, new Map()), few = photos.filter(p => !cup.strip.slice(3).some(x => x[0] === p.id));
   T.run(`photoFilter = 'squad-cup'; photoState = 'done'; photoLive = ${JSON.stringify({ ok: true, photos: few })}; renderPhotos()`);
   assert.match(T.html('#photo-grid'), /class="scrapbook-reel cup-reel" id="cup-reel"/); assert.doesNotMatch(T.html('#photo-grid'), /aria-hidden="true" tabindex="-1"|cup-reel-pause/);
 }
 console.log('PASS: Squad Scrapbook Chapter 2: approved photos only, verified quotes, the Scavenger Hunt, one team filter, strip, moments');
+
+// The Squad Scrapbook as a book (Dec 3): three chapters and the archive. The page opens at Chapter 1; every approved
+// photo is in exactly one chapter (Uncategorized: the archive only); Chapter 3 is curated in content.js and its photos
+// leave Chapter 2; nothing unapproved appears; a chapter or section link works while the page is open.
+{
+  const cup = P0 => P0.run('content.squadCup'), B = boot(undefined, false, new Map()), c = cup(B), joys = B.run('content.everydayJoys');
+  const joyIds = joys.sections.flatMap(s => s.photos);
+  assert.deepEqual([...joys.sections.map(s => s.id)], ['squad-pets', 'flowers']); assert.ok(joyIds.every(id => /^sc-[a-f0-9]{12}$/.test(id)));
+  assert.equal(new Set(joyIds).size, joyIds.length); // each once
+  const cupIds = new Set([...c.cover.map(x => x[0]), ...c.diaries.flatMap(d => d.photos), ...c.hunts.flatMap(h => h.clues).flatMap(x => x.finds).map(x => x[0]), ...c.strip.map(x => x[0])]);
+  assert.ok(joyIds.every(id => !cupIds.has(id)), 'a Chapter 3 photo is not placed in Chapter 2 too');
+  assert.doesNotMatch(JSON.stringify(joys), /https?:|drive\.google|\.jpg|Jenkins/); // IDs and a First L. byline only
+  // A library like the live one: portraits and snapshots, Squad Cup categories, the Chapter 3 photos (filed as behind
+  // the scenes), Uncategorized, and a photo sent twice.
+  const lib = [
+    { id: 'dr-00000000000a', category: 'meet-the-squad', by: 'Zahra D.', portrait: true }, { id: 'sc-0000000000a1', category: 'meet-the-squad', by: 'Tré M.' },
+    ...[...cupIds].map((id, i) => ({ id, category: ['scavenger-hunts', 'squad-cup', 'welcome-hours'][i % 3], by: 'Spec A.', caption: 'Photo ' + i })),
+    ...joyIds.map(id => ({ id, category: 'behind-the-scenes', by: 'Kristin J.', caption: 'Meet my pup' })),
+    { id: 'sc-0000000000b1', category: 'welcome-hours', by: 'Karina S.', caption: 'My welcome kit' }, { id: 'sc-0000000000b2', category: 'behind-the-scenes', by: 'Tré M.', caption: 'Filming day' },
+    { id: 'sc-0000000000c1', category: 'uncategorized', by: 'Spec B.' }];
+  lib.push({ ...lib[3] });
+  const P = boot(undefined, false, new Map());
+  P.run(`photoState = 'done'; photoLive = ${JSON.stringify({ ok: true, public: true, photos: lib })}; renderPhotos()`);
+  assert.equal(P.run('photoFilter'), 'meet-the-squad'); assert.match(P.html('#photo-grid'), /class="yearbook"/); // opens at Chapter 1
+  assert.match(P.html('#photo-filters'), /<button type="button" class="sb-tab sb-ch1" data-photo-cat="meet-the-squad" aria-pressed="true"><span class="sb-n">Chapter 1<\/span><span class="sb-name">Meet the Squad<\/span>/);
+  const inView = f => JSON.parse(P.run(`photoFilter = '${f}'; cupTeam = ''; JSON.stringify(photoInView(photoList()).map(p => p.id))`));
+  const ch = { 1: inView('meet-the-squad'), 2: inView('squad-cup'), 3: inView('everyday-joys'), all: inView('all') };
+  assert.equal(ch.all.length, lib.length - 1); // the copy is one photo
+  for (const k of [1, 2, 3]) assert.equal(new Set(ch[k]).size, ch[k].length, 'no repeats in chapter ' + k);
+  const placed = [...ch[1], ...ch[2], ...ch[3]];
+  assert.equal(new Set(placed).size, placed.length, 'each photo in one chapter'); assert.deepEqual([...placed].sort(), ch.all.filter(id => id !== 'sc-0000000000c1').sort()); // all but Uncategorized
+  assert.deepEqual(ch[3], [...joyIds]); assert.ok(ch[2].includes('sc-0000000000b1') && ch[2].includes('sc-0000000000b2')); // other Welcome Hours and BTS photos: Chapter 2
+  // Chapter 2 shows the rest under "More from the Squad Cup", grouped; never a Chapter 3 photo.
+  P.run(`photoFilter = 'squad-cup'; photoSection = ''; renderPhotos()`); let g = P.html('#photo-grid');
+  assert.match(g, /<nav class="cup-toc" aria-label="In this chapter">/);
+  for (const id of ['competition', 'cup-diaries', 'scavenger-hunt', 'memory-strip', 'moments', 'more-squad-cup']) { assert.match(g, new RegExp(`<a href="#${id}" data-sb-link="${id}">`)); assert.match(g, new RegExp(`<section class="cup-sec [a-z-]+" id="${id}"`), id); }
+  assert.match(g, /<h5 class="cup-more-h" id="more-welcome-hours">Welcome Hours <span class="count">\d+<\/span><\/h5>[\s\S]*My welcome kit/); assert.match(g, /id="more-behind-the-scenes">Behind the scenes[\s\S]*Filming day/);
+  assert.ok(joyIds.every(id => !g.includes(id)), 'no Chapter 3 photo in Chapter 2');
+  // Chapter 3: a cover, then each section's prompt and Polaroids; a photo no longer approved simply isn't there.
+  const gone = joyIds[0], fewer = lib.filter(p => p.id !== gone);
+  P.run(`photoLive.photos = ${JSON.stringify(fewer)}; photoFilter = 'everyday-joys'; renderPhotos()`); g = P.html('#photo-grid');
+  assert.match(g, /^<div class="cup-chapter joy-chapter">/); assert.match(g, /<p class="cup-kicker">Chapter 3<\/p>/); assert.match(g, /<span class="sr-only">Little Everyday Joys<\/span>/);
+  assert.match(g, /<section class="joy-sec" id="squad-pets"[\s\S]*<blockquote>“We talk about babies all the time[\s\S]*Kristin J\. · Nov 16/);
+  assert.match(g, /<section class="joy-sec" id="flowers"/); assert.doesNotMatch(g, new RegExp(gone)); assert.equal((g.match(/class="cup-pol joy-pol"/g) || []).length, joyIds.length - 1);
+  assert.match(P.html('#photo-filters'), new RegExp(`Little Everyday Joys</span><span class="count">${joyIds.length - 1}</span>`));
+  assert.equal(P.html('#photo-more'), ''); // no paging inside a chapter
+  P.run(`photoQuery = 'pup'; renderPhotos()`); assert.match(P.html('#photo-grid'), /class="photo-card"/); assert.doesNotMatch(P.html('#photo-grid'), /joy-chapter/); P.run(`photoQuery = ''`); // a search: the plain grid
+  // All photos: the plain grid of everything approved, paged, Uncategorized included.
+  P.run(`photoFilter = 'all'; renderPhotos()`); assert.doesNotMatch(P.html('#photo-grid'), /yearbook|cup-chapter/); assert.match(P.html('#photo-filters'), /class="text-button sb-all" data-photo-cat="all" aria-pressed="true">All photos/);
+  // A tab click: that chapter, and the address names it (no new history entry).
+  let replaced = ''; P.ctx.history = { replaceState: (a, b, h) => { replaced = h; } };
+  P.run(`sbRemember('everyday-joys')`); assert.equal(replaced, '#everyday-joys');
+  // A section link while the page is open: its chapter, then that section; old category links land in Chapter 2.
+  P.ctx.setTimeout = f => f();
+  for (const [h, f, sec] of [['#scavenger-hunts', 'squad-cup', 'scavenger-hunt'], ['#flowers', 'everyday-joys', 'flowers'], ['#chapter-1', 'meet-the-squad', ''], ['#all', 'all', '']]) {
+    P.run(`photoFilter = 'all'; photoQuery = 'x'`); assert.equal(P.run(`sbFollow(${JSON.stringify(h)})`), true, h);
+    assert.equal(P.run('photoFilter'), f, h); assert.equal(P.run('photoSection'), sec, h); assert.equal(P.run('photoQuery'), '', h);
+  }
+  assert.equal(P.run(`sbFollow('#nope')`), false); assert.equal(P.run(`sbFollow('#ideas')`), false); // not ours: left alone
+  // Upload categories are unchanged: the form still offers the five the review sheet uses.
+  assert.deepEqual(JSON.parse(P.run('JSON.stringify(PHOTO_CATS.map(c => c.id))')), ['meet-the-squad', 'welcome-hours', 'scavenger-hunts', 'squad-cup', 'behind-the-scenes']);
+}
+console.log('PASS: Squad Scrapbook as a book: opens at Chapter 1, one chapter per photo, Chapter 3, archive, chapter and section links');
 
 // The Squad Scrapbook strip (drafted Dec 1, finished Dec 2): 15 hand-picked Photo Bucket photos that drift and loop.
 // Previews come from the existing photo-thumbs endpoint (approved photos only), never the whole gallery; each photo
@@ -1359,6 +1427,9 @@ console.log('PASS: Squad Scrapbook Chapter 2: approved photos only, verified quo
   assert.equal(snaps.length, 28); assert.doesNotMatch(h, new RegExp(MISSING)); // 14 photos, twice over for the loop; the missing one drops out
   const [shown, copies] = [snaps.slice(0, 14), snaps.slice(14)];
   assert.match(shown[0], /href="photos\.html\?embed=1#welcome-hours" data-tool-page="photos\.html#welcome-hours" data-label="Photo Bucket"/); // the existing Photo Bucket panel, inside Disco too
+  // Dec 3: each photo opens its own place in the scrapbook, named by chapter or section.
+  assert.deepEqual(shown.map(a => a.match(/data-tool-page="photos\.html#([^"]+)"/)[1]), ['welcome-hours', 'flowers', 'squad-cup', 'meet-the-squad', 'squad-pets', 'welcome-hours', 'meet-the-squad', 'squad-pets', 'squad-cup', 'meet-the-squad', 'squad-pets', 'meet-the-squad', 'welcome-hours', 'meet-the-squad']);
+  assert.ok(shown.every(a => T.run(`!!sbRoute(${JSON.stringify(a.match(/#([^"]+)"/)[1])})`))); // every one is a route the Photo Bucket knows
   assert.ok(shown.every(a => / aria-label="[^"]+: open in the Photo Bucket"/.test(a) && !/aria-hidden|tabindex/.test(a))); // one name each
   assert.ok(copies.every(a => /aria-hidden="true" tabindex="-1"/.test(a) && !/aria-label/.test(a))); // copies: clickable, never announced or tabbed to
   assert.equal((h.match(/ alt=""/g) || []).length, 28); // the link's name says it once; no second announcement from the picture

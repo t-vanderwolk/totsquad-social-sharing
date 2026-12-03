@@ -674,9 +674,30 @@ const PHOTO_USAGE = {
   'marketing': 'Cleared for Creators Club content, marketing and the website.'
 };
 const photoLabel = id => ([...PHOTO_CATS, PHOTO_UNCAT].find(c => c.id === id) || {}).label || 'Photo';
-// A link can open one category: photos.html#meet-the-squad (the landing page's Squad Scrapbook uses it).
-const photoLinkedCat = (() => { try { const h = decodeURIComponent(String(location.hash || '').slice(1)); return PHOTO_CATS.some(c => c.id === h) ? h : ''; } catch { return ''; } })();
-let photoLive = null, photoState = 'idle', photoFilter = photoLinkedCat || 'all', photoQuery = '', photoShown = PHOTO_PAGE;
+/* The Squad Scrapbook (Dec 3, 2026): the Photo Bucket opens as a book. Chapter 1 Meet the Squad (the yearbook, the
+   default), Chapter 2 The Squad Cup (competition, diaries, the Scavenger Hunt, memory strip, moments and every other
+   Squad Cup photo), Chapter 3 Little Everyday Joys (content.everydayJoys), and All photos as the archive behind them.
+   Chapters are views of the same approved records: categories stay what uploads and review use, and every photo sits
+   in exactly one chapter. A link opens a chapter or a section of one: photos.html#squad-cup, #scavenger-hunt, … The
+   old category links (#scavenger-hunts, #welcome-hours, #behind-the-scenes) open their place in Chapter 2. */
+const SB_CHAPTERS = [
+  { id:'meet-the-squad', n:1, label:'Meet the Squad' }, { id:'squad-cup', n:2, label:'The Squad Cup' }, { id:'everyday-joys', n:3, label:'Little Everyday Joys' }
+];
+const SB_ROUTES = { // link → [chapter, section]
+  'meet-the-squad': ['meet-the-squad', ''], 'chapter-1': ['meet-the-squad', ''],
+  'squad-cup': ['squad-cup', ''], 'chapter-2': ['squad-cup', ''], 'competition': ['squad-cup', 'competition'], 'cup-diaries': ['squad-cup', 'cup-diaries'],
+  'scavenger-hunt': ['squad-cup', 'scavenger-hunt'], 'memory-strip': ['squad-cup', 'memory-strip'], 'moments': ['squad-cup', 'moments'], 'more-squad-cup': ['squad-cup', 'more-squad-cup'],
+  'scavenger-hunts': ['squad-cup', 'scavenger-hunt'], 'welcome-hours': ['squad-cup', 'more-welcome-hours'], 'behind-the-scenes': ['squad-cup', 'more-behind-the-scenes'], // the old category links
+  'everyday-joys': ['everyday-joys', ''], 'chapter-3': ['everyday-joys', ''], 'squad-pets': ['everyday-joys', 'squad-pets'], 'flowers': ['everyday-joys', 'flowers'],
+  'all': ['all', '']
+};
+const sbRoute = h => { try { return SB_ROUTES[decodeURIComponent(String(h || '').replace(/^#/, ''))] || null; } catch { return null; } };
+const sbLabel = route => ({ 'meet-the-squad':'Meet the Squad', 'squad-cup':'The Squad Cup', 'scavenger-hunt':'The Scavenger Hunt', 'cup-diaries':'The Squad Cup Diaries', 'welcome-hours':'Welcome Hours',
+  'everyday-joys':'Little Everyday Joys', 'squad-pets':'Little Everyday Joys', 'flowers':'Little Everyday Joys' })[route] || 'Photo Bucket';
+const photoLinked = typeof location !== 'undefined' ? sbRoute(location.hash) : null;
+const photoLinkedCat = photoLinked ? photoLinked[0] : ''; // kept for the jump to a linked chapter
+let photoSection = photoLinked ? photoLinked[1] : '';
+let photoLive = null, photoState = 'idle', photoFilter = photoLinkedCat || 'meet-the-squad', photoQuery = '', photoShown = PHOTO_PAGE; // the book opens at Chapter 1
 const photoThumbs = new Map(), photoAsked = new Set();
 let photoFirst = null; // the first previews, asked for alongside the list
 async function loadPhotos(force) {
@@ -750,24 +771,41 @@ function renderPhotos() {
   const inCat = photoInView(all);
   const shown = inCat.filter(p => photoMatches(p, photoQuery)), yearbook = photoFilter === 'meet-the-squad' && shown.some(p => p.portrait)
   const chapter = photoFilter === 'squad-cup' && !photoQuery && !!content.squadCup && shown.length > 0;
+  const joys = photoFilter === 'everyday-joys' && !photoQuery && shown.length > 0;
   if (has('#photo-summary')) $('#photo-summary').textContent = live && all.length ? `${shown.length === all.length ? all.length : `${shown.length} of ${all.length}`}` : '';
-  const count = id => id === 'squad-cup' && content.squadCup ? cupPhotos(all, true).length : all.filter(p => p.category === id).length; // Squad Cup: the chapter's photos
-  $('#photo-filters').innerHTML = live && all.length ? [{ id:'all', label:'All' }, ...PHOTO_CATS].map(c => `<button type="button" class="filter" data-photo-cat="${escapeHTML(c.id)}" aria-pressed="${photoFilter === c.id}">${escapeHTML(c.label)} <span class="count">${c.id === 'all' ? all.length : count(c.id)}</span></button>`).join('') : '';
+  const count = id => id === 'squad-cup' ? cupPhotos(all, true).length : id === 'everyday-joys' ? joysPhotos(all).length : all.filter(p => p.category === id).length;
+  $('#photo-filters').innerHTML = live && all.length ? `<div class="sb-tabs">${SB_CHAPTERS.map(c => `<button type="button" class="sb-tab sb-ch${c.n}" data-photo-cat="${c.id}" aria-pressed="${photoFilter === c.id}"><span class="sb-n">Chapter ${c.n}</span><span class="sb-name">${escapeHTML(c.label)}</span><span class="count">${count(c.id)}</span></button>`).join('')}</div>
+    <button type="button" class="text-button sb-all" data-photo-cat="all" aria-pressed="${photoFilter === 'all'}">All photos <span class="count">${all.length}</span></button>` : '';
   const add = uploadButton('Add photos', 'photos');
   $('#photo-grid').innerHTML = photoState === 'loading' || photoState === 'idle' ? Array.from({ length: 8 }, () => '<span class="photo-card skeleton" aria-hidden="true"><span class="photo-thumb loading"></span></span>').join('') + '<p class="sr-only" role="status">Loading photos…</p>'
     : photoState === 'soon' ? emptyState('The Photo Bucket opens soon.', 'You can already add photos. A coordinator reviews each one before it shows here.', add, ICON.spark)
     : photoState === 'failed' ? `<div class="broll-status broll-error" role="alert"><p>Photos couldn’t load from Drive just now.</p><button type="button" class="button secondary" data-photo-retry>Try again</button></div>`
     : photoState === 'signin' ? `<div class="broll-status broll-error" role="alert"><p>Your sign-in has expired. <a href="${escapeHTML(pageUrl('index.html'))}#mentor-signin">Sign in again</a> to see every photo.</p></div>`
     : !all.length ? emptyState('No photos yet.', 'Approved photos show up here. Be the first to add one.', add, ICON.spark)
-    : !inCat.length ? emptyState(`No ${photoLabel(photoFilter)} photos yet.`, 'Have one? Add it and pick this category.', add, ICON.spark)
+    : !inCat.length ? emptyState(`No ${(SB_CHAPTERS.find(c => c.id === photoFilter) || {}).label || photoLabel(photoFilter)} photos yet.`, 'Have one? Add it and pick this category.', add, ICON.spark)
     : !shown.length ? emptyState('No photos match that search.', 'Try a first name, a store moment or a team, like “Western”.', '<button type="button" class="button secondary" data-photo-clear>Clear search</button>', ICON.spark)
     : yearbook ? photoYearbook(shown) // every portrait at once (A–Z jumps need them all); previews still load as they come into view
     : chapter ? cupChapter(all)
+    : joys ? joysChapter(all)
     : shown.slice(0, photoShown).map(photoCard).join('');
-  $('#photo-more').innerHTML = live && !yearbook && !chapter && shown.length > photoShown ? `<button type="button" class="button secondary" data-photo-more>Show more photos <span class="count">${shown.length - photoShown} more</span></button>` : '';
+  $('#photo-more').innerHTML = live && !yearbook && !chapter && !joys && shown.length > photoShown ? `<button type="button" class="button secondary" data-photo-more>Show more photos <span class="count">${shown.length - photoShown} more</span></button>` : '';
   if (live) watchPhotoThumbs();
   if (chapter) startCupStrip();
-  if (live && photoLinkedCat && !renderPhotos.jumped && has('#photo-gallery')) { renderPhotos.jumped = true; setTimeout(() => document.getElementById('photo-gallery')?.scrollIntoView?.({ block: 'start' }), 0); } // a linked category: straight to it
+  if (live && photoLinkedCat && !renderPhotos.jumped && has('#photo-gallery')) { renderPhotos.jumped = true; setTimeout(() => sbScrollTo(photoSection), 0); } // a linked chapter or section: straight to it
+}
+// The address names the open chapter, so it can be shared or bookmarked (no new history entry for each tab).
+function sbRemember(id) { try { if (typeof history !== 'undefined' && history.replaceState) history.replaceState(null, '', '#' + id); } catch {} }
+// To a section of the open chapter (or the top of the gallery). A section a team filter hides: the chapter's top.
+function sbScrollTo(section, focus) {
+  const el = (section && document.getElementById?.(section)) || document.getElementById?.('photo-gallery'); if (!el) return;
+  el.scrollIntoView?.({ block: 'start', behavior: focus && !reduceMotion() ? 'smooth' : 'auto' });
+  if (focus && el.focus) { if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }); } // keyboard and screen reader users arrive there too
+}
+// A chapter or section link while the page is open (the chapter's own "In this chapter" links, or one pasted in).
+function sbFollow(hash, focus) {
+  const r = sbRoute(hash); if (!r) return false;
+  photoSection = r[1]; if (photoFilter !== r[0] || photoQuery) { photoFilter = r[0]; photoQuery = ''; if (has('#photo-search')) $('#photo-search').value = ''; photoShown = PHOTO_PAGE; renderPhotos(); }
+  setTimeout(() => sbScrollTo(r[1], focus), 0); return true;
 }
 // The photos for the chosen filter. Meet the Squad is a yearbook: the Specialist portraits A to Z by name, then the
 // candid snapshots in the script's order.
@@ -775,6 +813,7 @@ const photoName = p => String(p.by || p.caption || '');
 function photoInView(all) {
   if (photoFilter === 'all') return all;
   if (photoFilter === 'squad-cup' && content.squadCup) return cupPhotos(all); // Chapter 2, in reading order
+  if (photoFilter === 'everyday-joys') return joysPhotos(all); // Chapter 3
   const list = all.filter(p => p.category === photoFilter);
   if (photoFilter !== 'meet-the-squad') return list;
   return [...list.filter(p => p.portrait).sort((a, b) => photoName(a).localeCompare(photoName(b), 'en', { sensitivity: 'base' })), ...list.filter(p => !p.portrait)];
@@ -825,8 +864,36 @@ function cupPhotos(all, anyTeam) { // the chapter's photos in reading order, eac
   (c.cover || []).forEach(([id]) => add(id, true)); // the cover stays put
   (c.diaries || []).forEach(d => { const lead = byId.get(d.photos[0]); if (lead && (anyTeam || !cupTeam || cupTeamOf(lead) === cupTeam)) d.photos.forEach(id => add(id, true)); });
   cupHuntClues().forEach(x => (x.finds || []).forEach(([id]) => add(id))); (c.strip || []).forEach(([id]) => add(id));
-  all.filter(p => p.category === 'squad-cup').forEach(p => add(p.id)); // new Squad Cup photos join as snapshots
+  cupMore(all).forEach(([, ps]) => ps.forEach(p => add(p.id))); // every other Squad Cup photo, new ones included
   return out;
+}
+/* Chapter 2's "More from the Squad Cup": the approved photos of its four categories that no section above shows (and
+   that aren't Little Everyday Joys), grouped by category. New approved photos land here on their own. */
+const CUP_CATS = [['welcome-hours', 'Welcome Hours'], ['scavenger-hunts', 'More from the scavenger hunts'], ['behind-the-scenes', 'Behind the scenes'], ['squad-cup', 'Squad Cup snapshots']];
+function cupMore(all) {
+  const c = content.squadCup || {}, joys = new Set(joysIds());
+  const placed = new Set([...(c.cover || []).map(([id]) => id), ...(c.diaries || []).flatMap(d => d.photos), ...cupPairs().map(([id]) => id)]);
+  return CUP_CATS.map(([cat, title]) => [title, all.filter(p => p.category === cat && !placed.has(p.id) && !joys.has(p.id)), cat]).filter(g => g[1].length);
+}
+/* Chapter 3, Little Everyday Joys: the lives behind the lanyards. Sections of Polaroids from content.everydayJoys, each
+   with the Hub post that started it when there is one. Approved photos only: an ID the Photo Bucket doesn't return is
+   simply not there. */
+const joysIds = () => ((content.everydayJoys || {}).sections || []).flatMap(s => s.photos || []);
+function joysPhotos(all) { const byId = new Map(all.map(p => [p.id, p])), seen = new Set(); return joysIds().map(id => byId.get(id)).filter(p => p && !seen.has(p.id) && seen.add(p.id)); }
+function joysChapter(all) {
+  const byId = new Map(all.map(p => [p.id, p])), letters = w => `<span class="cut-word">${[...w].map(L => `<b>${escapeHTML(L)}</b>`).join('')}</span>`;
+  const secs = ((content.everydayJoys || {}).sections || []).map(s => {
+    const ps = (s.photos || []).map(id => byId.get(id)).filter(Boolean); if (!ps.length) return '';
+    const q = s.prompt;
+    return `<section class="joy-sec" id="${escapeHTML(s.id)}" aria-labelledby="${escapeHTML(s.id)}-title"><h4 class="joy-h" id="${escapeHTML(s.id)}-title">${escapeHTML(s.title)}${doodle(s.doodle || 'heart', 'joy-doodle')}</h4>
+      ${q ? `<figure class="hunt-sticky joy-prompt"><blockquote>“${escapeHTML(q.text)}”</blockquote><figcaption>${escapeHTML(q.by)} · ${escapeHTML(cupDay(q.date))} ${cupTeamTag(q.team)}</figcaption></figure>` : ''}
+      <div class="joy-wall">${ps.map((p, i) => cupPol(p, 'joy-pol', `<span class="hunt-who">${escapeHTML(p.by || '')}</span>`)).join('')}</div></section>`;
+  }).filter(Boolean);
+  return `<div class="cup-chapter joy-chapter">
+    <header class="joy-head"><p class="cup-kicker">Chapter 3</p>
+      <h3 class="joy-title"><span class="sr-only">Little Everyday Joys</span><span class="cut cut-sm" aria-hidden="true">${letters('LITTLE')} ${letters('EVERYDAY')} ${letters('JOYS')}</span></h3>
+      <p class="hunt-sub">The lives behind the lanyards</p>${doodle('coffee', 'joy-d jd1')}${doodle('heart', 'joy-d jd2')}</header>
+    ${secs.join('')}</div>`;
 }
 function cupPol(p, cls, label) { // label: a few words written under the photo (the Scavenger Hunt names who found it)
   const src = photoThumbs.get(p.id), what = p.caption || photoLabel(p.category);
@@ -868,7 +935,7 @@ function cupHunt(c, get, fits, team, letters) {
       <ul class="hunt-list">${h.clues.map(x => card(h, x)).join('')}</ul></div>`).join('');
   const notes = (c.huntNotes || []).filter(n => !cupTeam || n.team === cupTeam).map(n => `<figure class="hunt-sticky"><blockquote>“${escapeHTML(n.text)}”</blockquote><figcaption>${escapeHTML(n.by)} · ${escapeHTML(cupDay(n.date))} ${cupTeamTag(n.team)}</figcaption></figure>`).join('');
   const clueCount = hunts.reduce((a, h) => a + h.clues.filter(x => x.n).length, 0), bonus = hunts.reduce((a, h) => a + h.clues.filter(x => x.bonus).length, 0);
-  return `<section class="cup-sec cup-hunt" aria-labelledby="cup-hunt-title">
+  return `<section class="cup-sec cup-hunt" id="scavenger-hunt" aria-labelledby="cup-hunt-title">
     <div class="hunt-head">${doodle('magnifier', 'hunt-d hd1')}${doodle('camera', 'hunt-d hd2')}${doodle('map', 'hunt-d hd3')}
       <h4 class="hunt-title" id="cup-hunt-title"><span class="sr-only">The Scavenger Hunt</span><span class="cut cut-sm" aria-hidden="true">${letters('THE')} ${letters('SCAVENGER')} ${letters('HUNT')}</span></h4>
       <p class="hunt-sub">Pics or it didn’t happen! <span aria-hidden="true">📸</span></p>
@@ -891,8 +958,7 @@ function cupChapter(all) {
   }).filter(Boolean);
   const strip = (c.strip || []).map(([id]) => get(id)).filter(fits), live = strip.length >= 4;
   const moments = (c.moments || []).filter(m => !cupTeam || !m.team || m.team === cupTeam);
-  const placed = new Set([...(c.cover || []).map(([id]) => id), ...(c.diaries || []).flatMap(d => d.photos), ...cupPairs().map(([id]) => id)]);
-  const snaps = all.filter(p => p.category === 'squad-cup' && !placed.has(p.id) && fits(p));
+  const more = cupMore(all).map(([title, ps, cat]) => [title, ps.filter(fits), cat]).filter(g => g[1].length);
   return `<div class="cup-chapter">
     <header class="cup-head">
       <p class="cup-kicker">Chapter 2</p>
@@ -900,17 +966,20 @@ function cupChapter(all) {
       <p class="cup-sub">Three squads. One very competitive family.</p>${CUP_TROPHY}${doodle('star', 'cup-star cs1')}${doodle('heart', 'cup-star cs2')}
       ${cover.length ? `<div class="cup-cover">${cover.map((p, i) => cupPol(p, 'cover-' + i)).join('')}</div>` : ''}
     </header>
-    <section class="cup-sec cup-teams" aria-labelledby="cup-teams-title"><h4 class="cup-h" id="cup-teams-title">Meet the competition</h4>
+    <nav class="cup-toc" aria-label="In this chapter">${[['competition', 'Meet the competition'], ['cup-diaries', 'Diaries'], ['scavenger-hunt', 'The Scavenger Hunt'], ['memory-strip', 'Memory strip'], ['moments', 'Moments'], ['more-squad-cup', 'More photos']]
+      .map(([h, t]) => `<a href="#${h}" data-sb-link="${h}">${t}</a>`).join('')}</nav>
+    <section class="cup-sec cup-teams" id="competition" aria-labelledby="cup-teams-title"><h4 class="cup-h" id="cup-teams-title">Meet the competition</h4>
       <div class="cup-stickers" role="group" aria-label="Show one Squad’s memories">${cupTeams().map(t => `<button type="button" class="cup-sticker st-${escapeHTML(t.id)}" data-cup-team="${escapeHTML(t.id)}" aria-pressed="${cupTeam === t.id}"><span class="st-icon" aria-hidden="true">${t.icon}</span><span class="st-name">${escapeHTML(t.name)}</span><span class="st-region">${escapeHTML(t.region)}</span></button>`).join('')}</div>
       <p class="cup-showing">${team ? `Showing the ${escapeHTML(team.name)}’ memories. <button type="button" class="text-button" data-cup-team="">Show all three Squads</button> · <button type="button" class="text-button" data-cup-browse="${escapeHTML(team.name)}">Browse every ${escapeHTML(team.name)} photo</button>` : 'Tap a sticker to see one Squad’s memories.'}</p>
     </section>
-    ${spreads.length ? `<section class="cup-sec cup-diaries" aria-labelledby="cup-diaries-title"><h4 class="cup-h" id="cup-diaries-title">The Squad Cup Diaries</h4>${spreads.join('')}</section>` : ''}
+    ${spreads.length ? `<section class="cup-sec cup-diaries" id="cup-diaries" aria-labelledby="cup-diaries-title"><h4 class="cup-h" id="cup-diaries-title">The Squad Cup Diaries</h4>${spreads.join('')}</section>` : ''}
     ${cupHunt(c, get, fits, team, letters)}
-    ${strip.length ? `<section class="cup-sec cup-memories" aria-labelledby="cup-strip-title"><h4 class="cup-h" id="cup-strip-title">The memory strip</h4>
+    ${strip.length ? `<section class="cup-sec cup-memories" id="memory-strip" aria-labelledby="cup-strip-title"><h4 class="cup-h" id="cup-strip-title">The memory strip</h4>
       <div class="scrapbook-reel cup-reel${live ? ' is-live' : ''}" id="cup-reel" role="region" aria-label="Squad Cup photos"><div class="reel-track">${strip.map((p, i) => cupSnap(p, i)).join('')}${live ? strip.map((p, i) => cupSnap(p, i, true)).join('') : ''}</div></div>
       ${live ? `<button type="button" class="reel-pause" id="cup-reel-pause"${reduceMotion() ? ' hidden' : ''}>Pause the photos</button>` : ''}</section>` : ''}
-    ${moments.length ? `<section class="cup-sec cup-moments" aria-labelledby="cup-moments-title"><h4 class="cup-h" id="cup-moments-title">Moments worth remembering</h4><ol class="cup-moment-list">${moments.map(m => `<li class="cup-moment"><p class="cup-stamp">${escapeHTML(cupDay(m.date))}</p><h5>${escapeHTML(m.title)}</h5><p>${escapeHTML(m.text)}</p>${m.team ? cupTeamTag(m.team) : ''}<button type="button" class="cup-cheer" data-cup-cheer aria-label="${escapeHTML('Cheer: ' + m.title)}"><span aria-hidden="true">🎉</span></button></li>`).join('')}</ol></section>` : ''}
-    ${snaps.length ? `<section class="cup-sec cup-snaps" aria-labelledby="cup-snaps-title"><h4 class="cup-h" id="cup-snaps-title">More Squad Cup snapshots</h4><div class="photo-grid">${snaps.map(photoCard).join('')}</div></section>` : ''}
+    ${moments.length ? `<section class="cup-sec cup-moments" id="moments" aria-labelledby="cup-moments-title"><h4 class="cup-h" id="cup-moments-title">Moments worth remembering</h4><ol class="cup-moment-list">${moments.map(m => `<li class="cup-moment"><p class="cup-stamp">${escapeHTML(cupDay(m.date))}</p><h5>${escapeHTML(m.title)}</h5><p>${escapeHTML(m.text)}</p>${m.team ? cupTeamTag(m.team) : ''}<button type="button" class="cup-cheer" data-cup-cheer aria-label="${escapeHTML('Cheer: ' + m.title)}"><span aria-hidden="true">🎉</span></button></li>`).join('')}</ol></section>` : ''}
+    ${more.length ? `<section class="cup-sec cup-snaps" id="more-squad-cup" aria-labelledby="cup-snaps-title"><h4 class="cup-h" id="cup-snaps-title">More from the Squad Cup</h4>
+      ${more.map(([title, ps, cat]) => `<h5 class="cup-more-h" id="more-${cat}">${escapeHTML(title)} <span class="count">${ps.length}</span></h5><div class="photo-grid">${ps.map(photoCard).join('')}</div>`).join('')}</section>` : ''}
   </div>`;
 }
 function startCupStrip() { // after drawing: the memory strip joins the motion engine; its previews load once it's on screen
@@ -1108,7 +1177,8 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     const t = e.target; if (!t.closest) return;
     const sp = t.closest('[data-spotlight]'); if (sp) { e.preventDefault(); if (!modal.open) opener = sp; const step = sp.dataset.spotStep; openSpotlight(sp.dataset.spotlight); if (step) document.querySelector(`.spot-nav [data-spot-step="${step}"]`)?.focus(); return; }
     const ph = t.closest('[data-photo]'); if (ph && ph.dataset.photo) { e.preventDefault(); if (!modal.open) opener = ph; openPhoto(ph.dataset.photo); return; }
-    const cat = t.closest('[data-photo-cat]'); if (cat) { photoFilter = cat.dataset.photoCat; photoShown = PHOTO_PAGE; renderPhotos(); document.querySelector(`[data-photo-cat="${CSS.escape(photoFilter)}"]`)?.focus(); return; }
+    const sbJump = t.closest('a[data-sb-link]'); if (sbJump) { e.preventDefault(); sbRemember(sbJump.dataset.sbLink); sbFollow('#' + sbJump.dataset.sbLink, true); return; } // a section of this chapter
+    const cat = t.closest('[data-photo-cat]'); if (cat) { photoFilter = cat.dataset.photoCat; photoSection = ''; photoShown = PHOTO_PAGE; renderPhotos(); sbRemember(photoFilter); document.querySelector(`[data-photo-cat="${CSS.escape(photoFilter)}"]`)?.focus(); return; }
     const ct = t.closest('[data-cup-team]'); if (ct) { cupTeam = cupTeam === ct.dataset.cupTeam ? '' : ct.dataset.cupTeam; const was = ct.dataset.cupTeam; renderPhotos(); (document.querySelector(`.cup-sticker[data-cup-team="${CSS.escape(was)}"]`) || document.querySelector('.cup-sticker'))?.focus(); return; }
     const fl = t.closest('[data-clue-flip]'); if (fl) { const li = fl.closest('.hunt-clue'), env = li?.querySelector('.hunt-env') || fl, open = env.getAttribute('aria-expanded') !== 'true', back = document.getElementById(fl.getAttribute('aria-controls')); env.setAttribute('aria-expanded', String(open)); if (back) back.hidden = !open; li?.classList.toggle('is-open', open); if (!open && fl !== env) env.focus(); return; }
     if (t.closest('[data-cup-cheer]')) { cupCheer(t.closest('[data-cup-cheer]')); return; }
@@ -1235,13 +1305,13 @@ function guideTile(r) {
    arrive, or if they never do, the four still Polaroids in index.html stay. Each photo opens its chapter of the Photo
    Bucket, like the buttons above it. The strip moves only while it is on screen, loaded, not paused, not pointed at,
    not keyboard-focused, with no dialog open and motion allowed; otherwise the animation loop stops altogether. */
-const SCRAPBOOK_PHOTOS = [['sc-d575a4a1cdeb','welcome-hours'],['sc-211e1eff97eb','behind-the-scenes'],['sc-2b0cd2406708','squad-cup'],['sc-7b0119c34b55','meet-the-squad'],
-  ['sc-6278552873b8','behind-the-scenes'],['sc-d4425df9f962','scavenger-hunts'],['sc-3352ef61dd69','welcome-hours'],['sc-4a5acbc10f9c','meet-the-squad'],['sc-403f3a9a4b29','behind-the-scenes'],
-  ['sc-7b7fe662d306','squad-cup'],['sc-22a1a9e42ceb','meet-the-squad'],['sc-49a77d778006','behind-the-scenes'],['sc-08db363ef23b','meet-the-squad'],['sc-53743ce5531f','welcome-hours'],['sc-43a8f1fb430b','meet-the-squad']];
+const SCRAPBOOK_PHOTOS = [['sc-d575a4a1cdeb','welcome-hours'],['sc-211e1eff97eb','flowers'],['sc-2b0cd2406708','squad-cup'],['sc-7b0119c34b55','meet-the-squad'],
+  ['sc-6278552873b8','squad-pets'],['sc-d4425df9f962','scavenger-hunt'],['sc-3352ef61dd69','welcome-hours'],['sc-4a5acbc10f9c','meet-the-squad'],['sc-403f3a9a4b29','squad-pets'],
+  ['sc-7b7fe662d306','squad-cup'],['sc-22a1a9e42ceb','meet-the-squad'],['sc-49a77d778006','squad-pets'],['sc-08db363ef23b','meet-the-squad'],['sc-53743ce5531f','welcome-hours'],['sc-43a8f1fb430b','meet-the-squad']]; // [Photo ID, its place in the scrapbook]
 const REEL_SPEED = 0.028; // pixels a millisecond: about 28 a second
 let reelState = 'idle', reelSrc = {}, scrapbookReel = null;
-function reelSnap([id, cat], i, copy) {
-  const label = photoLabel(cat), tilt = [-2.4, 1.6, -1, 2.2, -1.6, 1][i % 6];
+function reelSnap([id, cat], i, copy) { // cat: where the photo lives in the scrapbook (SB_ROUTES)
+  const label = sbLabel(cat), tilt = [-2.4, 1.6, -1, 2.2, -1.6, 1][i % 6];
   // A copy (the second half, for the seamless loop) can be clicked but is hidden from screen readers and the Tab key.
   return `<a class="reel-snap" href="${escapeHTML(pageUrl('photos.html') + '#' + cat)}" data-tool-page="photos.html#${escapeHTML(cat)}" data-label="Photo Bucket" style="--tilt:${tilt}deg"${copy ? ' aria-hidden="true" tabindex="-1"' : ` aria-label="${escapeHTML(label)}: open in the Photo Bucket"`}><img src="${escapeHTML(reelSrc[id])}" alt="" decoding="async"><small>${escapeHTML(label)}</small></a>`;
 }
@@ -3401,5 +3471,6 @@ else showGate();
 if (LANDING()) setupLanding();
 loadBios(); loadClaims(); loadCalls();
 if (typeof addEventListener === 'function') addEventListener('hashchange', openFromHash);
+if (typeof addEventListener === 'function') addEventListener('hashchange', () => { if (has('#photo-grid') && photoState === 'done') sbFollow(location.hash); }); // Photo Bucket: a chapter or section link
 openFromHash(); // a public casting call (index.html#call=…) opens right away; ideas wait for the Idea Bank to load
 if (movingKey) isSharedPassword(movingKey).then(r => { if (r.shared) openAccountSetup(movingKey, storageGet(UPLOAD_NAME_KEY) || '', true); }).catch(() => {});
