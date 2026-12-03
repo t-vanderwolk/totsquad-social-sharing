@@ -279,14 +279,16 @@ window.HUB_CONTENT = {
      never published as files) and shown only through the Photo Bucket: every photo here is an approved Photo Bucket
      photo, found by its Photo ID, and anything no longer approved simply drops out. Names, dates and captions come from
      the Photo Bucket's own records (public visitors see "First L."), never from this file. A quote shows only while it
-     is still word for word in the photo's own caption. Clues are the hunt posts' own words (Nov 19–21); moments are
+     is still word for word in the photo's own caption. Clues are the hunt posts’ own words (Nov 19–21); moments are
      taken from the Squad Cup and team channel posts (Nov 6–23).
      Teams are each contributor's verified Squad Cup team, never the channel a photo was posted in: named in a team's own
      results post (Round 1 or 2 MVPs and shout-outs), listed as that team's Squad Mentor, or credited with points for it.
-       Eastern Explorers: Maureen L., Tré M., Kimberly P., Tara M. (results); Lora G., Constance S. (mentors); Cassie J. (points)
+       Eastern Explorers: Maureen L., Tré M., Kimberly P., Tara M., Trish H., Maricianna L., Janine H. (Round 2 results);
+         Kristin J. (Round 1 shout-out); Lora G., Constance S. (mentors); Cassie J. (points); Jamie D. (Taylor named her
+         team in the Hub on Nov 21: "you are an Eastern Explorers")
        Central Crawlers: Donisha K., Landra C., Samantha A. (Round 2 MVPs)
-       Western Wanderers: Karina S., Sarah S. (results, mentor); Annette M. (Round 1 shout-out)
-     No team (All Squads only): Sydney P. (Squad Mentor for both Central and Western), Reagan H., Alexia Z., Amy M., Jamie D.
+       Western Wanderers: Karina S., Sarah S., Sandra O., Sydney B. (Round 2 MVPs; Sarah is also a mentor); Annette M. (Round 1 shout-out)
+     No team (All Squads only): Sydney P. (Squad Mentor for both Central and Western), Reagan H., Alexia Z., Amy M.
      A photo with no team here, including any new Squad Cup snapshot, shows under All Squads only. */
   squadCup: {
     teams: [
@@ -313,20 +315,188 @@ window.HUB_CONTENT = {
       { id: 'first-hours', title: 'First Welcome Hours!', doodle: 'star', photos: ['sc-4853ee866011', 'sc-77941036f9c2', 'sc-7e18e164adb8'],
         quote: 'I had my first welcome hours yesterday. Spent most of my time tidying up the strollers & car seats!' }
     ],
-    clues: [
-      { hunt: 1, n: 1, posted: '2026-11-19', photo: 'sc-ed77fe62cb52', team: 'eastern', title: 'Hood up, wheels straight.', text: 'Pull the canopy forward, straighten the front wheels, and buckle the harness on a display stroller.' },
-      { hunt: 1, n: 4, posted: '2026-11-19', photo: 'sc-0604ce12b477', team: 'central', title: 'Could a guest scan it?', text: 'Find a QR sign that’s tilted, tucked away, or blocked and make it easy to spot from the aisle.' },
-      { hunt: 1, n: 5, posted: '2026-11-19', photo: 'sc-cab90a5ad7a9', team: 'eastern', title: 'Baby Boutique lost and found.', text: 'Find something a shopper left on a display and clear it away.' },
-      { hunt: 2, n: 7, posted: '2026-11-20', photo: 'sc-5d95c9ee8e47', team: 'western', title: 'Growing Up, Not Just Out!', text: 'Find a stroller with a canopy that can actually move UP as the child gets taller! We’re not talking about a canopy that simply extends farther forward. We’re looking for one that adjusts in height to give a growing toddler more headroom!' },
-      { hunt: 3, n: 11, posted: '2026-11-21', photo: 'sc-8a2bdac89252', team: 'western', title: 'A Stroller With a Memory?!', text: 'Find a stroller with memory buttons! What do those buttons actually do, and why might a parent appreciate them?' },
-      { hunt: 3, n: 12, posted: '2026-11-21', photo: 'sc-11fce65cdd8d', team: 'central', title: 'The Ultimate Newborn Travel Hack', text: 'Find a travel stroller that’s compatible with a FOLDING bassinet and is designed to fit in an airplane’s overhead compartment with the bassinet folded!' }
+    /* The Scavenger Hunt: the three hunts as posted in the Hub (Nov 19, 20 and 21), each clue in its own words and
+       numbering, two bonus challenges included. finds: [Photo ID, verified team] for every approved photo a Specialist
+       posted for that clue, named by the post itself (its caption, its clue number, or a post whose photos are labeled
+       by clue in order). Unlabeled before-and-afters, unapproved photos and screenshots stay out. hint is a decorative
+       emoji for the folded note. */
+    hunts: [
+      { n: 1, posted: '2026-11-19', title: 'This Week’s Welcome Hours Scavenger Hunt', clues: [
+        { n: 1, hint: '🛒', title: 'Hood up, wheels straight.',
+          text: [
+          'Pull the canopy forward, straighten the front wheels, and buckle the harness on a display stroller.'],
+          finds: [
+          ['sc-ed77fe62cb52', 'eastern'], ['sc-b257321a978d', 'eastern'], ['sc-8d6bc06da316', 'eastern'], ['sc-0dd607b47f0e', 'eastern'],
+          ['sc-4e77d5f18ec1', 'eastern'], ['sc-9f8373e9976f', 'eastern'], ['sc-3c88e804900a', 'central'], ['sc-d02c0d85f676', 'western'],
+          ['sc-0731656bf4a4', 'western'], ['sc-4d24c835f0ac', 'eastern'], ['sc-d4a97f550f2a', 'eastern']
+        ] },
+        { n: 2, hint: '🏷️', title: 'Match the seat to the tag.',
+          text: [
+          'Line up the display car seats with their shelf tags and check that they’re evenly spaced.'],
+          finds: [
+          ['sc-c7a5b998df33', 'eastern'], ['sc-7c4f2403eebb', 'eastern'], ['sc-f590790e59ec', 'eastern'], ['sc-61dc58f2d8ce', 'eastern'],
+          ['sc-605b323db38c', 'eastern'], ['sc-79561efe2fe9', 'central'], ['sc-8ac43f2c383f', 'western'], ['sc-3c0289bdc15b', 'western'],
+          ['sc-74cb921e0465', 'western'], ['sc-524f72fc7e84', 'western'], ['sc-a43f406eb192', 'western'], ['sc-2966ee17c190', 'western'],
+          ['sc-3e784dced004', 'eastern']
+        ] },
+        { n: 3, hint: '🧷', title: 'The great strap check.',
+          text: [
+          'Find a swing or activity gear display with an infant insert. Check that the straps sit on top of the insert and the harness is buckled.'],
+          finds: [
+          ['sc-173e48b7d2d0', 'central'], ['sc-0bec35148fe0', 'central'], ['sc-5cd983f0ce3e', 'eastern'], ['sc-44098d81a7b8', 'eastern'],
+          ['sc-03146fa062ef', 'eastern'], ['sc-774db847c6cf', 'eastern'], ['sc-9d3300cc4159', 'eastern'], ['sc-5d0178f1dac8', 'eastern']
+        ] },
+        { n: 4, hint: '📱', title: 'Could a guest scan it?',
+          text: [
+          'Find a QR sign that’s tilted, tucked away, or blocked and make it easy to spot from the aisle.'],
+          finds: [
+          ['sc-0604ce12b477', 'central'], ['sc-053ba54432dc', 'central'], ['sc-0baf99cf2892', 'central'], ['sc-17928c505120', 'central'],
+          ['sc-2696d89ba575', 'eastern'], ['sc-e7a4ecbb7a28', 'eastern'], ['sc-4359192b0593', 'eastern'], ['sc-045bc71f4009', 'eastern'],
+          ['sc-2cc618915062', 'eastern'], ['sc-c736ba96849f', 'eastern']
+        ] },
+        { n: 5, hint: '🧸', title: 'Baby Boutique lost and found.',
+          text: [
+          'Find something a shopper left on a display and clear it away.'],
+          finds: [
+          ['sc-cab90a5ad7a9', 'eastern'], ['sc-7cc5f9a25382', 'eastern'], ['sc-3480fc4fba60', 'central'], ['sc-e4c31e266c19', 'central'],
+          ['sc-549821fef900', 'central'], ['sc-ffb9f1c268a7', 'eastern'], ['sc-739f9758ba91', 'eastern'], ['sc-646c803f4a43', 'eastern'],
+          ['sc-86d46f042e17', 'eastern'], ['sc-aa6005491902', 'eastern'], ['sc-0f5f299646a1', 'eastern'], ['sc-4ca330cb8e39', 'western'],
+          ['sc-9350eacc45b2', 'eastern']
+        ] },
+        { bonus: 'b1', hint: '👀', title: 'Spot a Baby Concierge shelf sign',
+          text: [
+          'Bonus 👀 Spot a Baby Concierge shelf sign in home gear or car seats? Snap a pic and tell your Squad where you found it!'],
+          finds: [
+          ['sc-c6253dff326e', 'eastern'], ['sc-846a76d0542a', 'central'], ['sc-22d259e1716d', 'eastern'], ['sc-bbb056e57668', 'eastern'],
+          ['sc-9cd5d90313c2', 'eastern']
+        ] }
+      ] },
+      { n: 2, posted: '2026-11-20', title: 'Scavenger Hunt Part 2: Baby Gear Expert Edition!', clues: [
+        { n: 6, hint: '🪑', title: 'The Ergonomic Eating Expert',
+          text: [
+          'Find a high chair with BOTH an adjustable seat and an adjustable footrest!',
+          'But here’s the real question: What actually makes a high chair ergonomic?',
+          'Hint: Think about how a child’s hips, knees, and ankles should be positioned while eating!',
+          '📸 Show us the high chair and tell us why those adjustments matter.'],
+          finds: [
+          ['sc-602940419f73', 'western'], ['sc-30cbb0cae80b', 'western'], ['sc-d1bffcd57063', 'central'], ['sc-9528422100a6', 'central'],
+          ['sc-be10140f10b9', 'central'], ['sc-d973e536a57f', 'central'], ['sc-da2b0d4f453d', 'eastern'], ['sc-c7372db133ba', 'eastern'],
+          ['sc-4bb150ecbe23', 'eastern'], ['sc-3e78786d3a2c', 'eastern'], ['sc-790fc114793a', 'eastern'], ['sc-6e4046dbe195', 'eastern'],
+          ['sc-4220cf87eb0c', 'eastern'], ['sc-ad5d74144233', 'eastern']
+        ] },
+        { n: 7, hint: '☀️', title: 'Growing Up, Not Just Out!',
+          text: [
+          'Find a stroller with a canopy that can actually move UP as the child gets taller!',
+          'We’re not talking about a canopy that simply extends farther forward. We’re looking for one that adjusts in height to give a growing toddler more headroom!',
+          '📸 Show us the stroller and explain how its canopy adjusts.'],
+          finds: [
+          ['sc-5d95c9ee8e47', 'western'], ['sc-a42450d9775d', 'western'], ['sc-c04b3dc437b3', 'western'], ['sc-cb1940a1533e', 'central'],
+          ['sc-f8169244cf9a', 'central'], ['sc-051db28db8eb', 'central'], ['sc-e93c497dfc1d', 'central'], ['sc-a2db6ce6e7dc', 'eastern'],
+          ['sc-0689b99fbe47', 'eastern'], ['sc-31dee217b014', 'eastern'], ['sc-2b79d2016810', 'eastern'], ['sc-90f00f3c5d8a', 'eastern'],
+          ['sc-58a3cb5c3b39', 'eastern'], ['sc-d4d022bf8dd6', 'eastern'], ['sc-4a6bf296f677', 'eastern'], ['sc-90df70a5a04a', 'eastern']
+        ] },
+        { n: 8, hint: '🔄', title: 'Halfway Around the World',
+          text: [
+          'Find a rotating convertible car seat that rotates 180 degrees, NOT 360 degrees!',
+          'Bonus question (just for fun!): Why might a manufacturer design a car seat to rotate only in rear-facing mode?',
+          '📸 Show us what you found and explain how its rotation works!'],
+          finds: [
+          ['sc-df94919f70cc', 'western'], ['sc-c7b8352a7f0b', 'western'], ['sc-d49ac71a02f5', 'western'], ['sc-52b8fded2f59', 'western'],
+          ['sc-0b316d7a47bc', 'central'], ['sc-e33a06215e9f', 'central'], ['sc-35c1032a2aa6', 'central'], ['sc-e01b993d8972', 'eastern'],
+          ['sc-dbcbbe088728', 'eastern'], ['sc-98b5e8e72e0a', 'eastern'], ['sc-2f86d7b8ffb8', 'eastern'], ['sc-242b551eb2b6', 'eastern'],
+          ['sc-f9d05ab9a039', 'eastern'], ['sc-9bd52c71d2bc', 'eastern']
+        ] },
+        { n: 9, hint: '🚗', title: 'No Adapters? No Problem!',
+          text: [
+          'Find a stroller that allows you to attach a compatible infant car seat directly to the stroller frame without purchasing or installing separate car seat adapters!',
+          '📸 Tell us the stroller AND infant car seat model that work together!'],
+          finds: [
+          ['sc-2afda3ce8883', 'western'], ['sc-9b31f7826a3c', 'western'], ['sc-4582e6387659', 'western'], ['sc-0fae158c7e42', 'central'],
+          ['sc-c11415b7c9e0', 'central'], ['sc-01a3b249a8b8', 'central'], ['sc-f25c74669a54', 'central'], ['sc-eae042aa63ec', 'eastern'],
+          ['sc-75c7921f6a73', 'eastern'], ['sc-104e8bccaee7', 'eastern'], ['sc-9abe4578edc5', 'eastern'], ['sc-77f8c54d8566', 'eastern'],
+          ['sc-87c975fe59c7', 'eastern'], ['sc-c6154cfca42e', 'eastern']
+        ] },
+        { n: 10, hint: '📱', title: 'The Smartest Chest Clip in the Boutique',
+          text: [
+          'Find a car seat featuring SensorSafe technology!',
+          'What does SensorSafe monitor, and how does it communicate with a parent’s phone?',
+          'Here’s the fun part: If your store has an approved working demo and you have permission, try connecting your phone using the manufacturer’s instructions and testing the walk-away alert with an empty seat.',
+          'How far away were you when you received the notification?',
+          '📸 Show us the car seat and share what you learned! If a working demonstration isn’t available, explain the alert instead.'],
+          finds: [
+          ['sc-8946d9b943ea', 'western'], ['sc-3b73498d7928', 'eastern'], ['sc-6375220ab489', 'eastern'], ['sc-2348b158439d', 'eastern'],
+          ['sc-28b296cc6ccd', 'eastern'], ['sc-a31dd791f16e', 'eastern']
+        ] },
+        { bonus: 'b10', hint: '🚨', title: 'Bonus Challenge: SensorSafe Experiment!', note: 'Karina S. was the first Specialist to complete it (Taylor’s shout-out in the Hub).',
+          text: [
+          'Okay Squad, I’m making Clue #10 a little more interesting! 😂',
+          'If your store has a compatible SensorSafe display available for demonstration, download the Evenflo app, pair your phone with the car seat using the manufacturer’s instructions, and test the walk-away alert!',
+          'I’m curious to see how far you can get before your phone notifies you! 👀',
+          'A couple of ground rules: Only use an approved working demo with store permission, test with an empty seat, and don’t open or pair with merchandise intended for sale.'],
+          finds: [
+          ['sc-4408d071d0d4', 'eastern'], ['sc-5dcd0df5c670', 'eastern'], ['sc-071e247e1948', 'eastern']
+        ] }
+      ] },
+      { n: 3, posted: '2026-11-21', title: 'Scavenger Hunt Part 3: The Feature Finder!', clues: [
+        { n: 11, hint: '🧠', title: 'A Stroller With a Memory?!',
+          text: [
+          'Find a stroller with memory buttons!',
+          'What do those buttons actually do, and why might a parent appreciate them?',
+          '📸 Show us where they’re located and explain how they work!'],
+          finds: [
+          ['sc-8a2bdac89252', 'western'], ['sc-8596c4c0c8ed', 'central'], ['sc-35717aa46e61', 'central'], ['sc-39e3eddb5f43', 'central'],
+          ['sc-9ecdea65e004', 'eastern'], ['sc-3d88a975424d', 'eastern'], ['sc-dda458e9e025', 'eastern'], ['sc-32b9ffacf437', 'eastern']
+        ] },
+        { n: 12, hint: '✈️', title: 'The Ultimate Newborn Travel Hack',
+          text: [
+          'Find a travel stroller that’s compatible with a FOLDING bassinet and is designed to fit in an airplane’s overhead compartment with the bassinet folded!',
+          'Yep, a bassinet that folds down with the stroller! 👀',
+          '📸 Show us what you found and explain why this might be a game changer for traveling with a newborn!'],
+          finds: [
+          ['sc-11fce65cdd8d', 'central'], ['sc-c93b3d2f4fe2', 'central'], ['sc-4c86e239c706', 'central'], ['sc-6f192c56e33e', 'western'],
+          ['sc-933f78fb9f9f', 'eastern']
+        ] },
+        { n: 13, hint: '🚗', title: 'Safety Is in the Details',
+          text: [
+          'Find the car seat company known for BOTH SafeCell technology and ClickTight installation!',
+          'But don’t stop at naming the brand!',
+          'What does each technology do, and how would you explain the difference to an expecting parent?',
+          '📸 Show us a car seat featuring these technologies!'],
+          finds: [] },
+        { n: 14, hint: '🤱', title: 'One Carrier, Two Very Different Jobs',
+          text: [
+          'Find TWO structured baby carriers:',
+          '👶 One designed for front carrying only.',
+          '👶 One designed to grow from newborn through toddlerhood, with multiple carrying positions.',
+          'Compare them! What differences do you notice in the straps, waistbands, support, adjustments, and carrying positions?',
+          'And the real question… why might one family prefer the simpler carrier while another wants something more versatile?',
+          '📸 Show us both carriers and tell us what you learned!'],
+          finds: [
+          ['sc-4f2e339a0063', 'western'], ['sc-e6a00cd0614d', 'western'], ['sc-d4425df9f962', 'western'], ['sc-f9259eaa8239', 'central'],
+          ['sc-5c4dbc1359f3', 'central'], ['sc-ce49367bc904', 'central']
+        ] },
+        { n: 15, hint: '☀️', title: 'Wait… That’s a Convertible?!',
+          text: [
+          'Find a convertible car seat with a built-in canopy!',
+          'Not an infant car seat. A convertible!',
+          'Why might a manufacturer include a canopy on a seat that stays installed in the vehicle?',
+          '📸 Show us what you found and explain how the canopy works!'],
+          finds: [
+          ['sc-40c4984d6644', 'eastern']
+        ] }
+      ] }
+    ],
+    // Notes on the hunt: Hub comments, word for word, with the writer's verified team.
+    huntNotes: [
+      { by: 'Donisha K.', team: 'central', date: '2026-11-20', text: 'The scavenger hunts are extremely helpful. 🥰🫶🏽' },
+      { by: 'Kristin J.', team: 'eastern', date: '2026-11-20', text: 'Central Crawlers team is kicking our butt with these scavenger hunts 😮' }
     ],
     strip: [ // [Photo ID, verified team]
       ['sc-cdb00eb08840', 'eastern'], ['sc-6b45f3f7b93b', 'western'], ['sc-03d8f6486f31', 'central'], ['sc-76166a9da008'],
       ['sc-2afda3ce8883', 'western'], ['sc-c93b3d2f4fe2', 'central'], ['sc-dc238c786dfd'], ['sc-8946d9b943ea', 'western'],
       ['sc-2b0cd2406708', 'eastern'], ['sc-d973e536a57f', 'central'], ['sc-20314e114daa', 'eastern'], ['sc-4f2e339a0063', 'western'],
       ['sc-4582e6387659', 'western'], ['sc-eae042aa63ec', 'eastern'], ['sc-4c86e239c706', 'central'], ['sc-7b7fe662d306', 'eastern'],
-      ['sc-90df70a5a04a'], ['sc-6a6b6d12c803', 'eastern'], ['sc-35bc297d6979', 'eastern'] // the last two were on the cover until Dec 3
+      ['sc-90df70a5a04a', 'eastern'], ['sc-6a6b6d12c803', 'eastern'], ['sc-35bc297d6979', 'eastern'] // the last two were on the cover until Dec 3
     ],
     moments: [
       { date: '2026-11-06', title: 'The Squad Cup gets a home', text: 'Each of the three regional Squads gets its own channel in the Hub, led by volunteer Squad Mentors.' },

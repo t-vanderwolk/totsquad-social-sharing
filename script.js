@@ -789,7 +789,9 @@ let cupTeam = '';
 const cupTeams = () => (content.squadCup && content.squadCup.teams) || [];
 // A photo's team is its contributor's verified Squad Cup team, as content.squadCup records it beside the photo, never the
 // channel it was posted in (the record's region). No recorded team: All Squads only.
-const cupTeamOf = p => { const c = content.squadCup || {}, id = p && p.id, d = (c.diaries || []).find(x => x.photos.includes(id)) || (c.clues || []).find(x => x.photo === id), s = [...(c.cover || []), ...(c.strip || [])].find(x => x[0] === id); return (d ? d.team : s && s[1]) || ''; };
+const cupHuntClues = () => ((content.squadCup || {}).hunts || []).flatMap(h => h.clues || []);
+const cupPairs = () => { const c = content.squadCup || {}; return [...(c.cover || []), ...cupHuntClues().flatMap(x => x.finds || []), ...(c.strip || [])]; }; // [Photo ID, team]
+const cupTeamOf = p => { const c = content.squadCup || {}, id = p && p.id, d = (c.diaries || []).find(x => x.photos.includes(id)), s = cupPairs().find(x => x[0] === id); return (d ? d.team : s && s[1]) || ''; };
 const cupNorm = s => String(s || '').replace(/[‘’]/g, "'").replace(/\s+/g, ' ').trim();
 // A quote shows only while its opening words are still in the photo's own caption (captions are stored up to 500 characters).
 const cupQuoteOk = (quote, caption) => !!quote && cupNorm(caption).includes(cupNorm(quote).slice(0, 60));
@@ -798,13 +800,13 @@ function cupPhotos(all, anyTeam) { // the chapter's photos in reading order, eac
   const add = (id, always) => { const p = byId.get(id); if (p && !seen.has(id) && (always || anyTeam || !cupTeam || cupTeamOf(p) === cupTeam)) { seen.add(id); out.push(p); } };
   (c.cover || []).forEach(([id]) => add(id, true)); // the cover stays put
   (c.diaries || []).forEach(d => { const lead = byId.get(d.photos[0]); if (lead && (anyTeam || !cupTeam || cupTeamOf(lead) === cupTeam)) d.photos.forEach(id => add(id, true)); });
-  (c.clues || []).forEach(x => add(x.photo)); (c.strip || []).forEach(([id]) => add(id));
+  cupHuntClues().forEach(x => (x.finds || []).forEach(([id]) => add(id))); (c.strip || []).forEach(([id]) => add(id));
   all.filter(p => p.category === 'squad-cup').forEach(p => add(p.id)); // new Squad Cup photos join as snapshots
   return out;
 }
-function cupPol(p, cls) {
+function cupPol(p, cls, label) { // label: a few words written under the photo (the Scavenger Hunt names who found it)
   const src = photoThumbs.get(p.id), what = p.caption || photoLabel(p.category);
-  return `<button type="button" class="cup-pol ${cls}" data-photo="${escapeHTML(p.id)}" aria-label="${escapeHTML(`Open photo${p.by ? ' shared by ' + p.by : ''}: ${what.length > 120 ? what.slice(0, 117).trim() + '…' : what}`)}"><span class="photo-thumb${src ? '' : ' loading'}" data-photo-thumb="${escapeHTML(p.id)}">${src ? `<img src="${escapeHTML(src)}" alt="" loading="lazy">` : ''}</span></button>`;
+  return `<button type="button" class="cup-pol ${cls}" data-photo="${escapeHTML(p.id)}" aria-label="${escapeHTML(`Open photo${p.by ? ' shared by ' + p.by : ''}: ${what.length > 120 ? what.slice(0, 117).trim() + '…' : what}`)}"><span class="photo-thumb${src ? '' : ' loading'}" data-photo-thumb="${escapeHTML(p.id)}">${src ? `<img src="${escapeHTML(src)}" alt="" loading="lazy">` : ''}</span>${label ? `<span class="pol-label" aria-hidden="true">${label}</span>` : ''}</button>`;
 }
 function cupSnap(p, i, copy) { // a memory-strip Polaroid: opens the larger view; the loop's copy is hidden from screen readers and Tab
   const src = photoThumbs.get(p.id), name = p.by || photoLabel(p.category);
@@ -814,6 +816,42 @@ const cupTeamTag = id => { const t = cupTeams().find(x => x.id === id); return t
 const cupDay = d => d ? fmt(d, { month: 'short', day: 'numeric' }) : '';
 const CUP_ROUTE = '<svg class="sp-route" viewBox="0 0 220 70" aria-hidden="true" focusable="false"><path d="M10 52c30-34 52 8 82-14s46-30 76-6 30 18 42 4" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="5 6" stroke-linecap="round"/><circle cx="10" cy="52" r="5"/><circle cx="104" cy="31" r="5"/><circle cx="210" cy="35" r="5"/></svg>';
 const CUP_TROPHY = '<svg class="cup-trophy" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M20 10h24v13a12 12 0 0 1-24 0z" fill="#f6d97a" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M20 14h-7c0 7 3.4 11.4 9 12.2M44 14h7c0 7-3.4 11.4-9 12.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M32 35v9M24 54h16l-2-10H26z" fill="#f3eaf1" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="m32 15 1.6 3.4 3.7.4-2.8 2.5.8 3.6L32 23l-3.3 1.9.8-3.6-2.8-2.5 3.7-.4z" fill="#fff" stroke="currentColor" stroke-width="1.2"/><path d="M8 8l3 3M56 8l-3 3M6 30h4M54 30h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+/* The Scavenger Hunt (Dec 3, 2026): every clue from the three hunts, as folded notes. Opening one shows the hunt's own
+   words and a pile of Polaroids, one per Specialist who found it, under the chapter's one team filter. Each Polaroid
+   opens the larger view, which walks that Specialist's other photos for the clue next. No points, no tracking. */
+function cupHunt(c, get, fits, team, letters) {
+  const hunts = (c.hunts || []).filter(h => (h.clues || []).length); if (!hunts.length) return '';
+  const icon = id => (cupTeams().find(t => t.id === id) || {}).icon || '';
+  let photos = 0; const people = new Set();
+  const card = (h, x) => {
+    const key = escapeHTML(String(x.n || x.bonus)), label = x.n ? `Clue ${x.n}` : 'Bonus';
+    const found = (x.finds || []).map(([id]) => get(id)).filter(fits), by = new Map();
+    found.forEach(p => { const k = p.by || p.id; if (!by.has(k)) by.set(k, []); by.get(k).push(p); });
+    photos += found.length; by.forEach((ps, k) => people.add(k));
+    const pile = [...by.values()].map((ps, i) => cupPol(ps[0], 'hunt-pol', `<span class="hunt-who">${escapeHTML(ps[0].by || '')}</span>${icon(cupTeamOf(ps[0])) || ps.length > 1 ? `<span class="hunt-badge">${icon(cupTeamOf(ps[0]))}${ps.length > 1 ? `<b>+${ps.length - 1}</b>` : ''}</span>` : ''}`)).join('');
+    const who = !by.size ? '' : team ? `${by.size} from the ${escapeHTML(team.name)}` : `${by.size} ${by.size === 1 ? 'Specialist' : 'Specialists'} found it`;
+    return `<li class="hunt-clue${x.bonus ? ' is-bonus' : ''}">
+      <button type="button" class="hunt-env" data-clue-flip aria-expanded="false" aria-controls="hunt-${key}"><span class="hunt-num">${x.n ? `<span class="sr-only">Clue </span>${x.n}` : 'Bonus'}</span><span class="hunt-hint" aria-hidden="true">${escapeHTML(x.hint || '🔎')}</span><span class="hunt-name">${escapeHTML(x.title)}</span><span class="hunt-more"><span class="when-shut">${who ? `${who} · flip to reveal` : 'Flip to reveal'}</span><span class="when-open">Fold it back up</span></span></button>
+      <div class="hunt-back" id="hunt-${key}" hidden>
+        <div class="hunt-paper">${by.size ? '<span class="hunt-stamp" aria-hidden="true">FOUND!</span>' : ''}<p class="hunt-meta">${label} · Scavenger hunt ${h.n} · posted ${escapeHTML(cupDay(h.posted))}</p>
+          <p class="hunt-clue-title">${escapeHTML(x.title)}</p>${(x.text || []).map(t => `<p>${escapeHTML(t)}</p>`).join('')}${x.note ? `<p class="hunt-note-line">${doodle('check', 'hunt-tick')}${escapeHTML(x.note)}</p>` : ''}</div>
+        <div class="hunt-evidence">${by.size ? `<div class="hunt-pile" role="group" aria-label="${escapeHTML(`Photos for ${label}`)}">${pile}</div>`
+          : `<p class="hunt-empty">${doodle('magnifier', 'hunt-empty-icon')}${team ? `No ${escapeHTML(team.name)} photos of this one made it into the Photo Bucket.` : 'No photos of this one made it into the Photo Bucket.'}</p>`}
+          <button type="button" class="text-button hunt-close" data-clue-flip aria-controls="hunt-${key}">Fold it back up</button></div>
+      </div></li>`;
+  };
+  const rounds = hunts.map(h => `<div class="hunt-round"><p class="cup-ticket hunt-ticket">Hunt ${h.n} · ${escapeHTML(cupDay(h.posted))}</p><h5 class="hunt-round-title">${escapeHTML(h.title)}</h5>
+      <ul class="hunt-list">${h.clues.map(x => card(h, x)).join('')}</ul></div>`).join('');
+  const notes = (c.huntNotes || []).filter(n => !cupTeam || n.team === cupTeam).map(n => `<figure class="hunt-sticky"><blockquote>“${escapeHTML(n.text)}”</blockquote><figcaption>${escapeHTML(n.by)} · ${escapeHTML(cupDay(n.date))} ${cupTeamTag(n.team)}</figcaption></figure>`).join('');
+  const clueCount = hunts.reduce((a, h) => a + h.clues.filter(x => x.n).length, 0), bonus = hunts.reduce((a, h) => a + h.clues.filter(x => x.bonus).length, 0);
+  return `<section class="cup-sec cup-hunt" aria-labelledby="cup-hunt-title">
+    <div class="hunt-head">${doodle('magnifier', 'hunt-d hd1')}${doodle('camera', 'hunt-d hd2')}${doodle('map', 'hunt-d hd3')}
+      <h4 class="hunt-title" id="cup-hunt-title"><span class="sr-only">The Scavenger Hunt</span><span class="cut cut-sm" aria-hidden="true">${letters('THE')} ${letters('SCAVENGER')} ${letters('HUNT')}</span></h4>
+      <p class="hunt-sub">Pics or it didn’t happen! <span aria-hidden="true">📸</span></p>
+      <p class="hunt-lead">Three hunts in three days, posted Nov 19, 20 and 21 and done during Welcome Hours. ${clueCount} clues and ${bonus} bonus challenges, with ${photos} ${photos === 1 ? 'photo' : 'photos'} from ${people.size} ${team ? escapeHTML(team.name) : (people.size === 1 ? 'Specialist' : 'Specialists')}. Open a clue to see who found it.</p>
+      ${notes ? `<div class="hunt-stickies">${notes}</div>` : ''}</div>
+    ${rounds}</section>`;
+}
 function cupChapter(all) {
   const c = content.squadCup, byId = new Map(all.map(p => [p.id, p])), get = id => byId.get(id), team = cupTeams().find(t => t.id === cupTeam);
   const fits = p => p && (!cupTeam || cupTeamOf(p) === cupTeam), letters = w => `<span class="cut-word">${[...w].map(L => `<b>${escapeHTML(L)}</b>`).join('')}</span>`;
@@ -827,15 +865,9 @@ function cupChapter(all) {
         ${q ? `<blockquote class="sp-quote"><p>“${escapeHTML(q)}”</p><p class="sp-by"><span>${escapeHTML(lead.by || '')}</span>${cupTeamTag(cupTeamOf(lead))}</p></blockquote>` : ''}
         ${d.layout === 'road' ? CUP_ROUTE : ''}${doodle(d.doodle, 'sp-doodle')}</div></article>`;
   }).filter(Boolean);
-  const clues = (c.clues || []).map(x => {
-    const p = get(x.photo); if (!fits(p)) return '';
-    return `<li class="cup-clue">${cupPol(p, 'clue-photo')}<p class="clue-by">${escapeHTML(p.by || '')}${cupTeamOf(p) ? ` <span aria-hidden="true">${cupTeams().find(t => t.id === cupTeamOf(p)).icon}</span>` : ''}</p>
-      <div class="clue-note"><button type="button" class="clue-flip" data-clue-flip aria-expanded="false" aria-controls="clue-${x.n}"><span class="clue-num">Clue ${x.n}</span><span class="clue-psst">Psst… flip me over!</span></button>
-      <div class="clue-back" id="clue-${x.n}" hidden><p class="clue-title">${escapeHTML(x.title)}</p><p>${escapeHTML(x.text)}</p><p class="clue-src">Scavenger hunt ${x.hunt}, posted ${escapeHTML(cupDay(x.posted))}</p></div></div></li>`;
-  }).filter(Boolean);
   const strip = (c.strip || []).map(([id]) => get(id)).filter(fits), live = strip.length >= 4;
   const moments = (c.moments || []).filter(m => !cupTeam || !m.team || m.team === cupTeam);
-  const placed = new Set([...(c.cover || []).map(([id]) => id), ...(c.diaries || []).flatMap(d => d.photos), ...(c.clues || []).map(x => x.photo), ...(c.strip || []).map(([id]) => id)]);
+  const placed = new Set([...(c.cover || []).map(([id]) => id), ...(c.diaries || []).flatMap(d => d.photos), ...cupPairs().map(([id]) => id)]);
   const snaps = all.filter(p => p.category === 'squad-cup' && !placed.has(p.id) && fits(p));
   return `<div class="cup-chapter">
     <header class="cup-head">
@@ -849,7 +881,7 @@ function cupChapter(all) {
       <p class="cup-showing">${team ? `Showing the ${escapeHTML(team.name)}’ memories. <button type="button" class="text-button" data-cup-team="">Show all three Squads</button> · <button type="button" class="text-button" data-cup-browse="${escapeHTML(team.name)}">Browse every ${escapeHTML(team.name)} photo</button>` : 'Tap a sticker to see one Squad’s memories.'}</p>
     </section>
     ${spreads.length ? `<section class="cup-sec cup-diaries" aria-labelledby="cup-diaries-title"><h4 class="cup-h" id="cup-diaries-title">The Squad Cup Diaries</h4>${spreads.join('')}</section>` : ''}
-    ${clues.length ? `<section class="cup-sec cup-clues" aria-labelledby="cup-clues-title"><h4 class="cup-h" id="cup-clues-title">Welcome Hours &amp; Scavenger Hunts</h4><p class="cup-lead">Three hunts, posted Nov 19, 20 and 21, done during Welcome Hours. Flip a note to read the clue.</p><ul class="cup-clue-list">${clues.join('')}</ul></section>` : ''}
+    ${cupHunt(c, get, fits, team, letters)}
     ${strip.length ? `<section class="cup-sec cup-memories" aria-labelledby="cup-strip-title"><h4 class="cup-h" id="cup-strip-title">The memory strip</h4>
       <div class="scrapbook-reel cup-reel${live ? ' is-live' : ''}" id="cup-reel" role="region" aria-label="Squad Cup photos"><div class="reel-track">${strip.map((p, i) => cupSnap(p, i)).join('')}${live ? strip.map((p, i) => cupSnap(p, i, true)).join('') : ''}</div></div>
       ${live ? `<button type="button" class="reel-pause" id="cup-reel-pause"${reduceMotion() ? ' hidden' : ''}>Pause the photos</button>` : ''}</section>` : ''}
@@ -907,7 +939,10 @@ Object.assign(DOODLES, {
   car: '<path d="M3.5 15.5v-3.2l2-4.3h9.8l3.2 4.3h1.6a1.4 1.4 0 0 1 1.4 1.4v1.8z"/><circle cx="7.5" cy="16" r="1.9"/><circle cx="16.8" cy="16" r="1.9"/><path d="M6.8 12.3h10.4M11 8v4.3"/>',
   magnifier: '<circle cx="10" cy="10" r="5.8"/><path d="m14.4 14.4 5.6 5.6"/><path d="M7.4 8.6a3 3 0 0 1 2.4-1.6"/>',
   chair: '<path d="M7 3.5h9.5l-1.2 7.5H8.2z"/><path d="M5.5 11h12.5M8 11l-2.2 9.5M16 11l2.2 9.5M7.2 16h9.6"/>',
-  trophy: '<path d="M7.5 4h9v4.5a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 5.5H4.6c0 2.6 1.3 4.3 3.4 4.6M16.5 5.5h2.9c0 2.6-1.3 4.3-3.4 4.6"/><path d="M12 13v3.6M8.6 20.5h6.8l-.8-3.9H9.4z"/>'
+  trophy: '<path d="M7.5 4h9v4.5a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 5.5H4.6c0 2.6 1.3 4.3 3.4 4.6M16.5 5.5h2.9c0 2.6-1.3 4.3-3.4 4.6"/><path d="M12 13v3.6M8.6 20.5h6.8l-.8-3.9H9.4z"/>',
+  camera: '<path d="M3.5 8.5a1.5 1.5 0 0 1 1.5-1.5h2.6l1.5-2.2h5.8l1.5 2.2H19a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5z"/><circle cx="12" cy="12.8" r="3.6"/><path d="M17.2 9.6h.6"/>',
+  map: '<path d="M3.5 6.2 9 4l6 2.2 5.5-2.2v13.8L15 20l-6-2.2-5.5 2.2z"/><path d="M9 4v13.8M15 6.2V20" stroke-dasharray="1.6 1.6"/><path d="m16.4 10.6 2.4 2.4m0-2.4-2.4 2.4"/>',
+  check: '<path d="m4.5 12.5 4.6 4.6 10.4-11"/>'
 });
 const doodle = (name, cls) => DOODLES[name] ? `<svg class="doodle${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${DOODLES[name]}</svg>` : '';
 const innerSquad = () => (Array.isArray(content.innerSquad) ? content.innerSquad : []).filter(s => s && /^[a-z]+$/.test(String(s.id)) && s.name && PHOTO_ID.test(String(s.photo)));
@@ -1051,7 +1086,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     const ph = t.closest('[data-photo]'); if (ph && ph.dataset.photo) { e.preventDefault(); if (!modal.open) opener = ph; openPhoto(ph.dataset.photo); return; }
     const cat = t.closest('[data-photo-cat]'); if (cat) { photoFilter = cat.dataset.photoCat; photoShown = PHOTO_PAGE; renderPhotos(); document.querySelector(`[data-photo-cat="${CSS.escape(photoFilter)}"]`)?.focus(); return; }
     const ct = t.closest('[data-cup-team]'); if (ct) { cupTeam = cupTeam === ct.dataset.cupTeam ? '' : ct.dataset.cupTeam; const was = ct.dataset.cupTeam; renderPhotos(); (document.querySelector(`.cup-sticker[data-cup-team="${CSS.escape(was)}"]`) || document.querySelector('.cup-sticker'))?.focus(); return; }
-    const fl = t.closest('[data-clue-flip]'); if (fl) { const open = fl.getAttribute('aria-expanded') !== 'true', back = document.getElementById(fl.getAttribute('aria-controls')); fl.setAttribute('aria-expanded', String(open)); if (back) back.hidden = !open; fl.closest('.cup-clue')?.classList.toggle('is-open', open); return; }
+    const fl = t.closest('[data-clue-flip]'); if (fl) { const li = fl.closest('.hunt-clue'), env = li?.querySelector('.hunt-env') || fl, open = env.getAttribute('aria-expanded') !== 'true', back = document.getElementById(fl.getAttribute('aria-controls')); env.setAttribute('aria-expanded', String(open)); if (back) back.hidden = !open; li?.classList.toggle('is-open', open); if (!open && fl !== env) env.focus(); return; }
     if (t.closest('[data-cup-cheer]')) { cupCheer(t.closest('[data-cup-cheer]')); return; }
     const br = t.closest('[data-cup-browse]'); if (br) { photoFilter = 'all'; photoQuery = br.dataset.cupBrowse; $('#photo-search').value = photoQuery; photoShown = PHOTO_PAGE; renderPhotos(); document.getElementById('photo-gallery')?.scrollIntoView?.({ block: 'start' }); $('#photo-search').focus({ preventScroll: true }); return; }
     const jump = t.closest('[data-yb-jump]'); if (jump) { const h = document.getElementById?.('yb-' + (jump.dataset.ybJump === '#' ? 'other' : jump.dataset.ybJump)); if (h) { h.scrollIntoView({ block: 'start', behavior: reduceMotion() ? 'auto' : 'smooth' }); h.focus({ preventScroll: true }); } return; }

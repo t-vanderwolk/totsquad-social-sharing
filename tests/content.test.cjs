@@ -1139,20 +1139,31 @@ console.log('PASS: Squad Scrapbook: landing entry to the Photo Bucket and Meet t
 
 // The Squad Scrapbook, Chapter 2: The Squad Cup (Dec 2). Picking Squad Cup opens a scrapbook built from approved Photo
 // Bucket photos only: a still cover, team stickers (one filter for the whole chapter), diary spreads with quotes that
-// must still match the photo's own caption, folded clue notes with the hunts' own words, the memory strip (the landing
-// strip's motion engine) and moment cards. Names, teams and dates come from the Photo Bucket records, never content.js.
+// must still match the photo's own caption, the Scavenger Hunt (every clue in the hunts' own words, each with a pile of
+// the photos Specialists posted for it), the memory strip (the landing strip's motion engine) and moment cards. Names, teams and dates come from the Photo Bucket records, never content.js.
 {
   const C = boot(undefined, false, new Map()), cup = JSON.parse(C.run('JSON.stringify(content.squadCup)'));
-  const inside = [...cup.diaries.flatMap(d => d.photos), ...cup.clues.map(x => x.photo), ...cup.strip.map(x => x[0])];
-  assert.equal(new Set(inside).size, inside.length); assert.ok(inside.every(id => /^sc-[a-f0-9]{12}$/.test(id))); // Photo Bucket IDs, each placed once
+  const clues = cup.hunts.flatMap(h => h.clues), finds = clues.flatMap(x => x.finds);
+  const inside = [...new Set([...cup.diaries.flatMap(d => d.photos), ...finds.map(x => x[0]), ...cup.strip.map(x => x[0])])];
+  assert.ok(inside.every(id => /^sc-[a-f0-9]{12}$/.test(id))); // Photo Bucket IDs
+  assert.equal(new Set(finds.map(x => x[0])).size, finds.length); assert.equal(new Set(cup.strip.map(x => x[0])).size, cup.strip.length); // each once per list
   assert.deepEqual(cup.cover.map(x => x[1]).sort(), ['central', 'eastern', 'western']); // one from each team
-  const ids = [...new Set([...cup.cover.map(x => x[0]), ...inside])]; // the chapter's reading order
+  const ids = [...new Set([...cup.cover.map(x => x[0]), ...inside])]; // the chapter's reading order: cover, diaries, hunt, strip
   assert.deepEqual(cup.teams.map(t => [t.name, t.icon]), [['Eastern Explorers', '🧭'], ['Central Crawlers', '🐢'], ['Western Wanderers', '🌵']]);
   assert.doesNotMatch(JSON.stringify(cup), /Proctor|Longmuir|Serrano|Kenerson|Carlisle|Hochmuth|Phenicie|Castaneda|Samantha Ashley|Tré Moment|https?:|disco\.co|\.jpg/); // no full names, links or files
-  assert.ok(cup.clues.every(x => x.title && x.text && /^2026-11-(19|20|21)$/.test(x.posted)) && cup.moments.every(m => /^2026-11-\d\d$/.test(m.date)));
+  assert.ok(cup.moments.every(m => /^2026-11-\d\d$/.test(m.date)));
+  // The hunts as posted: Nov 19, 20, 21; clues 1-15 in order, plus the shelf-sign and SensorSafe bonuses; the clues' own words.
+  assert.deepEqual(cup.hunts.map(h => [h.n, h.posted]), [[1, '2026-11-19'], [2, '2026-11-20'], [3, '2026-11-21']]);
+  assert.deepEqual(clues.filter(x => x.n).map(x => x.n), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]); assert.deepEqual(clues.filter(x => x.bonus).map(x => x.bonus), ['b1', 'b10']);
+  assert.ok(clues.every(x => x.title && x.hint && Array.isArray(x.text) && x.text.length && x.text.every(t => typeof t === 'string' && t.length > 8)));
+  assert.equal(clues[0].text[0], 'Pull the canopy forward, straighten the front wheels, and buckle the harness on a display stroller.');
+  assert.ok(finds.every(x => x.length === 2 && ['eastern', 'central', 'western'].includes(x[1]))); // every hunt photo here has a verified team
+  assert.equal(clues.find(x => x.n === 13).finds.length, 0); // no approved photo of clue 13: it still shows, with an empty pile
   const CENTRAL = /bdcded|f8e72e|d37506|11fce6|03d8f6|c93b3d|4c86e2|0604ce|d973e5/;
   const region = () => 'Western Wanderers'; // the record's region is only the channel it was posted in: it must not decide the team
-  const teamOf = id => (cup.diaries.find(d => d.photos.includes(id)) || cup.clues.find(x => x.photo === id) || {}).team ?? ([...cup.cover, ...cup.strip].find(x => x[0] === id) || [])[1] ?? '';
+  const pairs = [...cup.cover, ...finds, ...cup.strip], teamOf = id => (cup.diaries.find(d => d.photos.includes(id)) || {}).team ?? (pairs.find(x => x[0] === id) || [])[1] ?? '';
+  assert.ok(pairs.every(([id, t]) => (t || '') === teamOf(id)), 'a photo has one team wherever it appears');
+  assert.equal(teamOf('sc-90df70a5a04a'), 'eastern'); // Jamie D.: Taylor named her team in the Hub
   assert.ok(cup.strip.every(x => Array.isArray(x) && /^sc-/.test(x[0]) && (x.length === 1 || ['eastern', 'central', 'western'].includes(x[1]))));
   assert.deepEqual(['road-trip', 'first-hours'].map(id => cup.diaries.find(d => d.id === id).team), [undefined, undefined]); // Sydney P. mentors two teams; Reagan H.: none on record
   const leads = Object.fromEntries(cup.diaries.map(d => [d.photos[0], d.quote]));
@@ -1169,8 +1180,32 @@ console.log('PASS: Squad Scrapbook: landing entry to the Photo Bucket and Meet t
   assert.match(g, /<p>“I have 4 appointments, one set of Welcome hours and 84 miles between 3 stores-Yeehaw!”<\/p><p class="sp-by"><span>Spec [A-Z]\.<\/span><\/p>/); // no confirmed team: no team tag (and no <footer>, which the site hides inside Disco)
   assert.match(g, /<p>“I liked learning the 90-90-90 rule[^<]*”<\/p><p class="sp-by"><span>Spec [A-Z]\.<\/span><span class="cup-team-tag tag-western"><span aria-hidden="true">🌵<\/span> Western Wanderers<\/span><\/p>/);
   assert.doesNotMatch(g, /<footer/);
-  assert.equal((g.match(/class="cup-clue"/g) || []).length, 6);
-  assert.match(g, /data-clue-flip aria-expanded="false" aria-controls="clue-1"><span class="clue-num">Clue 1<\/span><span class="clue-psst">Psst… flip me over!<\/span><\/button>\s*<div class="clue-back" id="clue-1" hidden><p class="clue-title">Hood up, wheels straight\.<\/p><p>Pull the canopy forward, straighten the front wheels, and buckle the harness on a display stroller\.<\/p><p class="clue-src">Scavenger hunt 1, posted Nov 19<\/p>/);
+  // The Scavenger Hunt: cutout title, every clue as a folded note (closed), its words and photo pile behind it.
+  const hunt = g.slice(g.indexOf('<section class="cup-sec cup-hunt"'), g.indexOf('<section', g.indexOf('<section class="cup-sec cup-hunt"') + 10));
+  assert.match(hunt, /<h4 class="hunt-title" id="cup-hunt-title"><span class="sr-only">The Scavenger Hunt<\/span><span class="cut cut-sm" aria-hidden="true">/);
+  assert.match(hunt, /<p class="hunt-sub">Pics or it didn’t happen! <span aria-hidden="true">📸<\/span><\/p>/);
+  assert.match(hunt, new RegExp(`15 clues and 2 bonus challenges, with ${finds.length} photos from \\d+ Specialists`));
+  assert.equal((hunt.match(/<li class="hunt-clue/g) || []).length, 17); assert.equal((hunt.match(/<div class="hunt-back" id="hunt-[a-z0-9]+" hidden>/g) || []).length, 17); // all closed
+  assert.equal((hunt.match(/class="hunt-round"/g) || []).length, 3); assert.match(hunt, /Hunt 2 · Nov 20<\/p><h5 class="hunt-round-title">Scavenger Hunt Part 2: Baby Gear Expert Edition!<\/h5>/);
+  assert.match(hunt, /<button type="button" class="hunt-env" data-clue-flip aria-expanded="false" aria-controls="hunt-1"><span class="hunt-num"><span class="sr-only">Clue <\/span>1<\/span><span class="hunt-hint" aria-hidden="true">🛒<\/span><span class="hunt-name">Hood up, wheels straight\.<\/span><span class="hunt-more"><span class="when-shut">\d+ Specialists found it · flip to reveal<\/span>/);
+  assert.match(hunt, /<p class="hunt-meta">Clue 1 · Scavenger hunt 1 · posted Nov 19<\/p>\s*<p class="hunt-clue-title">Hood up, wheels straight\.<\/p><p>Pull the canopy forward, straighten the front wheels, and buckle the harness on a display stroller\.<\/p>/);
+  assert.match(hunt, /aria-controls="hunt-b10"><span class="hunt-num">Bonus<\/span>/); assert.match(hunt, /Karina S\. was the first Specialist to complete it/);
+  assert.equal((hunt.match(/class="hunt-stamp"/g) || []).length, 16); assert.equal((hunt.match(/class="hunt-empty"/g) || []).length, 1); // clue 13: no stamp, an empty pile
+  assert.match(hunt, /No photos of this one made it into the Photo Bucket\./);
+  assert.equal((hunt.match(/data-clue-flip/g) || []).length, 34); // each note opens, and folds back up from inside
+  const piles = [...hunt.matchAll(/<div class="hunt-pile"[^>]*>([\s\S]*?)<\/div>\s*<button type="button" class="text-button hunt-close"/g)];
+  assert.equal(piles.length, 16); assert.ok(piles.every(m => (m[1].match(/class="cup-pol hunt-pol"/g) || []).length >= 1));
+  assert.match(hunt, /<span class="pol-label" aria-hidden="true"><span class="hunt-who">Spec [A-Z]\.<\/span><span class="hunt-badge">🧭(<b>\+\d+<\/b>)?<\/span><\/span>/); // the name under the photo, and the team
+  assert.equal((hunt.match(/class="hunt-sticky"/g) || []).length, 2); assert.match(hunt, /“The scavenger hunts are extremely helpful\. 🥰🫶🏽”<\/blockquote><figcaption>Donisha K\. · Nov 20 <span class="cup-team-tag tag-central">/);
+  assert.doesNotMatch(hunt, /points|completed|track/i); // a scrapbook, not a live hunt
+  { // one Polaroid per Specialist: the rest of their photos for the clue wait in the larger view, next in line
+    const one = photos.map(p => clues[0].finds.some(f => f[0] === p.id) ? { ...p, by: 'Tré M.' } : p), Q = boot(undefined, false, new Map());
+    Q.run(`photoFilter = 'squad-cup'; photoState = 'done'; photoLive = ${JSON.stringify({ ok: true, photos: one })}; renderPhotos()`);
+    const pile = Q.html('#photo-grid').match(/aria-label="Photos for Clue 1">([\s\S]*?)<\/div>/)[1];
+    assert.equal((pile.match(/class="cup-pol hunt-pol"/g) || []).length, 1); assert.match(pile, /<span class="hunt-who">Tré M\.<\/span><span class="hunt-badge">🧭<b>\+10<\/b><\/span>/);
+    const next = JSON.parse(Q.run(`JSON.stringify(photoNeighbors('${clues[0].finds[0][0]}').list.map(p => p.id))`)), at = next.indexOf(clues[0].finds[0][0]);
+    assert.deepEqual(next.slice(at, at + 11), clues[0].finds.map(f => f[0]));
+  }
   const strip = g.slice(g.indexOf('<div class="scrapbook-reel cup-reel'), g.indexOf('</section>', g.indexOf('id="cup-reel"')));
   assert.match(strip, /class="scrapbook-reel cup-reel is-live" id="cup-reel" role="region" aria-label="Squad Cup photos"/); // the landing strip's styles and engine
   assert.equal((strip.match(/class="reel-snap" data-photo=/g) || []).length, 38); assert.equal((strip.match(/aria-hidden="true" tabindex="-1"/g) || []).length, 19); // shown twice for the loop; the copy never tabbed to
@@ -1191,21 +1226,28 @@ console.log('PASS: Squad Scrapbook: landing entry to the Photo Bucket and Meet t
   // A team sticker filters the whole chapter: spreads, clues, strip, moments and the larger view; the cover stays.
   P.run(`cupTeam = 'central'; renderPhotos()`); g = P.html('#photo-grid');
   assert.match(g, /data-cup-team="central" aria-pressed="true"/); assert.match(g, /Showing the Central Crawlers’ memories\.[\s\S]*data-cup-browse="Central Crawlers">Browse every Central Crawlers photo/);
-  assert.equal((g.match(/class="cup-spread/g) || []).length, 1); assert.equal((g.match(/class="cup-clue"/g) || []).length, 2);
+  assert.equal((g.match(/class="cup-spread/g) || []).length, 1); assert.equal((g.match(/<li class="hunt-clue/g) || []).length, 17); // every clue stays
+  const noCentral = clues.filter(x => !x.finds.some(f => f[1] === 'central')).length;
+  assert.equal((g.match(/class="hunt-empty"/g) || []).length, noCentral); assert.match(g, /No Central Crawlers photos of this one made it into the Photo Bucket\./);
+  assert.equal((g.match(/class="hunt-sticky"/g) || []).length, 1); assert.match(g, new RegExp(`with ${finds.filter(f => f[1] === 'central').length} photos from \\d+ Central Crawlers`));
+  assert.match(g, /<span class="when-shut">\d from the Central Crawlers · flip to reveal<\/span>/); assert.match(g, /aria-controls="hunt-13">[\s\S]*?<span class="when-shut">Flip to reveal<\/span>/);
   assert.equal((g.match(/class="reel-snap" data-photo=/g) || []).length, 8); assert.equal((g.match(/class="cup-moment"/g) || []).length, 6); // squad-wide moments stay
   assert.equal((g.match(/class="cup-pol cover-/g) || []).length, 3);
-  const inView = JSON.parse(P.run('JSON.stringify(photoInView(photoList()).map(p => p.id))')); assert.ok(inView.slice(3).every(id => CENTRAL.test(id))); assert.equal(inView.length, 3 + 3 + 2 + 3); // Samantha A.'s strip photo is already on the cover
+  const inView = JSON.parse(P.run('JSON.stringify(photoInView(photoList()).map(p => p.id))')), cover = cup.cover.map(x => x[0]);
+  assert.ok(inView.slice(3).every(id => teamOf(id) === 'central')); assert.ok(inView.some(id => CENTRAL.test(id)));
+  assert.equal(inView.length, 3 + ids.filter(id => !cover.includes(id) && teamOf(id) === 'central').length); // the cover, then every Central photo once
   for (const t of ['eastern', 'central', 'western']) { // each filter shows exactly that team's verified photos (the cover aside); unconfirmed ones only under All
     P.run(`cupTeam = '${t}'`); const v = JSON.parse(P.run('JSON.stringify(photoInView(photoList()).map(p => p.id))')).slice(3);
-    assert.ok(v.length && v.every(id => teamOf(id) === t), t); assert.ok(!v.some(id => /08b40b|4853ee|76166a|dc238c|90df70/.test(id)), t);
+    assert.ok(v.length && v.every(id => teamOf(id) === t), t); assert.ok(!v.some(id => /08b40b|4853ee|76166a|dc238c/.test(id)), t);
   }
   P.run(`cupTeam = 'central'`);
   assert.match(P.html('#photo-filters'), new RegExp(`Squad Cup <span class="count">${ids.length}</span>`)); // the count ignores the sticker
   P.run(`cupTeam = ''`);
   // Only approved photos, only matching quotes: a photo that's gone drops out; a changed caption hides its quote.
-  const fewer = photos.filter(p => ![cup.diaries[1].photos[0], cup.clues[0].photo, cup.strip[0][0]].includes(p.id)).map(p => p.id === cup.diaries[2].photos[0] ? { ...p, caption: 'Rewritten caption' } : p);
+  const gone = cup.hunts[2].clues[4].finds[0][0]; // clue 15's only photo
+  const fewer = photos.filter(p => ![cup.diaries[1].photos[0], gone, cup.strip[0][0]].includes(p.id)).map(p => p.id === cup.diaries[2].photos[0] ? { ...p, caption: 'Rewritten caption' } : p);
   P.run(`photoLive.photos = ${JSON.stringify(fewer)}; renderPhotos()`); g = P.html('#photo-grid');
-  assert.equal((g.match(/class="cup-spread/g) || []).length, 6); assert.equal((g.match(/class="cup-clue"/g) || []).length, 5); assert.equal((g.match(/class="reel-snap" data-photo=/g) || []).length, 36);
+  assert.equal((g.match(/class="cup-spread/g) || []).length, 6); assert.equal((g.match(/<li class="hunt-clue/g) || []).length, 17); assert.equal((g.match(/class="hunt-empty"/g) || []).length, 2); assert.doesNotMatch(g, new RegExp(gone)); assert.equal((g.match(/class="reel-snap" data-photo=/g) || []).length, 36);
   assert.equal((g.match(/<blockquote class="sp-quote">/g) || []).length, 5); assert.doesNotMatch(g, /90-90-90 rule, how/);
   assert.doesNotMatch(g, new RegExp(cup.diaries[1].photos[1])); // a spread without its lead photo shows none of its photos
   // New Squad Cup photos join as snapshots; a search, or no chapter content, shows the plain grid.
@@ -1218,7 +1260,7 @@ console.log('PASS: Squad Scrapbook: landing entry to the Photo Bucket and Meet t
   T.run(`photoFilter = 'squad-cup'; photoState = 'done'; photoLive = ${JSON.stringify({ ok: true, photos: few })}; renderPhotos()`);
   assert.match(T.html('#photo-grid'), /class="scrapbook-reel cup-reel" id="cup-reel"/); assert.doesNotMatch(T.html('#photo-grid'), /aria-hidden="true" tabindex="-1"|cup-reel-pause/);
 }
-console.log('PASS: Squad Scrapbook Chapter 2: approved photos only, verified quotes and clues, one team filter, strip, moments');
+console.log('PASS: Squad Scrapbook Chapter 2: approved photos only, verified quotes, the Scavenger Hunt, one team filter, strip, moments');
 
 // The Squad Scrapbook strip (drafted Dec 1, finished Dec 2): 15 hand-picked Photo Bucket photos that drift and loop.
 // Previews come from the existing photo-thumbs endpoint (approved photos only), never the whole gallery; each photo

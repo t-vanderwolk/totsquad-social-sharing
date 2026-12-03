@@ -1958,25 +1958,88 @@ a.reel-snap:focus-visible{outline:3px solid var(--plum);outline-offset:3px}
 .sp-doodle{position:absolute;right:16px;bottom:12px;width:44px;height:44px;color:var(--teal-dark);transform:rotate(-8deg)}
 .sp-route{display:block;width:min(100%,240px);height:auto;margin:var(--s4) 0 0;color:var(--plum);fill:#f6d97a}
 
-/* Clues: a Polaroid with a folded note under it; the note opens to the hunt's own words. */
-.cup-clue-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:34px 28px;margin:0;padding:0;list-style:none}
-.cup-clue{position:relative}
-.clue-photo{width:100%} /* a button doesn't stretch by itself */
-.cup-clue:nth-child(3n+1) .clue-photo{--tilt:-2deg}.cup-clue:nth-child(3n+2) .clue-photo{--tilt:1.5deg}.cup-clue:nth-child(3n) .clue-photo{--tilt:-.8deg}
-.clue-by{margin:10px 0 8px;font:600 14px var(--sans);color:var(--plum-text);text-align:center}
-.clue-flip{position:relative;display:grid;gap:2px;width:100%;min-height:44px;padding:12px 16px 14px;border:0;border-radius:2px;font:inherit;text-align:left;cursor:pointer;color:var(--plum-ink);
-  background:linear-gradient(225deg,#e9dfc9 0 16px,transparent 16px),linear-gradient(170deg,#fff7df,#fbefd2);box-shadow:0 1px 1px #3b213914,0 8px 14px -10px #3b213966;transform:rotate(-1deg)}
-.clue-flip::after{content:'';position:absolute;top:0;right:0;width:16px;height:16px;background:linear-gradient(225deg,transparent 50%,#d9caa8 50%)}
-.clue-num{font:800 12px/1 var(--sans);letter-spacing:.08em;color:#b0567a}
-.clue-psst{font:600 18px/1.3 var(--hand)}
-.clue-flip:hover{transform:rotate(0)}
-.clue-flip:focus-visible{outline:3px solid var(--plum);outline-offset:3px}
-.cup-clue.is-open .clue-flip{background:linear-gradient(170deg,#f3eaf1,#ece0ea)}
-.cup-clue.is-open .clue-flip::after{display:none}
-.clue-back{margin:-2px 6px 0;padding:14px 16px 12px;border:1.5px dashed #d9c7d6;border-top:0;background:#fffdf8;color:var(--body);font-size:15px;line-height:1.5}
-.clue-back p{margin:0 0 8px}
-.clue-title{font:700 17px/1.3 var(--serif);color:var(--plum-ink)}
-.clue-src{font-size:13px;color:var(--muted)}
+/* The Scavenger Hunt: a sheet of mint graph paper inside the chapter. Each clue is a folded envelope (number, emoji hint,
+   handwritten title); opening one lays the hunt's own words on a lined note with a FOUND! stamp, beside a pile of
+   Polaroids, one per Specialist. An open clue takes the whole row. Motion follows a press only. */
+.cup-hunt{position:relative;padding:clamp(28px,4vw,46px) clamp(16px,3.2vw,38px) clamp(30px,4vw,44px);border-radius:3px;
+  background:linear-gradient(#bfe5d955 1px,transparent 1px) 0 0/22px 22px,linear-gradient(90deg,#bfe5d955 1px,transparent 1px) 0 0/22px 22px,#fbfdf9;
+  box-shadow:inset 0 0 0 1px #d6ebe3,0 14px 30px -24px #3b213955}
+.cup-hunt::before{content:'';position:absolute;top:-12px;left:50%;width:130px;height:26px;transform:translateX(-50%) rotate(-2deg);background:repeating-linear-gradient(90deg,var(--tape-lav) 0 10px,var(--tape-lav2) 10px 20px);box-shadow:0 1px 2px #3b21391a}
+.hunt-head{position:relative;padding-right:clamp(0px,8vw,90px)}
+.hunt-title{margin:0;line-height:1}
+.cut-sm{gap:6px 14px}
+.cut-sm b{font-size:clamp(25px,4vw,42px)}
+.hunt-sub{margin:14px 0 0;font:600 clamp(19px,2.4vw,23px)/1.3 var(--hand);color:#b0567a;transform:rotate(-1.5deg);width:max-content;max-width:100%}
+.hunt-lead{max-width:62ch;margin:var(--s4) 0 0;color:var(--plum-text);line-height:1.55}
+.hunt-d{position:absolute;width:42px;height:42px;color:var(--teal-dark);pointer-events:none}
+.hunt-d.hd1{right:0;top:-6px;transform:rotate(12deg)}
+.hunt-d.hd2{right:clamp(40px,7vw,80px);top:clamp(64px,8vw,96px);width:36px;height:36px;color:#b0567a;transform:rotate(-10deg)}
+.hunt-d.hd3{right:6px;bottom:-4px;width:46px;height:46px;color:var(--plum);transform:rotate(-6deg)}
+.hunt-stickies{display:flex;flex-wrap:wrap;gap:var(--s5);margin:var(--s6) 0 0}
+.hunt-sticky{position:relative;flex:0 1 270px;margin:0;padding:18px 18px 14px;background:#fff6d8;box-shadow:0 1px 1px #3b213912,0 10px 18px -12px #3b213966;transform:rotate(-1.4deg)}
+.hunt-sticky:nth-child(2){background:#fde7dc;transform:rotate(1.2deg)}
+.hunt-sticky::before{content:'';position:absolute;top:-9px;left:50%;width:62px;height:18px;transform:translateX(-50%) rotate(3deg);background:repeating-linear-gradient(-45deg,var(--tape-mint) 0 6px,var(--tape-mint2) 6px 12px)}
+.hunt-sticky blockquote{margin:0;font:600 18px/1.35 var(--hand);color:var(--plum-ink)}
+.hunt-sticky figcaption{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font:600 13px/1.4 var(--sans);color:var(--plum-text)}
+.hunt-round{margin:var(--s8) 0 0}
+.hunt-ticket{margin:0}
+.hunt-round-title{margin:10px 0 var(--s5);font:700 clamp(19px,2.3vw,23px)/1.25 var(--serif);color:var(--plum-ink)}
+.hunt-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:24px 18px;margin:0;padding:0;list-style:none}
+.hunt-clue{position:relative;min-width:0}
+.hunt-clue.is-open{grid-column:1/-1}
+.hunt-env{position:relative;display:grid;grid-template-columns:auto 1fr;align-content:start;gap:10px 8px;width:100%;min-height:154px;padding:16px 16px 18px;border:0;border-radius:3px;font:inherit;text-align:left;cursor:pointer;color:var(--plum-ink);
+  background:linear-gradient(160deg,#fff7df,#f8ebcd);box-shadow:0 1px 1px #3b213914,0 10px 16px -12px #3b213977;transform:rotate(var(--r,-1deg));transition:transform .18s ease,box-shadow .18s ease;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 6px),94% 100%,86% calc(100% - 5px),77% 100%,68% calc(100% - 6px),58% 100%,48% calc(100% - 5px),38% 100%,28% calc(100% - 6px),18% 100%,9% calc(100% - 5px),0 100%)}
+.hunt-env::before{content:'';position:absolute;inset:0 0 auto;height:46px;background:linear-gradient(#efe0bd,#f4e6c6);clip-path:polygon(0 0,100% 0,50% 100%);opacity:.75} /* the envelope flap */
+.hunt-clue:nth-child(3n+2) .hunt-env{--r:1.2deg;background:linear-gradient(160deg,#f6eef5,#ecdfea)}
+.hunt-clue:nth-child(3n+2) .hunt-env::before{background:linear-gradient(#e3d1e0,#eadbe7)}
+.hunt-clue:nth-child(3n) .hunt-env{--r:-.4deg;background:linear-gradient(160deg,#eef8f3,#ddefe7)}
+.hunt-clue:nth-child(3n) .hunt-env::before{background:linear-gradient(#cfe7dd,#d9ede5)}
+.hunt-env>*{position:relative}
+.hunt-num{justify-self:start;padding:.05em .3em .1em;font:800 30px/1 var(--serif);color:var(--plum-ink);background:#fffdf8;box-shadow:0 1px 1px #3b213926,0 3px 6px -2px #3b213930;transform:rotate(-4deg)}
+.is-bonus .hunt-num{font:900 15px/1.4 var(--sans);letter-spacing:.04em;color:#fffdf8;background:var(--plum)}
+.hunt-hint{justify-self:end;font-size:28px;line-height:1;transform:rotate(8deg)}
+.hunt-name{grid-column:1/-1;font:600 18px/1.3 var(--hand)}
+.hunt-more{grid-column:1/-1;align-self:end;font:600 12.5px/1.35 var(--sans);color:var(--plum-text)}
+.hunt-env .when-open,.is-open .hunt-env .when-shut{display:none}
+.is-open .hunt-env .when-open{display:inline}
+.hunt-env:hover{transform:rotate(0) translateY(-2px);box-shadow:0 1px 1px #3b213914,0 16px 22px -14px #3b213988}
+.hunt-env:focus-visible{outline:3px solid var(--plum);outline-offset:4px}
+.is-open .hunt-env{grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;min-height:0;padding:12px 18px;transform:none;clip-path:none}
+.is-open .hunt-env::before{display:none}
+.is-open .hunt-name,.is-open .hunt-more{grid-column:auto}
+.is-open .hunt-hint{justify-self:start;order:-1}
+.is-open .hunt-num{order:-2}
+.hunt-back{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:var(--s6) var(--s8);align-items:start;margin:14px 0 4px}
+.hunt-paper{position:relative;padding:22px 20px 16px;border-radius:2px;color:var(--body);font-size:15.5px;line-height:1.55;transform:rotate(-.6deg);
+  background:repeating-linear-gradient(transparent 0 27px,#e7dce6 27px 28px) 0 16px/100% 28px,#fffdf8;box-shadow:0 1px 1px #3b213912,0 12px 22px -14px #3b213955}
+.hunt-paper::before{content:'';position:absolute;top:-12px;left:-5px;width:13px;height:42px;border:2.5px solid #9d8fa6;border-radius:8px;transform:rotate(-8deg)} /* a paper clip */
+.hunt-paper::after{content:'';position:absolute;top:-4px;left:-1px;width:5px;height:26px;border:2.5px solid #9d8fa6;border-bottom:0;border-radius:6px 6px 0 0;transform:rotate(-8deg)}
+.hunt-paper p{margin:0 0 9px}
+.hunt-meta{font:700 12px/1.4 var(--sans);letter-spacing:.04em;color:#b0567a;padding-right:108px}
+.hunt-clue-title{font:700 19px/1.3 var(--serif);color:var(--plum-ink)}
+.hunt-note-line{display:flex;gap:8px;align-items:flex-start;font-weight:600;color:var(--teal-dark)}
+.hunt-tick{flex:none;width:20px;height:20px;color:var(--teal-dark);stroke-width:2.4}
+.hunt-stamp{position:absolute;top:12px;right:12px;padding:4px 10px 3px;border:3px solid #b0567a;border-radius:7px;font:900 17px/1.1 var(--sans);letter-spacing:.06em;color:#b0567a;background:#fffdf8cc;transform:rotate(-11deg)}
+.hunt-evidence{display:grid;gap:var(--s3);min-width:0}
+.hunt-pile{display:flex;flex-wrap:wrap;padding:14px 0 0 8px}
+.hunt-pol{width:clamp(104px,10.5vw,124px);margin:0 0 18px -6px;padding:6px 6px 7px}
+.hunt-pol:nth-child(4n+1){--tilt:-3deg}.hunt-pol:nth-child(4n+2){--tilt:2.5deg;margin-top:10px}.hunt-pol:nth-child(4n+3){--tilt:-1.2deg}.hunt-pol:nth-child(4n){--tilt:3.4deg;margin-top:6px}
+.hunt-pol:first-child::before{content:'';position:absolute;z-index:1;top:-9px;left:62%;width:50px;height:16px;transform:translateX(-50%) rotate(-4deg);background:repeating-linear-gradient(-45deg,var(--tape-mint) 0 6px,var(--tape-mint2) 6px 12px)}
+.hunt-pol:hover,.hunt-pol:focus-visible{z-index:5;transform:rotate(0) translateY(-6px) scale(1.04)} /* the picked photo comes to the front */
+.pol-label{display:block;margin-top:6px;font:600 14px/1.2 var(--hand);color:var(--plum-ink);text-align:center}
+.hunt-who{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.hunt-badge{position:absolute;top:-9px;left:-7px;display:inline-flex;align-items:center;gap:2px;padding:2px 7px;border-radius:999px;font:700 11px/1.5 var(--sans);color:var(--plum-text);background:#fffdf8;box-shadow:0 0 0 1.5px #e3d4e1,0 3px 6px -2px #3b213940;transform:rotate(-6deg)}
+.hunt-badge b{font-weight:800}
+.hunt-empty{display:flex;gap:10px;align-items:center;margin:0;padding:18px;border:2px dashed #cfe0d9;border-radius:6px;font:600 17px/1.4 var(--hand);color:var(--plum-text);background:#fbfdf9}
+.hunt-empty-icon{flex:none;width:30px;height:30px;color:var(--teal-dark)}
+.hunt-close{justify-self:end;min-height:44px;padding:8px 4px}
+@media (prefers-reduced-motion:no-preference){
+  .hunt-clue.is-open .hunt-back{transform-origin:top center;animation:hunt-flip .32s cubic-bezier(.2,.7,.3,1)}
+  .hunt-clue.is-open .hunt-stamp{animation:hunt-stamp .34s .16s cubic-bezier(.3,1.6,.5,1) both}
+}
+@keyframes hunt-flip{from{opacity:0;transform:perspective(900px) rotateX(-55deg)}}
+@keyframes hunt-stamp{from{opacity:0;transform:rotate(-11deg) scale(1.9)}}
 
 /* The memory strip: the landing page's strip, inside the chapter's paper. */
 .cup-reel{margin:0 calc(-1 * clamp(14px,4vw,48px));padding:22px 0 24px}
@@ -2000,9 +2063,7 @@ button.reel-snap{border:0;font:inherit;color:inherit;cursor:zoom-in}
 .cup-burst i{position:absolute;left:-4px;top:-4px;width:9px;height:9px;background:#f6d97a;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:cup-pop .8s ease-out forwards}
 .cup-burst i:nth-child(3n+1){background:var(--plum)}.cup-burst i:nth-child(3n+2){background:var(--teal)}
 @keyframes cup-pop{from{transform:rotate(var(--a)) translateY(0) scale(.4);opacity:1}to{transform:rotate(var(--a)) translateY(calc(-1 * var(--d))) scale(1);opacity:0}}
-@media (prefers-reduced-motion:no-preference){.clue-back{transform-origin:top;animation:cup-unfold .22s ease-out}}
-@keyframes cup-unfold{from{opacity:0;transform:scaleY(.7)}}
-@media (prefers-reduced-motion:reduce){.cup-pol,.cup-sticker{transition:none}}
+@media (prefers-reduced-motion:reduce){.cup-pol,.cup-sticker,.hunt-env{transition:none}}
 
 @media (max-width:760px){
   .cup-head{grid-template-columns:1fr;padding-bottom:44px}
@@ -2019,5 +2080,14 @@ button.reel-snap{border:0;font:inherit;color:inherit;cursor:zoom-in}
   .sp-photos{gap:12px}
   .sp-lead{width:min(100%,420px)}
   .cup-reel{margin:0 calc(-1 * clamp(14px,4vw,48px))}
-  .clue-photo{width:min(100%,280px);margin:0 auto} /* six clues stay a short scroll on a phone */
+  .hunt-head{padding-right:0}
+  .hunt-d.hd1{width:34px;height:34px;top:-18px}.hunt-d.hd2,.hunt-d.hd3{display:none}
+  .hunt-list{grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:18px 14px}
+  .hunt-env{min-height:138px;padding:14px 12px 16px}
+  .hunt-num{font-size:26px}
+  .is-open .hunt-env{grid-template-columns:auto auto minmax(0,1fr);padding:12px 14px}
+  .is-open .hunt-more{grid-column:1/-1}
+  .hunt-back{grid-template-columns:1fr;gap:var(--s5)}
+  .hunt-pile{padding-left:0;gap:0 10px}
+  .hunt-pol{width:calc(50% - 5px);max-width:170px;margin:0 0 18px}
 }
