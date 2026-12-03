@@ -90,7 +90,7 @@ For the cover, save a 4:5 image (e.g. 448×560 JPG) in `images/` and set `thumbn
 - **Reels page data (`reels-data.js`):** a public copy of the Reels – Status Report sheet (titles, leads, status, dates) for the public pages. It never holds briefs or "Future ideas" rows: signed-in creators read those live from the Creators Club script. Refresh it with `MENTOR_KEY='<coordinator password>' node scripts/sync-from-google.cjs`. Videos stay in Drive.
 - **Idea Bank (creators only):** ideas live in the "Creators Club ideas" sheet and load only after sign-in. Signed-in creators edit the ideas credited to them; coordinators edit every idea; every pitch is added there right away marked "Just pitched". Keep `ideas` in `content.js` empty: that file is public (the validator checks).
 - **What’s new (creators only):** the landing page’s What’s new list shows the latest pitches, idea edits, finished videos and B-roll and pitch-box ideas. Applications aren’t listed: only coordinators see applicants. It reads the "Creators Club activity" sheet in the Creators Club folder; delete a row there to remove it from the feed.
-- **Open casting call (Send your video):** a project with `openCall` in `content.js` gets a guided, no-password Find the toy → Film it → Send it flow on its casting card. The script only accepts videos for titles listed in `OPEN_CASTING` (apps-script/upload.gs), saves them to that project's folder under the sender's name, and never returns a Drive link. To open or close a call, update both.
+- **Open casting call (Send your video):** a project with `openCall` in `content.js` gets a guided, no-password Find the toy → Film it → Send it flow on its casting card. The script only accepts videos for titles listed in `OPEN_CASTING` (apps-script/upload.gs; posted calls can ask for photos too, see below), saves them to that project's folder under the sender's name, and never returns a Drive link. To open or close a call, update both.
 - **Casting calls creators post:** any creator signed in with their own password (or a coordinator) can post a casting call from Casting now, My ideas or an idea in the Idea Bank. Calls live on the “Casting calls” tab of the Creators Club program sheet (`call-save`, `call-status`, `?action=casting` in apps-script/upload.gs). *Creators Club only* calls are live right away for signed-in creators and take uploads only with a sign-in. *Public* calls are live for the Club right away and appear on the public page (no-password uploads) only after a coordinator approves them in Coordinator tools → Casting calls; a creator’s edit to the wording sends an approved call back for approval. Posting from your own idea moves it from Idea to Casting. Signed-out visitors get approved public calls only, with the poster’s first name; reading never creates a sheet or tab.
 - **My ideas:** replaces My drafts. Ideas credited to you or led by you, grouped by stage, your casting calls with their status and response counts, and pitches saved on this device. A summary card sits on the dashboard.
 - **Pitch an idea to the Squad:** the landing page's "Got an idea for a Squad Reel?" box (signed-out visitors, no password) adds a row to the "Squad pitches for review" sheet in the Creators Club folder for Sarah and Taylor to review. These don't appear in the Idea Bank until someone adds them (Status: Added to Idea Bank).
@@ -226,3 +226,20 @@ Signed-in creators see every call on their dashboard and can Watch or Copy link 
 - The list is cached for 3 minutes. A finished upload clears it, and coordinators have "Refresh from Drive" in the videos dialog.
 - To check after deploying, run `checkCastVideos()` in the Apps Script editor. It logs each call, its video count and
   whether its folder is link-viewable.
+
+## Casting calls for photos, videos or both
+
+Posting or editing a casting call asks **What should people submit?**: Videos only (the default, and every call saved
+before Dec 3, 2026), Photos only, or Photos or videos. It's saved in the **What to send** column of the Casting calls tab
+(added at the end of the tab the first time a call is saved; empty means Videos). The calls in `content.js` take videos.
+
+- Every label follows it: the card's button (Send your video / Send your photos / Send your submission), the first step
+  (Film it / Take your photos / Prepare your submission), the file field, the send button, the gallery and the dashboard.
+  Photo calls drop the video framing (9:16, 2 GB): the creator's own directions say what to shoot.
+- The script checks every file against the call (`cast-start`). Photos: JPEG, PNG, WebP, HEIC or HEIF, up to 25 MB each.
+  Videos: as before, up to 2 GB each. Photo and mixed calls take several files at once. Files land in the same
+  `<call>/<name>` folders.
+- The gallery lists photos only for calls that ask for them (a video call's folder reads as it always has). Signed-in
+  creators get **View** (Drive's viewer, in the same dialog) and Copy link. Signed out, a photo shows only who sent it and
+  when, never the photo or a preview of it.
+- An approved public call that changes what people submit goes back for approval, like a change to its wording.

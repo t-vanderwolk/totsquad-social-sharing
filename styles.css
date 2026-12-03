@@ -1520,6 +1520,9 @@ svg.art .art-guide{stroke-opacity:.75}
 .player{display:flex;justify-content:center;margin:0 0 var(--s3)}
 .player iframe{display:block;width:min(100%, calc(72vh * 9 / 16));aspect-ratio:9/16;height:auto;border:0;border-radius:var(--r-md);background:#000}
 .player-actions{justify-content:center}
+/* A casting call photo opens in the same dialog through Drive's viewer: a 4:5 frame (portrait headshots, the usual ask), on a light mat, not black. */
+.player-photo iframe{width:min(100%, calc(72vh * 4 / 5));aspect-ratio:4/5;background:var(--linen)}
+.call-media{margin-top:var(--s4)}
 
 
 /* ---------- Weekly Brief: editorial reading experience ---------- */
@@ -1865,6 +1868,7 @@ a.reel-snap:focus-visible{outline:3px solid var(--plum);outline-offset:3px}
 .player iframe{position:relative;transition:opacity .25s ease}
 .player iframe.player-waiting{opacity:0}
 @media (prefers-reduced-motion:reduce){.player iframe{transition:none}}
+.player-photo .player-poster{width:min(100%, calc(72vh * 4 / 5));aspect-ratio:4/5;background:var(--linen)} /* casting call photos */
 
 /* The Squad Scrapbook, Chapter 2: The Squad Cup (Dec 2, 2026). The same cream paper, Polaroids and washi tape as
    Meet the Squad, a little louder: cutout letters, team stickers, diary spreads, folded clue notes, the memory strip

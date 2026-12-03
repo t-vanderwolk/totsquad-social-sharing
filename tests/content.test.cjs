@@ -594,6 +594,87 @@ console.log('PASS: claimed cards and applicants');
 }
 console.log('PASS: creator casting calls, My ideas');
 
+// Casting calls ask for videos, photos or both (Dec 3, 2026): every label follows the call, files are checked against it
+// on the page (and again by the script), calls without a type stay video, and the gallery names what was actually sent.
+(async () => {
+  const c = boot(), calls = JSON.stringify([
+    { id:'call-h', title:'Let me pick your stroller based solely on vibes.', audience:'network', media:'photo', description:'Your vibe, your stroller.', instructions:'I just need headshots!', steps:[], questions:['Song on repeat, favorite childhood movie, go to coffee order'], deadline:'', lead:'Kristin Jenkins', open:true, status:'open', review:'', mine:false, responses:0 },
+    { id:'call-m', title:'Say Hi', audience:'network', media:'both', description:'A hello.', instructions:'A photo or a 5-second hello.', steps:[], questions:[], deadline:'', lead:'Taylor Vanderwolk', open:true, status:'open', review:'', mine:true, responses:0 },
+    { id:'call-v', title:'Squad Cup Signal', audience:'network', description:'Choose your side.', instructions:'5 to 10 second video.', steps:[], questions:[], deadline:'', lead:'Victoria Mattson', open:true, status:'open', review:'', mine:false, responses:0 }]);
+  c.run(`liveCalls = ${calls}; castVideos = { ok:true, calls:[] }; castVideosState = 'done'; renderCasting();`);
+  let h = c.html('#casting-projects');
+  assert.match(h, /data-project="call-h">Send your photos<\/button>/); assert.match(h, /<span>Photograph:<\/span> I just need headshots!/); assert.match(h, /No photos sent in yet\./);
+  assert.match(h, /data-project="call-m">Send your submission<\/button>/); assert.match(h, /<span>Send:<\/span> A photo or a 5-second hello\./); assert.match(h, /No submissions yet\./);
+  assert.match(h, /data-project="call-v">Send your video<\/button>/); assert.match(h, /<span>Film:<\/span> 5 to 10 second video\./); // no type on record: a video call, as before
+  assert.match(h, /data-project="meet-the-squad-part-2">Send your video<\/button>/); assert.match(h, /data-project="round-up-pointing">Film &amp; answer<\/button>/); // the content.js calls are unchanged
+  // A photo call's flow: Take your photos → Answer the questions → Send it, with no video framing anywhere.
+  c.run("openCast('call-h', 1)"); let b = c.html('#modal-body');
+  assert.match(b, /<li aria-current="step">1 · Take your photos<\/li><li>2 · Answer the questions<\/li><li>3 · Send it<\/li>/); assert.match(b, /<h3>Take your photos<\/h3>/); assert.match(b, /<ol class="cast-howto"><li>I just need headshots!<\/li><\/ol>/); assert.match(b, />I have my photos<\/button>/);
+  c.run("openCast('call-h', 3)"); b = c.html('#modal-body');
+  assert.match(b, /<label for="cs-file">Your photos<\/label>\s*<input id="cs-file" type="file" accept="image\/jpeg,image\/png,image\/webp,image\/heic,image\/heif,\.heic,\.heif" multiple required>/);
+  assert.match(b, /JPEG, PNG, WebP or HEIC, up to 25 MB each\. Pick all your photos at once\. Your first name and last initial show on this call for every specialist\. Signed-in Creators Club members can see the photos\./);
+  assert.doesNotMatch(b, /9:16|Vertical|video|filmed|footage/i); assert.match(b, /agreed to be photographed/); assert.match(b, />Send my photos &amp; answers<\/button>/);
+  c.run("openCast('call-m', 2)"); b = c.html('#modal-body');
+  assert.match(b, /1 · Prepare your submission/); assert.match(b, /<label for="cs-file">Your photos or videos<\/label>\s*<input id="cs-file" type="file" accept="video\/\*,image\/jpeg,[^"]*\.heif" multiple required>/); assert.match(b, />Send my submission<\/button>/);
+  c.run("openCast('call-v', 2)"); b = c.html('#modal-body');
+  assert.match(b, /1 · Film it/); assert.match(b, /<input id="cs-file" type="file" accept="video\/\*" required>/); assert.match(b, /Vertical \(9:16\), up to 2 GB each\./); assert.match(b, />Send my video<\/button>/); // as before
+  // Files are checked against the call before anything uploads; a HEIC with no type goes up as image/heic.
+  const file = (name, type, size = 3e6) => ({ name, type, size });
+  assert.match(c.run(`castFileProblem('photo', ${JSON.stringify(file('clip.mov', 'video/quicktime'))})`), /This call takes photos/);
+  assert.match(c.run(`castFileProblem('photo', ${JSON.stringify(file('big.jpg', 'image/jpeg', 30 * 1024 ** 2))})`), /up to 25 MB/);
+  assert.match(c.run(`castFileProblem('photo', ${JSON.stringify(file('scan.pdf', 'application/pdf'))})`), /can’t be sent/);
+  assert.equal(c.run(`castFileProblem('photo', ${JSON.stringify(file('IMG_1.HEIC', ''))})`), ''); assert.equal(c.run(`castFileType(${JSON.stringify(file('IMG_1.HEIC', ''))})`), 'image/heic');
+  assert.match(c.run(`castFileProblem('video', ${JSON.stringify(file('me.jpg', 'image/jpeg'))})`), /Choose videos up to 2 GB/); // video calls: as before
+  assert.equal(c.run(`castFileProblem('both', ${JSON.stringify(file('me.png', 'image/png'))})`), ''); assert.equal(c.run(`castFileProblem('both', ${JSON.stringify(file('hi.mp4', 'video/mp4', 1.5 * 1024 ** 3))})`), '');
+  assert.match(c.run(`castFileProblem('both', ${JSON.stringify(file('notes.txt', 'text/plain'))})`), /photos \(JPEG, PNG, WebP or HEIC\) or videos/);
+  // Sending a mix to a "Photos or videos" call: each file starts with its own type; the thank-you names what went.
+  const sent = []; c.ctx.setTimeout = () => {}; c.ctx.document.getElementById = id => c.el('#' + id);
+  c.run(`uploadRequest = async req => { globalThis.__sent.push(req); return { ok: true, uploadUrl: 'https://upload.example/' + req.fileName }; }; putFile = async (url, f, p, type) => { globalThis.__put.push([f.name, type]); return ''; };`);
+  c.ctx.__sent = sent; c.ctx.__put = [];
+  c.run("openCast('call-m', 2)"); Object.assign(c.el('#cs-name'), { value: 'Pat Lee' }); Object.assign(c.el('#cs-contact'), { value: '' }); c.el('#cs-agree').checked = true;
+  c.el('#cs-file').files = [file('IMG_2.HEIC', ''), file('hello.mp4', 'video/mp4')]; c.el('#cs-go').disabled = false;
+  for (const i of [0, 1]) Object.assign(c.el('#cast-' + i), { querySelector: () => ({ value: 0, textContent: '' }), classList: { add() {} } });
+  await c.run("sendCast(projectById('call-m'))");
+  assert.deepEqual(sent.filter(r => r.action === 'cast-start').map(r => [r.project, r.fileName, r.type]), [['Say Hi', 'IMG_2.HEIC', 'image/heic'], ['Say Hi', 'hello.mp4', 'video/mp4']]);
+  assert.deepEqual(JSON.parse(JSON.stringify(c.ctx.__put)), [['IMG_2.HEIC', 'image/heic'], ['hello.mp4', 'video/mp4']]);
+  assert.match(c.html('#modal-body'), /<h3>Your submission is in!<\/h3><p>Thanks, Pat\. We have 2 files for Say Hi/);
+  // The gallery: photos get a camera card and View; videos keep their length and Watch; the count names what's there.
+  c.run(`castVideos = { ok:true, calls:[{ title:'Say Hi', media:'both', count:2, videos:[
+    { id:'1photoAbcdefghijklmnopqrstuv', kind:'photo', from:'Pat Lee', title:'IMG 2', sent:'2026-12-03T10:00:00Z', url:'https://drive.google.com/file/d/1photoAbcdefghijklmnopqrstuv/view', thumbnail:'https://lh3.googleusercontent.com/ph=s400', length:'' },
+    { id:'1videoAbcdefghijklmnopqrstuv', from:'Pat Lee', title:'Hello', sent:'2026-12-03T09:00:00Z', url:'https://drive.google.com/file/d/1videoAbcdefghijklmnopqrstuv/view', thumbnail:'https://lh3.googleusercontent.com/vi=s400', length:'0:05' }] },
+    { title:'Let me pick your stroller based solely on vibes.', media:'photo', count:1, videos:[{ id:'1headAbcdefghijklmnopqrstuvw', kind:'photo', from:'Kristin Jenkins', title:'Headshot', sent:'2026-12-03T08:00:00Z', url:'https://drive.google.com/file/d/1headAbcdefghijklmnopqrstuvw/view', thumbnail:'' }] }] }; castVideosState = 'done'; renderCasting();`);
+  h = c.html('#casting-projects');
+  assert.match(h, /data-project="call-m">View 2 submissions sent in<\/button>/); assert.match(h, /data-project="call-h">View 1 photo sent in<\/button>/);
+  c.run("openCastVideos('call-m')"); b = c.html('#modal-body');
+  assert.match(b, /2 submissions sent in, newest first\./);
+  assert.match(b, /<article class="clip-card tint-plum clip-photo"><div class="clip-thumb" data-art="camera"><img src="https:\/\/lh3\.googleusercontent\.com\/ph=s400"[^>]*><\/div>\s*<h3>Pat Lee<\/h3><p>Photo · IMG 2 · /);
+  assert.match(b, /data-watch="1photoAbcdefghijklmnopqrstuv" data-watch-photo [^>]*>View<\/button>/); assert.match(b, /data-done="Photo link copied\."/);
+  assert.match(b, /<span class="clip-length">0:05<\/span>/); assert.match(b, /data-watch="1videoAbcdefghijklmnopqrstuv" data-watch-title[^>]*>Watch<\/button>/);
+  c.run("openCastVideos('call-h')"); b = c.html('#modal-body'); assert.match(b, /1 photo sent in, newest first/); assert.match(b, /data-art="camera"><svg/); // no preview yet: the camera drawing
+  c.run("openPlayer.photo = true; openPlayer('1photoAbcdefghijklmnopqrstuv', 'Pat Lee', 'https://drive.google.com/file/d/1photoAbcdefghijklmnopqrstuv/view', 'call-m', false, '')"); b = c.html('#modal-body');
+  assert.match(b, /class="player player-photo"/); assert.match(b, /title="Pat Lee, photo"/); assert.match(b, />Back to all submissions<\/button>/);
+  // Signed out: who sent photos, never the photos themselves (the script sends none); videos keep their preview.
+  const o = boot(undefined, false, new Map());
+  o.run(`liveCalls = [{ id:'call-pub', title:'Headshot Day', audience:'public', media:'photo', description:'x', instructions:'A headshot.', steps:[], questions:[], deadline:'', lead:'Lora' }]; castVideos = { ok:true, public:true, calls:[{ title:'Headshot Day', media:'photo', count:2, videos:[{ kind:'photo', from:'Pat L.', sent:'2026-12-03T10:00:00Z' }, { kind:'photo', from:'Amy M.', sent:'2026-12-02T10:00:00Z' }] }] }; castVideosState = 'done'; renderCasting();`);
+  h = o.html('#casting-projects'); assert.match(h, /See who sent photos \(2\)/); assert.doesNotMatch(h, /call-videos-peek/);
+  o.run("openCastVideos('call-pub')"); b = o.html('#modal-body');
+  assert.match(b, /2 specialists have sent photos, newest first\. Creators Club members can see the photos\. <a [^>]*>Sign in<\/a> to see them\./); assert.doesNotMatch(b, /<img|data-watch|data-copy/);
+  // The post form: "What should people submit?", with the fields named to match; an older call reads as Videos only.
+  c.run("openPanel('call-new',{})"); b = c.html('#modal-body');
+  assert.match(b, /<legend>What should people submit\?<\/legend>/); assert.match(b, /value="video" checked><span><strong>Videos only<\/strong>/); assert.match(b, /value="photo"><span><strong>Photos only<\/strong>/); assert.match(b, /value="both"><span><strong>Photos or videos<\/strong>/);
+  assert.match(b, /id="cf-what-l">What should people film\?<\/label>/);
+  c.run("openPanel('call-edit',{call:'call-m'})"); b = c.html('#modal-body'); assert.match(b, /value="both" checked/); assert.match(b, /id="cf-what-l">What should people send\?<\/label>/);
+  c.run(`liveCalls.push({ id:'call-old', title:'Old Call', audience:'network', description:'x', instructions:'y', steps:[], questions:[], deadline:'', lead:'Taylor Vanderwolk', open:true, status:'open', mine:true }); openPanel('call-edit',{call:'call-old'})`);
+  assert.match(c.html('#modal-body'), /value="video" checked/);
+  // Dashboard (club.js): the casting card, My active projects and the coordinators' view use the same words.
+  c.run(require('node:fs').readFileSync(root + '/club.js', 'utf8'));
+  const cc = c.run('castingCard()'); assert.match(cc, /data-project="call-h">Send your photos<\/button>/); assert.match(cc, /data-project="call-m">Send your submission<\/button>/); assert.match(cc, /data-project="call-v">Send your video<\/button>/);
+  c.run('liveIdeas = []'); const rows = JSON.parse(c.run('JSON.stringify(activeProjects())')); const mine = rows.find(r => r.title === 'Say Hi');
+  assert.match(mine.links[0], />View 2 submissions<\/button>/); assert.equal(mine.next, 'See what’s come in so far.');
+  const tab = c.run(`coordCalls({ calls: ${calls} })`); assert.match(tab, /<dt>People submit<\/dt><dd>Photos<\/dd>/); assert.match(tab, /<dt>What to photograph<\/dt><dd>I just need headshots!<\/dd>/); assert.match(tab, /<dt>People submit<\/dt><dd>Videos<\/dd>/);
+  console.log('PASS: casting calls for photos, videos or both');
+})().catch(err => { console.error(err); process.exit(1); });
+
 // Idea Bank while the sheet loads: placeholders, never the empty "Pitch an idea" state; a failed load says so.
 {
   const L = boot({ ideas: [] });
@@ -775,7 +856,7 @@ console.log('PASS: creators add ideas; B-roll links only for signed-in creators'
   // Senders are told who can watch: no more "only the team can see them".
   const js = fs.readFileSync(root + '/script.js', 'utf8');
   assert.doesNotMatch(js, /only the Creators Club team can see them|safe in the Squad’s private Drive/);
-  assert.match(js, /Your first name, last initial and a preview image show on this call for every specialist\. Signed-in Creators Club members can watch the videos\./); // senders are told
+  assert.equal(me.run("castFileNote('video', 0)"), 'Vertical (9:16), up to 2 GB each. Your first name, last initial and a preview image show on this call for every specialist. Signed-in Creators Club members can watch the videos.'); // senders are told (unchanged for video calls)
 }
 console.log('PASS: casting call videos: previews for everyone, links for creators');
 

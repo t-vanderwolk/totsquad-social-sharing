@@ -400,7 +400,7 @@ assert.match(t6.post({ action: 'account-login', name: 'Kristin Smith', password:
   // Signed out, or with the shared password: no posting.
   assert.equal(t10.post({ action: 'call-save', call: { title: 'X' } }).locked, true);
   assert.equal(t10.post({ action: 'call-save', key: 'shared-test-pass', call: { title: 'X' } }).locked, true);
-  assert.match(t10.post({ action: 'call-save', key: kk, call: { title: 'Stroller Fold Race', description: 'Fastest fold wins.' } }).error, /film/);
+  assert.match(t10.post({ action: 'call-save', key: kk, call: { title: 'Stroller Fold Race', description: 'Fastest fold wins.' } }).error, /send/);
   assert.match(t10.post({ action: 'call-save', key: kk, call: { title: 'Stroller Fold Race', description: 'x', instructions: 'y', deadline: '2020-01-01' } }).error, /passed/);
   assert.match(t10.post({ action: 'call-save', key: kk, call: { title: 'Meet the Squad, Part 2: Pass the Toy', description: 'x', instructions: 'y' } }).error, /already uses/);
   // A Creators Club call: live for signed-in creators, never shown signed out.
@@ -617,6 +617,72 @@ console.log('PASS: B-roll library sync');
   assert.match(t.get({ action: 'cast-videos', key: kk }).error, /couldn’t load/);
 }
 console.log('PASS: casting call videos for signed-in creators');
+
+// Casting calls for photos, videos or both (Dec 3, 2026): saved with the call in "What to send"; every call without
+// it stays a video call; uploads are checked against it; the gallery lists photos only for calls that ask for them,
+// and signed out never sends a photo's preview.
+{
+  const ROOT = '0ADqEscN50JTEUk9PVA', F = 'application/vnd.google-apps.folder';
+  const t = boot(), ck = { key: 'Coord-123', coordKey: 'Coord-123', coordName: 'Sarah' };
+  t.post({ action: 'admin-seed', ...ck, members: [{ name: 'Kristin' }] });
+  const kk = t.post({ action: 'account-setup', agreed: true, key: 'shared-test-pass', name: 'Kristin Smith', claim: 'Kristin', password: 'squad-pass-1' }).key;
+  const book = () => t.g.books.get(vm.runInContext("PropertiesService.getScriptProperties().getProperty('CLUB_SHEET_ID')", t.ctx)).getSheetByName('Casting calls');
+  // An older tab without the column: its calls read as video.
+  let r = t.post({ action: 'call-save', key: kk, call: { title: 'Squad Cup Signal', description: 'Choose your side.', instructions: '5 to 10 second video.' } });
+  assert.equal(r.ok, true); assert.equal(r.call.media, 'video'); const sig = r.call.id;
+  assert.ok(book().rows[0].includes('What to send')); assert.ok(book().rows[1].includes('Videos')); // the column is added, at the end, and filled in
+  r = t.post({ action: 'call-save', key: kk, call: { title: 'Stroller Vibes', description: 'Your vibe, your stroller.', instructions: 'I just need headshots!', questions: ['Song on repeat?'], media: 'photo' } });
+  assert.equal(r.call.media, 'photo'); const vibes = r.call.id; assert.ok(book().rows.some(row => row.includes('Stroller Vibes') && row.includes('Photos')));
+  r = t.post({ action: 'call-save', key: kk, call: { title: 'Say Hi', description: 'A hello.', instructions: 'A photo or a 5-second hello.', media: 'both' } }); assert.equal(r.call.media, 'both');
+  assert.deepEqual(t.get({ action: 'casting', key: kk }).calls.map(c => [c.title, c.media]), [['Say Hi', 'both'], ['Stroller Vibes', 'photo'], ['Squad Cup Signal', 'video']]);
+  // An older page that doesn't send it keeps what the call asks for; a coordinator can change it.
+  r = t.post({ action: 'call-save', key: kk, call: { id: vibes, title: 'Stroller Vibes', description: 'Your vibe, your stroller!', instructions: 'I just need headshots!' } }); assert.equal(r.call.media, 'photo');
+  r = t.post({ action: 'call-save', ...ck, call: { id: sig, title: 'Squad Cup Signal', description: 'Choose your side.', instructions: '5 to 10 second video.', media: 'both' } }); assert.equal(r.call.media, 'both');
+  r = t.post({ action: 'call-save', ...ck, call: { id: sig, title: 'Squad Cup Signal', description: 'Choose your side.', instructions: '5 to 10 second video.', media: 'video' } }); assert.equal(r.call.media, 'video');
+  // Uploads: checked against the call. Video calls exactly as before.
+  const up = (project, type, size = 5e6, extra = {}) => t.post({ action: 'cast-start', name: 'Pat Lee', key: kk, project, agreed: true, type, size, fileName: 'f', ...extra });
+  assert.equal(up('Stroller Vibes', 'image/jpeg').ok, true); assert.equal(up('Stroller Vibes', 'image/heic').ok, true); assert.equal(up('Stroller Vibes', 'image/png').ok, true); assert.equal(up('Stroller Vibes', 'image/webp').ok, true); assert.equal(up('Stroller Vibes', 'image/heif').ok, true);
+  assert.match(up('Stroller Vibes', 'video/mp4').error, /takes photos/); assert.match(up('Stroller Vibes', 'image/gif').error, /takes photos/); assert.match(up('Stroller Vibes', 'image/jpeg', 30 * 1024 ** 2).error, /25 MB/);
+  assert.equal(up('Say Hi', 'image/jpeg').ok, true); assert.equal(up('Say Hi', 'video/quicktime', 1.5 * 1024 ** 3).ok, true); assert.match(up('Say Hi', 'application/pdf').error, /photo .* or a video/); assert.match(up('Say Hi', 'image/png', 26 * 1024 ** 2).error, /25 MB/);
+  assert.match(up('Squad Cup Signal', 'image/jpeg').error, /^Choose a video file\.$/); assert.equal(up('Squad Cup Signal', 'video/mp4').ok, true); assert.match(up('Squad Cup Signal', 'video/mp4', 3 * 1024 ** 3).error, /2 GB/);
+  assert.match(t.post({ action: 'cast-start', name: 'Pat Lee', project: 'Meet the Squad, Part 2: Pass the Toy', agreed: true, type: 'image/jpeg', size: 100, fileName: 'p.jpg' }).error, /^Choose a video file\.$/); // the content.js calls take videos
+  assert.ok(t.g.made.some(f => /Stroller Vibes\/Kristin Smith$/.test(f))); // the same folders as ever: <call>/<name>
+  // The gallery: photos for photo and mixed calls, with kind "photo"; a video call's folder still lists videos only.
+  const drive = new Map([
+    [ROOT, [{ id: 'vibesFolder0001', name: 'stroller vibes', mimeType: F }, { id: 'hiFolder0000001', name: 'Say Hi', mimeType: F }, { id: 'sigFolder000001', name: 'Squad Cup Signal', mimeType: F }]],
+    ['vibesFolder0001', [{ id: 'vibesPat0000001', name: 'Pat Lee', mimeType: F }]], ['vibesPat0000001', [{ id: 'ph1', name: 'IMG_0101.HEIC', mimeType: 'image/heif', createdTime: '2026-12-03T10:00:00Z', thumbnailLink: 'https://lh3.googleusercontent.com/h=s220' }]],
+    ['hiFolder0000001', [{ id: 'hiPat000000001', name: 'Pat Lee', mimeType: F }]], ['hiPat000000001', [{ id: 'hp1', name: 'me.jpg', mimeType: 'image/jpeg', createdTime: '2026-12-03T11:00:00Z', thumbnailLink: 'https://lh3.googleusercontent.com/m=s220' }, { id: 'hv1', name: 'hello.mp4', mimeType: 'video/mp4', createdTime: '2026-12-03T09:00:00Z', thumbnailLink: 'https://lh3.googleusercontent.com/v=s220', videoMediaMetadata: { durationMillis: '5000' } }]],
+    ['sigFolder000001', [{ id: 'sigAmy00000001', name: 'Amy', mimeType: F }]], ['sigAmy00000001', [{ id: 'sv1', name: 'signal.mp4', mimeType: 'video/mp4', createdTime: '2026-12-02T10:00:00Z' }, { id: 'stray', name: 'reference.png', mimeType: 'image/png' }]]
+  ]);
+  const queries = [];
+  t.ctx.UrlFetchApp = { fetch: url => {
+    const u = new URL(url); if (/\/permissions$/.test(u.pathname)) return { getResponseCode: () => 200, getContentText: () => '{}' };
+    const q = u.searchParams.get('q'), parent = q.match(/'([^']+)' in parents/)[1]; queries.push(q);
+    const items = (drive.get(parent) || []).filter(f => /mimeType = 'application\/vnd.google-apps.folder'/.test(q) ? f.mimeType === F : /image\//.test(q) ? /^(video|image)\//.test(f.mimeType) : /video\//.test(q) ? /^video\//.test(f.mimeType) : true);
+    return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ files: items }) };
+  } };
+  vm.runInContext('castVideosRefresh()', t.ctx);
+  r = t.get({ action: 'cast-videos', key: kk });
+  const by = title => r.calls.find(c => c.title === title);
+  assert.deepEqual(by('Stroller Vibes').videos.map(v => [v.id, v.kind, v.length]), [['ph1', 'photo', '']]); assert.equal(by('Stroller Vibes').media, 'photo'); assert.match(by('Stroller Vibes').videos[0].thumbnail, /=s400$/);
+  assert.deepEqual(by('Say Hi').videos.map(v => [v.id, v.kind || 'video', v.length]), [['hp1', 'photo', ''], ['hv1', 'video', '0:05']]); assert.equal(by('Say Hi').count, 2);
+  assert.deepEqual(by('Squad Cup Signal').videos.map(v => v.id), ['sv1']); assert.equal(by('Squad Cup Signal').videos[0].kind, undefined); // the stray image in a video call stays out
+  assert.ok(queries.some(q => /sigAmy00000001/.test(q) && /mimeType contains 'video\/'$/.test(q) && !/image/.test(q)));
+  // Signed out, for a public photo call: who and when, never the photo or its preview.
+  t.post({ action: 'call-save', ...ck, call: { id: vibes, title: 'Stroller Vibes', description: 'Your vibe, your stroller!', instructions: 'I just need headshots!', audience: 'public', media: 'photo' } });
+  vm.runInContext('castVideosRefresh()', t.ctx);
+  const pub = t.get({ action: 'cast-videos' });
+  assert.deepEqual(pub.calls.map(c => [c.title, c.media, c.count]), [['Stroller Vibes', 'photo', 1]]);
+  assert.deepEqual(pub.calls[0].videos, [{ kind: 'photo', from: 'Pat L.', sent: '2026-12-03T10:00:00Z' }]);
+  for (const leak of ['lh3', 'ph1', 'IMG_0101', 'Lee', 'drive.google']) assert.ok(!JSON.stringify(pub).includes(leak), leak);
+  // A creator who switches an approved public call to photos sends it back for review.
+  const lk = t.post({ action: 'account-setup', agreed: true, key: 'shared-test-pass', name: 'Lora Bell', claim: 'Lora', password: 'squad-pass-1' }).key;
+  r = t.post({ action: 'call-save', key: lk, call: { title: 'Bath Time Tips', description: 'One tip.', instructions: 'Film one tip.', audience: 'public' } }); const bath = r.call.id;
+  t.post({ action: 'admin-call', ...ck, id: bath, decision: 'approve' });
+  r = t.post({ action: 'call-save', key: lk, call: { id: bath, title: 'Bath Time Tips', description: 'One tip.', instructions: 'Film one tip.', audience: 'public', media: 'video' } }); assert.equal(r.call.review, 'approved'); // nothing changed
+  r = t.post({ action: 'call-save', key: lk, call: { id: bath, title: 'Bath Time Tips', description: 'One tip.', instructions: 'Film one tip.', audience: 'public', media: 'photo' } }); assert.equal(r.call.review, 'waiting');
+}
+console.log('PASS: casting calls for photos, videos or both');
 
 // Idea Bank: threaded creative discussion, older build-ons kept and replyable, deliberate leads, production links.
 {

@@ -41,7 +41,7 @@ function doPost(e) {
     if (req.action === 'account-claimable') return claimableRoster(req); // roster names still to claim, for the set-up form (club.gs)
     if (req.action === 'apply') return saveApplication(req); // open to anyone: it's how people ask to join
     if (req.action === 'squad-pitch') return saveSquadPitch(req); // open to anyone: ideas for Sarah to review
-    if (req.action === 'cast-start') return startCastUpload(req); // casting calls: video only. Public calls need no password; Creators Club calls need a sign-in
+    if (req.action === 'cast-start') return startCastUpload(req); // casting calls: videos, photos or both, as the call asks. Public calls need no password; Creators Club calls need a sign-in
     if (req.action === 'cast-answers') return saveCastAnswers(req); // casting calls: answers to its questions, same rule
     if (req.action === 'broll-start') return startBrollUpload(req); // B-roll from any specialist, no password: lands in "B-roll to review"
     if (req.action === 'photo-start') return startPhotoUpload(req); // Photo Bucket from any specialist, no password: private, Pending in the sheet until approved (photos.gs)
@@ -519,13 +519,28 @@ function saveCastAnswers(req) {
     return reply({ ok: true });
   } finally { lock.releaseLock(); }
 }
+/* What a casting call asks people to send (Dec 3, 2026): 'video' (every call before this, and the default), 'photo'
+   (headshots and the like) or 'both'. Posted calls keep it in the "What to send" column of the Casting calls tab
+   (Videos / Photos / Photos or videos); the calls in content.js (OPEN_CASTING) take videos. Photos: JPEG, PNG, WebP,
+   HEIC or HEIF, up to 25 MB each (the Photo Bucket's limit). Videos: unchanged, up to 2 GB each. */
+const CAST_PHOTO_TYPES = /^image\/(jpeg|png|webp|heic|heif)$/, CAST_PHOTO_MAX = 25 * 1024 * 1024;
+const CALL_MEDIA = { video: 'Videos', photo: 'Photos', both: 'Photos or videos' };
+function callMedia(v) { const s = String(v || '').toLowerCase(); return /photo|image/.test(s) ? (/video|both/.test(s) ? 'both' : 'photo') : s === 'both' ? 'both' : 'video'; }
+function castMediaFor(project) {
+  if (OPEN_CASTING.some(x => sameName(x, project))) return 'video';
+  const r = callRows().find(x => sameName(x.title, project)); return r ? callMedia(r.media) : 'video';
+}
 function startCastUpload(req) {
   const me = accountName(req.key), name = me ? rosterName(me) : clean(req.name), project = clean(req.project), type = String(req.type || ''), size = Number(req.size);
-  if (!castOpenFor(project, req.key)) return reply({ ok: false, error: 'This casting call isn’t taking videos right now.' });
+  if (!castOpenFor(project, req.key)) return reply({ ok: false, error: 'This casting call isn’t taking submissions right now.' });
   if (!name) return reply({ ok: false, error: 'Add your name first.' });
   if (req.agreed !== true) return reply({ ok: false, error: 'Check the box first.' });
-  if (!/^video\//.test(type)) return reply({ ok: false, error: 'Choose a video file.' });
-  if (!(size > 0 && size <= MAX_BYTES)) return reply({ ok: false, error: 'Videos can be up to 2 GB.' });
+  const media = castMediaFor(project), isVideo = /^video\//.test(type), isPhoto = CAST_PHOTO_TYPES.test(type);
+  if (media === 'video' && !isVideo) return reply({ ok: false, error: 'Choose a video file.' });
+  if (media === 'photo' && !isPhoto) return reply({ ok: false, error: 'This casting call takes photos: JPEG, PNG, WebP or HEIC.' });
+  if (media === 'both' && !isVideo && !isPhoto) return reply({ ok: false, error: 'Choose a photo (JPEG, PNG, WebP or HEIC) or a video.' });
+  if (isPhoto && !(size > 0 && size <= CAST_PHOTO_MAX)) return reply({ ok: false, error: 'Photos can be up to 25 MB each.' });
+  if (isVideo && !(size > 0 && size <= MAX_BYTES)) return reply({ ok: false, error: 'Videos can be up to 2 GB.' });
   const cache = CacheService.getScriptCache(), count = Number(cache.get('cast-count') || 0);
   if (count >= 60) return reply({ ok: false, error: 'Lots of videos are coming in right now. Try again in an hour.' });
   cache.put('cast-count', String(count + 1), 3600);
@@ -535,7 +550,7 @@ function startCastUpload(req) {
   const res = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true', {
     method: 'post', contentType: 'application/json; charset=UTF-8',
     headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Upload-Content-Type': type, 'X-Upload-Content-Length': String(size), Origin: origin },
-    payload: JSON.stringify({ name: cleanFile(req.fileName), parents: [folder.getId()], description: 'Sent by ' + name + ' for ' + project + ' (open casting call)' + (contact ? '. Reach them at: ' + contact : '') }),
+    payload: JSON.stringify({ name: cleanFile(req.fileName), parents: [folder.getId()], description: 'Sent by ' + name + ' for ' + project + ' (casting call)' + (contact ? '. Reach them at: ' + contact : '') }),
     muteHttpExceptions: true
   });
   const headers = res.getHeaders(), uploadUrl = headers.Location || headers.location;
@@ -551,7 +566,8 @@ function startCastUpload(req) {
    away and show on the public page only after a coordinator approves them. A creator's edit to an approved public
    call's wording sends it back for approval. Videos go to a folder named after the call, like every casting call. */
 const CALL_TAB = 'Casting calls';
-const callCols = () => CLUB_TABS[CALL_TAB];
+const CALL_MEDIA_COL = ['media', 'What to send']; // added Dec 3, 2026: appended to the tab the first time a call is saved; empty means Videos
+const callCols = () => CLUB_TABS[CALL_TAB].some(c => c[0] === 'media') ? CLUB_TABS[CALL_TAB] : CLUB_TABS[CALL_TAB].concat([CALL_MEDIA_COL]);
 // Reads without creating anything: a page view must never make a sheet or a tab.
 function callSheetIfAny() {
   const id = PropertiesService.getScriptProperties().getProperty('CLUB_SHEET_ID'); if (!id) return null;
@@ -563,7 +579,7 @@ const listOf = (v, n, max) => (Array.isArray(v) ? v : String(v || '').split('\n'
 function callOpen(r) { const due = isoDay(r.deadline); return sameName(r.status, 'Open') && (!due || due >= todayIso()); }
 function callPublic(r) { return callOpen(r) && sameName(r.audience, 'Public') && sameName(r.review, 'Approved'); }
 function callOut(r, full) {
-  const o = { id: r.id, title: r.title, audience: sameName(r.audience, 'Public') ? 'public' : 'network', description: r.description, instructions: r.instructions,
+  const o = { id: r.id, title: r.title, audience: sameName(r.audience, 'Public') ? 'public' : 'network', media: callMedia(r.media), description: r.description, instructions: r.instructions,
     steps: callLines(r.steps), questions: callLines(r.questions), deadline: isoDay(r.deadline), lead: full ? r.lead : String(r.lead || '').split(/\s+/)[0] }; // first name only in public
   if (full) Object.assign(o, { open: callOpen(r), status: sameName(r.status, 'Closed') ? 'closed' : 'open', review: sameName(r.review, 'Approved') ? 'approved' : sameName(r.review, 'Waiting') ? 'waiting' : '',
     reviewNote: r.reviewNote, ideaId: r.ideaId, responses: Number(r.responses) || 0, posted: isoTime(r.posted), updated: isoTime(r.updated) });
@@ -601,27 +617,30 @@ function callEditor(req) {
   if (isCoordinator(req.coordKey) || isCoordinator(req.key)) return { coord: true, name: clean(req.coordName) || 'Coordinator', full: '' };
   const full = accountName(req.key); return full ? { coord: false, name: rosterName(full), full: full } : null;
 }
-// POST call-save { call: { id?, title, description, instructions, steps, questions, deadline, audience: 'network'|'public', ideaId? } }
+// POST call-save { call: { id?, title, description, instructions, steps, questions, deadline, audience: 'network'|'public', media: 'video'|'photo'|'both', ideaId? } }
 function saveCall(req) {
   const ed = callEditor(req); if (!ed) return reply({ ok: false, error: 'Sign in with your own name and password to post a casting call.' });
   const c = req.call || {}, title = clean(c.title), description = text(c.description).slice(0, 600), instructions = text(c.instructions).slice(0, 300);
   if (!title) return reply({ ok: false, error: 'Give your casting call a title.' });
   if (!description) return reply({ ok: false, error: 'Say what the video is about.' });
-  if (!instructions) return reply({ ok: false, error: 'Say what people should film.' });
+  if (!instructions) return reply({ ok: false, error: 'Say what people should send.' });
   const deadline = /^\d{4}-\d{2}-\d{2}$/.test(String(c.deadline || '')) ? String(c.deadline) : '';
   if (deadline && deadline < todayIso()) return reply({ ok: false, error: 'Pick a due date that hasn’t passed.' });
   const audience = c.audience === 'public' ? 'Public' : 'Creators Club';
+  const media = c.media === undefined ? '' : callMedia(c.media); // an older page that doesn't send it leaves the call as it was
   const fields = { title: title, description: description, instructions: instructions, steps: listOf(c.steps, 8, 200).join('\n'), questions: listOf(c.questions, 10, 200).join('\n'), deadline: deadline, audience: audience };
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
-    const sheet = clubSheet(CALL_TAB), rows = readTable(sheet, callCols()).filter(r => r.id);
+    const sheet = clubSheet(CALL_TAB); ensureHeaders(sheet, callCols()); // adds "What to send" to an older tab, at the end
+    const rows = readTable(sheet, callCols()).filter(r => r.id);
     const id = String(c.id || '').replace(/[^\w-]/g, '').slice(0, 60), before = id ? rows.find(r => r.id === id) : null;
+    fields.media = CALL_MEDIA[media || (before ? callMedia(before.media) : 'video')];
     if (id && !before) return reply({ ok: false, error: 'That casting call wasn’t found. Refresh the page and try again.' });
     if (before && !ed.coord && !ownsCall(before, ed.full)) return reply({ ok: false, error: 'You can edit the casting calls you posted. Ask a coordinator about this one.' });
     if (rows.some(r => r.id !== id && sameName(r.title, title)) || OPEN_CASTING.some(x => sameName(x, title))) return reply({ ok: false, error: 'Another casting call already uses that title. Try a different one.' });
     if (before && (Number(before.responses) || 0) > 0 && !sameName(before.title, title)) return reply({ ok: false, error: 'People have already sent videos for this call, so its title can’t change. Its videos are filed under it.' });
     // Public calls: a coordinator's own call is approved; a creator's waits. Changing only the due date keeps an approval.
-    const wording = ['title', 'description', 'instructions', 'steps', 'questions'].some(k => !before || String(before[k]) !== fields[k]);
+    const wording = ['title', 'description', 'instructions', 'steps', 'questions'].some(k => !before || String(before[k]) !== fields[k]) || (!!before && callMedia(before.media) !== callMedia(fields.media)); // asking for photos instead is a change to review too
     fields.review = audience !== 'Public' ? '' : ed.coord ? 'Approved' : before && sameName(before.audience, 'Public') && sameName(before.review, 'Approved') && !wording ? 'Approved' : 'Waiting';
     if (fields.review === 'Approved' && ed.coord) fields.reviewedBy = ed.name;
     if (audience === 'Public' && fields.review === 'Waiting') fields.reviewNote = '';
@@ -724,7 +743,7 @@ function readActivity() {
   const start = Math.max(2, last - 39);
   return sheet.getRange(start, 1, last - start + 1, 5).getValues().reverse().map(r => ({ when: r[0] instanceof Date ? r[0].toISOString() : String(r[0]), type: String(r[1]), who: String(r[2]), what: String(r[3]), link: String(r[4]) }));
 }
-// Called by the page after a video or clip finishes uploading. Only logs files that really are new in the Squad's folders.
+// Called by the page after a video, clip or casting call photo finishes uploading. Only logs files that really are new in the Squad's folders.
 function uploadDone(req) {
   const id = String(req.fileId || '').replace(/[^\w-]/g, ''); if (!id) return reply({ ok: false });
   const cache = CacheService.getScriptCache(); if (cache.get('done-' + id)) return reply({ ok: true }); cache.put('done-' + id, '1', 21600);
@@ -735,7 +754,7 @@ function uploadDone(req) {
   const top = up.getParents().hasNext() ? up.getParents().next() : null;
   if (up.getId() === ROOTS.broll) logActivity('broll', person.getName(), 'added B-roll: ' + file.getName(), file.getUrl());
   else if (up.getName() === BROLL_REVIEW && top && top.getId() === ROOTS.collab) logActivity('broll', person.getName(), 'sent B-roll for review: ' + file.getName(), ''); // private until reviewed
-  else if (top && top.getId() === ROOTS.collab) { logActivity('video', person.getName(), 'sent a video for ' + up.getName(), file.getUrl()); countCallResponse(up.getName()); castVideosRefresh(); }
+  else if (top && top.getId() === ROOTS.collab) { const photo = /^image\//.test(String(file.getMimeType())); logActivity(photo ? 'photo' : 'video', person.getName(), (photo ? 'sent a photo for ' : 'sent a video for ') + up.getName(), file.getUrl()); countCallResponse(up.getName()); castVideosRefresh(); }
   else return reply({ ok: false });
   return reply({ ok: true });
 }
@@ -1012,6 +1031,8 @@ function castTitles() {
   callRows().forEach(r => { if (!titles.some(t => sameName(clean(t), clean(r.title)))) titles.push(r.title); });
   return titles;
 }
+// Photos are listed only for calls that ask for them, so a video call's folder reads exactly as it always has.
+const castFileQuery = media => media === 'video' ? "mimeType contains 'video/'" : "(mimeType contains 'video/' or mimeType contains 'image/')";
 // Link viewing for one call folder. Remembered in a script property, so Drive is asked once per folder.
 function shareCastFolder(id) {
   const props = PropertiesService.getScriptProperties(), memo = 'CAST_SHARED_' + id;
@@ -1023,25 +1044,29 @@ function shareCastFolder(id) {
   props.setProperty(memo, new Date().toISOString()); return true;
 }
 function readCastVideos() {
-  const titles = castTitles(), reviewName = String(BROLL_REVIEW);
+  const titles = castTitles(), reviewName = String(BROLL_REVIEW), rows = callRows();
+  const mediaOf = t => OPEN_CASTING.some(x => sameName(clean(x), clean(t))) ? 'video' : callMedia((rows.find(r => sameName(clean(r.title), clean(t))) || {}).media);
   const tops = driveList("'" + ROOTS.collab + "' in parents and mimeType = '" + FOLDER_MIME + "' and trashed = false", 'id,name', 400)
     .filter(f => f.id !== ROOTS.broll && f.name !== reviewName && !isReviewFolder(f.name));
   let total = 0;
   const calls = titles.map(t => {
     const folder = tops.find(f => sameName(f.name, clean(t))); if (!folder) return null;
+    const media = mediaOf(t);
     const shared = shareCastFolder(folder.id);
     const people = driveList("'" + folder.id + "' in parents and mimeType = '" + FOLDER_MIME + "' and trashed = false", 'id,name', 200);
     const videos = [];
     [{ id: folder.id, name: '' }].concat(people).forEach(person => {
       if (total >= CAST_MAX_VIDEOS) return;
-      driveList("'" + person.id + "' in parents and trashed = false and mimeType contains 'video/'", 'id,name,createdTime,webViewLink,thumbnailLink,videoMediaMetadata(durationMillis)', CAST_MAX_VIDEOS - total).forEach(x => {
+      driveList("'" + person.id + "' in parents and trashed = false and " + castFileQuery(media), 'id,name,mimeType,createdTime,webViewLink,thumbnailLink,videoMediaMetadata(durationMillis)', CAST_MAX_VIDEOS - total).forEach(x => {
         total++;
-        videos.push({ id: x.id, title: brollTitle(x.name), from: clean(person.name), sent: x.createdTime || '', url: x.webViewLink || 'https://drive.google.com/file/d/' + x.id + '/view',
-          thumbnail: x.thumbnailLink ? x.thumbnailLink.replace(/=s\d+$/, '=s400') : '', length: brollLength(x.videoMediaMetadata && x.videoMediaMetadata.durationMillis) });
+        const v = { id: x.id, title: brollTitle(x.name), from: clean(person.name), sent: x.createdTime || '', url: x.webViewLink || 'https://drive.google.com/file/d/' + x.id + '/view',
+          thumbnail: x.thumbnailLink ? x.thumbnailLink.replace(/=s\d+$/, '=s400') : '', length: brollLength(x.videoMediaMetadata && x.videoMediaMetadata.durationMillis) };
+        if (/^image\//.test(String(x.mimeType))) { v.kind = 'photo'; v.length = ''; } // a video has no kind: answers keep their old shape
+        videos.push(v);
       });
     });
     videos.sort((a, b) => String(b.sent).localeCompare(String(a.sent))); // newest first
-    return { title: t, url: 'https://drive.google.com/drive/folders/' + folder.id, shared: shared, count: videos.length, videos: videos };
+    return { title: t, media: media, url: 'https://drive.google.com/drive/folders/' + folder.id, shared: shared, count: videos.length, videos: videos };
   }).filter(Boolean);
   return { ok: true, updated: new Date().toISOString(), total: total, calls: calls };
 }
@@ -1063,8 +1088,9 @@ function castVideosPublic() {
     const cache = CacheService.getScriptCache(), hit = cache.get(CAST_PUBLIC_CACHE);
     if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
     const open = OPEN_CASTING.concat(callRows().filter(callPublic).map(r => r.title)); // the same calls the public page shows
-    const calls = readCastVideos().calls.filter(c => open.some(t => sameName(clean(t), clean(c.title)))).map(c => ({ title: c.title, count: c.count,
-      videos: c.videos.map(v => ({ from: shortName(v.from), sent: v.sent, length: v.length, thumbnail: v.thumbnail })) }));
+    // Photos signed out: who sent them and when, never the picture itself (a preview of a headshot is the headshot).
+    const calls = readCastVideos().calls.filter(c => open.some(t => sameName(clean(t), clean(c.title)))).map(c => ({ title: c.title, media: c.media, count: c.count,
+      videos: c.videos.map(v => v.kind === 'photo' ? { kind: 'photo', from: shortName(v.from), sent: v.sent } : { from: shortName(v.from), sent: v.sent, length: v.length, thumbnail: v.thumbnail }) }));
     const out = JSON.stringify({ ok: true, public: true, updated: new Date().toISOString(), calls: calls });
     if (out.length < 95000) cache.put(CAST_PUBLIC_CACHE, out, CAST_TTL);
     return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
