@@ -1143,14 +1143,14 @@ console.log('PASS: Squad Scrapbook: landing entry to the Photo Bucket and Meet t
 // strip's motion engine) and moment cards. Names, teams and dates come from the Photo Bucket records, never content.js.
 {
   const C = boot(undefined, false, new Map()), cup = JSON.parse(C.run('JSON.stringify(content.squadCup)'));
-  const ids = [...cup.cover, ...cup.diaries.flatMap(d => d.photos), ...cup.clues.map(x => x.photo), ...cup.strip.map(x => x[0])];
+  const ids = [...cup.cover.map(x => x[0]), ...cup.diaries.flatMap(d => d.photos), ...cup.clues.map(x => x.photo), ...cup.strip.map(x => x[0])];
   assert.equal(new Set(ids).size, ids.length); assert.ok(ids.every(id => /^sc-[a-f0-9]{12}$/.test(id))); // Photo Bucket IDs, each used once
   assert.deepEqual(cup.teams.map(t => [t.name, t.icon]), [['Eastern Explorers', '🧭'], ['Central Crawlers', '🐢'], ['Western Wanderers', '🌵']]);
   assert.doesNotMatch(JSON.stringify(cup), /Proctor|Longmuir|Serrano|Kenerson|Carlisle|Hochmuth|Phenicie|Castaneda|Samantha Ashley|Tré Moment|https?:|disco\.co|\.jpg/); // no full names, links or files
   assert.ok(cup.clues.every(x => x.title && x.text && /^2026-11-(19|20|21)$/.test(x.posted)) && cup.moments.every(m => /^2026-11-\d\d$/.test(m.date)));
   const CENTRAL = /bdcded|f8e72e|d37506|11fce6|03d8f6|c93b3d|4c86e2|0604ce|d973e5/;
   const region = () => 'Western Wanderers'; // the record's region is only the channel it was posted in: it must not decide the team
-  const teamOf = id => (cup.diaries.find(d => d.photos.includes(id)) || cup.clues.find(x => x.photo === id) || {}).team ?? (cup.strip.find(x => x[0] === id) || [])[1] ?? '';
+  const teamOf = id => (cup.diaries.find(d => d.photos.includes(id)) || cup.clues.find(x => x.photo === id) || {}).team ?? ([...cup.cover, ...cup.strip].find(x => x[0] === id) || [])[1] ?? '';
   assert.ok(cup.strip.every(x => Array.isArray(x) && /^sc-/.test(x[0]) && (x.length === 1 || ['eastern', 'central', 'western'].includes(x[1]))));
   assert.deepEqual(['road-trip', 'first-hours'].map(id => cup.diaries.find(d => d.id === id).team), [undefined, undefined]); // Sydney P. mentors two teams; Reagan H.: none on record
   const leads = Object.fromEntries(cup.diaries.map(d => [d.photos[0], d.quote]));
@@ -1176,6 +1176,14 @@ console.log('PASS: Squad Scrapbook: landing entry to the Photo Bucket and Meet t
   assert.equal((g.match(/class="cup-moment"/g) || []).length, 8); assert.equal((g.match(/data-cup-cheer aria-label="Cheer: /g) || []).length, 8);
   assert.doesNotMatch(g, /More Squad Cup snapshots/); // every Squad Cup photo already has its place
   assert.ok([...g.matchAll(/data-photo="([^"]+)"/g)].every(m => ids.includes(m[1]))); // nothing that isn't an approved Photo Bucket photo
+  // The larger view in Chapter 2: the verified team, or no team at all; never the record's region (the posting channel).
+  P.ctx.fetch = () => new Promise(() => {}); // the larger photo is on its way
+  const facts = id => (P.run(`openPhoto('${id}')`), P.html('#modal-body').match(/<p class="photo-facts">([^<]*)<\/p>/)[1]);
+  assert.match(facts(cup.diaries[0].photos[0]), /^Shared by Spec [A-Z]\. · Scavenger Hunts · Nov 21, 2026$/); // Sydney P.: no confirmed team
+  assert.match(facts(cup.diaries[1].photos[0]), /· Eastern Explorers ·/); // verified, though the record says Western
+  assert.match(facts(cup.diaries[2].photos[0]), /· Western Wanderers ·/); assert.match(facts(cup.cover[0][0]), /^Shared by Spec [A-Z]\. · Squad Cup · Eastern Explorers · Nov 21, 2026$/);
+  assert.match(P.html('#modal-body'), /Previous[\s\S]*class="photo-pos">1 of \d+</); // navigation as ever
+  P.run(`photoFilter = 'all'`); assert.match(facts(cup.diaries[0].photos[0]), /· Western Wanderers ·/); P.run(`photoFilter = 'squad-cup'`); // everywhere else, unchanged
   // The larger view walks the chapter in reading order.
   assert.deepEqual(JSON.parse(P.run('JSON.stringify(photoNeighbors(content.squadCup.diaries[0].photos[0]).list.map(p => p.id))')), ids);
   // A team sticker filters the whole chapter: spreads, clues, strip, moments and the larger view; the cover stays.

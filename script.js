@@ -789,14 +789,14 @@ let cupTeam = '';
 const cupTeams = () => (content.squadCup && content.squadCup.teams) || [];
 // A photo's team is its contributor's verified Squad Cup team, as content.squadCup records it beside the photo, never the
 // channel it was posted in (the record's region). No recorded team: All Squads only.
-const cupTeamOf = p => { const c = content.squadCup || {}, id = p && p.id, d = (c.diaries || []).find(x => x.photos.includes(id)) || (c.clues || []).find(x => x.photo === id), s = (c.strip || []).find(x => x[0] === id); return (d ? d.team : s && s[1]) || ''; };
+const cupTeamOf = p => { const c = content.squadCup || {}, id = p && p.id, d = (c.diaries || []).find(x => x.photos.includes(id)) || (c.clues || []).find(x => x.photo === id), s = [...(c.cover || []), ...(c.strip || [])].find(x => x[0] === id); return (d ? d.team : s && s[1]) || ''; };
 const cupNorm = s => String(s || '').replace(/[‘’]/g, "'").replace(/\s+/g, ' ').trim();
 // A quote shows only while its opening words are still in the photo's own caption (captions are stored up to 500 characters).
 const cupQuoteOk = (quote, caption) => !!quote && cupNorm(caption).includes(cupNorm(quote).slice(0, 60));
 function cupPhotos(all, anyTeam) { // the chapter's photos in reading order, each once: the larger view walks this list
   const c = content.squadCup || {}, byId = new Map(all.map(p => [p.id, p])), seen = new Set(), out = [];
   const add = (id, always) => { const p = byId.get(id); if (p && !seen.has(id) && (always || anyTeam || !cupTeam || cupTeamOf(p) === cupTeam)) { seen.add(id); out.push(p); } };
-  (c.cover || []).forEach(id => add(id, true)); // the cover stays put
+  (c.cover || []).forEach(([id]) => add(id, true)); // the cover stays put
   (c.diaries || []).forEach(d => { const lead = byId.get(d.photos[0]); if (lead && (anyTeam || !cupTeam || cupTeamOf(lead) === cupTeam)) d.photos.forEach(id => add(id, true)); });
   (c.clues || []).forEach(x => add(x.photo)); (c.strip || []).forEach(([id]) => add(id));
   all.filter(p => p.category === 'squad-cup').forEach(p => add(p.id)); // new Squad Cup photos join as snapshots
@@ -817,7 +817,7 @@ const CUP_TROPHY = '<svg class="cup-trophy" viewBox="0 0 64 64" aria-hidden="tru
 function cupChapter(all) {
   const c = content.squadCup, byId = new Map(all.map(p => [p.id, p])), get = id => byId.get(id), team = cupTeams().find(t => t.id === cupTeam);
   const fits = p => p && (!cupTeam || cupTeamOf(p) === cupTeam), letters = w => `<span class="cut-word">${[...w].map(L => `<b>${escapeHTML(L)}</b>`).join('')}</span>`;
-  const cover = (c.cover || []).map(get).filter(Boolean);
+  const cover = (c.cover || []).map(([id]) => get(id)).filter(Boolean);
   let side = 0; const spreads = (c.diaries || []).map(d => {
     const ps = d.photos.map(get).filter(Boolean), lead = ps[0]; if (!lead || lead.id !== d.photos[0] || !fits(lead)) return '';
     const q = cupQuoteOk(d.quote, lead.caption) ? d.quote : '';
@@ -835,7 +835,7 @@ function cupChapter(all) {
   }).filter(Boolean);
   const strip = (c.strip || []).map(([id]) => get(id)).filter(fits), live = strip.length >= 4;
   const moments = (c.moments || []).filter(m => !cupTeam || !m.team || m.team === cupTeam);
-  const placed = new Set([...(c.cover || []), ...(c.diaries || []).flatMap(d => d.photos), ...(c.clues || []).map(x => x.photo), ...(c.strip || []).map(([id]) => id)]);
+  const placed = new Set([...(c.cover || []).map(([id]) => id), ...(c.diaries || []).flatMap(d => d.photos), ...(c.clues || []).map(x => x.photo), ...(c.strip || []).map(([id]) => id)]);
   const snaps = all.filter(p => p.category === 'squad-cup' && !placed.has(p.id) && fits(p));
   return `<div class="cup-chapter">
     <header class="cup-head">
@@ -977,7 +977,9 @@ async function openPhoto(id) {
   const when = p.date ? fmt(p.date, { month:'short', day:'numeric', year:'numeric' }) : '';
   const usage = PHOTO_USAGE[p.usage] || PHOTO_USAGE['community-archive']; // approval for the gallery never clears a photo for content
   const alt = p.portrait ? 'Portrait of ' + photoName(p) : p.alt || p.caption || photoLabel(p.category);
-  const facts = spot ? [photoLabel(p.category), 'The Inner Squad'] : p.portrait ? [photoLabel(p.category), 'Profile photo from the Tot Squad Hub', p.region] : [p.by ? 'Shared by ' + p.by : '', photoLabel(p.category), p.region, when]; // a portrait: the Specialist's own Hub photo, no story added
+  // In Chapter 2 the region is the channel a photo was posted in, not a team: show the verified team, or nothing.
+  const region = photoFilter === 'squad-cup' && content.squadCup ? (cupTeams().find(t => t.id === cupTeamOf(p)) || {}).name || '' : p.region;
+  const facts = spot ? [photoLabel(p.category), 'The Inner Squad'] : p.portrait ? [photoLabel(p.category), 'Profile photo from the Tot Squad Hub', region] : [p.by ? 'Shared by ' + p.by : '', photoLabel(p.category), region, when]; // a portrait: the Specialist's own Hub photo, no story added
   body.innerHTML = `<figure class="photo-view${p.portrait ? ' portrait' : ''}"><div class="photo-frame loading" data-photo-full="${escapeHTML(p.id)}">${photoThumbs.has(p.id) ? `<img src="${escapeHTML(photoThumbs.get(p.id))}" alt="${escapeHTML(alt)}">` : ''}</div>
     <figcaption>${p.caption && !p.portrait ? `<p>${escapeHTML(p.caption)}</p>` : ''}<p class="photo-facts">${escapeHTML(facts.filter(Boolean).join(' · '))}</p>${spot ? `<p><button type="button" class="text-button" data-spotlight="${escapeHTML(spot.id)}">Read ${escapeHTML(spot.name.split(' ')[0])}’s spotlight</button></p>` : ''}<p class="photo-usage">${escapeHTML(usage)}</p></figcaption></figure>
     <div class="button-row photo-nav"><button type="button" class="button secondary" data-photo="${escapeHTML(prev ? prev.id : '')}"${prev ? '' : ' disabled'}>Previous</button><span class="photo-pos">${i + 1} of ${list.length}</span><button type="button" class="button secondary" data-photo="${escapeHTML(next ? next.id : '')}"${next ? '' : ' disabled'}>Next</button><span data-photo-original></span></div>`;

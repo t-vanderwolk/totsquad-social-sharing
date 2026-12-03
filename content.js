@@ -294,7 +294,7 @@ window.HUB_CONTENT = {
       { id: 'central', name: 'Central Crawlers', icon: '🐢', region: 'Central Region' },
       { id: 'western', name: 'Western Wanderers', icon: '🌵', region: 'Mountain & Pacific, including Alaska & Hawaii' }
     ],
-    cover: ['sc-9a83ccc8323a', 'sc-6a6b6d12c803', 'sc-35bc297d6979'],
+    cover: [['sc-9a83ccc8323a', 'eastern'], ['sc-6a6b6d12c803', 'eastern'], ['sc-35bc297d6979', 'eastern']], // [Photo ID, verified team]; the cover shows under every filter
     diaries: [
       { id: 'road-trip', layout: 'road', title: '84 miles, 3 stores', doodle: 'car', photos: ['sc-08b40b0ca747'],
         quote: 'I have 4 appointments, one set of Welcome hours and 84 miles between 3 stores-Yeehaw!' },
