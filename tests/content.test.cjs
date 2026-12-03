@@ -1474,3 +1474,14 @@ console.log('PASS: Squad Scrapbook Chapter 2: approved photos only, verified quo
   assert.equal(O.run('storageGet(UPLOAD_NAME_KEY)'), null); // the fake upload stopped before the photo went: not remembered yet
   console.log('PASS: Photo Bucket contributors: account name signed in, live roster for coordinators, someone else self-reported, signed out as before');
 })().catch(err => { console.error(err); process.exit(1); });
+
+// Casting calls explicitly accept photos or either format; legacy calls stay video-only.
+{
+ const t = boot(); t.run(`liveCalls = [{ id:'photo-fixture', title:'Headshots', description:'A photo', instructions:'Send a headshot.', mediaType:'photo', open:true, mine:true, questions:[] }, { id:'mixed-fixture', title:'Either format', description:'A submission', instructions:'Send photos or video.', mediaType:'either', open:true, questions:[] }]; renderCasting();`);
+ assert.match(t.html('#casting-projects'), /Send your photos/); assert.match(t.html('#casting-projects'), /Send photos or videos/);
+ t.run("openCast('photo-fixture', 2)"); assert.match(t.html('#modal-body'), /accept=\"image\/jpeg,image\/png,image\/webp,image\/heic,image\/heif\" multiple/); assert.match(t.html('#modal-body'), /Send my photos/);
+ t.run("openCast('mixed-fixture', 2)"); assert.match(t.html('#modal-body'), /accept=\"video\/\*,image\/jpeg/);
+ assert.equal(t.run("castFileAllowed('photo','image/jpeg',100)"),true); assert.equal(t.run("castFileAllowed('photo','video/mp4',100)"),false); assert.equal(t.run("castFileAllowed('video','image/jpeg',100)"),false); assert.equal(t.run("castFileAllowed('either','image/svg+xml',100)"),false);
+ t.run("openCallForm('photo-fixture')"); assert.match(t.html('#modal-body'), /value=\"photo\" selected/);
+}
+console.log('PASS: casting call photo and mixed format forms');

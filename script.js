@@ -157,8 +157,15 @@ const chatLink = (url, cls = 'text-button') => externalLink(publicUrl(url) || co
 /* ---------- Casting calls posted by creators (apps-script/upload.gs: ?action=casting, call-save, call-status) ----------
    Creators Club calls show only to signed-in creators. Public calls show to everyone once a coordinator approves them. */
 let liveCalls = [];
+// Explicit submission format; existing and built-in calls default to video.
+const castMedia = value => ['photo','either'].includes(value) ? value : 'video';
+const castMediaOf = p => castMedia(p.openCall && p.openCall.mediaType || p.call && p.call.mediaType);
+const castAccept = mode => mode === 'photo' ? 'image/jpeg,image/png,image/webp,image/heic,image/heif' : mode === 'either' ? 'video/*,image/jpeg,image/png,image/webp,image/heic,image/heif' : 'video/*';
+const castFileAllowed = (mode, type, size) => size > 0 && size <= 2*1024**3 && ((mode !== 'photo' && /^video\//.test(type)) || (mode !== 'video' && /^image\/(jpeg|png|webp|heic|heif)$/i.test(type)));
+const castNoun = mode => mode === 'photo' ? 'photos' : mode === 'either' ? 'files' : 'videos';
+const castActionLabel = p => { const mode = castMediaOf(p), q = (p.openCall.questions || []).length; return mode === 'video' ? (q ? 'Film &amp; answer' : 'Send your video') : mode === 'photo' ? (q ? 'Send photos &amp; answer' : 'Send your photos') : (q ? 'Send files &amp; answer' : 'Send photos or videos'); };
 const callProject = c => ({ id: c.id, title: c.title, lead: c.lead, description: c.description, instructions: c.instructions, status: 'casting', submissionDeadline: c.deadline, posted: true, call: c,
-  openCall: { filmTitle: 'Film your part', steps: (c.steps || []).length ? c.steps : [c.instructions].filter(Boolean), questions: c.questions || [] } });
+  openCall: { mediaType: castMedia(c.mediaType), filmTitle: castMedia(c.mediaType) === 'photo' ? 'Take your photos' : castMedia(c.mediaType) === 'either' ? 'Prepare your submission' : 'Film your part', steps: (c.steps || []).length ? c.steps : [c.instructions].filter(Boolean), questions: c.questions || [] } });
 const callProjects = () => liveCalls.filter(c => c.open !== false).map(callProject);
 const castingProjects = () => [...openProjects(), ...callProjects()];
 const projectById = id => allProjects.find(p => p.id === id) || liveCalls.map(callProject).find(p => p.id === id);
@@ -274,14 +281,14 @@ function castFacts(p) {
   return `<dl class="cast-facts"><div><dt>Who can join</dt><dd>${escapeHTML(who)}</dd></div><div><dt>Due</dt><dd>${dateValid(p.submissionDeadline) ? `<time datetime="${p.submissionDeadline}">${dateLabel(p.submissionDeadline)} · ${escapeHTML(content.timeZone)}</time>` : 'Not announced'}</dd></div></dl>`;
 }
 function howToSend(p) {
-  if (p.openCall && UPLOAD_ON()) return `Use ${(p.openCall.questions || []).length ? 'Film &amp; answer' : 'Send your video'} on this call. It walks you through filming, then you upload your clip here.`;
+  if (p.openCall && UPLOAD_ON()) return `Use ${castActionLabel(p)} on this call. ${castMediaOf(p) === 'video' ? 'It walks you through filming, then you upload your clip here.' : 'Follow the directions and upload your ' + castNoun(castMediaOf(p)) + ' here.'}`;
   return p.lead ? `Message ${escapeHTML(String(p.lead).trim().split(/\s+/)[0])} to take part.` : 'Use the button on this call to take part.';
 }
 function callDetails(p) {
   const steps = (p.openCall && p.openCall.steps) || [];
   return `<details class="call-more"><summary>Full details</summary><div class="call-more-body">${castFacts(p)}
     ${p.description ? `<p>${escapeHTML(p.description)}</p>` : ''}
-    ${p.instructions ? `<p><strong>What to film:</strong> ${escapeHTML(p.instructions)}</p>` : ''}
+    ${p.instructions ? `<p><strong>${castMediaOf(p) === 'video' ? 'What to film' : 'What to submit'}:</strong> ${escapeHTML(p.instructions)}</p>` : ''}
     ${steps.length && !(steps.length === 1 && steps[0] === p.instructions) ? `<ol class="cast-howto">${steps.map(x => `<li>${escapeHTML(x)}</li>`).join('')}</ol>` : ''}
     ${p.openCall && p.openCall.dont ? `<p>${escapeHTML(p.openCall.dont)}</p>` : ''}
     <p><strong>How to send:</strong> ${howToSend(p)}</p></div></details>`;
@@ -316,16 +323,18 @@ function rerenderCastVideos() {
 const sameTitle = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
 const callVideos = p => ((castVideos && castVideos.calls) || []).find(c => sameTitle(c.title, p.title)) || { count: 0, videos: [] };
 const videoCount = n => n === 1 ? '1 video' : `${n} videos`;
+const castHasMedia = (p, v) => castMediaOf(p) !== 'video' || !!(v && v.videos || []).some(x => x.kind === 'photo');
+const castCount = (p, v) => castHasMedia(p, v) ? `${v.count} ${v.count === 1 ? 'submission' : 'submissions'}` : videoCount(v.count);
 const memberVideos = () => !LOCKED() && !!castVideos && !castVideos.public; // links only ever come from the signed-in answer
 // The line under each call (public casting cards and the dashboard): who sent footage, with previews and a button to see them.
 function castVideoStrip(p) {
   if (!UPLOAD_ON()) return '';
-  if (castVideosState === 'idle' || castVideosState === 'loading') return `<span class="call-videos" role="status">Loading videos sent in…</span>`;
-  if (castVideosState !== 'done') return `<span class="call-videos">Videos sent in couldn’t load. <button type="button" class="text-button" data-cast-videos-retry>Try again</button></span>`;
+  if (castVideosState === 'idle' || castVideosState === 'loading') return `<span class="call-videos" role="status">Loading ${castHasMedia(p) ? 'submissions' : 'videos sent in'}…</span>`;
+  if (castVideosState !== 'done') return `<span class="call-videos">${castHasMedia(p) ? 'Submissions' : 'Videos sent in'} couldn’t load. <button type="button" class="text-button" data-cast-videos-retry>Try again</button></span>`;
   const v = callVideos(p);
-  if (!v.count) return `<span class="call-videos">No videos sent in yet.</span>`;
+  if (!v.count) return `<span class="call-videos">No ${castHasMedia(p, v) ? 'submissions' : 'videos sent in'} yet.</span>`;
   const peek = v.videos.map(x => imageUrl(x.thumbnail)).filter(Boolean).slice(0, 3);
-  const label = memberVideos() ? `Watch ${videoCount(v.count)} sent in` : `See who sent footage (${v.count})`;
+  const mixed = castHasMedia(p, v), label = memberVideos() ? `${mixed ? 'View' : 'Watch'} ${castCount(p, v)}${mixed ? '' : ' sent in'}` : `See who ${mixed ? 'submitted' : 'sent footage'} (${v.count})`;
   return `<div class="call-videos">${peek.length ? `<span class="call-videos-peek" aria-hidden="true">${peek.map(src => `<img src="${escapeHTML(src)}" alt="" loading="lazy" referrerpolicy="no-referrer">`).join('')}</span>` : ''}
     <button type="button" class="text-button" data-action="cast-videos" data-project="${escapeHTML(p.id)}">${label}</button></div>`;
 }
@@ -362,11 +371,11 @@ function openCastVideos(id) {
   const cards = v.videos.map(x => { const thumb = imageUrl(x.thumbnail), url = member ? publicUrl(x.url) : '', when = x.sent ? timeAgo(x.sent) : '';
     return `<article class="clip-card tint-${TINTS[0]}"><div class="clip-thumb" data-art="phone">${thumb ? `<img src="${escapeHTML(thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : SVG(ART.phone)}${x.length ? `<span class="clip-length">${escapeHTML(x.length)}</span>` : ''}</div>
       <h3>${escapeHTML(x.from || 'Sent in')}</h3><p>${escapeHTML([x.title, when].filter(Boolean).join(' · '))}</p>
-      ${url ? `<div class="button-row">${DRIVE_ID.test(String(x.id || '')) ? `<button class="button secondary" type="button" data-watch="${escapeHTML(x.id)}" data-watch-title="${escapeHTML(x.from || p.title)}" data-watch-url="${escapeHTML(url)}" data-watch-back="${escapeHTML(id)}">Watch</button>` : externalLink(url, 'Watch', 'button secondary')}<button class="text-button" type="button" data-copy="${escapeHTML(url)}" data-done="Video link copied.">Copy link</button></div>` : ''}</article>`; }).join('');
-  body.innerHTML = '<div data-cast-videos-body>' + (castVideosState === 'loading' ? `<p role="status">Loading the latest videos from Drive…</p>`
-    : castVideosState !== 'done' ? `<p role="alert">The videos couldn’t load from Drive just now. <button type="button" class="text-button" data-cast-videos-retry>Try again</button></p>`
-    : `<p class="cast-videos-intro">${!v.count ? 'No videos sent in yet.' : member ? `${videoCount(v.count)} sent in, newest first. They open in Google Drive. Keep the links inside the Creators Club.`
-        : `${v.count === 1 ? '1 specialist has' : `${v.count} specialists have`} sent footage, newest first. Creators Club members can watch the videos. <a href="${escapeHTML(pageUrl('index.html'))}#mentor-signin">Sign in</a> to watch.`}${coordTools ? ` <button type="button" class="text-button" data-cast-videos-refresh>Refresh from Drive</button>${v.url ? ' ' + externalLink(v.url, 'Open folder in Drive', 'text-button') : ''}` : ''}</p>
+      ${url ? `<div class="button-row">${x.kind === 'photo' ? externalLink(url, 'View photo', 'button secondary') : DRIVE_ID.test(String(x.id || '')) ? `<button class="button secondary" type="button" data-watch="${escapeHTML(x.id)}" data-watch-title="${escapeHTML(x.from || p.title)}" data-watch-url="${escapeHTML(url)}" data-watch-back="${escapeHTML(id)}">Watch</button>` : externalLink(url, 'Watch', 'button secondary')}<button class="text-button" type="button" data-copy="${escapeHTML(url)}" data-done="${x.kind === 'photo' ? 'Photo' : 'Video'} link copied.">Copy link</button></div>` : ''}</article>`; }).join('');
+  body.innerHTML = '<div data-cast-videos-body>' + (castVideosState === 'loading' ? `<p role="status">Loading the latest ${castHasMedia(p, v) ? 'submissions' : 'videos'} from Drive…</p>`
+    : castVideosState !== 'done' ? `<p role="alert">The ${castHasMedia(p, v) ? 'submissions' : 'videos'} couldn’t load from Drive just now. <button type="button" class="text-button" data-cast-videos-retry>Try again</button></p>`
+    : `<p class="cast-videos-intro">${!v.count ? (castHasMedia(p, v) ? 'No submissions yet.' : 'No videos sent in yet.') : member ? `${castCount(p, v)} sent in, newest first. They open in Google Drive. Keep the links inside the Creators Club.`
+        : `${v.count === 1 ? '1 specialist has' : `${v.count} specialists have`} ${castHasMedia(p, v) ? 'submitted media, newest first. Creators Club members can view the submissions.' : 'sent footage, newest first. Creators Club members can watch the videos.'} <a href="${escapeHTML(pageUrl('index.html'))}#mentor-signin">Sign in</a> to ${castHasMedia(p, v) ? 'view' : 'watch'}.`}${coordTools ? ` <button type="button" class="text-button" data-cast-videos-refresh>Refresh from Drive</button>${v.url ? ' ' + externalLink(v.url, 'Open folder in Drive', 'text-button') : ''}` : ''}</p>
        ${v.count ? `<div class="clip-grid cast-videos-grid">${cards}</div>` : ''}`) + '</div>';
   showModal();
 }
@@ -378,7 +387,7 @@ const exampleButton = (p, cls = 'text-button', label = 'Watch an example') => DR
 function renderCasting() {
   const casting = castingProjects();
   $('#casting-projects').innerHTML = casting.length ? `<div class="call-grid">${casting.map((p, ci) => {
-    const primary = p.openCall && UPLOAD_ON() ? `<button class="button" data-action="cast" data-project="${escapeHTML(p.id)}">${(p.openCall.questions || []).length ? 'Film &amp; answer' : 'Send your video'}</button>`
+    const primary = p.openCall && UPLOAD_ON() ? `<button class="button" data-action="cast" data-project="${escapeHTML(p.id)}">${castActionLabel(p)}</button>`
       : messageLead(p.lead, 'button') || `<button class="button" data-action="collab" data-project="${escapeHTML(p.id)}">Prepare interest message</button>`;
     const more = [p.posted && p.call.mine ? `<button class="text-button" type="button" data-action="call-edit" data-call="${escapeHTML(p.id)}">Edit</button>` : '',
       p.openCall && UPLOAD_ON() ? '' : UPLOAD_ON() ? uploadButton('Upload your clips','collab',p.id,'text-button') : '', // open calls: Send your video is the one way in (no Message the lead)
@@ -386,7 +395,7 @@ function renderCasting() {
     const what = firstSentence(p.instructions) || firstSentence(p.description);
     return `<article class="call-card">${callArt(p, ci)}${whoLabel(p).replace('class="who', 'class="badge who')}<h3>${escapeHTML(p.title)}</h3>
     <dl class="call-meta"><div><dt>Format</dt><dd>${escapeHTML(contentType(p))}</dd></div>${p.lead ? `<div><dt>${p.posted ? 'Posted by' : 'Led by'}</dt><dd>${escapeHTML(p.lead)}</dd></div>` : ''}<div><dt>Due</dt><dd>${dateValid(p.submissionDeadline) ? `<time datetime="${p.submissionDeadline}">${dateLabel(p.submissionDeadline)} · ${escapeHTML(content.timeZone)}</time>` : 'Not announced'}</dd></div></dl>
-    ${what ? `<p class="call-what"><span>Film:</span> ${escapeHTML(what)}</p>` : ''}
+    ${what ? `<p class="call-what"><span>${castMediaOf(p) === 'video' ? 'Film' : 'Submit'}:</span> ${escapeHTML(what)}</p>` : ''}
     ${callDetails(p)}
     ${castVideoStrip(p)}
     <div class="call-actions">${primary}${more ? `<div class="call-links">${more}</div>` : ''}</div></article>`; }).join('')}</div>`
@@ -1550,9 +1559,11 @@ function openCallForm(id = '', ideaId = '') {
     <p class="hint" id="cf-title-h">${c && c.responses ? 'Videos are filed under this title, so it stays as it is.' : 'Videos are filed under this title in the Squad’s Drive.'}</p>
     <label for="cf-desc">What’s the Reel about?</label>
     <textarea id="cf-desc" maxlength="600" required>${escapeHTML(v.description)}</textarea>
-    <label for="cf-what">What should people film?</label>
+    <label for="cf-media">What should people submit?</label>
+    <select id="cf-media"><option value="video"${castMedia(v.mediaType) === 'video' ? ' selected' : ''}>Videos only</option><option value="photo"${castMedia(v.mediaType) === 'photo' ? ' selected' : ''}>Photos only</option><option value="either"${castMedia(v.mediaType) === 'either' ? ' selected' : ''}>Photos or videos</option></select>
+    <label for="cf-what">Submission instructions</label>
     <input id="cf-what" type="text" maxlength="300" value="${escapeHTML(v.instructions)}" placeholder="For example: one 10-second clip folding your favorite stroller" required>
-    <label for="cf-steps">How to film it <span class="quiet">(optional, one step per line)</span></label>
+    <label for="cf-steps">How to prepare it <span class="quiet">(optional, one step per line)</span></label>
     <textarea id="cf-steps" maxlength="1600" placeholder="Hold the phone upright&#10;Film in good light">${escapeHTML((v.steps || []).join('\n'))}</textarea>
     <label for="cf-qs">Questions to answer <span class="quiet">(optional, one per line)</span></label>
     <textarea id="cf-qs" maxlength="2000">${escapeHTML((v.questions || []).join('\n'))}</textarea>
@@ -1568,9 +1579,9 @@ function openCallForm(id = '', ideaId = '') {
   const val = x => document.getElementById(x).value.trim();
   $('#call-form').onsubmit = async ev => {
     ev.preventDefault();
-    const call = { id: c ? c.id : '', ideaId: idea ? idea.id : '', title: val('cf-title'), description: val('cf-desc'), instructions: val('cf-what'), steps: val('cf-steps'), questions: val('cf-qs'), deadline: val('cf-due'),
+    const call = { id: c ? c.id : '', ideaId: idea ? idea.id : '', title: val('cf-title'), description: val('cf-desc'), instructions: val('cf-what'), mediaType: val('cf-media'), steps: val('cf-steps'), questions: val('cf-qs'), deadline: val('cf-due'),
       audience: (document.querySelector('input[name="cf-aud"]:checked') || {}).value || 'network' };
-    const miss = [['cf-title', call.title, 'Give your casting call a title.'], ['cf-desc', call.description, 'Say what the Reel is about.'], ['cf-what', call.instructions, 'Say what people should film.']].find(x => !x[1]);
+    const miss = [['cf-title', call.title, 'Give your casting call a title.'], ['cf-desc', call.description, 'Say what the Reel is about.'], ['cf-what', call.instructions, 'Say what people should submit.']].find(x => !x[1]);
     if (miss) { status.textContent = miss[2]; return document.getElementById(miss[0]).focus(); }
     const go = $('#cf-go'), label = go.textContent; go.disabled = true; go.textContent = 'Saving…'; status.textContent = '';
     try {
@@ -1580,7 +1591,7 @@ function openCallForm(id = '', ideaId = '') {
       if (idea) { const at = ideas().find(i => i.id === idea.id); if (at && stageKey(at.stage) === 'idea' && (isMine(at) || isCoord())) upsertIdea({ ...at, stage: 'casting' }); }
       const pub = res.call.audience === 'public', waiting = pub && res.call.review === 'waiting';
       title.textContent = c ? 'Casting call saved' : 'Your casting call is up';
-      body.innerHTML = `<div class="cast-done"><h3>${escapeHTML(res.call.title)}</h3><p>${waiting ? 'It’s live for the Creators Club now. Taylor, Sarah or Linden will look it over before it goes on the public page.' : pub ? 'It’s live for every Tot Squad specialist, signed in or not.' : 'It’s live for signed-in Creators Club members.'} Videos people send land in the Squad’s Drive under its title.</p>
+      body.innerHTML = `<div class="cast-done"><h3>${escapeHTML(res.call.title)}</h3><p>${waiting ? 'It’s live for the Creators Club now. Taylor, Sarah or Linden will look it over before it goes on the public page.' : pub ? 'It’s live for every Tot Squad specialist, signed in or not.' : 'It’s live for signed-in Creators Club members.'} Files people send land in the Squad’s Drive under its title.</p>
         <div class="button-row"><a class="button" href="${escapeHTML(pageUrl('index.html'))}#dash-casting">See it on your dashboard</a><button class="button secondary" type="button" data-action="my-ideas">My ideas</button></div></div>`;
       loadActivity();
     } catch (err) { status.textContent = err.message || 'That didn’t save. Check your connection and try again.'; go.disabled = false; go.textContent = label; }
@@ -2790,8 +2801,8 @@ function openCast(id, step = 1) {
   if (castProject === id) keepCastAnswers(id);
   const flow = castFlow(call); step = Math.min(Math.max(step, 1), flow.length); castStep = step;
   const key = flow[step - 1], next = step + 1, back = step - 1;
-  const toy = call.toy || {}, steps = call.steps || [], questions = call.questions || [];
-  const nav = `<ol class="steps cast-steps">${flow.map((k,i) => `<li${i + 1 === step ? ' aria-current="step"' : ''}>${i + 1} · ${CAST_LABEL[k]}</li>`).join('')}</ol>`;
+  const toy = call.toy || {}, steps = call.steps || [], questions = call.questions || [], mode = castMediaOf(p), noun = castNoun(mode);
+  const nav = `<ol class="steps cast-steps">${flow.map((k,i) => `<li${i + 1 === step ? ' aria-current="step"' : ''}>${i + 1} · ${k === 'film' && mode !== 'video' ? (mode === 'photo' ? 'Take photos' : 'Prepare it') : CAST_LABEL[k]}</li>`).join('')}</ol>`;
   const backBtn = back ? `<button class="button secondary" type="button" data-cast-step="${back}">Back</button>` : '';
   title.textContent = p.title;
   if (key === 'toy') body.innerHTML = `${nav}
@@ -2801,9 +2812,9 @@ function openCast(id, step = 1) {
       ${externalLink(toy.url, 'See it on Target.com', 'text-button')}</div></div>
     <div class="form-actions"><button class="button" type="button" data-cast-step="${next}">I have the toy</button>${exampleButton(p, 'button secondary')}${p.exampleReelUrl ? externalLink(p.exampleReelUrl,p.exampleLabel || 'Watch Part 1','button secondary') : ''}</div>`;
   if (key === 'film') body.innerHTML = `${nav}
-    ${castFacts(p)}<h3>${escapeHTML(call.filmTitle || 'Film your part')}</h3>${p.description && !call.toy ? `<p>${escapeHTML(p.description)}</p>` : ''}${p.instructions && !steps.includes(p.instructions) ? `<p><strong>What to film:</strong> ${escapeHTML(p.instructions)}</p>` : ''}<ol class="cast-howto">${steps.map(x => `<li>${escapeHTML(x)}</li>`).join('')}</ol>
+    ${castFacts(p)}<h3>${escapeHTML(call.filmTitle || 'Film your part')}</h3>${p.description && !call.toy ? `<p>${escapeHTML(p.description)}</p>` : ''}${p.instructions && !steps.includes(p.instructions) ? `<p><strong>${castMediaOf(p) === 'video' ? 'What to film' : 'What to submit'}:</strong> ${escapeHTML(p.instructions)}</p>` : ''}<ol class="cast-howto">${steps.map(x => `<li>${escapeHTML(x)}</li>`).join('')}</ol>
     ${call.dont ? `<p class="flow-note">${escapeHTML(call.dont)}</p>` : ''}
-    <div class="form-actions"><button class="button" type="button" data-cast-step="${next}">I’ve filmed it</button>${backBtn}${exampleButton(p, 'button secondary', 'See an example') || (!call.toy && p.exampleReelUrl ? externalLink(p.exampleReelUrl,'See an example','button secondary') : '')}</div>`;
+    <div class="form-actions"><button class="button" type="button" data-cast-step="${next}">${mode === 'video' ? 'I’ve filmed it' : mode === 'photo' ? 'I’ve taken my photos' : 'I’m ready'}</button>${backBtn}${exampleButton(p, 'button secondary', 'See an example') || (!call.toy && p.exampleReelUrl ? externalLink(p.exampleReelUrl,'See an example','button secondary') : '')}</div>`;
   if (key === 'questions') {
     const saved = savedCastAnswers(id), ans = q => (saved.find(x => x.q === q) || {}).a || '';
     body.innerHTML = `${nav}
@@ -2820,13 +2831,13 @@ function openCast(id, step = 1) {
       <input id="cs-name" type="text" autocomplete="name" maxlength="80" value="${escapeHTML(storageGet(ACCOUNT_NAME_KEY) || storageGet(UPLOAD_NAME_KEY) || '')}" required>
       <label for="cs-contact">How can the team reach you? <span class="quiet">(optional)</span></label>
       <input id="cs-contact" type="text" maxlength="120" placeholder="Disco name, email or @handle">
-      <label for="cs-file">${questions.length ? 'Your clips' : 'Your video'}</label>
-      <input id="cs-file" type="file" accept="video/*"${questions.length ? ' multiple' : ''} required>
-      <p class="quiet">Vertical (9:16), up to 2 GB each. ${questions.length ? 'Pick all your clips at once. ' : ''}Your first name, last initial and a preview image show on this call for every specialist. Signed-in Creators Club members can watch the videos.</p>
-      ${questions.length ? `<p class="quiet">${answered ? `${plural2(answered, 'answer')} ready to send with your clips. ` : 'No answers yet. '}<button type="button" class="text-button" data-cast-step="${back}">${answered ? 'Review answers' : 'Answer the questions'}</button></p>` : ''}
-      <label class="check agree"><input type="checkbox" id="cs-agree">Everyone in the video agreed to be filmed, and there are no shoppers’ or babies’ faces in it.</label>
+      <label for="cs-file">${mode === 'video' ? (questions.length ? 'Your clips' : 'Your video') : mode === 'photo' ? 'Your photos' : 'Your photos or videos'}</label>
+      <input id="cs-file" type="file" accept="${castAccept(mode)}"${questions.length || mode !== 'video' ? ' multiple' : ''} required>
+      <p class="quiet">${mode === 'video' ? 'Vertical (9:16), up to 2 GB each.' : mode === 'photo' ? 'JPEG, PNG, WebP, HEIC or HEIF; up to 2 GB each.' : 'Photos (JPEG, PNG, WebP, HEIC or HEIF) or videos; up to 2 GB each.'} ${questions.length || mode !== 'video' ? `Pick all your ${mode === 'video' ? 'clips' : noun} at once. ` : ''}Your first name, last initial and a preview image show on this call for every specialist. Signed-in Creators Club members can ${mode === 'video' ? 'watch the videos' : 'view the submissions'}.</p>
+      ${questions.length ? `<p class="quiet">${answered ? `${plural2(answered, 'answer')} ready to send with your ${mode === 'video' ? 'clips' : noun}. ` : 'No answers yet. '}<button type="button" class="text-button" data-cast-step="${back}">${answered ? 'Review answers' : 'Answer the questions'}</button></p>` : ''}
+      <label class="check agree"><input type="checkbox" id="cs-agree">${mode === 'video' ? 'Everyone in the video agreed to be filmed, and there are no shoppers’ or babies’ faces in it.' : 'Everyone shown agreed to be photographed or filmed, and no shoppers’ or babies’ faces are included.'}</label>
       <ul class="upload-list" id="cast-list" aria-live="polite"></ul>
-      <div class="form-actions"><button class="button" type="submit" id="cs-go">${questions.length ? 'Send my clips &amp; answers' : 'Send my video'}</button>${backBtn}</div>
+      <div class="form-actions"><button class="button" type="submit" id="cs-go">${mode === 'video' ? (questions.length ? 'Send my clips &amp; answers' : 'Send my video') : `Send my ${noun}${questions.length ? ' &amp; answers' : ''}`}</button>${backBtn}</div>
     </form>`;
     $('#cast-form').onsubmit = ev => { ev.preventDefault(); sendCast(p); };
     $('#cast-form').oninput = () => { if (!document.getElementById('cs-go').disabled) status.textContent = ''; };
@@ -2838,11 +2849,11 @@ const plural2 = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 async function sendCast(p) {
   const val = id => document.getElementById(id).value.trim();
   const name = val('cs-name'), files = [...(document.getElementById('cs-file').files || [])], answers = savedCastAnswers(p.id).filter(x => x.a);
-  const asks = (p.openCall.questions || []).length;
+  const asks = (p.openCall.questions || []).length, mode = castMediaOf(p), noun = castNoun(mode);
   if (!name) { status.textContent = 'Add your name first.'; return document.getElementById('cs-name').focus(); }
-  if (!files.length && !answers.length) { status.textContent = asks ? 'Choose your clips, or answer the questions first.' : 'Choose your video.'; return document.getElementById('cs-file').focus(); }
-  const bad = files.find(f => !/^video\//.test(f.type) || f.size > 2*1024**3);
-  if (bad) { status.textContent = `${bad.name} can’t be sent. Choose videos up to 2 GB.`; return; }
+  if (!files.length && !answers.length) { status.textContent = mode === 'video' ? (asks ? 'Choose your clips, or answer the questions first.' : 'Choose your video.') : `Choose your ${noun}${asks ? ', or answer the questions first' : ''}.`; return document.getElementById('cs-file').focus(); }
+  const bad = files.find(f => !castFileAllowed(mode, f.type, f.size));
+  if (bad) { status.textContent = `${bad.name} can’t be sent. Choose ${mode === 'either' ? 'photos or videos' : noun} in a supported format, up to 2 GB each.`; return; }
   if (files.length && !document.getElementById('cs-agree').checked) { status.textContent = 'Check the box first.'; return document.getElementById('cs-agree').focus(); }
   const go = document.getElementById('cs-go'), label = go.textContent; go.disabled = true; go.textContent = 'Sending…'; status.textContent = '';
   const list = document.getElementById('cast-list');
@@ -2866,9 +2877,9 @@ async function sendCast(p) {
   if (failed) { status.textContent = failed; go.disabled = false; go.textContent = 'Try again'; return; }
   if (sent && !LOCKED()) setTimeout(() => loadCastVideos(true), 4000); // the new video shows on the card once Drive has it
   storageSet(UPLOAD_NAME_KEY, name); delete castAnswers[p.id]; try { localStorage.removeItem('totsquad-cast-answers-' + p.id); } catch {}
-  const what = [sent ? (asks ? plural2(sent, 'clip') : 'your video') : '', answersSent ? 'your answers' : ''].filter(Boolean).join(' and ');
+  const what = [sent ? (mode === 'video' ? (asks ? plural2(sent, 'clip') : 'your video') : plural2(sent, mode === 'photo' ? 'photo' : 'file')) : '', answersSent ? 'your answers' : ''].filter(Boolean).join(' and ');
   if (SIMULATED()) { body.innerHTML = `<div class="cast-done"><h3>Simulated upload</h3><p>${simulatedNote('This casting upload was simulated. No video or answers reached Drive.')}</p></div>`; status.textContent = ''; return; }
-  body.innerHTML = `<div class="cast-done"><h3>${asks ? 'Got it, thank you!' : 'Your video is in!'}</h3><p>Thanks, ${escapeHTML(name.split(/\s+/)[0])}. We have ${escapeHTML(what)} for ${escapeHTML(p.title)}, in the Squad’s Drive. ${p.lead ? escapeHTML(p.lead)+' and the team will' : 'The team will'} reach out if they need anything.</p></div>`;
+  body.innerHTML = `<div class="cast-done"><h3>${asks || mode !== 'video' ? 'Got it, thank you!' : 'Your video is in!'}</h3><p>Thanks, ${escapeHTML(name.split(/\s+/)[0])}. We have ${escapeHTML(what)} for ${escapeHTML(p.title)}, in the Squad’s Drive. ${p.lead ? escapeHTML(p.lead)+' and the team will' : 'The team will'} reach out if they need anything.</p></div>`;
   status.textContent = '';
 }
 

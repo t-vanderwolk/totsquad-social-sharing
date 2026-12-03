@@ -116,17 +116,17 @@ function activeProjects() {
       links: [`<button class="text-button" type="button" data-action="idea" data-id="${escapeHTML(i.id)}">Open the idea</button>`,
         url ? externalLink(url, 'Production thread', 'text-button') : '',
         call && call.open !== false ? `<button class="text-button" type="button" data-action="cast" data-project="${escapeHTML(call.id)}">Casting call</button>` : '',
-        v.count ? `<button class="text-button" type="button" data-action="cast-videos" data-project="${escapeHTML(call.id)}">${v.count === 1 ? '1 video' : v.count + ' videos'} sent in</button>` : ''] });
+        v.count ? `<button class="text-button" type="button" data-action="cast-videos" data-project="${escapeHTML(call.id)}">${castCount(callProject(call), v)} sent in</button>` : ''] });
   });
   // Calls you posted (by name: for coordinators every call is "mine" because they can edit any call).
   myCalls().filter(c => !seenCalls.has(c.id) && c.status !== 'closed' && c.open !== false && c.lead && isMe(c.lead)).forEach(c => {
     seenCalls.add(c.id); const v = vids(c);
-    rows.push({ title: c.title, stage: 'casting', role: 'Your casting call', next: v.count ? 'Watch what’s come in so far.' : 'Share it in the Squad chat to get your first video.', due: dateValid(c.deadline) ? c.deadline : '',
-      links: [v.count ? `<button class="text-button" type="button" data-action="cast-videos" data-project="${escapeHTML(c.id)}">Watch ${v.count === 1 ? '1 video' : v.count + ' videos'}</button>` : '', `<button class="text-button" type="button" data-action="call-edit" data-call="${escapeHTML(c.id)}">Edit the call</button>`] });
+    rows.push({ title: c.title, stage: 'casting', role: 'Your casting call', next: v.count ? (castHasMedia(callProject(c), v) ? 'View what’s come in so far.' : 'Watch what’s come in so far.') : `Share it in the Squad chat to get your first ${castMedia(c.mediaType) === 'video' ? 'video' : 'submission'}.`, due: dateValid(c.deadline) ? c.deadline : '',
+      links: [v.count ? `<button class="text-button" type="button" data-action="cast-videos" data-project="${escapeHTML(c.id)}">${castHasMedia(callProject(c), v) ? 'View' : 'Watch'} ${castCount(callProject(c), v)}</button>` : '', `<button class="text-button" type="button" data-action="call-edit" data-call="${escapeHTML(c.id)}">Edit the call</button>`] });
   });
   if (typeof memberVideos === 'function' && memberVideos()) castingProjects().filter(p => !seenCalls.has(p.id) && vids(p).videos.some(x => isMe(x.from))).forEach(p => {
-    rows.push({ title: p.title, stage: 'casting', role: 'You sent footage', next: 'Your video is in. The team will reach out if they need anything.', due: dateValid(p.submissionDeadline) ? p.submissionDeadline : '',
-      links: [`<button class="text-button" type="button" data-action="cast-videos" data-project="${escapeHTML(p.id)}">See the videos</button>`] });
+    rows.push({ title: p.title, stage: 'casting', role: castHasMedia(p, vids(p)) ? 'You sent a submission' : 'You sent footage', next: castHasMedia(p, vids(p)) ? 'Your submission is in. The team will reach out if they need anything.' : 'Your video is in. The team will reach out if they need anything.', due: dateValid(p.submissionDeadline) ? p.submissionDeadline : '',
+      links: [`<button class="text-button" type="button" data-action="cast-videos" data-project="${escapeHTML(p.id)}">See the ${castHasMedia(p, vids(p)) ? 'submissions' : 'videos'}</button>`] });
   });
   return rows;
 }
@@ -146,7 +146,7 @@ function castingCard() {
   const row = p => `<li class="cast-row"><div><span class="cast-who">${whoLabel(p)}</span><strong>${escapeHTML(p.title)}</strong>
       <span class="quiet">${escapeHTML([p.lead ? `${p.posted ? 'Posted' : 'Led'} by ${p.lead}` : '', dateValid(p.submissionDeadline) ? 'Due ' + shortDate(p.submissionDeadline) : ''].filter(Boolean).join(' · '))}</span>
       ${p.instructions ? `<span class="cast-what">${escapeHTML(p.instructions)}</span>` : ''}${typeof castVideoStrip === 'function' ? castVideoStrip(p) : ''}</div>
-    <div class="cast-acts">${p.openCall && UPLOAD_ON() ? `<button class="button" type="button" data-action="cast" data-project="${escapeHTML(p.id)}">${(p.openCall.questions || []).length ? 'Film &amp; answer' : 'Send your video'}</button>` : `<button class="button" type="button" data-action="collab" data-project="${escapeHTML(p.id)}">I’m interested</button>`}${typeof exampleButton === 'function' ? exampleButton(p) : ''}${p.posted && p.call.mine ? `<button class="text-button" type="button" data-action="call-edit" data-call="${escapeHTML(p.id)}">Edit</button>` : ''}</div></li>`;
+    <div class="cast-acts">${p.openCall && UPLOAD_ON() ? `<button class="button" type="button" data-action="cast" data-project="${escapeHTML(p.id)}">${castActionLabel(p)}</button>` : `<button class="button" type="button" data-action="collab" data-project="${escapeHTML(p.id)}">I’m interested</button>`}${typeof exampleButton === 'function' ? exampleButton(p) : ''}${p.posted && p.call.mine ? `<button class="text-button" type="button" data-action="call-edit" data-call="${escapeHTML(p.id)}">Edit</button>` : ''}</div></li>`;
   return `<article class="club-card club-casting" id="dash-casting">
     <div class="card-head"><p class="club-kicker">Casting calls${list.length ? ` <span class="count">${list.length}</span>` : ''}</p><button class="text-button" type="button" data-action="call-new">Post a casting call</button></div>
     ${list.length ? `<ul class="cast-list">${list.map(row).join('')}</ul>` : '<p class="quiet">No calls are open right now. Post one to find creators for your idea.</p>'}

@@ -479,7 +479,7 @@ console.log('PASS: Creators Club 2.0 backend workflows');
   t.ctx.UrlFetchApp = { fetch: url => {
     const u = new URL(url), q = u.searchParams.get('q'), parents = [...q.matchAll(/'([^']+)' in parents/g)].map(m => m[1]); asked.push(...parents); requests.push(parents.length);
     assert.equal(u.searchParams.get('supportsAllDrives'), 'true'); assert.equal(u.searchParams.get('includeItemsFromAllDrives'), 'true');
-    let items = parents.flatMap(p => (drive.get(p) || []).map(f => ({ ...f, parents: [p] }))).filter(f => /mimeType = 'application\/vnd.google-apps.folder'/.test(q) ? f.mimeType === 'application/vnd.google-apps.folder' : /video\//.test(q) ? /^video\//.test(f.mimeType) : true);
+    let items = parents.flatMap(p => (drive.get(p) || []).map(f => ({ ...f, parents: [p] }))).filter(f => /mimeType = 'application\/vnd.google-apps.folder'/.test(q) ? f.mimeType === 'application/vnd.google-apps.folder' : /video\//.test(q) ? (/image\//.test(q) ? /^(video|image)\//.test(f.mimeType) : /^video\//.test(f.mimeType)) : true);
     const start = Number(u.searchParams.get('pageToken') || 0), page = items.slice(start, start + 200);
     return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ files: page, nextPageToken: start + 200 < items.length ? String(start + 200) : undefined }) };
   } };
@@ -576,7 +576,7 @@ console.log('PASS: B-roll library sync');
     const u = new URL(url);
     if (/\/permissions$/.test(u.pathname)) { assert.equal(opts.method, 'post'); assert.equal(u.searchParams.get('supportsAllDrives'), 'true'); assert.deepEqual(JSON.parse(opts.payload), { role: 'reader', type: 'anyone', allowFileDiscovery: false }); shared.push(decodeURIComponent(u.pathname.split('/')[4])); return { getResponseCode: () => 200, getContentText: () => '{}' }; }
     const q = u.searchParams.get('q'), parent = q.match(/'([^']+)' in parents/)[1]; asked.push(parent);
-    const items = (drive.get(parent) || []).filter(f => /mimeType = 'application\/vnd.google-apps.folder'/.test(q) ? f.mimeType === F : /video\//.test(q) ? /^video\//.test(f.mimeType) : true);
+    const items = (drive.get(parent) || []).filter(f => /mimeType = 'application\/vnd.google-apps.folder'/.test(q) ? f.mimeType === F : /video\//.test(q) ? (/image\//.test(q) ? /^(video|image)\//.test(f.mimeType) : /^video\//.test(f.mimeType)) : true);
     return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ files: items }) };
   } };
   // Signed out (or a wrong key, or the shared password): who sent footage for PUBLIC calls, with a preview, never a link.
@@ -1021,3 +1021,17 @@ console.log('PASS: Contributors: signed-in uploads are the account, typed names 
   assert.ok(!rows().some(r => /^pb-/.test(r.photoId) && r.gallery !== 'Pending')); // nobody skips review
 }
 console.log('PASS: Photo Bucket contributors: signed-in account, roster for coordinators, self-reported on someone’s behalf, always Pending');
+
+// New per-call formats, server-side enforcement, and legacy compatibility.
+{
+ const t = boot(); t.post({ action:'admin-seed', key:'Coord-123', coordKey:'Coord-123', coordName:'Sarah', members:[{name:'Kristin'}] });
+ const key=t.post({action:'account-setup',agreed:true,key:'shared-test-pass',name:'Kristin Smith',claim:'Kristin',password:'squad-pass-1'}).key;
+ const call = (title,mediaType) => t.post({action:'call-save',key,call:{title,description:'Fixture',instructions:'Send media.',mediaType,audience:'network'}});
+ const photo=call('Photo fixture','photo'), mixed=call('Mixed fixture','either'), legacy=call('Legacy fixture',undefined);
+ assert.equal(photo.call.mediaType,'photo'); assert.equal(mixed.call.mediaType,'either'); assert.equal(legacy.call.mediaType,'video');
+ const send = (project,type,auth=key) => t.post({action:'cast-start',key:auth,project,name:'Kristin Smith',fileName:'test',type,size:100,agreed:true});
+ assert.equal(send('Photo fixture','image/jpeg').ok,true); assert.equal(send('Photo fixture','video/mp4').ok,false); assert.equal(send('Mixed fixture','image/png').ok,true); assert.equal(send('Mixed fixture','video/mp4').ok,true); assert.equal(send('Legacy fixture','image/jpeg').ok,false); assert.equal(send('Photo fixture','image/svg+xml').ok,false); assert.equal(send('Photo fixture','image/jpeg','').ok,false);
+ assert.equal(send('Tot Squad Round Up: Point & Answer','image/jpeg').ok,false);
+ assert.equal(t.post({action:'call-save',key,call:{id:photo.call.id,title:'Photo fixture',description:'Fixture',instructions:'Send media.',audience:'network'}}).call.mediaType,'photo');
+}
+console.log('PASS: casting call backend media formats');

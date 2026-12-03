@@ -16,7 +16,7 @@ const CLUB_TABS = {
   'Submissions': [['id','ID'],['submitted','Submitted'],['date','Posted on'],['name','Creator'],['briefId','Brief ID'],['briefTitle','Brief'],['kind','Kind'],['url','Link'],['note','Note'],['status','Status'],['reviewedBy','Reviewed by'],['reviewed','Reviewed']],
   'Settings': [['key','Setting'],['value','Value'],['about','What it does']],
   // Casting calls any creator can post (upload.gs: saveCall). Coordinators can edit this tab directly too.
-  'Casting calls': [['id','ID'],['status','Status'],['audience','Who can answer'],['review','Public review'],['title','Title'],['description','What it’s for'],['instructions','What to film'],['steps','How to film'],['questions','Questions'],['deadline','Due'],['lead','Posted by'],['owner','Account'],['ideaId','Idea ID'],['responses','Responses'],['posted','Posted'],['updated','Last edited'],['updatedBy','Edited by'],['reviewedBy','Reviewed by'],['reviewNote','Review note']]
+  'Casting calls': [['id','ID'],['status','Status'],['audience','Who can answer'],['review','Public review'],['title','Title'],['description','What it’s for'],['instructions','What to film'],['steps','How to film'],['questions','Questions'],['deadline','Due'],['lead','Posted by'],['owner','Account'],['ideaId','Idea ID'],['responses','Responses'],['posted','Posted'],['updated','Last edited'],['updatedBy','Edited by'],['reviewedBy','Reviewed by'],['reviewNote','Review note'],['mediaType','Submission format']]
 };
 const CLUB_DEFAULTS = [
   ['requiredPosts', '1', 'Feed posts each month: a reel, carousel or collab post (Creators Club guidelines)'],
