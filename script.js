@@ -724,9 +724,10 @@ function renderPhotos() {
   if (has('#photo-access')) $('#photo-access').innerHTML = `For the whole Squad: browse, and add your own. Tap a photo to see it larger and what it may be used for.${isCoord() && live ? ' <button type="button" class="text-button" data-photo-refresh>Refresh from Drive</button>' : ''}`;
   { const box = has('#photo-search') && $('#photo-search').closest ? $('#photo-search').closest('.photo-search') : null; if (box) box.hidden = !live || !all.length; } // no search box until there are photos
   const inCat = photoInView(all);
-  const shown = inCat.filter(p => photoMatches(p, photoQuery)), yearbook = photoFilter === 'meet-the-squad' && shown.some(p => p.portrait);
+  const shown = inCat.filter(p => photoMatches(p, photoQuery)), yearbook = photoFilter === 'meet-the-squad' && shown.some(p => p.portrait)
+  const chapter = photoFilter === 'squad-cup' && !photoQuery && !!content.squadCup && shown.length > 0;
   if (has('#photo-summary')) $('#photo-summary').textContent = live && all.length ? `${shown.length === all.length ? all.length : `${shown.length} of ${all.length}`}` : '';
-  const count = id => all.filter(p => p.category === id).length;
+  const count = id => id === 'squad-cup' && content.squadCup ? cupPhotos(all, true).length : all.filter(p => p.category === id).length; // Squad Cup: the chapter's photos
   $('#photo-filters').innerHTML = live && all.length ? [{ id:'all', label:'All' }, ...PHOTO_CATS].map(c => `<button type="button" class="filter" data-photo-cat="${escapeHTML(c.id)}" aria-pressed="${photoFilter === c.id}">${escapeHTML(c.label)} <span class="count">${c.id === 'all' ? all.length : count(c.id)}</span></button>`).join('') : '';
   const add = uploadButton('Add photos', 'photos');
   $('#photo-grid').innerHTML = photoState === 'loading' || photoState === 'idle' ? Array.from({ length: 8 }, () => '<span class="photo-card skeleton" aria-hidden="true"><span class="photo-thumb loading"></span></span>').join('') + '<p class="sr-only" role="status">Loading photos…</p>'
@@ -737,9 +738,11 @@ function renderPhotos() {
     : !inCat.length ? emptyState(`No ${photoLabel(photoFilter)} photos yet.`, 'Have one? Add it and pick this category.', add, ICON.spark)
     : !shown.length ? emptyState('No photos match that search.', 'Try a first name, a store moment or a team, like “Western”.', '<button type="button" class="button secondary" data-photo-clear>Clear search</button>', ICON.spark)
     : yearbook ? photoYearbook(shown) // every portrait at once (A–Z jumps need them all); previews still load as they come into view
+    : chapter ? cupChapter(all)
     : shown.slice(0, photoShown).map(photoCard).join('');
-  $('#photo-more').innerHTML = live && !yearbook && shown.length > photoShown ? `<button type="button" class="button secondary" data-photo-more>Show more photos <span class="count">${shown.length - photoShown} more</span></button>` : '';
+  $('#photo-more').innerHTML = live && !yearbook && !chapter && shown.length > photoShown ? `<button type="button" class="button secondary" data-photo-more>Show more photos <span class="count">${shown.length - photoShown} more</span></button>` : '';
   if (live) watchPhotoThumbs();
+  if (chapter) startCupStrip();
   if (live && photoLinkedCat && !renderPhotos.jumped && has('#photo-gallery')) { renderPhotos.jumped = true; setTimeout(() => document.getElementById('photo-gallery')?.scrollIntoView?.({ block: 'start' }), 0); } // a linked category: straight to it
 }
 // The photos for the chosen filter. Meet the Squad is a yearbook: the Specialist portraits A to Z by name, then the
@@ -747,6 +750,7 @@ function renderPhotos() {
 const photoName = p => String(p.by || p.caption || '');
 function photoInView(all) {
   if (photoFilter === 'all') return all;
+  if (photoFilter === 'squad-cup' && content.squadCup) return cupPhotos(all); // Chapter 2, in reading order
   const list = all.filter(p => p.category === photoFilter);
   if (photoFilter !== 'meet-the-squad') return list;
   return [...list.filter(p => p.portrait).sort((a, b) => photoName(a).localeCompare(photoName(b), 'en', { sensitivity: 'base' })), ...list.filter(p => !p.portrait)];
@@ -773,6 +777,97 @@ function photoYearbook(shown) {
     ${[...groups].map(([L, list]) => `<section class="yb-letter" aria-labelledby="yb-${L === '#' ? 'other' : L}"><h4 class="yb-mark" id="yb-${L === '#' ? 'other' : L}" tabindex="-1"><span class="yb-tab">${escapeHTML(L)}</span></h4><div class="yb-grid">${list.map(photoPolaroid).join('')}</div></section>`).join('')}
     ${snaps.length ? `<section class="yb-snaps" aria-labelledby="yb-snaps"><h4 class="yb-snaps-title" id="yb-snaps" tabindex="-1">Snapshots</h4><p>Candid moments the Squad shared.</p><div class="photo-grid yb-snapgrid">${snaps.map(photoCard).join('')}</div></section>` : ''}
   </div>`;
+}
+/* The Squad Scrapbook, Chapter 2: The Squad Cup (Dec 2, 2026). Picking the Squad Cup category opens a scrapbook of the
+   competition instead of a plain grid: a still cover, the three team stickers, diary spreads with verified quotes,
+   folded scavenger hunt clues, the moving memory strip and a few moments worth remembering, then any other Squad Cup
+   photos as snapshots. The words and Photo IDs are content.squadCup; everything else (names, teams, dates, captions,
+   previews, approval) comes from the Photo Bucket itself, so a photo that isn't approved never shows. A team sticker
+   sets one filter (cupTeam) for the whole chapter, the larger view's Previous and Next included. A search, or a missing
+   content.squadCup, falls back to the plain grid. */
+let cupTeam = '';
+const cupTeams = () => (content.squadCup && content.squadCup.teams) || [];
+const cupTeamOf = p => (cupTeams().find(t => t.name === (p && p.region)) || {}).id || '';
+const cupNorm = s => String(s || '').replace(/[‘’]/g, "'").replace(/\s+/g, ' ').trim();
+// A quote shows only while its opening words are still in the photo's own caption (captions are stored up to 500 characters).
+const cupQuoteOk = (quote, caption) => !!quote && cupNorm(caption).includes(cupNorm(quote).slice(0, 60));
+function cupPhotos(all, anyTeam) { // the chapter's photos in reading order, each once: the larger view walks this list
+  const c = content.squadCup || {}, byId = new Map(all.map(p => [p.id, p])), seen = new Set(), out = [];
+  const add = (id, always) => { const p = byId.get(id); if (p && !seen.has(id) && (always || anyTeam || !cupTeam || cupTeamOf(p) === cupTeam)) { seen.add(id); out.push(p); } };
+  (c.cover || []).forEach(id => add(id, true)); // the cover stays put
+  (c.diaries || []).forEach(d => { const lead = byId.get(d.photos[0]); if (lead && (anyTeam || !cupTeam || cupTeamOf(lead) === cupTeam)) d.photos.forEach(id => add(id, true)); });
+  (c.clues || []).forEach(x => add(x.photo)); (c.strip || []).forEach(id => add(id));
+  all.filter(p => p.category === 'squad-cup').forEach(p => add(p.id)); // new Squad Cup photos join as snapshots
+  return out;
+}
+function cupPol(p, cls) {
+  const src = photoThumbs.get(p.id), what = p.caption || photoLabel(p.category);
+  return `<button type="button" class="cup-pol ${cls}" data-photo="${escapeHTML(p.id)}" aria-label="${escapeHTML(`Open photo${p.by ? ' shared by ' + p.by : ''}: ${what.length > 120 ? what.slice(0, 117).trim() + '…' : what}`)}"><span class="photo-thumb${src ? '' : ' loading'}" data-photo-thumb="${escapeHTML(p.id)}">${src ? `<img src="${escapeHTML(src)}" alt="" loading="lazy">` : ''}</span></button>`;
+}
+function cupSnap(p, i, copy) { // a memory-strip Polaroid: opens the larger view; the loop's copy is hidden from screen readers and Tab
+  const src = photoThumbs.get(p.id), name = p.by || photoLabel(p.category);
+  return `<button type="button" class="reel-snap" data-photo="${escapeHTML(p.id)}" style="--tilt:${[-2.4, 1.6, -1, 2.2, -1.6, 1][i % 6]}deg"${copy ? ' aria-hidden="true" tabindex="-1"' : ` aria-label="${escapeHTML('Open photo shared by ' + name)}"`}><span class="photo-thumb${src ? '' : ' loading'}" data-photo-thumb="${escapeHTML(p.id)}">${src ? `<img src="${escapeHTML(src)}" alt="">` : ''}</span><small>${escapeHTML(name)}</small></button>`;
+}
+const cupTeamTag = id => { const t = cupTeams().find(x => x.id === id); return t ? `<span class="cup-team-tag tag-${t.id}"><span aria-hidden="true">${t.icon}</span> ${escapeHTML(t.name)}</span>` : ''; };
+const cupDay = d => d ? fmt(d, { month: 'short', day: 'numeric' }) : '';
+const CUP_ROUTE = '<svg class="sp-route" viewBox="0 0 220 70" aria-hidden="true" focusable="false"><path d="M10 52c30-34 52 8 82-14s46-30 76-6 30 18 42 4" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="5 6" stroke-linecap="round"/><circle cx="10" cy="52" r="5"/><circle cx="104" cy="31" r="5"/><circle cx="210" cy="35" r="5"/></svg>';
+const CUP_TROPHY = '<svg class="cup-trophy" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M20 10h24v13a12 12 0 0 1-24 0z" fill="#f6d97a" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M20 14h-7c0 7 3.4 11.4 9 12.2M44 14h7c0 7-3.4 11.4-9 12.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M32 35v9M24 54h16l-2-10H26z" fill="#f3eaf1" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="m32 15 1.6 3.4 3.7.4-2.8 2.5.8 3.6L32 23l-3.3 1.9.8-3.6-2.8-2.5 3.7-.4z" fill="#fff" stroke="currentColor" stroke-width="1.2"/><path d="M8 8l3 3M56 8l-3 3M6 30h4M54 30h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+function cupChapter(all) {
+  const c = content.squadCup, byId = new Map(all.map(p => [p.id, p])), get = id => byId.get(id), team = cupTeams().find(t => t.id === cupTeam);
+  const fits = p => p && (!cupTeam || cupTeamOf(p) === cupTeam), letters = w => `<span class="cut-word">${[...w].map(L => `<b>${escapeHTML(L)}</b>`).join('')}</span>`;
+  const cover = (c.cover || []).map(get).filter(Boolean);
+  let side = 0; const spreads = (c.diaries || []).map(d => {
+    const ps = d.photos.map(get).filter(Boolean), lead = ps[0]; if (!lead || lead.id !== d.photos[0] || !fits(lead)) return '';
+    const q = cupQuoteOk(d.quote, lead.caption) ? d.quote : '';
+    return `<article class="cup-spread${d.layout === 'road' || d.layout === 'strip' ? ' sp-' + escapeHTML(d.layout) : ''}${side++ % 2 ? ' sp-right' : ''}" aria-labelledby="sp-${escapeHTML(d.id)}">
+      <div class="sp-photos">${cupPol(lead, 'sp-lead')}${ps.slice(1).map(p => cupPol(p, 'sp-small')).join('')}</div>
+      <div class="sp-note">${lead.date ? `<p class="cup-stamp">${escapeHTML(cupDay(lead.date))}</p>` : ''}<h5 class="sp-title" id="sp-${escapeHTML(d.id)}">${escapeHTML(d.title)}</h5>${d.ticket ? `<p class="cup-ticket">${escapeHTML(d.ticket)}</p>` : ''}
+        ${q ? `<blockquote class="sp-quote"><p>“${escapeHTML(q)}”</p><footer><span>${escapeHTML(lead.by || '')}</span>${cupTeamTag(cupTeamOf(lead))}</footer></blockquote>` : ''}
+        ${d.layout === 'road' ? CUP_ROUTE : ''}${doodle(d.doodle, 'sp-doodle')}</div></article>`;
+  }).filter(Boolean);
+  const clues = (c.clues || []).map(x => {
+    const p = get(x.photo); if (!fits(p)) return '';
+    return `<li class="cup-clue">${cupPol(p, 'clue-photo')}<p class="clue-by">${escapeHTML(p.by || '')}${cupTeamOf(p) ? ` <span aria-hidden="true">${cupTeams().find(t => t.id === cupTeamOf(p)).icon}</span>` : ''}</p>
+      <div class="clue-note"><button type="button" class="clue-flip" data-clue-flip aria-expanded="false" aria-controls="clue-${x.n}"><span class="clue-num">Clue ${x.n}</span><span class="clue-psst">Psst… flip me over!</span></button>
+      <div class="clue-back" id="clue-${x.n}" hidden><p class="clue-title">${escapeHTML(x.title)}</p><p>${escapeHTML(x.text)}</p><p class="clue-src">Scavenger hunt ${x.hunt}, posted ${escapeHTML(cupDay(x.posted))}</p></div></div></li>`;
+  }).filter(Boolean);
+  const strip = (c.strip || []).map(get).filter(fits), live = strip.length >= 4;
+  const moments = (c.moments || []).filter(m => !cupTeam || !m.team || m.team === cupTeam);
+  const placed = new Set([...(c.cover || []), ...(c.diaries || []).flatMap(d => d.photos), ...(c.clues || []).map(x => x.photo), ...(c.strip || [])]);
+  const snaps = all.filter(p => p.category === 'squad-cup' && !placed.has(p.id) && fits(p));
+  return `<div class="cup-chapter">
+    <header class="cup-head">
+      <p class="cup-kicker">Chapter 2</p>
+      <h3 class="cup-title"><span class="sr-only">The Squad Cup</span><span class="cut" aria-hidden="true">${letters('THE')} ${letters('SQUAD')} ${letters('CUP')}</span></h3>
+      <p class="cup-sub">Three squads. One very competitive family.</p>${CUP_TROPHY}${doodle('star', 'cup-star cs1')}${doodle('heart', 'cup-star cs2')}
+      ${cover.length ? `<div class="cup-cover">${cover.map((p, i) => cupPol(p, 'cover-' + i)).join('')}</div>` : ''}
+    </header>
+    <section class="cup-sec cup-teams" aria-labelledby="cup-teams-title"><h4 class="cup-h" id="cup-teams-title">Meet the competition</h4>
+      <div class="cup-stickers" role="group" aria-label="Show one Squad’s memories">${cupTeams().map(t => `<button type="button" class="cup-sticker st-${escapeHTML(t.id)}" data-cup-team="${escapeHTML(t.id)}" aria-pressed="${cupTeam === t.id}"><span class="st-icon" aria-hidden="true">${t.icon}</span><span class="st-name">${escapeHTML(t.name)}</span><span class="st-region">${escapeHTML(t.region)}</span></button>`).join('')}</div>
+      <p class="cup-showing">${team ? `Showing the ${escapeHTML(team.name)}’ memories. <button type="button" class="text-button" data-cup-team="">Show all three Squads</button> · <button type="button" class="text-button" data-cup-browse="${escapeHTML(team.name)}">Browse every ${escapeHTML(team.name)} photo</button>` : 'Tap a sticker to see one Squad’s memories.'}</p>
+    </section>
+    ${spreads.length ? `<section class="cup-sec cup-diaries" aria-labelledby="cup-diaries-title"><h4 class="cup-h" id="cup-diaries-title">The Squad Cup Diaries</h4>${spreads.join('')}</section>` : ''}
+    ${clues.length ? `<section class="cup-sec cup-clues" aria-labelledby="cup-clues-title"><h4 class="cup-h" id="cup-clues-title">Welcome Hours &amp; Scavenger Hunts</h4><p class="cup-lead">Three hunts, posted Nov 19, 20 and 21, done during Welcome Hours. Flip a note to read the clue.</p><ul class="cup-clue-list">${clues.join('')}</ul></section>` : ''}
+    ${strip.length ? `<section class="cup-sec cup-memories" aria-labelledby="cup-strip-title"><h4 class="cup-h" id="cup-strip-title">The memory strip</h4>
+      <div class="scrapbook-reel cup-reel${live ? ' is-live' : ''}" id="cup-reel" role="region" aria-label="Squad Cup photos"><div class="reel-track">${strip.map((p, i) => cupSnap(p, i)).join('')}${live ? strip.map((p, i) => cupSnap(p, i, true)).join('') : ''}</div></div>
+      ${live ? `<button type="button" class="reel-pause" id="cup-reel-pause"${reduceMotion() ? ' hidden' : ''}>Pause the photos</button>` : ''}</section>` : ''}
+    ${moments.length ? `<section class="cup-sec cup-moments" aria-labelledby="cup-moments-title"><h4 class="cup-h" id="cup-moments-title">Moments worth remembering</h4><ol class="cup-moment-list">${moments.map(m => `<li class="cup-moment"><p class="cup-stamp">${escapeHTML(cupDay(m.date))}</p><h5>${escapeHTML(m.title)}</h5><p>${escapeHTML(m.text)}</p>${m.team ? cupTeamTag(m.team) : ''}<button type="button" class="cup-cheer" data-cup-cheer aria-label="${escapeHTML('Cheer: ' + m.title)}"><span aria-hidden="true">🎉</span></button></li>`).join('')}</ol></section>` : ''}
+    ${snaps.length ? `<section class="cup-sec cup-snaps" aria-labelledby="cup-snaps-title"><h4 class="cup-h" id="cup-snaps-title">More Squad Cup snapshots</h4><div class="photo-grid">${snaps.map(photoCard).join('')}</div></section>` : ''}
+  </div>`;
+}
+function startCupStrip() { // after drawing: the memory strip joins the motion engine; its previews load once it's on screen
+  const box = document.getElementById?.('cup-reel'); if (!box) return;
+  const ids = [...box.querySelectorAll('[data-photo-thumb].loading')].map(el => el.dataset.photoThumb), load = () => loadPhotoThumbs([...new Set(ids)]);
+  if (!box.classList.contains('is-live')) return;
+  const r = reelMotion(box, document.getElementById('cup-reel-pause'), () => true, load); if (!r) { load(); return; }
+  r.measure(); r.wake();
+}
+function cupCheer(btn) { // a short burst of stars, once per press; none with reduced motion
+  const card = btn.closest('.cup-moment'); if (!card || reduceMotion()) return;
+  card.querySelector('.cup-burst')?.remove();
+  const b = document.createElement('span'); b.className = 'cup-burst'; b.setAttribute('aria-hidden', 'true');
+  b.innerHTML = Array.from({ length: 10 }, (_, i) => `<i style="--a:${i * 36}deg;--d:${38 + (i % 3) * 10}px"></i>`).join('');
+  card.appendChild(b); setTimeout(() => b.remove(), 900);
 }
 /* The Inner Squad (Dec 1, 2026): people who shaped Tot Squad's story, as yearbook spotlights at the top of Meet the
    Squad, each opening a scrapbook page: portrait, name, title, a short description and a handwritten note. The words
@@ -805,6 +900,13 @@ const DOODLES = {
   family: '<path d="M12 14.6s-8-4.4-8-9.6A3.9 3.9 0 0 1 12 3.5a3.9 3.9 0 0 1 8 1.5c0 5.2-8 9.6-8 9.6z"/><g stroke-width="1.2"><circle cx="10.3" cy="6.9" r="1.3"/><path d="M8 11.2a2.3 2.3 0 0 1 4.6 0"/><circle cx="14.3" cy="8.9" r=".9"/><path d="M13.1 11.5a1.2 1.2 0 0 1 2.4 0"/></g><g stroke-width="1.3"><circle cx="5.5" cy="17.6" r="1.1"/><path d="M3.5 21.6a2 2 0 0 1 4 0"/><circle cx="12" cy="17.6" r="1.1"/><path d="M10 21.6a2 2 0 0 1 4 0"/><circle cx="18.5" cy="17.6" r="1.1"/><path d="M16.5 21.6a2 2 0 0 1 4 0"/></g>',
   pennant: '<path d="M3 2.5v19"/><path d="M3 3.2 21.5 9 3 14.8z"/><path d="M4.7 6.4v1.9c0 .7.6 1.2 1.3 1.2s1.3-.5 1.3-1.2V6.4M6 6v6.4" stroke-width="1.1"/><text x="8.6" y="10.1" font-size="2.9" font-family="Arial,sans-serif" font-weight="700" fill="currentColor" stroke="none">UCSD</text><path d="M6.5 18.2c1.1-1 2.2-1 3.3 0s2.2 1 3.3 0 2.2-1 3.3 0 2.2 1 3.3 0M9 21c.9-.8 1.8-.8 2.7 0s1.8.8 2.7 0 1.8-.8 2.7 0"/>'
 };
+// Chapter 2 (The Squad Cup) doodles, added Dec 2, 2026.
+Object.assign(DOODLES, {
+  car: '<path d="M3.5 15.5v-3.2l2-4.3h9.8l3.2 4.3h1.6a1.4 1.4 0 0 1 1.4 1.4v1.8z"/><circle cx="7.5" cy="16" r="1.9"/><circle cx="16.8" cy="16" r="1.9"/><path d="M6.8 12.3h10.4M11 8v4.3"/>',
+  magnifier: '<circle cx="10" cy="10" r="5.8"/><path d="m14.4 14.4 5.6 5.6"/><path d="M7.4 8.6a3 3 0 0 1 2.4-1.6"/>',
+  chair: '<path d="M7 3.5h9.5l-1.2 7.5H8.2z"/><path d="M5.5 11h12.5M8 11l-2.2 9.5M16 11l2.2 9.5M7.2 16h9.6"/>',
+  trophy: '<path d="M7.5 4h9v4.5a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 5.5H4.6c0 2.6 1.3 4.3 3.4 4.6M16.5 5.5h2.9c0 2.6-1.3 4.3-3.4 4.6"/><path d="M12 13v3.6M8.6 20.5h6.8l-.8-3.9H9.4z"/>'
+});
 const doodle = (name, cls) => DOODLES[name] ? `<svg class="doodle${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${DOODLES[name]}</svg>` : '';
 const innerSquad = () => (Array.isArray(content.innerSquad) ? content.innerSquad : []).filter(s => s && /^[a-z]+$/.test(String(s.id)) && s.name && PHOTO_ID.test(String(s.photo)));
 const spotPortrait = s => photoList().find(p => p.id === s.photo && p.portrait); // the person's own portrait, only if the gallery has it
@@ -944,6 +1046,10 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     const sp = t.closest('[data-spotlight]'); if (sp) { e.preventDefault(); if (!modal.open) opener = sp; const step = sp.dataset.spotStep; openSpotlight(sp.dataset.spotlight); if (step) document.querySelector(`.spot-nav [data-spot-step="${step}"]`)?.focus(); return; }
     const ph = t.closest('[data-photo]'); if (ph && ph.dataset.photo) { e.preventDefault(); if (!modal.open) opener = ph; openPhoto(ph.dataset.photo); return; }
     const cat = t.closest('[data-photo-cat]'); if (cat) { photoFilter = cat.dataset.photoCat; photoShown = PHOTO_PAGE; renderPhotos(); document.querySelector(`[data-photo-cat="${CSS.escape(photoFilter)}"]`)?.focus(); return; }
+    const ct = t.closest('[data-cup-team]'); if (ct) { cupTeam = cupTeam === ct.dataset.cupTeam ? '' : ct.dataset.cupTeam; const was = ct.dataset.cupTeam; renderPhotos(); (document.querySelector(`.cup-sticker[data-cup-team="${CSS.escape(was)}"]`) || document.querySelector('.cup-sticker'))?.focus(); return; }
+    const fl = t.closest('[data-clue-flip]'); if (fl) { const open = fl.getAttribute('aria-expanded') !== 'true', back = document.getElementById(fl.getAttribute('aria-controls')); fl.setAttribute('aria-expanded', String(open)); if (back) back.hidden = !open; fl.closest('.cup-clue')?.classList.toggle('is-open', open); return; }
+    if (t.closest('[data-cup-cheer]')) { cupCheer(t.closest('[data-cup-cheer]')); return; }
+    const br = t.closest('[data-cup-browse]'); if (br) { photoFilter = 'all'; photoQuery = br.dataset.cupBrowse; $('#photo-search').value = photoQuery; photoShown = PHOTO_PAGE; renderPhotos(); document.getElementById('photo-gallery')?.scrollIntoView?.({ block: 'start' }); $('#photo-search').focus({ preventScroll: true }); return; }
     const jump = t.closest('[data-yb-jump]'); if (jump) { const h = document.getElementById?.('yb-' + (jump.dataset.ybJump === '#' ? 'other' : jump.dataset.ybJump)); if (h) { h.scrollIntoView({ block: 'start', behavior: reduceMotion() ? 'auto' : 'smooth' }); h.focus({ preventScroll: true }); } return; }
     if (t.closest('[data-photo-more]')) { const first = photoShown; photoShown += PHOTO_PAGE; renderPhotos(); document.querySelectorAll('.photo-card')[first]?.focus(); return; }
     if (t.closest('[data-photo-clear]')) { photoQuery = ''; $('#photo-search').value = ''; renderPhotos(); $('#photo-search').focus(); return; }
@@ -1070,7 +1176,7 @@ const SCRAPBOOK_PHOTOS = [['sc-d575a4a1cdeb','welcome-hours'],['sc-211e1eff97eb'
   ['sc-6278552873b8','behind-the-scenes'],['sc-d4425df9f962','scavenger-hunts'],['sc-3352ef61dd69','welcome-hours'],['sc-4a5acbc10f9c','meet-the-squad'],['sc-403f3a9a4b29','behind-the-scenes'],
   ['sc-7b7fe662d306','squad-cup'],['sc-22a1a9e42ceb','meet-the-squad'],['sc-49a77d778006','behind-the-scenes'],['sc-08db363ef23b','meet-the-squad'],['sc-53743ce5531f','welcome-hours'],['sc-43a8f1fb430b','meet-the-squad']];
 const REEL_SPEED = 0.028; // pixels a millisecond: about 28 a second
-let reelState = 'idle', reelSrc = {}, reelPeriod = 0, reelWake = () => {};
+let reelState = 'idle', reelSrc = {}, scrapbookReel = null;
 function reelSnap([id, cat], i, copy) {
   const label = photoLabel(cat), tilt = [-2.4, 1.6, -1, 2.2, -1.6, 1][i % 6];
   // A copy (the second half, for the seamless loop) can be clicked but is hidden from screen readers and the Tab key.
@@ -1081,11 +1187,7 @@ function drawScrapbook() {
   track.innerHTML = list.map((p, i) => reelSnap(p, i)).join('') + list.map((p, i) => reelSnap(p, i, true)).join(''); // twice over, for a seamless loop
   $('#scrapbook-reel').classList.toggle('is-live', true);
   if (has('#scrapbook-pause')) $('#scrapbook-pause').hidden = reduceMotion();
-  measureScrapbook(); reelWake();
-}
-function measureScrapbook() { // the loop's length: where the second copy starts. Only on drawing and resizing, never per frame.
-  const t = document.getElementById?.('scrapbook-track'), n = t ? t.children.length / 2 : 0;
-  reelPeriod = n ? t.children[n].offsetLeft - t.children[0].offsetLeft : 0;
+  if (scrapbookReel) { scrapbookReel.measure(); scrapbookReel.wake(); }
 }
 async function loadScrapbook() {
   if (reelState !== 'idle' || typeof fetch !== 'function') return; reelState = 'loading';
@@ -1096,34 +1198,50 @@ async function loadScrapbook() {
   reelState = Object.keys(reelSrc).length >= 4 ? 'done' : 'failed';
   if (reelState === 'done') drawScrapbook(); else reelSrc = {}; // too few: the four still Polaroids stay, rather than a short loop
 }
-function watchScrapbook() {
-  const box = document.getElementById?.('scrapbook-reel'), btn = document.getElementById?.('scrapbook-pause');
-  if (!box || box.dataset.ready) return; box.dataset.ready = '1';
-  if (typeof IntersectionObserver !== 'function' || typeof requestAnimationFrame !== 'function') { loadScrapbook(); return; } // still photos, moved by hand
+function watchScrapbook() { // the landing page's strip: previews asked for once it is on screen
+  scrapbookReel = reelMotion(document.getElementById?.('scrapbook-reel'), document.getElementById?.('scrapbook-pause'), () => reelState === 'done', loadScrapbook) || scrapbookReel;
+  if (!scrapbookReel && document.getElementById?.('scrapbook-reel')) loadScrapbook(); // no observer or animation frames: still photos, moved by hand
+}
+/* One motion engine for every moving Polaroid strip (the landing page's Squad Scrapbook and Chapter 2's memory strip).
+   A strip is a scroller holding its photos twice over. It drifts only while it is on screen, ready, not paused, not
+   pointed at, not keyboard-focused, with no dialog open, the tab visible and motion allowed; otherwise its animation
+   loop stops altogether. A press, wheel or key holds it for 4 seconds; a hand scroll carries on from where it was left.
+   The loop length is measured on drawing and resizing, never per frame. */
+const REELS = new Set();
+function reelMotion(box, btn, ready, onSeen) {
+  if (!box || box.dataset.ready) return null; box.dataset.ready = '1';
+  if (typeof IntersectionObserver !== 'function' || typeof requestAnimationFrame !== 'function') return null;
   let seen = false, hover = false, focused = false, paused = false, hold = 0, holdTimer, settle, pos = 0, last = 0, frame = 0;
-  const moving = () => reelState === 'done' && seen && !hover && !focused && !paused && !modal.open && !document.hidden && !reduceMotion() && performance.now() >= hold;
+  const r = { box, period: 0 };
+  const moving = () => box.isConnected !== false && ready() && seen && !hover && !focused && !paused && !modal.open && !document.hidden && !reduceMotion() && performance.now() >= hold;
   const step = t => {
     frame = 0; if (!moving()) return; // stopped: nothing runs until something wakes it
     const dt = last ? Math.min(64, t - last) : 0; last = t;
-    pos += dt * REEL_SPEED; if (reelPeriod && pos >= reelPeriod) pos -= reelPeriod; box.scrollLeft = pos;
+    pos += dt * REEL_SPEED; if (r.period && pos >= r.period) pos -= r.period; box.scrollLeft = pos;
     frame = requestAnimationFrame(step);
   };
-  const wake = reelWake = () => { if (!frame && moving()) { last = 0; pos = box.scrollLeft; frame = requestAnimationFrame(step); } };
-  const pause = () => { hold = performance.now() + 4000; pos = box.scrollLeft; clearTimeout(holdTimer); holdTimer = setTimeout(wake, 4010); }; // a person moved it: wait, then carry on
-  new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; if (seen) { loadScrapbook(); wake(); } }).observe(box);
+  r.wake = () => { if (!frame && moving()) { last = 0; pos = box.scrollLeft; frame = requestAnimationFrame(step); } };
+  r.measure = () => { const t = box.firstElementChild, n = t ? t.children.length / 2 : 0; r.period = n ? t.children[n].offsetLeft - t.children[0].offsetLeft : 0; };
+  const pause = () => { hold = performance.now() + 4000; pos = box.scrollLeft; clearTimeout(holdTimer); holdTimer = setTimeout(r.wake, 4010); }; // a person moved it: wait, then carry on
+  new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; if (seen) { onSeen?.(); r.wake(); } }).observe(box);
   box.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') hover = true; });
-  box.addEventListener('pointerleave', () => { hover = false; wake(); });
+  box.addEventListener('pointerleave', () => { hover = false; r.wake(); });
   box.addEventListener('focusin', e => { focused = !!e.target.matches?.(':focus-visible'); }); // the keyboard holds it still; a click or tap doesn't
-  box.addEventListener('focusout', () => { focused = false; wake(); });
+  box.addEventListener('focusout', () => { focused = false; r.wake(); });
   ['pointerdown', 'wheel', 'keydown'].forEach(t => box.addEventListener(t, pause, { passive: true }));
   box.addEventListener('scroll', () => {
     if (Math.abs(box.scrollLeft - pos) > 2) pause(); // a person scrolling, not the drift
-    clearTimeout(settle); settle = setTimeout(() => { const p = reelPeriod; if (!p) return; let s = box.scrollLeft; if (s >= p) s -= p; else if (s < 1) s += p; if (s !== box.scrollLeft) box.scrollLeft = s; pos = box.scrollLeft; }, 160); // wrap round, out of sight
+    clearTimeout(settle); settle = setTimeout(() => { const p = r.period; if (!p) return; let s = box.scrollLeft; if (s >= p) s -= p; else if (s < 1) s += p; if (s !== box.scrollLeft) box.scrollLeft = s; pos = box.scrollLeft; }, 160); // wrap round, out of sight
   }, { passive: true });
-  btn?.addEventListener('click', () => { paused = !paused; btn.textContent = paused ? 'Play the photos' : 'Pause the photos'; btn.classList.toggle('is-paused', paused); wake(); });
-  modal.addEventListener('close', wake); document.addEventListener('visibilitychange', wake);
-  window.addEventListener('resize', () => { measureScrapbook(); }, { passive: true });
+  btn?.addEventListener('click', () => { paused = !paused; btn.textContent = paused ? 'Play the photos' : 'Pause the photos'; btn.classList.toggle('is-paused', paused); r.wake(); });
+  if (!REELS.size) { // page-wide signals, listened to once for every strip
+    const each = f => REELS.forEach(x => { if (x.box.isConnected === false) REELS.delete(x); else f(x); });
+    modal.addEventListener('close', () => each(x => x.wake())); document.addEventListener('visibilitychange', () => each(x => x.wake()));
+    window.addEventListener('resize', () => each(x => x.measure()), { passive: true });
+  }
+  REELS.add(r); return r;
 }
+
 function renderGuides() { $('#public-guides').innerHTML = toolkitItems().filter(isPublicTool).map(guideTile).join(''); }
 function renderResources() { $('#resource-links').innerHTML = toolkitItems().map(toolTile).join(''); }
 // Hamburger menu: every section plus every tool, in one dropdown.

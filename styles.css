@@ -1865,3 +1865,156 @@ a.reel-snap:focus-visible{outline:3px solid var(--plum);outline-offset:3px}
 .player iframe{position:relative;transition:opacity .25s ease}
 .player iframe.player-waiting{opacity:0}
 @media (prefers-reduced-motion:reduce){.player iframe{transition:none}}
+
+/* The Squad Scrapbook, Chapter 2: The Squad Cup (Dec 2, 2026). The same cream paper, Polaroids and washi tape as
+   Meet the Squad, a little louder: cutout letters, team stickers, diary spreads, folded clue notes, the memory strip
+   (the landing page's strip styles) and moment cards. Nothing moves on arrival; motion only follows a person's action. */
+.photo-grid>.cup-chapter{grid-column:1/-1}
+.cup-chapter{--paper-edge:#eadfce;--pol:#fffdf8;--tape-mint:#bfe5d9d9;--tape-mint2:#dff3ecd9;--tape-lav:#e2cfe0d9;--tape-lav2:#f3eaf1d9;
+  --hand:'Bradley Hand','Segoe Print','Noteworthy','Chalkboard SE','Comic Sans MS',cursive;
+  position:relative;padding:clamp(36px,6vw,64px) clamp(14px,4vw,48px) clamp(32px,5vw,56px);border-radius:6px;
+  background:radial-gradient(circle at 1px 1px,#8757821a 1px,transparent 1.5px) 0 0/18px 18px,linear-gradient(176deg,#fdf9f2,#f7eee2);
+  box-shadow:inset 0 0 0 1px var(--paper-edge),0 2px 0 #fff,0 18px 40px -28px #3b213940}
+.cup-chapter::before,.cup-chapter::after{content:'';position:absolute;top:-11px;width:120px;height:28px;box-shadow:0 1px 2px #3b21391a;pointer-events:none}
+.cup-chapter::before{left:clamp(16px,6vw,56px);transform:rotate(-4deg);background:repeating-linear-gradient(90deg,var(--tape-lav) 0 10px,var(--tape-lav2) 10px 20px)}
+.cup-chapter::after{right:clamp(16px,6vw,56px);transform:rotate(3deg);background:repeating-linear-gradient(-45deg,var(--tape-mint) 0 7px,var(--tape-mint2) 7px 14px)}
+.cup-chapter .doodle{stroke-width:1.7}
+
+/* Cover: a lavender sheet under a cream one with a torn bottom edge; cutout letters; trophy; three real photos. */
+.cup-head{position:relative;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:var(--s6) var(--s8);align-items:center;margin:0 0 var(--s10);padding:clamp(24px,4vw,40px) clamp(18px,3.5vw,40px) clamp(40px,5vw,56px);
+  background:radial-gradient(circle at 1px 1px,#87578214 1px,transparent 1.5px) 0 0/14px 14px,linear-gradient(176deg,#f6eef5,#efe3ee);
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),96% 100%,91% calc(100% - 10px),85% 100%,78% calc(100% - 12px),71% 100%,63% calc(100% - 9px),55% 100%,47% calc(100% - 13px),39% 100%,31% calc(100% - 9px),23% 100%,15% calc(100% - 12px),7% 100%,0 calc(100% - 10px))}
+.cup-head>:not(.cup-cover):not(.cup-trophy):not(.cup-star){grid-column:1}
+.cup-kicker{margin:0;font:700 13px/1 var(--hand);color:var(--teal-dark);transform:rotate(-2deg);width:max-content}
+.cup-title{margin:10px 0 0;line-height:1}
+.cut{display:flex;flex-wrap:wrap;gap:8px 18px}
+.cut-word{display:inline-flex;white-space:nowrap}
+.cut b{display:inline-block;margin:0 1px;padding:.06em .13em .1em;font:800 clamp(34px,5.6vw,58px)/1 var(--serif);color:var(--plum-ink);background:#fffdf8;box-shadow:0 1px 1px #3b213926,0 3px 6px -2px #3b213930;transform:rotate(-2deg)}
+.cut b:nth-child(4n+2){background:var(--lavender);color:var(--plum);transform:rotate(3deg) translateY(2px);font-family:var(--sans);font-weight:900}
+.cut b:nth-child(4n+3){background:#dff3ec;color:var(--teal-dark);transform:rotate(-4deg)}
+.cut b:nth-child(4n){background:var(--plum);color:#fffdf8;transform:rotate(2deg) translateY(-2px);font-family:var(--sans)}
+.cut-word:nth-child(2) b:nth-child(3n+1){background:var(--peach);color:#7a4330;transform:rotate(4deg)}
+.cup-sub{margin:14px 0 0;font:600 clamp(18px,2.4vw,22px)/1.35 var(--hand);color:var(--plum-text)}
+.cup-trophy{position:absolute;left:clamp(230px,30vw,360px);top:clamp(14px,2vw,22px);width:clamp(54px,6vw,72px);height:auto;color:var(--plum-ink);transform:rotate(9deg)}
+.cup-star{position:absolute;width:26px;height:26px;color:var(--teal);pointer-events:none}
+.cup-star.cs1{left:clamp(18px,3vw,30px);bottom:22px;transform:rotate(-12deg)}
+.cup-star.cs2{left:46%;bottom:30px;color:#d98aa6;transform:rotate(10deg)}
+.cup-cover{grid-column:2;grid-row:1 / span 4;position:relative;min-height:clamp(230px,27vw,300px)}
+.cup-pol{position:relative;display:block;padding:8px 8px 24px;border:0;border-radius:2px;background:linear-gradient(170deg,var(--pol),#f8f3ea);font:inherit;cursor:zoom-in;transform:rotate(var(--tilt,0deg));
+  box-shadow:0 1px 1px #3b213912,0 4px 10px #3b213914,0 16px 26px -14px #3b213938;transition:transform .2s ease,box-shadow .2s ease}
+.cup-pol .photo-thumb{aspect-ratio:1/1;border-radius:1px;background:#efe6da}
+.cup-pol .photo-thumb img{object-position:50% 30%}
+.cup-pol:hover,.cup-pol:focus-visible{z-index:2;transform:rotate(0) translateY(-3px);box-shadow:0 2px 2px #3b213912,0 10px 18px #3b21391f,0 26px 36px -18px #3b213950}
+.cup-pol:focus-visible{outline:3px solid var(--plum);outline-offset:4px}
+.cup-cover .cup-pol{position:absolute;width:52%}
+.cup-cover .cover-0{left:0;top:6%;--tilt:-6deg}
+.cup-cover .cover-1{left:30%;top:0;--tilt:3deg;z-index:1}
+.cup-cover .cover-2{right:0;top:22%;--tilt:-2deg}
+.cup-cover .cover-1::before{content:'';position:absolute;top:-10px;left:50%;width:58px;height:18px;transform:translateX(-50%) rotate(-3deg);background:repeating-linear-gradient(-45deg,var(--tape-mint) 0 6px,var(--tape-mint2) 6px 12px)}
+
+/* Section titles: a highlighter swipe under serif type. */
+.cup-sec{margin:var(--s10) 0 0}
+.cup-h{display:inline-block;margin:0 0 var(--s5);padding:0 6px;font:800 clamp(24px,3.2vw,30px)/1.15 var(--serif);color:var(--plum-ink);background:linear-gradient(transparent 60%,#dff3ec 60%,#dff3ec 92%,transparent 92%)}
+.cup-lead{margin:-8px 0 var(--s5);color:var(--muted)}
+
+/* Team stickers: die-cut, with a white edge; the pressed one sits straight with a plum ring. */
+.cup-stickers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s5)}
+.cup-sticker{display:grid;justify-items:center;align-content:start;gap:4px;min-height:44px;padding:18px 14px 16px;border:4px solid #fff;border-radius:28px;background:var(--st);font:inherit;color:var(--plum-ink);text-align:center;cursor:pointer;transform:rotate(var(--r));
+  box-shadow:0 0 0 1px #3b213914,0 10px 18px -10px #3b213966;transition:transform .2s ease,box-shadow .2s ease}
+.st-eastern{--st:#dff3ec;--r:-2deg}.st-central{--st:var(--peach);--r:1.5deg}.st-western{--st:var(--lavender);--r:-1deg}
+.st-icon{font-size:40px;line-height:1.1}
+.st-name{font:800 19px/1.2 var(--serif)}
+.st-region{font-size:13px;color:var(--plum-text)}
+.cup-sticker:hover{transform:rotate(0) translateY(-2px)}
+.cup-sticker[aria-pressed=true]{transform:rotate(0);box-shadow:0 0 0 3px var(--plum),0 12px 20px -10px #3b213966}
+.cup-sticker:focus-visible{outline:3px solid var(--plum);outline-offset:4px}
+.cup-showing{margin:var(--s4) 0 0;color:var(--plum-text)}
+.cup-team-tag{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font:600 12px/1.5 var(--sans);font-style:normal;background:var(--lavender);color:var(--plum-text)}
+.tag-eastern{background:#dff3ec;color:var(--teal-dark)}.tag-central{background:var(--peach);color:#7a4330}
+
+/* Diary spreads: photos on one side, a lined note on the other; the side swaps from spread to spread. */
+.cup-spread{position:relative;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:var(--s6) var(--s8);align-items:center;margin:0 0 var(--s10)}
+.cup-spread.sp-right .sp-photos{order:2}
+.sp-photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.sp-photos .sp-lead{grid-column:1/-1;justify-self:center;width:min(100%,360px);--tilt:-1.5deg}
+.sp-right .sp-lead{--tilt:1.8deg}
+.sp-small:nth-child(2){--tilt:2deg}.sp-small:nth-child(3){--tilt:-1.5deg;margin-top:10px}.sp-small:nth-child(4){--tilt:1deg}
+.sp-strip .sp-photos{grid-template-columns:1fr;justify-self:center;width:min(100%,230px);gap:10px;padding:12px 12px 30px;background:var(--plum-ink);border-radius:3px;transform:rotate(-2deg);box-shadow:0 16px 26px -14px #3b213980}
+.sp-strip .cup-pol{--tilt:0deg;width:100%;padding:0;background:none;box-shadow:none}
+.sp-strip .photo-thumb{aspect-ratio:4/3}
+.sp-note{position:relative;padding:var(--s5) var(--s5) var(--s8);border-radius:2px;transform:rotate(.7deg);
+  background:repeating-linear-gradient(transparent 0 29px,#e7dce6 29px 30px) 0 18px/100% 30px,#fffdf8;box-shadow:0 1px 1px #3b213912,0 12px 22px -14px #3b213955}
+.sp-right .sp-note{transform:rotate(-.8deg)}
+.sp-note::before{content:'';position:absolute;top:-10px;left:22px;width:70px;height:20px;transform:rotate(-4deg);background:repeating-linear-gradient(90deg,var(--tape-lav) 0 8px,var(--tape-lav2) 8px 16px)}
+.cup-stamp{display:inline-block;margin:0;padding:2px 8px;border:2px solid currentColor;border-radius:4px;font:800 12px/1.4 var(--sans);letter-spacing:.08em;color:#b0567a;transform:rotate(-5deg);opacity:.85}
+.sp-title{margin:12px 0 6px;font:700 clamp(21px,2.6vw,26px)/1.2 var(--serif);color:var(--plum-ink)}
+.cup-ticket{display:inline-block;margin:2px 0 0;padding:5px 14px;font:700 13px/1.3 var(--sans);color:#7a4330;background:var(--peach);
+  -webkit-mask:radial-gradient(circle 6px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 6px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;
+  mask:radial-gradient(circle 6px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 6px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat}
+.sp-quote{margin:var(--s4) 0 0;padding:0}
+.sp-quote p{margin:0;font:600 clamp(19px,2.2vw,22px)/1.4 var(--hand);color:var(--plum-ink)}
+.sp-quote footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:6px 10px;padding:0;border:0;margin-top:10px;font:600 14px/1.5 var(--sans);color:var(--plum-text)}
+.sp-doodle{position:absolute;right:16px;bottom:12px;width:44px;height:44px;color:var(--teal-dark);transform:rotate(-8deg)}
+.sp-route{display:block;width:min(100%,240px);height:auto;margin:var(--s4) 0 0;color:var(--plum);fill:#f6d97a}
+
+/* Clues: a Polaroid with a folded note under it; the note opens to the hunt's own words. */
+.cup-clue-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:34px 28px;margin:0;padding:0;list-style:none}
+.cup-clue{position:relative}
+.cup-clue:nth-child(3n+1) .clue-photo{--tilt:-2deg}.cup-clue:nth-child(3n+2) .clue-photo{--tilt:1.5deg}.cup-clue:nth-child(3n) .clue-photo{--tilt:-.8deg}
+.clue-by{margin:10px 0 8px;font:600 14px var(--sans);color:var(--plum-text);text-align:center}
+.clue-flip{position:relative;display:grid;gap:2px;width:100%;min-height:44px;padding:12px 16px 14px;border:0;border-radius:2px;font:inherit;text-align:left;cursor:pointer;color:var(--plum-ink);
+  background:linear-gradient(225deg,#e9dfc9 0 16px,transparent 16px),linear-gradient(170deg,#fff7df,#fbefd2);box-shadow:0 1px 1px #3b213914,0 8px 14px -10px #3b213966;transform:rotate(-1deg)}
+.clue-flip::after{content:'';position:absolute;top:0;right:0;width:16px;height:16px;background:linear-gradient(225deg,transparent 50%,#d9caa8 50%)}
+.clue-num{font:800 12px/1 var(--sans);letter-spacing:.08em;color:#b0567a}
+.clue-psst{font:600 18px/1.3 var(--hand)}
+.clue-flip:hover{transform:rotate(0)}
+.clue-flip:focus-visible{outline:3px solid var(--plum);outline-offset:3px}
+.cup-clue.is-open .clue-flip{background:linear-gradient(170deg,#f3eaf1,#ece0ea)}
+.cup-clue.is-open .clue-flip::after{display:none}
+.clue-back{margin:-2px 6px 0;padding:14px 16px 12px;border:1.5px dashed #d9c7d6;border-top:0;background:#fffdf8;color:var(--body);font-size:15px;line-height:1.5}
+.clue-back p{margin:0 0 8px}
+.clue-title{font:700 17px/1.3 var(--serif);color:var(--plum-ink)}
+.clue-src{font-size:13px;color:var(--muted)}
+
+/* The memory strip: the landing page's strip, inside the chapter's paper. */
+.cup-reel{margin:0 calc(-1 * clamp(14px,4vw,48px));padding:22px 0 24px}
+button.reel-snap{border:0;font:inherit;color:inherit;cursor:zoom-in}
+.reel-snap .photo-thumb{aspect-ratio:1/1;border-radius:1px;background:#efe6da}
+.reel-snap .photo-thumb img{object-position:50% 30%}
+.cup-reel:not(.is-live) .reel-track{grid-template-columns:repeat(auto-fit,minmax(0,170px))}
+
+/* Moments: small cards with a ribbon; the cheer button sends up a short burst of stars. */
+.cup-moment-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:26px 22px;margin:0;padding:0;list-style:none}
+.cup-moment{position:relative;padding:20px 20px 52px;border-radius:3px;background:#fffdf8;box-shadow:0 1px 1px #3b213912,0 12px 22px -16px #3b213960;transform:rotate(var(--r,-.6deg))}
+.cup-moment:nth-child(3n+2){--r:.8deg;background:#fbf5fb}.cup-moment:nth-child(3n){--r:-.3deg;background:#f5fbf8}
+.cup-moment::before{content:'';position:absolute;top:-6px;right:18px;width:18px;height:30px;background:var(--plum);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
+.cup-moment h5{margin:12px 0 6px;font:700 19px/1.25 var(--serif);color:var(--plum-ink)}
+.cup-moment p{margin:0 0 8px;line-height:1.5}
+.cup-moment .cup-stamp{font-size:11px}
+.cup-cheer{position:absolute;right:12px;bottom:10px;display:grid;place-items:center;width:40px;height:40px;border:1px solid #e3d4e1;border-radius:50%;background:#fff;font-size:18px;cursor:pointer}
+.cup-cheer:hover{border-color:var(--plum)}
+.cup-cheer:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
+.cup-burst{position:absolute;right:32px;bottom:30px;width:0;height:0;pointer-events:none}
+.cup-burst i{position:absolute;left:-4px;top:-4px;width:9px;height:9px;background:#f6d97a;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:cup-pop .8s ease-out forwards}
+.cup-burst i:nth-child(3n+1){background:var(--plum)}.cup-burst i:nth-child(3n+2){background:var(--teal)}
+@keyframes cup-pop{from{transform:rotate(var(--a)) translateY(0) scale(.4);opacity:1}to{transform:rotate(var(--a)) translateY(calc(-1 * var(--d))) scale(1);opacity:0}}
+@media (prefers-reduced-motion:no-preference){.clue-back{transform-origin:top;animation:cup-unfold .22s ease-out}}
+@keyframes cup-unfold{from{opacity:0;transform:scaleY(.7)}}
+@media (prefers-reduced-motion:reduce){.cup-pol,.cup-sticker{transition:none}}
+
+@media (max-width:760px){
+  .cup-head{grid-template-columns:1fr;padding-bottom:44px}
+  .cup-head>*{grid-column:1 !important}
+  .cup-cover{grid-row:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;min-height:0;margin-top:var(--s4)}
+  .cup-cover .cup-pol{position:relative;inset:auto;width:auto;padding:6px 6px 16px}
+  .cup-trophy{left:auto;right:6px;top:10px;width:48px}
+  .cup-star.cs2{display:none}
+  .cup-stickers{grid-template-columns:1fr;gap:var(--s3)}
+  .cup-sticker{grid-template-columns:auto 1fr;justify-items:start;align-items:center;column-gap:14px;padding:12px 16px;text-align:left}
+  .st-icon{grid-row:span 2;font-size:34px}
+  .cup-spread{grid-template-columns:1fr;gap:var(--s5)}
+  .cup-spread.sp-right .sp-photos{order:0}
+  .sp-photos{gap:12px}
+  .sp-lead{width:min(100%,420px)}
+  .cup-reel{margin:0 calc(-1 * clamp(14px,4vw,48px))}
+}
