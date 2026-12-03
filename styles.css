@@ -1899,18 +1899,18 @@ a.reel-snap:focus-visible{outline:3px solid var(--plum);outline-offset:3px}
 .cup-star{position:absolute;width:26px;height:26px;color:var(--teal);pointer-events:none}
 .cup-star.cs1{left:clamp(18px,3vw,30px);bottom:22px;transform:rotate(-12deg)}
 .cup-star.cs2{left:46%;bottom:30px;color:#d98aa6;transform:rotate(10deg)}
-.cup-cover{grid-column:2;grid-row:1 / span 4;position:relative;min-height:clamp(230px,27vw,300px)}
+.cup-cover{grid-column:2;grid-row:1 / span 4;position:relative;min-height:clamp(260px,30vw,340px)}
 .cup-pol{position:relative;display:block;padding:8px 8px 24px;border:0;border-radius:2px;background:linear-gradient(170deg,var(--pol),#f8f3ea);font:inherit;cursor:zoom-in;transform:rotate(var(--tilt,0deg));
   box-shadow:0 1px 1px #3b213912,0 4px 10px #3b213914,0 16px 26px -14px #3b213938;transition:transform .2s ease,box-shadow .2s ease}
 .cup-pol .photo-thumb{aspect-ratio:1/1;border-radius:1px;background:#efe6da}
-.cup-pol .photo-thumb img{object-position:50% 30%}
+.cup-pol .photo-thumb img{object-position:50% 20%} /* faces sit high in most of these photos */
 .cup-pol:hover,.cup-pol:focus-visible{z-index:2;transform:rotate(0) translateY(-3px);box-shadow:0 2px 2px #3b213912,0 10px 18px #3b21391f,0 26px 36px -18px #3b213950}
 .cup-pol:focus-visible{outline:3px solid var(--plum);outline-offset:4px}
-.cup-cover .cup-pol{position:absolute;width:52%}
-.cup-cover .cover-0{left:0;top:6%;--tilt:-6deg}
-.cup-cover .cover-1{left:30%;top:0;--tilt:3deg;z-index:1}
-.cup-cover .cover-2{right:0;top:22%;--tilt:-2deg}
-.cup-cover .cover-1::before{content:'';position:absolute;top:-10px;left:50%;width:58px;height:18px;transform:translateX(-50%) rotate(-3deg);background:repeating-linear-gradient(-45deg,var(--tape-mint) 0 6px,var(--tape-mint2) 6px 12px)}
+.cup-cover .cup-pol{position:absolute;width:44%}
+.cup-cover .cover-0{left:27%;top:14%;width:48%;--tilt:-2deg;z-index:2} /* the one with a face sits on top */
+.cup-cover .cover-1{left:0;top:0;--tilt:-6deg}
+.cup-cover .cover-2{right:0;top:4%;--tilt:5deg}
+.cup-cover .cover-0::before{content:'';position:absolute;top:-10px;left:50%;width:58px;height:18px;transform:translateX(-50%) rotate(-3deg);background:repeating-linear-gradient(-45deg,var(--tape-mint) 0 6px,var(--tape-mint2) 6px 12px)}
 
 /* Section titles: a highlighter swipe under serif type. */
 .cup-sec{margin:var(--s10) 0 0}
@@ -1929,6 +1929,7 @@ a.reel-snap:focus-visible{outline:3px solid var(--plum);outline-offset:3px}
 .cup-sticker[aria-pressed=true]{transform:rotate(0);box-shadow:0 0 0 3px var(--plum),0 12px 20px -10px #3b213966}
 .cup-sticker:focus-visible{outline:3px solid var(--plum);outline-offset:4px}
 .cup-showing{margin:var(--s4) 0 0;color:var(--plum-text)}
+.cup-memories .reel-pause{min-height:44px;padding:8px 16px} /* a comfortable tap target on phones */
 .cup-team-tag{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font:600 12px/1.5 var(--sans);font-style:normal;background:var(--lavender);color:var(--plum-text)}
 .tag-eastern{background:#dff3ec;color:var(--teal-dark)}.tag-central{background:var(--peach);color:#7a4330}
 
@@ -1952,14 +1953,15 @@ a.reel-snap:focus-visible{outline:3px solid var(--plum);outline-offset:3px}
   -webkit-mask:radial-gradient(circle 6px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 6px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;
   mask:radial-gradient(circle 6px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 6px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat}
 .sp-quote{margin:var(--s4) 0 0;padding:0}
-.sp-quote p{margin:0;font:600 clamp(19px,2.2vw,22px)/1.4 var(--hand);color:var(--plum-ink)}
-.sp-quote footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:6px 10px;padding:0;border:0;margin-top:10px;font:600 14px/1.5 var(--sans);color:var(--plum-text)}
+.sp-quote p:first-child{margin:0;font:600 clamp(19px,2.2vw,22px)/1.4 var(--hand);color:var(--plum-ink)}
+.sp-quote .sp-by{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:10px;font:600 14px/1.5 var(--sans);color:var(--plum-text)} /* not a <footer>: the site hides footers in Disco */
 .sp-doodle{position:absolute;right:16px;bottom:12px;width:44px;height:44px;color:var(--teal-dark);transform:rotate(-8deg)}
 .sp-route{display:block;width:min(100%,240px);height:auto;margin:var(--s4) 0 0;color:var(--plum);fill:#f6d97a}
 
 /* Clues: a Polaroid with a folded note under it; the note opens to the hunt's own words. */
 .cup-clue-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:34px 28px;margin:0;padding:0;list-style:none}
 .cup-clue{position:relative}
+.clue-photo{width:100%} /* a button doesn't stretch by itself */
 .cup-clue:nth-child(3n+1) .clue-photo{--tilt:-2deg}.cup-clue:nth-child(3n+2) .clue-photo{--tilt:1.5deg}.cup-clue:nth-child(3n) .clue-photo{--tilt:-.8deg}
 .clue-by{margin:10px 0 8px;font:600 14px var(--sans);color:var(--plum-text);text-align:center}
 .clue-flip{position:relative;display:grid;gap:2px;width:100%;min-height:44px;padding:12px 16px 14px;border:0;border-radius:2px;font:inherit;text-align:left;cursor:pointer;color:var(--plum-ink);
@@ -1980,7 +1982,7 @@ a.reel-snap:focus-visible{outline:3px solid var(--plum);outline-offset:3px}
 .cup-reel{margin:0 calc(-1 * clamp(14px,4vw,48px));padding:22px 0 24px}
 button.reel-snap{border:0;font:inherit;color:inherit;cursor:zoom-in}
 .reel-snap .photo-thumb{aspect-ratio:1/1;border-radius:1px;background:#efe6da}
-.reel-snap .photo-thumb img{object-position:50% 30%}
+.reel-snap .photo-thumb img{object-position:50% 20%}
 .cup-reel:not(.is-live) .reel-track{grid-template-columns:repeat(auto-fit,minmax(0,170px))}
 
 /* Moments: small cards with a ribbon; the cheer button sends up a short burst of stars. */
@@ -2017,4 +2019,5 @@ button.reel-snap{border:0;font:inherit;color:inherit;cursor:zoom-in}
   .sp-photos{gap:12px}
   .sp-lead{width:min(100%,420px)}
   .cup-reel{margin:0 calc(-1 * clamp(14px,4vw,48px))}
+  .clue-photo{width:min(100%,280px);margin:0 auto} /* six clues stay a short scroll on a phone */
 }

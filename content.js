@@ -277,10 +277,17 @@ window.HUB_CONTENT = {
   // and "Message <name>" on the Reels they lead.
   /* The Squad Scrapbook, Chapter 2: The Squad Cup (Dec 2, 2026). Built from the Squad Cup archive (~/Desktop/yearbook,
      never published as files) and shown only through the Photo Bucket: every photo here is an approved Photo Bucket
-     photo, found by its Photo ID, and anything no longer approved simply drops out. Names, teams and dates come from
+     photo, found by its Photo ID, and anything no longer approved simply drops out. Names, dates and captions come from
      the Photo Bucket's own records (public visitors see "First L."), never from this file. A quote shows only while it
      is still word for word in the photo's own caption. Clues are the hunt posts' own words (Nov 19–21); moments are
-     taken from the Squad Cup and team channel posts (Nov 6–23). Teams: the channel each photo was posted in. */
+     taken from the Squad Cup and team channel posts (Nov 6–23).
+     Teams are each contributor's verified Squad Cup team, never the channel a photo was posted in: named in a team's own
+     results post (Round 1 or 2 MVPs and shout-outs), listed as that team's Squad Mentor, or credited with points for it.
+       Eastern Explorers: Maureen L., Tré M., Kimberly P., Tara M. (results); Lora G., Constance S. (mentors); Cassie J. (points)
+       Central Crawlers: Donisha K., Landra C., Samantha A. (Round 2 MVPs)
+       Western Wanderers: Karina S., Sarah S. (results, mentor); Annette M. (Round 1 shout-out)
+     No team (All Squads only): Sydney P. (Squad Mentor for both Central and Western), Reagan H., Alexia Z., Amy M., Jamie D.
+     A photo with no team here, including any new Squad Cup snapshot, shows under All Squads only. */
   squadCup: {
     teams: [
       { id: 'eastern', name: 'Eastern Explorers', icon: '🧭', region: 'Eastern Region' },
@@ -291,29 +298,34 @@ window.HUB_CONTENT = {
     diaries: [
       { id: 'road-trip', layout: 'road', title: '84 miles, 3 stores', doodle: 'car', photos: ['sc-08b40b0ca747'],
         quote: 'I have 4 appointments, one set of Welcome hours and 84 miles between 3 stores-Yeehaw!' },
-      { id: 'tidy-up', title: 'Scavenger hunt, Welcome Hours edition', doodle: 'magnifier', photos: ['sc-f91bb9d1c9a4', 'sc-4a6ec6a3dd5c', 'sc-957c6d222ec3', 'sc-e69a11c7d558'],
+      { id: 'tidy-up', team: 'eastern', title: 'Scavenger hunt, Welcome Hours edition', doodle: 'magnifier', photos: ['sc-f91bb9d1c9a4', 'sc-4a6ec6a3dd5c', 'sc-957c6d222ec3', 'sc-e69a11c7d558'],
         quote: 'I had fun tidying the baby area with this scavenger hunt and connecting with guests.' },
-      { id: 'ninety', title: 'The 90-90-90 rule', doodle: 'chair', ticket: 'Clue 6 · The Ergonomic Eating Expert', photos: ['sc-602940419f73'],
+      { id: 'ninety', team: 'western', title: 'The 90-90-90 rule', doodle: 'chair', ticket: 'Clue 6 · The Ergonomic Eating Expert', photos: ['sc-602940419f73'],
         quote: 'I liked learning the 90-90-90 rule, how the hips knees and ankles should naturally be bent at 90 degrees for stability' },
-      { id: 'pics', layout: 'strip', title: 'Pics or it didn’t happen!', doodle: 'star', photos: ['sc-bdcded8afdbd', 'sc-f8e72eb9bd1f', 'sc-d37506cbe873'],
+      { id: 'pics', team: 'central', layout: 'strip', title: 'Pics or it didn’t happen!', doodle: 'star', photos: ['sc-bdcded8afdbd', 'sc-f8e72eb9bd1f', 'sc-d37506cbe873'],
         quote: 'Hello here are my pics, this was fun! I hope I answered correctly. 😂' },
-      { id: 'structure', title: 'Wraps, or a little more structure?', doodle: 'carrier', photos: ['sc-d4425df9f962'],
+      { id: 'structure', team: 'western', title: 'Wraps, or a little more structure?', doodle: 'carrier', photos: ['sc-d4425df9f962'],
         quote: 'Love the wraps but sometimes you need a little more structure.' },
-      { id: 'walk-away', title: 'The walk-away test', doodle: 'heart', ticket: 'Clue 10 · SensorSafe', photos: ['sc-4408d071d0d4', 'sc-071e247e1948'],
+      { id: 'walk-away', team: 'eastern', title: 'The walk-away test', doodle: 'heart', ticket: 'Clue 10 · SensorSafe', photos: ['sc-4408d071d0d4', 'sc-071e247e1948'],
         quote: 'I made it to the front of the store before being notified and it was loud I love it!!!' },
       { id: 'first-hours', title: 'First Welcome Hours!', doodle: 'star', photos: ['sc-4853ee866011', 'sc-77941036f9c2', 'sc-7e18e164adb8'],
         quote: 'I had my first welcome hours yesterday. Spent most of my time tidying up the strollers & car seats!' }
     ],
     clues: [
-      { hunt: 1, n: 1, posted: '2026-11-19', photo: 'sc-ed77fe62cb52', title: 'Hood up, wheels straight.', text: 'Pull the canopy forward, straighten the front wheels, and buckle the harness on a display stroller.' },
-      { hunt: 1, n: 4, posted: '2026-11-19', photo: 'sc-0604ce12b477', title: 'Could a guest scan it?', text: 'Find a QR sign that’s tilted, tucked away, or blocked and make it easy to spot from the aisle.' },
-      { hunt: 1, n: 5, posted: '2026-11-19', photo: 'sc-7cc5f9a25382', title: 'Baby Boutique lost and found.', text: 'Find something a shopper left on a display and clear it away.' },
-      { hunt: 2, n: 7, posted: '2026-11-20', photo: 'sc-5d95c9ee8e47', title: 'Growing Up, Not Just Out!', text: 'Find a stroller with a canopy that can actually move UP as the child gets taller! We’re not talking about a canopy that simply extends farther forward. We’re looking for one that adjusts in height to give a growing toddler more headroom!' },
-      { hunt: 3, n: 11, posted: '2026-11-21', photo: 'sc-8a2bdac89252', title: 'A Stroller With a Memory?!', text: 'Find a stroller with memory buttons! What do those buttons actually do, and why might a parent appreciate them?' },
-      { hunt: 3, n: 12, posted: '2026-11-21', photo: 'sc-11fce65cdd8d', title: 'The Ultimate Newborn Travel Hack', text: 'Find a travel stroller that’s compatible with a FOLDING bassinet and is designed to fit in an airplane’s overhead compartment with the bassinet folded!' }
+      { hunt: 1, n: 1, posted: '2026-11-19', photo: 'sc-ed77fe62cb52', team: 'eastern', title: 'Hood up, wheels straight.', text: 'Pull the canopy forward, straighten the front wheels, and buckle the harness on a display stroller.' },
+      { hunt: 1, n: 4, posted: '2026-11-19', photo: 'sc-0604ce12b477', team: 'central', title: 'Could a guest scan it?', text: 'Find a QR sign that’s tilted, tucked away, or blocked and make it easy to spot from the aisle.' },
+      { hunt: 1, n: 5, posted: '2026-11-19', photo: 'sc-cab90a5ad7a9', team: 'eastern', title: 'Baby Boutique lost and found.', text: 'Find something a shopper left on a display and clear it away.' },
+      { hunt: 2, n: 7, posted: '2026-11-20', photo: 'sc-5d95c9ee8e47', team: 'western', title: 'Growing Up, Not Just Out!', text: 'Find a stroller with a canopy that can actually move UP as the child gets taller! We’re not talking about a canopy that simply extends farther forward. We’re looking for one that adjusts in height to give a growing toddler more headroom!' },
+      { hunt: 3, n: 11, posted: '2026-11-21', photo: 'sc-8a2bdac89252', team: 'western', title: 'A Stroller With a Memory?!', text: 'Find a stroller with memory buttons! What do those buttons actually do, and why might a parent appreciate them?' },
+      { hunt: 3, n: 12, posted: '2026-11-21', photo: 'sc-11fce65cdd8d', team: 'central', title: 'The Ultimate Newborn Travel Hack', text: 'Find a travel stroller that’s compatible with a FOLDING bassinet and is designed to fit in an airplane’s overhead compartment with the bassinet folded!' }
     ],
-    strip: ['sc-cdb00eb08840', 'sc-6b45f3f7b93b', 'sc-03d8f6486f31', 'sc-76166a9da008', 'sc-2afda3ce8883', 'sc-c93b3d2f4fe2', 'sc-dc238c786dfd', 'sc-8946d9b943ea',
-      'sc-2b0cd2406708', 'sc-d973e536a57f', 'sc-20314e114daa', 'sc-4f2e339a0063', 'sc-4582e6387659', 'sc-eae042aa63ec', 'sc-4c86e239c706', 'sc-7b7fe662d306', 'sc-90df70a5a04a'],
+    strip: [ // [Photo ID, verified team]
+      ['sc-cdb00eb08840', 'eastern'], ['sc-6b45f3f7b93b', 'western'], ['sc-03d8f6486f31', 'central'], ['sc-76166a9da008'],
+      ['sc-2afda3ce8883', 'western'], ['sc-c93b3d2f4fe2', 'central'], ['sc-dc238c786dfd'], ['sc-8946d9b943ea', 'western'],
+      ['sc-2b0cd2406708', 'eastern'], ['sc-d973e536a57f', 'central'], ['sc-20314e114daa', 'eastern'], ['sc-4f2e339a0063', 'western'],
+      ['sc-4582e6387659', 'western'], ['sc-eae042aa63ec', 'eastern'], ['sc-4c86e239c706', 'central'], ['sc-7b7fe662d306', 'eastern'],
+      ['sc-90df70a5a04a']
+    ],
     moments: [
       { date: '2026-11-06', title: 'The Squad Cup gets a home', text: 'Each of the three regional Squads gets its own channel in the Hub, led by volunteer Squad Mentors.' },
       { date: '2026-11-09', title: 'Round 1: Put a face to the name', text: 'Profile pictures, Hub bios and introductions, so everyone could meet the person behind the picture.' },

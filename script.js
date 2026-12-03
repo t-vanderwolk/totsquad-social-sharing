@@ -787,7 +787,9 @@ function photoYearbook(shown) {
    content.squadCup, falls back to the plain grid. */
 let cupTeam = '';
 const cupTeams = () => (content.squadCup && content.squadCup.teams) || [];
-const cupTeamOf = p => (cupTeams().find(t => t.name === (p && p.region)) || {}).id || '';
+// A photo's team is its contributor's verified Squad Cup team, as content.squadCup records it beside the photo, never the
+// channel it was posted in (the record's region). No recorded team: All Squads only.
+const cupTeamOf = p => { const c = content.squadCup || {}, id = p && p.id, d = (c.diaries || []).find(x => x.photos.includes(id)) || (c.clues || []).find(x => x.photo === id), s = (c.strip || []).find(x => x[0] === id); return (d ? d.team : s && s[1]) || ''; };
 const cupNorm = s => String(s || '').replace(/[‘’]/g, "'").replace(/\s+/g, ' ').trim();
 // A quote shows only while its opening words are still in the photo's own caption (captions are stored up to 500 characters).
 const cupQuoteOk = (quote, caption) => !!quote && cupNorm(caption).includes(cupNorm(quote).slice(0, 60));
@@ -796,7 +798,7 @@ function cupPhotos(all, anyTeam) { // the chapter's photos in reading order, eac
   const add = (id, always) => { const p = byId.get(id); if (p && !seen.has(id) && (always || anyTeam || !cupTeam || cupTeamOf(p) === cupTeam)) { seen.add(id); out.push(p); } };
   (c.cover || []).forEach(id => add(id, true)); // the cover stays put
   (c.diaries || []).forEach(d => { const lead = byId.get(d.photos[0]); if (lead && (anyTeam || !cupTeam || cupTeamOf(lead) === cupTeam)) d.photos.forEach(id => add(id, true)); });
-  (c.clues || []).forEach(x => add(x.photo)); (c.strip || []).forEach(id => add(id));
+  (c.clues || []).forEach(x => add(x.photo)); (c.strip || []).forEach(([id]) => add(id));
   all.filter(p => p.category === 'squad-cup').forEach(p => add(p.id)); // new Squad Cup photos join as snapshots
   return out;
 }
@@ -822,7 +824,7 @@ function cupChapter(all) {
     return `<article class="cup-spread${d.layout === 'road' || d.layout === 'strip' ? ' sp-' + escapeHTML(d.layout) : ''}${side++ % 2 ? ' sp-right' : ''}" aria-labelledby="sp-${escapeHTML(d.id)}">
       <div class="sp-photos">${cupPol(lead, 'sp-lead')}${ps.slice(1).map(p => cupPol(p, 'sp-small')).join('')}</div>
       <div class="sp-note">${lead.date ? `<p class="cup-stamp">${escapeHTML(cupDay(lead.date))}</p>` : ''}<h5 class="sp-title" id="sp-${escapeHTML(d.id)}">${escapeHTML(d.title)}</h5>${d.ticket ? `<p class="cup-ticket">${escapeHTML(d.ticket)}</p>` : ''}
-        ${q ? `<blockquote class="sp-quote"><p>“${escapeHTML(q)}”</p><footer><span>${escapeHTML(lead.by || '')}</span>${cupTeamTag(cupTeamOf(lead))}</footer></blockquote>` : ''}
+        ${q ? `<blockquote class="sp-quote"><p>“${escapeHTML(q)}”</p><p class="sp-by"><span>${escapeHTML(lead.by || '')}</span>${cupTeamTag(cupTeamOf(lead))}</p></blockquote>` : ''}
         ${d.layout === 'road' ? CUP_ROUTE : ''}${doodle(d.doodle, 'sp-doodle')}</div></article>`;
   }).filter(Boolean);
   const clues = (c.clues || []).map(x => {
@@ -831,9 +833,9 @@ function cupChapter(all) {
       <div class="clue-note"><button type="button" class="clue-flip" data-clue-flip aria-expanded="false" aria-controls="clue-${x.n}"><span class="clue-num">Clue ${x.n}</span><span class="clue-psst">Psst… flip me over!</span></button>
       <div class="clue-back" id="clue-${x.n}" hidden><p class="clue-title">${escapeHTML(x.title)}</p><p>${escapeHTML(x.text)}</p><p class="clue-src">Scavenger hunt ${x.hunt}, posted ${escapeHTML(cupDay(x.posted))}</p></div></div></li>`;
   }).filter(Boolean);
-  const strip = (c.strip || []).map(get).filter(fits), live = strip.length >= 4;
+  const strip = (c.strip || []).map(([id]) => get(id)).filter(fits), live = strip.length >= 4;
   const moments = (c.moments || []).filter(m => !cupTeam || !m.team || m.team === cupTeam);
-  const placed = new Set([...(c.cover || []), ...(c.diaries || []).flatMap(d => d.photos), ...(c.clues || []).map(x => x.photo), ...(c.strip || [])]);
+  const placed = new Set([...(c.cover || []), ...(c.diaries || []).flatMap(d => d.photos), ...(c.clues || []).map(x => x.photo), ...(c.strip || []).map(([id]) => id)]);
   const snaps = all.filter(p => p.category === 'squad-cup' && !placed.has(p.id) && fits(p));
   return `<div class="cup-chapter">
     <header class="cup-head">
