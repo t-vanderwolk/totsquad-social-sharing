@@ -294,7 +294,9 @@ window.HUB_CONTENT = {
       { id: 'central', name: 'Central Crawlers', icon: '🐢', region: 'Central Region' },
       { id: 'western', name: 'Western Wanderers', icon: '🌵', region: 'Mountain & Pacific, including Alaska & Hawaii' }
     ],
-    cover: [['sc-9a83ccc8323a', 'eastern'], ['sc-6a6b6d12c803', 'eastern'], ['sc-35bc297d6979', 'eastern']], // [Photo ID, verified team]; the cover shows under every filter
+    // The cover: one photo from each team, chosen from the chapter's own photos ([Photo ID, verified team]); it shows under every filter.
+    // Sarah S. sits on top; Samantha A., Central's scavenger hunt champion (no Central photo here shows a Specialist); Tré M.
+    cover: [['sc-d4425df9f962', 'western'], ['sc-d973e536a57f', 'central'], ['sc-9a83ccc8323a', 'eastern']],
     diaries: [
       { id: 'road-trip', layout: 'road', title: '84 miles, 3 stores', doodle: 'car', photos: ['sc-08b40b0ca747'],
         quote: 'I have 4 appointments, one set of Welcome hours and 84 miles between 3 stores-Yeehaw!' },
@@ -324,7 +326,7 @@ window.HUB_CONTENT = {
       ['sc-2afda3ce8883', 'western'], ['sc-c93b3d2f4fe2', 'central'], ['sc-dc238c786dfd'], ['sc-8946d9b943ea', 'western'],
       ['sc-2b0cd2406708', 'eastern'], ['sc-d973e536a57f', 'central'], ['sc-20314e114daa', 'eastern'], ['sc-4f2e339a0063', 'western'],
       ['sc-4582e6387659', 'western'], ['sc-eae042aa63ec', 'eastern'], ['sc-4c86e239c706', 'central'], ['sc-7b7fe662d306', 'eastern'],
-      ['sc-90df70a5a04a']
+      ['sc-90df70a5a04a'], ['sc-6a6b6d12c803', 'eastern'], ['sc-35bc297d6979', 'eastern'] // the last two were on the cover until Dec 3
     ],
     moments: [
       { date: '2026-11-06', title: 'The Squad Cup gets a home', text: 'Each of the three regional Squads gets its own channel in the Hub, led by volunteer Squad Mentors.' },
