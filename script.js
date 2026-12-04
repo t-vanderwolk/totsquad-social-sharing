@@ -674,26 +674,42 @@ const PHOTO_USAGE = {
   'marketing': 'Cleared for Creators Club content, marketing and the website.'
 };
 const photoLabel = id => ([...PHOTO_CATS, PHOTO_UNCAT].find(c => c.id === id) || {}).label || 'Photo';
-/* The Squad Scrapbook (Dec 3, 2026): the Photo Bucket opens as a book. Chapter 1 Meet the Squad (the yearbook, the
-   default), Chapter 2 The Squad Cup (competition, diaries, the Scavenger Hunt, memory strip, moments and every other
-   Squad Cup photo), Chapter 3 Little Everyday Joys (content.everydayJoys), and All photos as the archive behind them.
-   Chapters are views of the same approved records: categories stay what uploads and review use, and every photo sits
-   in exactly one chapter. A link opens a chapter or a section of one: photos.html#squad-cup, #scavenger-hunt, … The
-   old category links (#scavenger-hunts, #welcome-hours, #behind-the-scenes) open their place in Chapter 2. */
-const SB_CHAPTERS = [
-  { id:'meet-the-squad', n:1, label:'Meet the Squad' }, { id:'squad-cup', n:2, label:'The Squad Cup' }, { id:'everyday-joys', n:3, label:'Little Everyday Joys' }
+/* The Squad Scrapbook: the Photo Bucket opens as a book. SB_BOOK is its table of contents, in order, and a chapter's
+   number is its place in it: Chapter 1 Meet the Squad (the yearbook, the default), Chapter 2 ABC Kids Expo 2026
+   (content.abcExpo), Chapter 3 The Squad Cup, Chapter 4 Little Everyday Joys (content.everydayJoys), and All photos as
+   the archive behind them. Chapters are views of the same approved records: categories stay what uploads and review
+   use. Every approved photo belongs to exactly one chapter: a chapter's curated IDs (claims) come first, then the
+   category rules; anything else waits in All photos, flagged for coordinators. A new chapter is one more entry here
+   (and its content): the tabs, numbering, links, counts, landing strip labels and integrity tests all follow.
+   Links: photos.html#<chapter> or #<section>; #chapter-<n> follows the numbering; old category links still land:
+   #scavenger-hunts, #welcome-hours and #behind-the-scenes open their place in the Squad Cup. */
+const abcIds = () => { const a = content.abcExpo || {}; return [...(a.sections || []).flatMap(s => (s.photos || []).flat()), ...(a.held || [])]; };
+const SB_BOOK = [
+  { id:'meet-the-squad', label:'Meet the Squad', photos: all => squadPhotos(all) },
+  { id:'abc-2026', label:'ABC Kids Expo 2026', claims: abcIds, photos: all => abcPhotos(all), render: all => abcChapter(all), links: ['abc-kids-expo'],
+    sections: () => [...((content.abcExpo || {}).sections || []).map(s => [s.id, s.title]), ['abc-more', 'More from the show']] },
+  { id:'squad-cup', label:'The Squad Cup', photos: (all, anyTeam) => cupPhotos(all, anyTeam), render: all => content.squadCup ? cupChapter(all) : null,
+    sections: () => [['competition', 'Meet the competition'], ['cup-diaries', 'Diaries', 'The Squad Cup Diaries'], ['scavenger-hunt', 'The Scavenger Hunt', 'The Scavenger Hunt'],
+      ['memory-strip', 'Memory strip'], ['moments', 'Moments'], ['more-squad-cup', 'More photos'], ['more-welcome-hours', 'Welcome Hours', 'Welcome Hours'], ['more-behind-the-scenes', 'Behind the scenes']],
+    legacy: { 'scavenger-hunts': 'scavenger-hunt', 'welcome-hours': 'more-welcome-hours', 'behind-the-scenes': 'more-behind-the-scenes' } },
+  { id:'everyday-joys', label:'Little Everyday Joys', claims: () => joysIds(), photos: all => joysPhotos(all), render: all => joysChapter(all),
+    sections: () => ((content.everydayJoys || {}).sections || []).map(s => [s.id, s.title]) }
 ];
-const SB_ROUTES = { // link → [chapter, section]
-  'meet-the-squad': ['meet-the-squad', ''], 'chapter-1': ['meet-the-squad', ''],
-  'squad-cup': ['squad-cup', ''], 'chapter-2': ['squad-cup', ''], 'competition': ['squad-cup', 'competition'], 'cup-diaries': ['squad-cup', 'cup-diaries'],
-  'scavenger-hunt': ['squad-cup', 'scavenger-hunt'], 'memory-strip': ['squad-cup', 'memory-strip'], 'moments': ['squad-cup', 'moments'], 'more-squad-cup': ['squad-cup', 'more-squad-cup'],
-  'scavenger-hunts': ['squad-cup', 'scavenger-hunt'], 'welcome-hours': ['squad-cup', 'more-welcome-hours'], 'behind-the-scenes': ['squad-cup', 'more-behind-the-scenes'], // the old category links
-  'everyday-joys': ['everyday-joys', ''], 'chapter-3': ['everyday-joys', ''], 'squad-pets': ['everyday-joys', 'squad-pets'], 'flowers': ['everyday-joys', 'flowers'],
-  'all': ['all', '']
-};
+const sbChapter = id => SB_BOOK.find(c => c.id === id) || null;
+const sbNum = id => SB_BOOK.findIndex(c => c.id === id) + 1;
+const sbClaimed = except => new Set(SB_BOOK.filter(c => c.claims && c.id !== except).flatMap(c => c.claims())); // curated elsewhere: never a category's
+const SB_ROUTES = (() => { // link → [chapter, section]
+  const r = { all: ['all', ''] };
+  SB_BOOK.forEach((c, i) => {
+    r[c.id] = r['chapter-' + (i + 1)] = [c.id, '']; (c.links || []).forEach(l => { r[l] = [c.id, '']; });
+    (c.sections ? c.sections() : []).forEach(([s]) => { r[s] = [c.id, s]; }); Object.entries(c.legacy || {}).forEach(([l, s]) => { r[l] = [c.id, s]; });
+  });
+  return r;
+})();
+// The landing strip's label for a link: the section's own tag when it has one ("The Scavenger Hunt"), else its chapter's name.
+const sbLabel = route => { const r = SB_ROUTES[route]; if (!r || r[0] === 'all') return 'Photo Bucket'; const c = sbChapter(r[0]);
+  const sec = r[1] && (c.sections ? c.sections() : []).find(([s]) => s === r[1]); return (sec && sec[2]) || c.label; };
 const sbRoute = h => { try { return SB_ROUTES[decodeURIComponent(String(h || '').replace(/^#/, ''))] || null; } catch { return null; } };
-const sbLabel = route => ({ 'meet-the-squad':'Meet the Squad', 'squad-cup':'The Squad Cup', 'scavenger-hunt':'The Scavenger Hunt', 'cup-diaries':'The Squad Cup Diaries', 'memory-strip':'The Squad Cup', 'welcome-hours':'Welcome Hours',
-  'everyday-joys':'Little Everyday Joys', 'squad-pets':'Little Everyday Joys', 'flowers':'Little Everyday Joys' })[route] || 'Photo Bucket';
 const photoLinked = typeof location !== 'undefined' ? sbRoute(location.hash) : null;
 const photoLinkedCat = photoLinked ? photoLinked[0] : ''; // kept for the jump to a linked chapter
 let photoSection = photoLinked ? photoLinked[1] : '';
@@ -770,11 +786,9 @@ function renderPhotos() {
   { const box = has('#photo-search') && $('#photo-search').closest ? $('#photo-search').closest('.photo-search') : null; if (box) box.hidden = !live || !all.length; } // no search box until there are photos
   const inCat = photoInView(all);
   const shown = inCat.filter(p => photoMatches(p, photoQuery)), yearbook = photoFilter === 'meet-the-squad' && shown.some(p => p.portrait)
-  const chapter = photoFilter === 'squad-cup' && !photoQuery && !!content.squadCup && shown.length > 0;
-  const joys = photoFilter === 'everyday-joys' && !photoQuery && shown.length > 0;
+  const book = sbChapter(photoFilter), chapter = !yearbook && !photoQuery && shown.length > 0 && book && book.render ? book.render(all) : ''; // a chapter's own layout
   if (has('#photo-summary')) $('#photo-summary').textContent = live && all.length && (photoQuery || photoFilter === 'all') ? `${shown.length === all.length ? all.length : `${shown.length} of ${all.length}`}` : ''; // a chapter's tab already shows its count
-  const count = id => id === 'squad-cup' ? cupPhotos(all, true).length : id === 'everyday-joys' ? joysPhotos(all).length : all.filter(p => p.category === id).length;
-  $('#photo-filters').innerHTML = live && all.length ? `<div class="sb-tabs">${SB_CHAPTERS.map(c => `<button type="button" class="sb-tab sb-ch${c.n}" data-photo-cat="${c.id}" aria-pressed="${photoFilter === c.id}"><span class="sb-n">Chapter ${c.n}</span><span class="sb-name">${escapeHTML(c.label)}</span><span class="count">${count(c.id)}</span></button>`).join('')}</div>
+  $('#photo-filters').innerHTML = live && all.length ? `<div class="sb-tabs" style="--sb-n:${SB_BOOK.length}">${SB_BOOK.map((c, i) => `<button type="button" class="sb-tab sb-ch${i + 1} sb-${c.id}" data-photo-cat="${c.id}" aria-pressed="${photoFilter === c.id}"><span class="sb-n">Chapter ${i + 1}</span><span class="sb-name">${escapeHTML(c.label)}</span><span class="count">${c.photos(all, true).length}</span></button>`).join('')}</div>
     <button type="button" class="text-button sb-all" data-photo-cat="all" aria-pressed="${photoFilter === 'all'}">All photos <span class="count">${all.length}</span></button>` : '';
   const add = uploadButton('Add photos', 'photos');
   $('#photo-grid').innerHTML = photoState === 'loading' || photoState === 'idle' ? Array.from({ length: 8 }, () => '<span class="photo-card skeleton" aria-hidden="true"><span class="photo-thumb loading"></span></span>').join('') + '<p class="sr-only" role="status">Loading photos…</p>'
@@ -782,15 +796,14 @@ function renderPhotos() {
     : photoState === 'failed' ? `<div class="broll-status broll-error" role="alert"><p>Photos couldn’t load from Drive just now.</p><button type="button" class="button secondary" data-photo-retry>Try again</button></div>`
     : photoState === 'signin' ? `<div class="broll-status broll-error" role="alert"><p>Your sign-in has expired. <a href="${escapeHTML(pageUrl('index.html'))}#mentor-signin">Sign in again</a> to see every photo.</p></div>`
     : !all.length ? emptyState('No photos yet.', 'Approved photos show up here. Be the first to add one.', add, ICON.spark)
-    : !inCat.length ? emptyState(`No ${(SB_CHAPTERS.find(c => c.id === photoFilter) || {}).label || photoLabel(photoFilter)} photos yet.`, 'Have one? Add it and pick this category.', add, ICON.spark)
+    : !inCat.length ? emptyState(`No ${(book || {}).label || photoLabel(photoFilter)} photos yet.`, book && book.claims ? 'Photos show here once a coordinator approves them.' : 'Have one? Add it and pick this category.', add, ICON.spark)
     : !shown.length ? emptyState('No photos match that search.', 'Try a first name, a store moment or a team, like “Western”.', '<button type="button" class="button secondary" data-photo-clear>Clear search</button>', ICON.spark)
     : yearbook ? photoYearbook(shown) // every portrait at once (A–Z jumps need them all); previews still load as they come into view
-    : chapter ? cupChapter(all)
-    : joys ? joysChapter(all)
-    : shown.slice(0, photoShown).map(photoCard).join('');
-  $('#photo-more').innerHTML = live && !yearbook && !chapter && !joys && shown.length > photoShown ? `<button type="button" class="button secondary" data-photo-more>Show more photos <span class="count">${shown.length - photoShown} more</span></button>` : '';
+    : chapter ? chapter
+    : sbUnplacedNote(all) + shown.slice(0, photoShown).map(photoCard).join('');
+  $('#photo-more').innerHTML = live && !yearbook && !chapter && shown.length > photoShown ? `<button type="button" class="button secondary" data-photo-more>Show more photos <span class="count">${shown.length - photoShown} more</span></button>` : '';
   if (live) watchPhotoThumbs();
-  if (chapter) startCupStrip();
+  if (chapter && photoFilter === 'squad-cup') startCupStrip();
   if (live && photoLinkedCat && !renderPhotos.jumped && has('#photo-gallery')) { renderPhotos.jumped = true; setTimeout(() => sbScrollTo(photoSection), 0); } // a linked chapter or section: straight to it
 }
 // The address names the open chapter, so it can be shared or bookmarked (no new history entry for each tab).
@@ -812,11 +825,19 @@ function sbFollow(hash, focus) {
 const photoName = p => String(p.by || p.caption || '');
 function photoInView(all) {
   if (photoFilter === 'all') return all;
-  if (photoFilter === 'squad-cup' && content.squadCup) return cupPhotos(all); // Chapter 2, in reading order
-  if (photoFilter === 'everyday-joys') return joysPhotos(all); // Chapter 3
-  const list = all.filter(p => p.category === photoFilter);
-  if (photoFilter !== 'meet-the-squad') return list;
+  const c = sbChapter(photoFilter); if (c) return c.photos(all); // a chapter, in reading order
+  return all.filter(p => p.category === photoFilter);
+}
+function squadPhotos(all) { // Chapter 1: Meet the Squad photos (portraits A to Z, then snapshots), unless another chapter curated them
+  const mine = sbClaimed('meet-the-squad'), list = all.filter(p => p.category === 'meet-the-squad' && !mine.has(p.id));
   return [...list.filter(p => p.portrait).sort((a, b) => photoName(a).localeCompare(photoName(b), 'en', { sensitivity: 'base' })), ...list.filter(p => !p.portrait)];
+}
+// Approved photos no chapter takes (Uncategorized, say): they're in All photos, and coordinators see them flagged there.
+function sbUnplaced(all) { const placed = new Set(SB_BOOK.flatMap(c => c.photos(all, true).map(p => p.id))); return all.filter(p => !placed.has(p.id)); }
+function sbUnplacedNote(all) {
+  if (photoFilter !== 'all' || photoQuery || !isCoord()) return '';
+  const n = sbUnplaced(all).length; if (!n) return '';
+  return `<p class="flow-note sb-unplaced">${n} approved ${n === 1 ? 'photo isn’t' : 'photos aren’t'} in a scrapbook chapter yet, so ${n === 1 ? 'it shows' : 'they show'} only here. Give ${n === 1 ? 'it a category' : 'them categories'} in the review sheet, or add ${n === 1 ? 'it' : 'them'} to a chapter.</p>`;
 }
 // Meet the Squad, yearbook style: Polaroid portraits under A–Z dividers, a jump bar, and the candid snapshots after.
 const ybLetter = p => { const c = photoName(p).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; };
@@ -870,10 +891,55 @@ function cupPhotos(all, anyTeam) { // the chapter's photos in reading order, eac
 /* Chapter 2's "More from the Squad Cup": the approved photos of its four categories that no section above shows (and
    that aren't Little Everyday Joys), grouped by category. New approved photos land here on their own. */
 const CUP_CATS = [['welcome-hours', 'Welcome Hours'], ['scavenger-hunts', 'More from the scavenger hunts'], ['behind-the-scenes', 'Behind the scenes'], ['squad-cup', 'Squad Cup snapshots']];
+const cupMoreId = cat => cat === 'squad-cup' ? 'more-snapshots' : 'more-' + cat; // never the same as the section's own id
 function cupMore(all) {
-  const c = content.squadCup || {}, joys = new Set(joysIds());
+  const c = content.squadCup || {}, mine = sbClaimed('squad-cup');
   const placed = new Set([...(c.cover || []).map(([id]) => id), ...(c.diaries || []).flatMap(d => d.photos), ...cupPairs().map(([id]) => id)]);
-  return CUP_CATS.map(([cat, title]) => [title, all.filter(p => p.category === cat && !placed.has(p.id) && !joys.has(p.id)), cat]).filter(g => g[1].length);
+  return CUP_CATS.map(([cat, title]) => [title, all.filter(p => p.category === cat && !placed.has(p.id) && !mine.has(p.id)), cat]).filter(g => g[1].length);
+}
+/* ABC Kids Expo 2026: the Squad's trip to the show, from the abc2026 folder (content.abcExpo). It reads like the show:
+   a lanyard badge for a cover, section names on the show's own category pills, Vegas as postcards, the letter sign as
+   photo-booth strips (every take of a pose in one strip), the show floor as a pinned-up wall and the finds as swatches.
+   Approved photos only; one take of a repeated moment shows, and the larger view steps through the rest. No captions
+   are written for these: none came with them. */
+const abcPiles = s => (s.photos || []).map(x => [].concat(x)); // each entry: one moment, one or more takes
+function abcPhotos(all) {
+  const a = content.abcExpo || {}, byId = new Map(all.map(p => [p.id, p])), seen = new Set(), out = [];
+  const add = id => { const p = byId.get(id); if (p && !seen.has(id)) { seen.add(id); out.push(p); } };
+  (a.sections || []).forEach(s => abcPiles(s).forEach(ids => ids.forEach(add))); (a.held || []).forEach(add);
+  return out;
+}
+function abcChapter(all) {
+  const a = content.abcExpo || {}, byId = new Map(all.map(p => [p.id, p]));
+  const takes = ids => ids.map(id => byId.get(id)).filter(Boolean), who = p => p.by ? `<span class="hunt-who">${escapeHTML(p.by)}</span>` : '';
+  const more = ps => ps.length > 1 ? `<span class="hunt-badge abc-more-takes"><b>+${ps.length - 1}</b></span>` : '';
+  const kinds = {
+    'abc-arrival': ps => `<div class="abc-arrival">${ps.map(t => cupPol(t[0], 'abc-pol', who(t[0]) + more(t), 'Arriving at ABC Kids Expo 2026')).join('')}</div>`,
+    'abc-vegas': ps => `<div class="abc-postcards">${ps.map((t, i) => `<div class="abc-postcard${t.length > 1 ? ' is-pile' : ''}">${cupPol(t[0], 'abc-card', who(t[0]) + more(t), 'The Squad in Las Vegas')}${i ? '' : '<span class="abc-stamp" aria-hidden="true">LV</span>'}</div>`).join('')}</div>`, // one stamp: the first card
+    'abc-sign': ps => `<div class="abc-booth">${ps.map(t => `<div class="abc-strip" role="group" aria-label="${escapeHTML(`Photo strip, ${t.length} ${t.length === 1 ? 'take' : 'takes'}`)}">${t.slice(0, 4).map((p, i) => cupPol(p, 'abc-frame', '', `At the ABC letters, take ${i + 1} of ${t.length}`)).join('')}<span class="abc-strip-foot" aria-hidden="true">${t.length} ${t.length === 1 ? 'take' : 'takes'}</span></div>`).join('')}</div>`,
+    'abc-finds': ps => `<div class="abc-swatches">${ps.map(t => cupPol(t[0], 'abc-swatch', who(t[0]) + more(t), 'A find on the show floor')).join('')}</div>`
+  };
+  const wall = ps => `<div class="abc-wall">${ps.map(t => cupPol(t[0], 'abc-pol', who(t[0]) + more(t), 'On the ABC Kids Expo show floor')).join('')}</div>`;
+  const secs = (a.sections || []).map(s => { const ps = abcPiles(s).map(takes).filter(t => t.length); if (!ps.length) return null;
+    return [s.id, s.title, `<section class="abc-sec abc-${escapeHTML(s.id)}" id="${escapeHTML(s.id)}" aria-labelledby="${escapeHTML(s.id)}-title">
+      <h4 class="abc-h" id="${escapeHTML(s.id)}-title"><span class="abc-pill abc-pill-${escapeHTML(s.pill || 'gear')}">${escapeHTML(s.title)}</span></h4>${(kinds[s.id] || wall)(ps)}</section>`]; }).filter(Boolean);
+  const held = takes(a.held || []);
+  if (held.length) secs.push(['abc-more', 'More from the show', `<section class="abc-sec" id="abc-more" aria-labelledby="abc-more-title"><h4 class="abc-h" id="abc-more-title"><span class="abc-pill abc-pill-maternity">More from the show</span></h4>
+    <div class="more-wall">${held.map(p => cupPol(p, 'more-pol', who(p), 'ABC Kids Expo 2026')).join('')}</div></section>`]);
+  const cover = (a.cover || []).map(id => byId.get(id)).filter(Boolean).slice(0, 3);
+  const letters = (w, cls) => `<span class="cut-word ${cls || ''}">${[...w].map(L => `<b>${escapeHTML(L)}</b>`).join('')}</span>`;
+  return `<div class="cup-chapter abc-chapter">
+    <header class="abc-head">
+      <div class="abc-badge"><span class="abc-lanyard" aria-hidden="true"></span><span class="abc-hole" aria-hidden="true"></span>
+        <p class="cup-kicker">Chapter ${sbNum('abc-2026')}</p>
+        <h3 class="abc-title"><span class="sr-only">ABC Kids Expo 2026</span><span class="cut" aria-hidden="true">${letters('ABC', 'abc-letters')}</span>
+          <span class="abc-name" aria-hidden="true">Kids Expo <em>2026</em></span></h3>
+        <p class="abc-where">${escapeHTML(a.place || '')}${a.place && a.dates ? '<br>' : ''}${escapeHTML(a.dates || '')}</p>
+        <p class="abc-pass" aria-hidden="true">Tot Squad</p></div>
+      ${cover.length ? `<div class="abc-cover">${cover.map(p => cupPol(p, 'abc-cover-pol', '', 'ABC Kids Expo 2026')).join('')}</div>` : ''}
+    </header>
+    ${secs.length > 1 ? `<nav class="cup-toc" aria-label="In this chapter">${secs.slice(1).map(([id, t]) => `<a href="#${id}" data-sb-link="${id}">${escapeHTML(t)}</a>`).join('')}</nav>` : ''}
+    ${secs.map(x => x[2]).join('')}</div>`;
 }
 /* Chapter 3, Little Everyday Joys: the lives behind the lanyards. Sections of Polaroids from content.everydayJoys, each
    with the Hub post that started it when there is one. Approved photos only: an ID the Photo Bucket doesn't return is
@@ -892,14 +958,14 @@ function joysChapter(all) {
   const secPs = ((content.everydayJoys || {}).sections || []).map(s => (s.photos || []).map(id => byId.get(id)).filter(Boolean));
   const cover = [secPs[0]?.[0], secPs[1]?.[0], secPs[0]?.[1]].filter(Boolean).filter((p, i, a) => a.indexOf(p) === i); // the first of each section, then one more
   return `<div class="cup-chapter joy-chapter">
-    <header class="joy-head"><p class="cup-kicker">Chapter 3</p>
+    <header class="joy-head"><p class="cup-kicker">Chapter ${sbNum('everyday-joys')}</p>
       <h3 class="joy-title"><span class="sr-only">Little Everyday Joys</span><span class="cut cut-sm" aria-hidden="true">${letters('LITTLE')} ${letters('EVERYDAY')} ${letters('JOYS')}</span></h3>
       <p class="hunt-sub">The lives behind the lanyards</p>${doodle('coffee', 'joy-d jd1')}${doodle('heart', 'joy-d jd2')}
       ${cover.length ? `<div class="joy-cover">${cover.map(p => cupPol(p, 'joy-cover-pol', '')).join('')}</div>` : ''}</header>
     ${secs.join('')}</div>`;
 }
-function cupPol(p, cls, label) { // label: a few words written under the photo (the Scavenger Hunt names who found it)
-  const src = photoThumbs.get(p.id), what = p.caption || photoLabel(p.category);
+function cupPol(p, cls, label, about) { // label: a few words written under the photo (the Scavenger Hunt names who found it); about: what it shows when there's no caption
+  const src = photoThumbs.get(p.id), what = p.caption || about || photoLabel(p.category);
   return `<button type="button" class="cup-pol ${cls}" data-photo="${escapeHTML(p.id)}" aria-label="${escapeHTML(`Open photo${p.by ? ' shared by ' + p.by : ''}: ${what.length > 120 ? what.slice(0, 117).trim() + '…' : what}`)}"><span class="photo-thumb${src ? '' : ' loading'}" data-photo-thumb="${escapeHTML(p.id)}">${src ? `<img src="${escapeHTML(src)}" alt="" loading="lazy">` : ''}</span>${label ? `<span class="pol-label" aria-hidden="true">${label}</span>` : ''}</button>`;
 }
 function cupSnap(p, i, copy) { // a memory-strip Polaroid: opens the larger view; the loop's copy is hidden from screen readers and Tab
@@ -964,7 +1030,7 @@ function cupChapter(all) {
   const more = cupMore(all).map(([title, ps, cat]) => [title, ps.filter(fits), cat]).filter(g => g[1].length);
   return `<div class="cup-chapter">
     <header class="cup-head">
-      <p class="cup-kicker">Chapter 2</p>
+      <p class="cup-kicker">Chapter ${sbNum('squad-cup')}</p>
       <h3 class="cup-title"><span class="sr-only">The Squad Cup</span><span class="cut" aria-hidden="true">${letters('THE')} ${letters('SQUAD')} ${letters('CUP')}</span></h3>
       <p class="cup-sub">Three squads. One very competitive family.</p>${CUP_TROPHY}${doodle('star', 'cup-star cs1')}${doodle('heart', 'cup-star cs2')}
       ${cover.length ? `<div class="cup-cover">${cover.map((p, i) => cupPol(p, 'cover-' + i)).join('')}</div>` : ''}
@@ -982,7 +1048,7 @@ function cupChapter(all) {
       ${live ? `<button type="button" class="reel-pause" id="cup-reel-pause"${reduceMotion() ? ' hidden' : ''}>Pause the photos</button>` : ''}</section>` : ''}
     ${moments.length ? `<section class="cup-sec cup-moments" id="moments" aria-labelledby="cup-moments-title"><h4 class="cup-h" id="cup-moments-title">Moments worth remembering</h4><ol class="cup-moment-list">${moments.map(m => `<li class="cup-moment"><p class="cup-stamp">${escapeHTML(cupDay(m.date))}</p><h5>${escapeHTML(m.title)}</h5><p>${escapeHTML(m.text)}</p>${m.team ? cupTeamTag(m.team) : ''}<button type="button" class="cup-cheer" data-cup-cheer aria-label="${escapeHTML('Cheer: ' + m.title)}"><span aria-hidden="true">🎉</span></button></li>`).join('')}</ol></section>` : ''}
     ${more.length ? `<section class="cup-sec cup-snaps" id="more-squad-cup" aria-labelledby="cup-snaps-title"><h4 class="cup-h" id="cup-snaps-title">More from the Squad Cup</h4>
-      ${more.map(([title, ps, cat]) => `<div class="cup-more" id="more-${cat}" aria-labelledby="more-${cat}-title"><h5 class="cup-more-h" id="more-${cat}-title">${escapeHTML(title)} <span class="count">${ps.length}</span></h5>
+      ${more.map(([title, ps, cat]) => `<div class="cup-more" id="${cupMoreId(cat)}" aria-labelledby="${cupMoreId(cat)}-title"><h5 class="cup-more-h" id="${cupMoreId(cat)}-title">${escapeHTML(title)} <span class="count">${ps.length}</span></h5>
         <div class="more-wall">${ps.map(p => cupPol(p, 'more-pol', `<span class="hunt-who">${escapeHTML(p.by || '')}</span>`)).join('')}</div></div>`).join('')}</section>` : ''}
   </div>`;
 }
@@ -1309,9 +1375,10 @@ function guideTile(r) {
    arrive, or if they never do, the four still Polaroids in index.html stay. Each photo opens its chapter of the Photo
    Bucket, like the buttons above it. The strip moves only while it is on screen, loaded, not paused, not pointed at,
    not keyboard-focused, with no dialog open and motion allowed; otherwise the animation loop stops altogether. */
-const SCRAPBOOK_PHOTOS = [['sc-d575a4a1cdeb','welcome-hours'],['sc-211e1eff97eb','flowers'],['sc-2b0cd2406708','memory-strip'],['sc-7b0119c34b55','meet-the-squad'],
-  ['sc-6278552873b8','squad-pets'],['sc-d4425df9f962','scavenger-hunt'],['sc-3352ef61dd69','welcome-hours'],['sc-4a5acbc10f9c','meet-the-squad'],['sc-403f3a9a4b29','squad-pets'],
-  ['sc-7b7fe662d306','memory-strip'],['sc-22a1a9e42ceb','meet-the-squad'],['sc-49a77d778006','squad-pets'],['sc-08db363ef23b','meet-the-squad'],['sc-53743ce5531f','welcome-hours'],['sc-43a8f1fb430b','meet-the-squad']]; // [Photo ID, its place in the scrapbook]
+// ABC Kids Expo photos (dr-) join the strip as soon as they're approved: the strip only ever shows approved photos.
+const SCRAPBOOK_PHOTOS = [['sc-d575a4a1cdeb','welcome-hours'],['dr-8e9adddd5ce5','abc-arrival'],['sc-211e1eff97eb','flowers'],['sc-2b0cd2406708','memory-strip'],['sc-7b0119c34b55','meet-the-squad'],
+  ['sc-6278552873b8','squad-pets'],['sc-d4425df9f962','scavenger-hunt'],['dr-f988f2560bf7','abc-sign'],['sc-3352ef61dd69','welcome-hours'],['sc-4a5acbc10f9c','meet-the-squad'],['sc-403f3a9a4b29','squad-pets'],
+  ['sc-7b7fe662d306','memory-strip'],['sc-22a1a9e42ceb','meet-the-squad'],['sc-49a77d778006','squad-pets'],['dr-e94713147e89','abc-finds'],['sc-08db363ef23b','meet-the-squad'],['sc-53743ce5531f','welcome-hours'],['sc-43a8f1fb430b','meet-the-squad']]; // [Photo ID, its place in the scrapbook]
 const REEL_SPEED = 0.028; // pixels a millisecond: about 28 a second
 let reelState = 'idle', reelSrc = {}, scrapbookReel = null;
 function reelSnap([id, cat], i, copy) { // cat: where the photo lives in the scrapbook (SB_ROUTES)
