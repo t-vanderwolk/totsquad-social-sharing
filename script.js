@@ -737,8 +737,10 @@ async function loadPhotos(force) {
   renderPhotos();
 }
 const photoList = () => { // one card per photo ID, in the script's order
-  const seen = new Set();
-  return ((photoLive && photoLive.photos) || []).filter(p => p && PHOTO_ID.test(String(p.id)) && (p.category === PHOTO_UNCAT.id || PHOTO_CATS.some(c => c.id === p.category)) && !seen.has(p.id) && seen.add(p.id));
+  // A category this page doesn't know yet (added in the review sheet first) never hides an approved photo: it shows as
+  // Uncategorized, so it stays in All photos and coordinators see it flagged there.
+  const seen = new Set(), known = c => c === PHOTO_UNCAT.id || PHOTO_CATS.some(x => x.id === c);
+  return ((photoLive && photoLive.photos) || []).filter(p => p && PHOTO_ID.test(String(p.id)) && !seen.has(p.id) && seen.add(p.id)).map(p => known(p.category) ? p : { ...p, category: PHOTO_UNCAT.id });
 };
 function photoMatches(p, q) {
   if (!q) return true;
@@ -788,7 +790,7 @@ function renderPhotos() {
   if (!has('#photo-grid')) return;
   const all = photoList(), live = photoState === 'done';
   if (has('#photo-add')) $('#photo-add').innerHTML = uploadButton('Add photos', 'photos');
-  if (has('#photo-access')) $('#photo-access').innerHTML = `For the whole Squad: browse, and add your own. Tap a photo to see it larger and what it may be used for.${isCoord() && live ? ' <button type="button" class="text-button" data-photo-refresh>Refresh from Drive</button>' : ''}`;
+  if (has('#photo-access')) $('#photo-access').innerHTML = `For the whole Squad: browse, and add your own. Tap a photo to see it larger and what it may be used for.${isCoord() && live ? ' <button type="button" class="text-button" data-photo-refresh>Refresh from Drive</button>' + photoRefreshNote() : ''}`;
   { const box = has('#photo-search') && $('#photo-search').closest ? $('#photo-search').closest('.photo-search') : null; if (box) box.hidden = !live || !all.length; } // no search box until there are photos
   const inCat = photoInView(all);
   const shown = inCat.filter(p => photoMatches(p, photoQuery)), yearbook = photoFilter === 'meet-the-squad' && shown.some(p => p.portrait)
@@ -840,12 +842,26 @@ function squadPhotos(all) { // Chapter 1: Meet the Squad photos (portraits A to 
   const mine = sbClaimed('meet-the-squad'), list = all.filter(p => p.category === 'meet-the-squad' && !mine.has(p.id));
   return [...list.filter(p => p.portrait).sort((a, b) => photoName(a).localeCompare(photoName(b), 'en', { sensitivity: 'base' })), ...list.filter(p => !p.portrait)];
 }
+// The last Refresh from Drive, in a line: what the review sheet and Drive look like now (the reply admin-photos already sends).
+let photoRefreshed = null;
+function photoRefreshNote() {
+  const d = photoRefreshed; if (!d) return '';
+  if (!d.ok) return ` <span class="sb-refreshed" role="status">${escapeHTML(d.error || 'The refresh didn’t finish. Try again.')}</span>`;
+  const n = (k, one, many) => Number(d[k]) > 0 ? `${d[k]} ${d[k] === 1 ? one : many}` : '';
+  const said = [n('newFromDrive', 'new photo from Drive is waiting for review', 'new photos from Drive are waiting for review'),
+    n('needsCategory', 'approved photo needs a category in the review sheet before it shows', 'approved photos need a category in the review sheet before they show'),
+    n('notInDrive', 'row in the review sheet points to a file no longer in Drive', 'rows in the review sheet point to files no longer in Drive')].filter(Boolean);
+  return ` <span class="sb-refreshed" role="status">Refreshed: ${Number(d.approved) || 0} approved.${said.length ? ' ' + said.map(x => x.charAt(0).toUpperCase() + x.slice(1) + '.').join(' ') : ''}</span>`;
+}
 // Approved photos no chapter takes (Uncategorized, say): they're in All photos, and coordinators see them flagged there.
 function sbUnplaced(all) { const placed = new Set(SB_BOOK.flatMap(c => c.photos(all, true).map(p => p.id))); return all.filter(p => !placed.has(p.id)); }
+// Coordinators, in All photos: photos picked for a chapter (content.js) that aren't in the approved list, so they don't show.
+function sbMissingPicks(all) { const have = new Set(all.map(p => p.id)); return SB_BOOK.filter(c => c.claims).map(c => [c, [...new Set(c.claims())].filter(id => !have.has(id))]).filter(([, ids]) => ids.length); }
 function sbUnplacedNote(all) {
   if (photoFilter !== 'all' || photoQuery || !isCoord()) return '';
-  const n = sbUnplaced(all).length; if (!n) return '';
-  return `<p class="flow-note sb-unplaced">${n} approved ${n === 1 ? 'photo isn’t' : 'photos aren’t'} in a scrapbook chapter yet, so ${n === 1 ? 'it shows' : 'they show'} only here. Give ${n === 1 ? 'it a category' : 'them categories'} in the review sheet, or add ${n === 1 ? 'it' : 'them'} to a chapter.</p>`;
+  const picks = sbMissingPicks(all).map(([c, ids]) => `<p class="flow-note sb-unplaced">${ids.length} ${ids.length === 1 ? 'photo' : 'photos'} picked for ${escapeHTML(c.label)} ${ids.length === 1 ? 'isn’t' : 'aren’t'} showing: not approved yet, or no longer in the Photo Bucket.</p>`).join('');
+  const n = sbUnplaced(all).length; if (!n) return picks;
+  return picks + `<p class="flow-note sb-unplaced">${n} approved ${n === 1 ? 'photo isn’t' : 'photos aren’t'} in a scrapbook chapter yet, so ${n === 1 ? 'it shows' : 'they show'} only here. Give ${n === 1 ? 'it a category' : 'them categories'} in the review sheet, or add ${n === 1 ? 'it' : 'them'} to a chapter.</p>`;
 }
 // Meet the Squad, yearbook style: Polaroid portraits under A–Z dividers, a jump bar, and the candid snapshots after.
 const ybLetter = p => { const c = photoName(p).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; };
@@ -998,8 +1014,17 @@ function mlFeature(f, p) {
 }
 // The featured print, sharper: the larger image (the same request the photo view makes), once per photo per visit.
 const mlFull = new Map();
+// Only once the print is near the screen: the chapter's story sits above it, and most visits never scroll that far.
+let mlNear = null;
 function mlSharpen() {
-  document.querySelectorAll?.('[data-ml-full]').forEach(b => {
+  const prints = [...(document.querySelectorAll?.('[data-ml-full]') || [])], soon = prints.filter(b => !mlFull.has(b.dataset.mlFull));
+  if (typeof IntersectionObserver !== 'function') return mlSharpenNow(prints);
+  mlSharpenNow(prints.filter(b => !soon.includes(b))); // already fetched this visit
+  if (!mlNear) mlNear = new IntersectionObserver(es => { const near = es.filter(e => e.isIntersecting).map(e => { mlNear.unobserve(e.target); return e.target; }); if (near.length) mlSharpenNow(near); }, { rootMargin: '600px 0px' });
+  soon.forEach(b => mlNear.observe(b));
+}
+function mlSharpenNow(prints) {
+  prints.forEach(b => {
     const id = b.dataset.mlFull, put = src => { const img = b.querySelector('img'); if (img && src) img.src = src; };
     if (mlFull.has(id)) { const v = mlFull.get(id); return v && v.then ? v.then(put) : put(v); }
     mlFull.set(id, photoFull(id).then(d => { const src = d && d.ok && /^data:image\/(jpeg|png|webp);base64,/.test(String(d.src)) ? d.src : ''; mlFull.set(id, src); put(src); return src; }).catch(() => { mlFull.delete(id); return ''; }));
@@ -1320,6 +1345,10 @@ function photoNeighbors(id) {
 }
 async function openPhoto(id) {
   const { list, i, prev, next } = photoNeighbors(id), p = list[i]; if (!p) return;
+  if (modal.open && opener && opener.dataset && opener.dataset.photo && opener.dataset.photo !== id) { // Previous/Next: closing returns to this photo, in the same part of the page
+    const near = opener.closest && opener.closest('section, #photo-grid'), cards = [...(document.querySelectorAll?.(`#photo-grid [data-photo="${CSS.escape(id)}"]`) || [])];
+    opener = cards.find(c => near && near.contains(c)) || cards[0] || opener;
+  }
   const spot = p.portrait ? spotFor(p.id) : null; modal.classList.toggle('spread', false);
   title.textContent = spot ? spot.name : p.portrait ? photoName(p) : p.caption ? (p.caption.length > 60 ? p.caption.slice(0, 57).trim() + '…' : p.caption) : photoLabel(p.category);
   const when = p.date ? fmt(p.date, { month:'short', day:'numeric', year:'numeric' }) : '';
@@ -1408,7 +1437,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     if (t.closest('[data-photo-clear]')) { photoQuery = ''; $('#photo-search').value = ''; renderPhotos(); $('#photo-search').focus(); return; }
     if (t.closest('[data-photo-retry]')) { loadPhotos(true); return; }
     const rf = t.closest('[data-photo-refresh]');
-    if (rf) { rf.disabled = true; rf.textContent = 'Refreshing…'; uploadRequest({ action:'admin-photos', coordKey: storageGet(COORD_CODE_KEY) || '', coordName: storageGet(UPLOAD_NAME_KEY) || 'Coordinator' }).finally(() => { photoThumbs.clear(); photoAsked.clear(); loadPhotos(true); }); }
+    if (rf) { rf.disabled = true; rf.textContent = 'Refreshing…'; uploadRequest({ action:'admin-photos', coordKey: storageGet(COORD_CODE_KEY) || '', coordName: storageGet(UPLOAD_NAME_KEY) || 'Coordinator' }).then(d => { photoRefreshed = d || {}; }, () => { photoRefreshed = {}; }).finally(() => { photoThumbs.clear(); photoAsked.clear(); loadPhotos(true); }); }
   });
   document.addEventListener('input', e => { if (e.target && e.target.id === 'photo-search') { clearTimeout(renderPhotos.t); renderPhotos.t = setTimeout(() => { photoQuery = e.target.value.trim().slice(0, 60); photoShown = PHOTO_PAGE; renderPhotos(); }, 180); } });
   document.addEventListener('keydown', e => { if (!modal || !modal.open || !document.querySelector('.spot-spread') || !/^Arrow(Left|Right)$/.test(e.key) || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) return; e.preventDefault(); const step = e.key === 'ArrowLeft' ? 'prev' : 'next', b = document.querySelector(`.spot-nav [data-spot-step="${step}"]`); if (b) { openSpotlight(b.dataset.spotlight); document.querySelector(`.spot-nav [data-spot-step="${step}"]`)?.focus(); } }); // the Inner Squad spread
@@ -3305,6 +3334,7 @@ modal.addEventListener('close', () => {
   if (typeof dashFocus !== 'undefined' && dashFocus && !LOCKED()) return focusDashboard(); // just signed in: on to the dashboard heading
   const back = opener && opener.offsetParent !== null ? opener : document.getElementById && document.getElementById('menu-btn');
   back?.focus({ preventScroll: true });
+  if (back && back.dataset && back.dataset.photo) back.scrollIntoView?.({ block: 'nearest' }); // after Previous/Next, the photo you were last on
 });
 modal.addEventListener('click', e => { if (e.target === modal) { const r = modal.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) modal.close(); } });
 /* ---------- Mentor password ----------

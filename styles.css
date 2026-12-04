@@ -2436,3 +2436,4 @@ button.reel-snap{border:0;font:inherit;color:inherit;cursor:zoom-in}
   .ml-mf-steps>li{grid-template-columns:1fr}.ml-mf-steps>li>.ml-srcs{grid-column:1}
 }
 @media (max-width:420px){.ml-postcards{grid-template-columns:1fr}.ml-parts-nav a{font-size:15px;padding:10px 12px 12px}}
+.sb-refreshed{display:block;margin-top:6px;font-weight:600}

@@ -1,0 +1,14 @@
+#!/bin/sh
+# Runs the same checks as GitHub before anything is pushed, so a failing check never reaches GitHub Pages.
+# Turn it on once per copy of the repository:  git config core.hooksPath .githooks
+cd "$(git rev-parse --show-toplevel)" || exit 1
+if ! command -v node >/dev/null 2>&1; then
+  echo "pre-push: Node isn't installed here, so the checks didn't run. GitHub still runs them after the push." >&2
+  exit 0
+fi
+if node --check script.js && node --check content.js && node scripts/validate-content.cjs \
+  && node tests/content.test.cjs >/dev/null && node tests/apps-script.test.cjs >/dev/null; then
+  exit 0
+fi
+echo "pre-push: a check failed, so nothing was pushed. Fix what the message above names, then push again." >&2
+exit 1

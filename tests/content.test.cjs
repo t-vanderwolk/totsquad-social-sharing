@@ -1062,7 +1062,8 @@ console.log('PASS: UX pass: active projects, formats, B-roll paths, nav');
     { id:'https://drive.google.com/file/d/x', category:'squad-cup', caption:'not our ID' },
     { id:'sc-cccccccccccc', category:'baby-gear', caption:'not a Photo Bucket category' }] }; photoFilter = 'all'; renderPhotos()`);
   const grid = P.html('#photo-grid');
-  assert.equal((grid.match(/class="photo-card"/g) || []).length, 2); assert.doesNotMatch(grid, /drive\.google|not our ID|not a Photo Bucket/);
+  assert.equal((grid.match(/class="photo-card"/g) || []).length, 3); assert.doesNotMatch(grid, /drive\.google|not our ID/); // a bad ID never shows
+  assert.match(grid, /not a Photo Bucket category<\/span><span class="photo-by">Uncategorized</); // Dec 4: an approved photo with a category this page doesn't know stays in All photos, as Uncategorized, instead of disappearing
   assert.match(grid, /Karina S\. · Welcome Hours/); assert.match(P.html('#photo-filters'), /The Squad Cup<\/span><span class="count">2<\/span>/); // Welcome Hours and Behind the Scenes live in Chapter 2
   assert.match(P.html('#photo-filters'), /Meet the Squad<\/span><span class="count">0<\/span>/);
   P.run(`photoFilter = 'meet-the-squad'; renderPhotos()`); assert.match(P.html('#photo-grid'), /No Meet the Squad photos yet\.[\s\S]*Add photos/);
@@ -1557,6 +1558,43 @@ console.log('PASS: Memory Lane featured memory: Team Tuck or Team Knot?, one rec
   assert.ok(m.sections.find(s => s.id === 'ml-tuck-or-knot').feature.knot.some(n => n.quote === 'Or leggings!!'));
 }
 console.log('PASS: Memory Lane story: four parts, sourced history, BabyQuip front page, press clippings, closing, links, no counts changed');
+
+// Scrapbook integrity (Dec 4): a category the page doesn't know keeps the photo in All photos only, flagged; a chapter's
+// order never decides where a photo belongs; coordinators see picks that aren't showing and what a refresh found; the
+// content checker stops a photo being picked twice, a feature outside its section, a repeated link or an unsourced entry.
+{
+  const P = boot(undefined, false, new Map([['totsquad-mentor-key', 'Coord-123'], ['totsquad-coordinator-code', 'Coord-123']]));
+  const abc = P.run('abcIds()'), ml = JSON.parse(P.run('JSON.stringify(mlIds())'));
+  const photos = [{ id: 'dr-0000000000aa', category: 'meet-the-squad', by: 'Zahra D.', portrait: true }, { id: 'sc-0000000000bb', category: 'squad-cup', caption: 'Cup' },
+    { id: 'sc-0000000000cc', category: 'a-category-from-tomorrow', caption: 'New kind' }, ...ml.map(id => ({ id, category: 'uncategorized', caption: '' })), { id: abc[0], category: 'uncategorized', caption: '' }];
+  P.run(`photoState = 'done'; photoLive = ${JSON.stringify({ ok: true, photos })}; photoFilter = 'all'; renderPhotos()`);
+  const where = () => JSON.parse(P.run('JSON.stringify(Object.fromEntries(photoList().map(p => [p.id, SB_BOOK.filter(c => c.photos(photoList(), true).some(x => x.id === p.id)).map(c => c.id)])))'));
+  const before = where();
+  assert.deepEqual(before['sc-0000000000cc'], []); assert.match(P.html('#photo-grid'), /New kind/); // in All photos, in no chapter
+  assert.ok(Object.entries(before).every(([id, chs]) => chs.length <= 1), 'one chapter at most'); assert.equal(P.run('photoList().length'), photos.length); // nothing lost
+  P.run('SB_BOOK.reverse()'); assert.deepEqual(where(), before); P.run('SB_BOOK.reverse()'); // numbering never decides a photo's chapter
+  const g = P.html('#photo-grid');
+  assert.match(g, new RegExp(`${new Set(abc).size - 1} photos picked for ABC Kids Expo 2026 aren’t showing: not approved yet, or no longer in the Photo Bucket\\.`));
+  assert.doesNotMatch(g, /picked for Memory Lane/); assert.match(g, /1 approved photo isn’t in a scrapbook chapter yet/);
+  P.run(`photoRefreshed = { ok: true, approved: 531, newFromDrive: 3, needsCategory: 1, notInDrive: 0, linked: 0 }; renderPhotos()`);
+  assert.match(P.html('#photo-access'), /Refreshed: 531 approved\. 3 new photos from Drive are waiting for review\. 1 approved photo needs a category in the review sheet before it shows\.<\/span>/);
+  assert.doesNotMatch(P.html('#photo-access'), /files no longer in Drive/);
+  P.run(`photoRefreshed = { ok: false, error: 'Only coordinators can refresh.' }; renderPhotos()`); assert.match(P.html('#photo-access'), /role="status">Only coordinators can refresh\./);
+  const S = boot(); S.run(`photoState = 'done'; photoLive = ${JSON.stringify({ ok: true, public: true, photos })}; photoFilter = 'all'; renderPhotos()`);
+  assert.doesNotMatch(S.html('#photo-grid'), /sb-unplaced/); assert.doesNotMatch(S.html('#photo-access'), /Refresh/); // signed out: none of this
+}
+{
+  const c = load(), first = c.abcExpo.sections[0].photos.flat()[0], j = JSON.parse(JSON.stringify(c));
+  j.everydayJoys.sections[0].photos.push(first); j.memoryLane.sections.find(s => s.feature).feature.photo = 'dr-ffffffffffff';
+  j.memoryLane.eras[1].id = j.memoryLane.eras[0].id; delete j.memoryLane.eras[2].entries[0].src; j.memoryLane.headlines[0].url = 'not a link';
+  j.memoryLane.babyquip.body.push('The price was $10 million.'); j.abcExpo.held = ['dr-NOT-AN-ID'];
+  const e = validate(j).join('\n');
+  assert.match(e, new RegExp(`everydayJoys photo ${first}: is already picked for ABC Kids Expo 2026`)); assert.match(e, /feature photo dr-ffffffffffff must be one of this section's photos/);
+  assert.match(e, /is also used in memoryLane: each link must be unique/); assert.match(e, /entry 1 .*needs a source/); assert.match(e, /headlines\[0\]: needs a full https:\/\/ link/);
+  assert.match(e, /mentions money or deal terms/); assert.match(e, /"dr-NOT-AN-ID": is not a Photo Bucket ID/);
+  assert.deepEqual(validate(c), []);
+}
+console.log('PASS: Scrapbook integrity: unknown categories stay in All photos, order never decides a chapter, coordinator notes, refresh result, content checks');
 
 // Signed in and signed out (Dec 3 review): the chapters show whatever name the Photo Bucket sends. Signed in, the
 // request carries the member key and full names come back; signed out, no key and "First L.". Nothing in the chapters

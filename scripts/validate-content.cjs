@@ -129,7 +129,43 @@ function validate(c) {
   });
 
   list('resources').forEach((r, i) => { if (!r.label) err(`resources[${i}]`, 'needs a label'); optUrl(`resources[${i}] url`, r.url); if (r.page && !/^[\w-]+\.html(\?[\w=&-]*)?$/.test(r.page)) err(`resources[${i}] page`, 'should be a page in this site, like reels.html'); });
+  scrapbook(c, err, isUrl);
   return errors;
+}
+
+/* The Squad Scrapbook: the photos a chapter picks are references to approved records, never copies. Each photo is
+   picked for one chapter only, a featured memory uses a photo from its own section, every section link is unique
+   (deep links stay stable when chapters move), and every Memory Lane history entry or clipping keeps its source. */
+function scrapbook(c, err, isUrl) {
+  const ID = /^(sc|pb|dr)-[a-f0-9]{12}$/, picked = new Map(), links = new Map();
+  const chapters = [['abcExpo', 'ABC Kids Expo 2026'], ['everydayJoys', 'Little Everyday Joys'], ['memoryLane', 'Memory Lane']];
+  chapters.forEach(([key, name]) => {
+    const ch = c[key]; if (!ch) return;
+    const mine = new Set([...(ch.sections || []).flatMap(s => (s.photos || []).flat()), ...(ch.held || [])]);
+    mine.forEach(id => {
+      if (!ID.test(String(id))) err(`${key} photo "${id}"`, 'is not a Photo Bucket ID (dr-, pb- or sc- and 12 letters or numbers)');
+      else if (picked.has(id)) err(`${key} photo ${id}`, `is already picked for ${picked.get(id)}: a photo belongs to one chapter`);
+      else picked.set(id, name);
+    });
+    (ch.sections || []).forEach((s, i) => {
+      const w = `${key}.sections[${i}]`;
+      if (s.feature && s.feature.photo && !(s.photos || []).flat().includes(s.feature.photo)) err(w, `feature photo ${s.feature.photo} must be one of this section's photos`);
+    });
+    [...(ch.sections || []), ...(ch.eras || []), ...(ch.babyquip ? [ch.babyquip] : []), ...(ch.closing ? [ch.closing] : [])].forEach(s => {
+      if (!s.id) return; if (links.has(s.id)) err(`${key} section "${s.id}"`, `is also used in ${links.get(s.id)}: each link must be unique`); links.set(s.id, key);
+    });
+  });
+  const ml = c.memoryLane; if (!ml) return;
+  const src = (w, x) => { if (!x || !isUrl(x.url)) err(w, 'needs a full https:// link to its source'); if (x && !x.date && !x.dateNote) err(w, 'needs a date, or a dateNote saying why there isn’t one'); };
+  (ml.eras || []).forEach(e => (e.entries || []).forEach((x, j) => {
+    const w = `memoryLane ${e.id} entry ${j + 1} (${x.when || '?'})`;
+    if (!(x.src || []).length && !x.link) err(w, 'needs a source (src) or a link to our own chapter');
+    (x.src || []).forEach((y, k) => src(`${w} source ${k + 1}`, y));
+    if (x.quote && String(x.quote.text).split(/\s+/).length >= 15) err(w, 'quote must be under 15 words');
+    if (x.quote && !x.quote.by) err(w, 'quote needs a "by"');
+  }));
+  [...(ml.headlines || []).map((x, i) => [`memoryLane headlines[${i}]`, x]), ...(ml.archive || []).map((x, i) => [`memoryLane archive[${i}]`, x]), ...((ml.babyquip || {}).src || []).map((x, i) => [`memoryLane babyquip source ${i + 1}`, x])].forEach(([w, x]) => src(w, x));
+  if (/\$\s?\d|million|valuation|purchase price/i.test(JSON.stringify({ e: ml.eras, b: ml.babyquip, h: ml.headlines, a: ml.archive }))) err('memoryLane', 'mentions money or deal terms: leave acquisition terms out');
 }
 
 module.exports = { validate, load };

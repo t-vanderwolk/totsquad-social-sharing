@@ -2,6 +2,22 @@
 
 A public, buildless GitHub Pages hub for Tot Squad Baby Specialists: one home for the Squad's ideas, collaborations and content, instead of spreading them across the Instagram chat, a Google Drive and the Hub. No backend, database, upload service or automatic submissions are used.
 
+## How we build (applies to the whole Creators Club)
+Functionality should grow without complexity growing at the same rate. Build on what works. Reuse before rebuilding. Simplify before adding. Verify before deploying.
+
+Before adding a feature or changing one, answer:
+- Does it solve a real need for Specialists or coordinators?
+- Can something that already exists do it?
+- Does it make the Specialist experience simpler or better?
+- Does it add to or reduce what coordinators have to maintain?
+- Does it add a dependency, or more requests to Drive or Apps Script?
+- Could it break something that works today?
+- Will it still be manageable as the community grows?
+
+Choose the simplest reliable way. Don't add a new system, database, spreadsheet column, API endpoint, admin tool, dependency, button, filter, tab or navigation layer when what exists can do the job. Measure before optimizing. Content belongs in `content.js` and rendering in `script.js`: a new photo, article or memory should be a content edit, not code.
+
+**The Squad Scrapbook's rules** (the tests and the content checker enforce them): every approved photo is in exactly one chapter or flagged for coordinators in All photos; every approved photo is in All photos; curated features point to existing photos instead of copying them; only approved photos are ever shown; an unknown category never hides a photo; counts are worked out live (528 approved on Dec 4, 2026 is a checkpoint, not a limit); press and history never count as photos; chapter numbers never decide a photo's chapter, and links use stable ids; full names only for signed-in members; no Drive IDs, private Huddle threads or acquisition terms on the page; no third-party photos without permission.
+
 ## Files
 - `index.html`: Creators Club home: hero with the newest published Reel covers, the four-step “How a Reel comes together” path, Casting now, This week + Toolkit, Made by the Squad, Meet the Squad and a closing call to action. Ideas live only on `ideas.html`.
 - `b-roll.html`: the B-roll library: one folder per specialist, clips by category with Open in Drive and Copy link, most-wanted shots and upload rules. Signed-in creators see the approved clips live from Drive (see "B-roll library sync" below); signed-out visitors see the public preview stills in `brollClips` and can still send clips. `content.js` holds no Drive links for B-roll.
@@ -12,6 +28,8 @@ A public, buildless GitHub Pages hub for Tot Squad Baby Specialists: one home fo
 - `scripts/validate-content.cjs`: checks `content.js` for mistakes. Run it after every edit.
 - `tests/content.test.cjs`: renderer/eligibility tests with isolated fixtures.
 - `.github/workflows/checks.yml`: runs the syntax check, validator and tests on every push and pull request.
+- `.githooks/pre-push`: the same checks before a push (see Check your edits).
+- `CLAUDE.md`: the standing rules for anyone (or any Claude session) changing this repository.
 - `BRAND-GUIDELINES.md`: website-derived brand and styling rules.
 
 ## Page sections
@@ -105,6 +123,8 @@ node scripts/validate-content.cjs   # catches bad dates, links, duplicate ids, u
 node tests/content.test.cjs
 ```
 GitHub runs both on every push. If the check fails, the error says which entry to fix.
+
+GitHub Pages publishes `main` whether or not GitHub's checks pass, so run them before you push. To make that automatic, turn on the pre-push check once per copy of the repository: `git config core.hooksPath .githooks`. A failing check then stops the push (and the deploy) until it's fixed. It needs Node; without Node it says so and lets the push through.
 
 ## Drafts and sharing
 - **Pitch** uses a concept template (hook, shot list, series, lead) and can start from an Idea Bank idea ("Build on this").
