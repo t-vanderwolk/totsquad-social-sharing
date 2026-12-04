@@ -138,7 +138,7 @@ function validate(c) {
    (deep links stay stable when chapters move), and every Memory Lane history entry or clipping keeps its source. */
 function scrapbook(c, err, isUrl) {
   const ID = /^(sc|pb|dr)-[a-f0-9]{12}$/, picked = new Map(), links = new Map();
-  const chapters = [['abcExpo', 'ABC Kids Expo 2026'], ['everydayJoys', 'Little Everyday Joys'], ['memoryLane', 'Memory Lane']];
+  const chapters = [['abcExpo', 'ABC Kids Expo 2026'], ['everydayJoys', 'Little Everyday Joys'], ['memoryLane', 'Memory Lane'], ['huddle', 'The Huddle']];
   chapters.forEach(([key, name]) => {
     const ch = c[key]; if (!ch) return;
     const mine = new Set([...(ch.sections || []).flatMap(s => (s.photos || []).flat()), ...(ch.held || [])]);
@@ -156,6 +156,17 @@ function scrapbook(c, err, isUrl) {
     });
   });
   const ml = c.memoryLane; if (!ml) return;
+  // Achievements & Milestones only point to records: each id must be one, and each record's id unique.
+  const recs = new Map();
+  const rec = (id, w) => { if (!id) return; if (recs.has(id)) err(`memoryLane record "${id}"`, `is used twice (${recs.get(id)} and ${w}): ids must be unique`); else recs.set(id, w); };
+  (ml.eras || []).forEach(e => (e.entries || []).forEach((x, j) => rec(x.id, `${e.id} entry ${j + 1}`)));
+  (ml.headlines || []).forEach((h, i) => rec(h.id, `headlines[${i}]`)); ((ml.motherfund || {}).steps || []).forEach((st, i) => rec(st.id, `motherfund step ${i + 1}`));
+  if (ml.babyquip) rec(ml.babyquip.id, 'babyquip');
+  (ml.achievements || []).forEach((a, i) => {
+    const w = `memoryLane achievements[${i}]`; if (!a.kind || !a.headline) err(w, 'needs a kind and a headline');
+    const ids = [].concat(a.from || []); if (!ids.length) err(w, 'needs "from": the id of the timeline entry, clipping, MotherFund step or front page it comes from');
+    ids.forEach(id => { if (!recs.has(id)) err(w, `"from" names "${id}", which no timeline entry, clipping, MotherFund step or front page has as its id`); });
+  });
   const src = (w, x) => { if (!x || !isUrl(x.url)) err(w, 'needs a full https:// link to its source'); if (x && !x.date && !x.dateNote) err(w, 'needs a date, or a dateNote saying why there isn’t one'); };
   (ml.eras || []).forEach(e => (e.entries || []).forEach((x, j) => {
     const w = `memoryLane ${e.id} entry ${j + 1} (${x.when || '?'})`;
@@ -165,7 +176,7 @@ function scrapbook(c, err, isUrl) {
     if (x.quote && !x.quote.by) err(w, 'quote needs a "by"');
   }));
   [...(ml.headlines || []).map((x, i) => [`memoryLane headlines[${i}]`, x]), ...(ml.archive || []).map((x, i) => [`memoryLane archive[${i}]`, x]), ...((ml.babyquip || {}).src || []).map((x, i) => [`memoryLane babyquip source ${i + 1}`, x])].forEach(([w, x]) => src(w, x));
-  if (/\$\s?\d|million|valuation|purchase price/i.test(JSON.stringify({ e: ml.eras, b: ml.babyquip, h: ml.headlines, a: ml.archive }))) err('memoryLane', 'mentions money or deal terms: leave acquisition terms out');
+  if (/\$\s?\d|million|valuation|purchase price/i.test(JSON.stringify({ e: ml.eras, b: ml.babyquip, h: ml.headlines, a: ml.archive, w: ml.achievements }))) err('memoryLane', 'mentions money or deal terms: leave acquisition terms out');
 }
 
 module.exports = { validate, load };

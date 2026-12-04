@@ -685,8 +685,8 @@ const photoLabel = id => ([...PHOTO_CATS, PHOTO_UNCAT].find(c => c.id === id) ||
    Links: photos.html#<chapter> or #<section>; #chapter-<n> follows the numbering; old category links still land:
    #scavenger-hunts, #welcome-hours and #behind-the-scenes open their place in the Squad Cup. */
 const abcIds = () => { const a = content.abcExpo || {}; return [...(a.sections || []).flatMap(s => (s.photos || []).flat()), ...(a.held || [])]; };
-// Memory Lane's four parts (the book's links need them before the chapter's own code below).
-const ML_PARTS = [['ml-before', 'I', 'Before We Were the Squad'], ['ml-headlines', 'II', 'The Squad in the Headlines'], ['ml-huddle-diaries', 'III', 'The Huddle Diaries'], ['ml-story-continues', 'IV', 'The Story Continues']];
+// Memory Lane's three sections (the book's links need them before the chapter's own code below).
+const ML_SECTIONS = [['ml-timeline', 'The Timeline'], ['ml-headlines', 'The Squad in the Headlines'], ['ml-achievements', 'Achievements & Milestones']];
 const SB_BOOK = [
   { id:'meet-the-squad', label:'Meet the Squad', photos: all => squadPhotos(all) },
   { id:'abc-2026', label:'ABC Kids Expo 2026', claims: abcIds, photos: all => abcPhotos(all), render: all => abcChapter(all), links: ['abc-kids-expo'],
@@ -697,17 +697,23 @@ const SB_BOOK = [
     legacy: { 'scavenger-hunts': 'scavenger-hunt', 'welcome-hours': 'more-welcome-hours', 'behind-the-scenes': 'more-behind-the-scenes' } },
   { id:'everyday-joys', label:'Little Everyday Joys', claims: () => joysIds(), photos: all => joysPhotos(all), render: all => joysChapter(all),
     sections: () => ((content.everydayJoys || {}).sections || []).map(s => [s.id, s.title]) },
-  { id:'memory-lane', label:'Memory Lane', claims: () => mlIds(), photos: all => mlPhotos(all), render: all => mlChapter(all), always: true, // its story shows before any photo is approved
-    sections: () => { const m = content.memoryLane || {}; return [...ML_PARTS.map(([id, , t]) => [id, t]), ...(m.eras || []).map(e => [e.id, e.title]), ...(m.babyquip ? [[m.babyquip.id, m.babyquip.headline]] : []),
-      ['ml-press-archive', 'The press archive'], ...(m.sections || []).map(s => [s.id, s.title])]; } }
+  // Editorial only (Dec 4, 2026): The Tot Squad Times, with no photos of its own, so its tab shows no count.
+  { id:'memory-lane', label:'Memory Lane', editorial: true, always: true, photos: () => [], render: () => mlChapter(),
+    sections: () => { const m = content.memoryLane || {}; return [...ML_SECTIONS, ...(m.eras || []).map(e => [e.id, e.title]), ...(m.babyquip ? [[m.babyquip.id, m.babyquip.headline]] : []), ['ml-press-archive', 'The press archive']]; },
+    legacy: { 'ml-before': 'ml-timeline' } },
+  // The Huddle's memories, waiting for Chapter 6 (Dec 4, 2026): unlisted (no tab, no chapter number), but every old
+  // Memory Lane link to them opens here, and their photos stay in this one place, never unplaced.
+  { id:'the-huddle', label:'The Huddle', unlisted: true, always: true, claims: () => mlIds(), photos: all => mlPhotos(all), render: all => huddleView(all),
+    sections: () => { const h = content.huddle || {}; return [['ml-huddle-diaries', h.title || 'The Huddle Diaries'], ...(h.sections || []).map(s => [s.id, s.title]), ...(h.closing ? [[h.closing.id, h.closing.headline]] : [])]; } }
 ];
+const SB_TABS = SB_BOOK.filter(c => !c.unlisted); // the chapters a reader sees, numbered in this order
 const sbChapter = id => SB_BOOK.find(c => c.id === id) || null;
-const sbNum = id => SB_BOOK.findIndex(c => c.id === id) + 1;
+const sbNum = id => SB_TABS.findIndex(c => c.id === id) + 1;
 const sbClaimed = except => new Set(SB_BOOK.filter(c => c.claims && c.id !== except).flatMap(c => c.claims())); // curated elsewhere: never a category's
 const SB_ROUTES = (() => { // link → [chapter, section]
   const r = { all: ['all', ''] };
-  SB_BOOK.forEach((c, i) => {
-    r[c.id] = r['chapter-' + (i + 1)] = [c.id, '']; (c.links || []).forEach(l => { r[l] = [c.id, '']; });
+  SB_BOOK.forEach(c => {
+    r[c.id] = [c.id, '']; if (!c.unlisted) r['chapter-' + sbNum(c.id)] = [c.id, '']; (c.links || []).forEach(l => { r[l] = [c.id, '']; });
     (c.sections ? c.sections() : []).forEach(([s]) => { r[s] = [c.id, s]; }); Object.entries(c.legacy || {}).forEach(([l, s]) => { r[l] = [c.id, s]; });
   });
   return r;
@@ -796,7 +802,7 @@ function renderPhotos() {
   const shown = inCat.filter(p => photoMatches(p, photoQuery)), yearbook = photoFilter === 'meet-the-squad' && shown.some(p => p.portrait)
   const book = sbChapter(photoFilter), chapter = !yearbook && !photoQuery && (shown.length > 0 || (book && book.always && all.length > 0)) && book && book.render ? book.render(all) : ''; // a chapter's own layout
   if (has('#photo-summary')) $('#photo-summary').textContent = live && all.length && (photoQuery || photoFilter === 'all') ? `${shown.length === all.length ? all.length : `${shown.length} of ${all.length}`}` : ''; // a chapter's tab already shows its count
-  $('#photo-filters').innerHTML = live && all.length ? `<div class="sb-tabs" style="--sb-n:${SB_BOOK.length}">${SB_BOOK.map((c, i) => `<button type="button" class="sb-tab sb-ch${i + 1} sb-${c.id}" data-photo-cat="${c.id}" aria-pressed="${photoFilter === c.id}"><span class="sb-n">Chapter ${i + 1}</span><span class="sb-name">${escapeHTML(c.label)}</span><span class="count">${c.photos(all, true).length}</span></button>`).join('')}</div>
+  $('#photo-filters').innerHTML = live && all.length ? `<div class="sb-tabs" style="--sb-n:${SB_TABS.length}">${SB_TABS.map((c, i) => `<button type="button" class="sb-tab sb-ch${i + 1} sb-${c.id}" data-photo-cat="${c.id}" aria-pressed="${photoFilter === c.id}"><span class="sb-n">Chapter ${i + 1}</span><span class="sb-name">${escapeHTML(c.label)}</span>${c.editorial ? '' : `<span class="count">${c.photos(all, true).length}</span>`}</button>`).join('')}</div>
     <button type="button" class="text-button sb-all" data-photo-cat="all" aria-pressed="${photoFilter === 'all'}">All photos <span class="count">${all.length}</span></button>` : '';
   const add = uploadButton('Add photos', 'photos');
   $('#photo-grid').innerHTML = photoState === 'loading' || photoState === 'idle' ? Array.from({ length: 8 }, () => '<span class="photo-card skeleton" aria-hidden="true"><span class="photo-thumb loading"></span></span>').join('') + '<p class="sr-only" role="status">Loading photos…</p>'
@@ -805,6 +811,7 @@ function renderPhotos() {
     : photoState === 'signin' ? `<div class="broll-status broll-error" role="alert"><p>Your sign-in has expired. <a href="${escapeHTML(pageUrl('index.html'))}#mentor-signin">Sign in again</a> to see every photo.</p></div>`
     : !all.length ? emptyState('No photos yet.', 'Approved photos show up here. Be the first to add one.', add, ICON.spark)
     : chapter && book.always ? chapter
+    : book && book.editorial ? emptyState(`${book.label} is all stories, no photos.`, 'To search photos, open All photos.', '<button type="button" class="button secondary" data-photo-cat="all">All photos</button>', ICON.spark)
     : !inCat.length ? emptyState(`No ${(book || {}).label || photoLabel(photoFilter)} photos yet.`, book && book.claims ? 'Photos show here once a coordinator approves them.' : 'Have one? Add it and pick this category.', add, ICON.spark)
     : !shown.length ? emptyState('No photos match that search.', 'Try a first name, a store moment or a team, like “Western”.', '<button type="button" class="button secondary" data-photo-clear>Clear search</button>', ICON.spark)
     : yearbook ? photoYearbook(shown) // every portrait at once (A–Z jumps need them all); previews still load as they come into view
@@ -813,7 +820,7 @@ function renderPhotos() {
   $('#photo-more').innerHTML = live && !yearbook && !chapter && shown.length > photoShown ? `<button type="button" class="button secondary" data-photo-more>Show more photos <span class="count">${shown.length - photoShown} more</span></button>` : '';
   if (live) watchPhotoThumbs();
   if (chapter && photoFilter === 'squad-cup') startCupStrip();
-  if (chapter && photoFilter === 'memory-lane') (typeof setTimeout === 'function' ? setTimeout : f => f())(mlSharpen, 0);
+  if (chapter && photoFilter === 'the-huddle') (typeof setTimeout === 'function' ? setTimeout : f => f())(mlSharpen, 0);
   if (live && photoLinkedCat && !renderPhotos.jumped && has('#photo-gallery')) { renderPhotos.jumped = true; setTimeout(() => sbScrollTo(photoSection), 0); } // a linked chapter or section: straight to it
 }
 // The address names the open chapter, so it can be shared or bookmarked (no new history entry for each tab).
@@ -925,7 +932,7 @@ function cupMore(all) {
    photographs: a kraft-paper cover, a timeline down the page with a handwritten date tag for each stop, photos held by
    album corners and tape, a little faded until you look closer. A photo is dated only where its Huddle file name gave
    the day it was posted there; nothing else is dated, captioned or named. Approved photos only. */
-const mlIds = () => { const m = content.memoryLane || {}; return [...(m.sections || []).flatMap(s => s.photos || []), ...(m.held || [])]; };
+const mlIds = () => { const m = content.huddle || {}; return [...(m.sections || []).flatMap(s => s.photos || []), ...(m.held || [])]; }; // the Huddle's photos
 function mlPhotos(all) { const byId = new Map(all.map(p => [p.id, p])), seen = new Set(); return mlIds().map(id => byId.get(id)).filter(p => p && !seen.has(p.id) && seen.add(p.id)); }
 const ML_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const mlDay = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? `${ML_MONTHS[+m[2] - 1]} ${+m[3]}, ${m[1]}` : ''; };
@@ -934,11 +941,11 @@ function mlWhen(dates) { // a stop's tag: its dated photos' months ("Mar 2026", 
   const f = ym => `${ML_MONTHS[+ym.slice(5) - 1]} ${ym.slice(0, 4)}`, a = ms[0], b = ms[ms.length - 1];
   return a === b ? f(a) : a.slice(0, 4) === b.slice(0, 4) ? `${ML_MONTHS[+a.slice(5) - 1]} – ${f(b)}` : `${f(a)} – ${f(b)}`;
 }
-/* Memory Lane in four parts (Dec 4, 2026): I Before We Were the Squad (the company's history, era by era, with the
-   BabyQuip front page), II The Squad in the Headlines (press clippings and an archive), III The Huddle Diaries (the
-   photo stops) and IV The Story Continues. Parts I, II and IV are editorial: text and links from content.memoryLane,
-   never Photo Bucket records, so they don't count as photos. The page warms up as it goes: kraft paper for the early
-   years, newsprint for the middle, Squad colours for today. */
+/* Memory Lane as The Tot Squad Times (Dec 4, 2026): one historical edition of a newspaper, in three sections. The
+   Timeline tells what happened and when (the eras, the BabyQuip front page as a special edition, MotherFund's story
+   in a sidebar); The Squad in the Headlines keeps the press as clippings, with the archive folded underneath;
+   Achievements & Milestones celebrates what Tot Squad did along the way, each one pointing back to its record.
+   Editorial only: text and links from content.memoryLane, never Photo Bucket records. */
 const ML_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 function mlDate(d, note) { // '2010-06-24' → 'Jun 24, 2010'; '2015-01' → 'Jan 2015'; anything else as written
   if (note) return note; const m = /^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?$/.exec(d || ''); if (!m) return d || '';
@@ -947,13 +954,12 @@ function mlDate(d, note) { // '2010-06-24' → 'Jun 24, 2010'; '2015-01' → 'Ja
 const mlSrc = s => `<li>${externalLink(s.url, s.outlet, 'ml-src-link')}<span> · ${escapeHTML(mlDate(s.date, s.dateNote))}</span></li>`;
 const mlSources = list => list && list.length ? `<ul class="ml-srcs" aria-label="Sources">${list.map(mlSrc).join('')}</ul>` : '';
 const mlChapterLink = ([to, text]) => `<a class="ml-hop" href="#${escapeHTML(to)}" data-sb-link="${escapeHTML(to)}">${escapeHTML(text)} <span aria-hidden="true">→</span></a>`;
-const mlPartHead = (id, n, title, sub) => `<header class="ml-part-head"><p class="ml-part-n">Part ${n}</p><h4 class="ml-part-title" id="${id}-title">${escapeHTML(title)}</h4>${sub ? `<p class="ml-part-sub">${escapeHTML(sub)}</p>` : ''}</header>`;
-function mlEra(e) {
-  return `<section class="ml-era ml-mood-${escapeHTML(e.mood || 'kraft')}" id="${escapeHTML(e.id)}" aria-labelledby="${escapeHTML(e.id)}-title">
-    <div class="ml-era-head"><p class="ml-era-years">${escapeHTML(e.years)}</p><h5 class="ml-era-title" id="${escapeHTML(e.id)}-title">${escapeHTML(e.title)}</h5></div>
-    <ol class="ml-entries">${(e.entries || []).map(x => `<li class="ml-entry${x.big ? ' is-big' : ''}"><p class="ml-entry-when">${escapeHTML(x.when)}</p>
-      <div class="ml-entry-body"><p>${escapeHTML(x.text)}</p>${x.quote ? `<blockquote class="ml-pull"><p>“${escapeHTML(x.quote.text)}”</p><footer>${escapeHTML(x.quote.by)}</footer></blockquote>` : ''}
-      ${x.link ? mlChapterLink(x.link) : ''}${mlSources(x.src)}</div></li>`).join('')}</ol></section>`;
+const mlSecHead = (id, title, sub) => `<header class="ml-sec-head"><h4 class="ml-sec-title" id="${id}-title">${escapeHTML(title)}</h4>${sub ? `<p class="ml-sec-sub">${escapeHTML(sub)}</p>` : ''}</header>`;
+function mlEra(e, i, aside) {
+  return `<section class="ml-era ml-era-${i % 2 ? 'b' : 'a'}" id="${escapeHTML(e.id)}" aria-labelledby="${escapeHTML(e.id)}-title">
+    <header class="ml-era-head"><p class="ml-era-years">${escapeHTML(e.years)}</p><h5 class="ml-era-title" id="${escapeHTML(e.id)}-title">${escapeHTML(e.title)}</h5></header>
+    <div class="ml-era-cols">${(e.entries || []).map(x => `<article class="ml-entry${x.big ? ' is-big' : ''}"><p class="ml-dateline">${escapeHTML(x.when)}</p><p class="ml-entry-text">${escapeHTML(x.text)}</p>
+      ${x.quote ? `<blockquote class="ml-pull"><p>“${escapeHTML(x.quote.text)}”</p><footer>${escapeHTML(x.quote.by)}</footer></blockquote>` : ''}${x.link ? mlChapterLink(x.link) : ''}${mlSources(x.src)}</article>`).join('')}</div>${aside || ''}</section>`;
 }
 function mlFrontPage(b) {
   if (!b) return '';
@@ -969,23 +975,43 @@ function mlFrontPage(b) {
 }
 function mlMotherFund(f) {
   if (!f) return '';
-  return `<aside class="ml-mf" aria-labelledby="ml-motherfund-title"><h5 class="ml-mf-title" id="ml-motherfund-title">${escapeHTML(f.title)}</h5>
+  return `<aside class="ml-mf" aria-labelledby="ml-motherfund-title"><h6 class="ml-mf-title" id="ml-motherfund-title">${escapeHTML(f.title)}</h6>
     <ol class="ml-mf-steps">${(f.steps || []).map(s => `<li><span class="ml-mf-when">${escapeHTML(s.when)}</span><p>${escapeHTML(s.text)}</p>${mlSources([s.src])}</li>`).join('')}</ol></aside>`;
 }
-const ML_KIND = { clipping: 'Read', broadcast: 'Watch', podcast: 'Listen', award: 'Read', milestone: 'Read' };
+const ML_GO = { clipping: 'Read the article', broadcast: 'Watch the segment', podcast: 'Listen to the interview', award: 'Read the announcement', milestone: 'Read the announcement' };
+const ML_KIND = { clipping: 'Clipping', broadcast: 'On air', podcast: 'Podcast', award: 'Award', milestone: 'Milestone' };
 function mlHeadlines(list, archive) {
   const sorted = [...(archive || [])].sort((a, b) => (b.date ? 1 : 0) - (a.date ? 1 : 0) || String(a.date).localeCompare(String(b.date)));
-  return `<div class="ml-clips">${(list || []).map(h => `<article class="ml-clip ml-clip-${escapeHTML(h.kind)}"><p class="ml-clip-meta"><span class="ml-clip-outlet">${escapeHTML(h.outlet)}</span> · ${escapeHTML(mlDate(h.date, h.dateNote))}</p>
+  const clip = h => `<article class="ml-clip${h.lead ? ' is-lead' : ''}"><p class="ml-clip-mast">${escapeHTML(h.outlet)}</p>
+      <p class="ml-clip-meta"><span class="ml-clip-kind">${escapeHTML(ML_KIND[h.kind] || 'Clipping')}</span> · ${escapeHTML(mlDate(h.date, h.dateNote))}</p>
       <h5 class="ml-clip-title">${escapeHTML(h.title)}</h5><p class="ml-clip-sum">${escapeHTML(h.summary)}</p><p class="ml-clip-why">${escapeHTML(h.why)}</p>
-      <p class="ml-clip-go">${externalLink(h.url, `${ML_KIND[h.kind] || 'Read'} the original`, 'ml-src-link')}${h.link ? ` · ${mlChapterLink([h.link, 'Our front page'])}` : ''}</p></article>`).join('')}</div>
+      <p class="ml-clip-go">${externalLink(h.url, ML_GO[h.kind] || 'Read the article', 'ml-src-link')}${h.link ? ` · ${mlChapterLink([h.link, 'The front page'])}` : ''}</p></article>`;
+  const lead = (list || []).filter(h => h.lead), rest = (list || []).filter(h => !h.lead);
+  return `${lead.length ? `<div class="ml-clips-lead">${lead.map(clip).join('')}</div>` : ''}<div class="ml-clips">${rest.map(clip).join('')}</div>
     ${sorted.length ? `<details class="ml-archive" id="ml-press-archive"><summary>The press archive <span class="count">${sorted.length} more</span></summary>
       <ol>${sorted.map(a => `<li><span class="ml-arch-date">${escapeHTML(mlDate(a.date, a.dateNote))}</span><span class="ml-arch-outlet">${escapeHTML(a.outlet)}</span>${externalLink(a.url, a.title, 'ml-src-link')}</li>`).join('')}</ol></details>` : ''}`;
 }
+// Every record an achievement can point to, by id: a timeline entry, a clipping, a MotherFund step or the front page.
+function mlRecords(m) {
+  const r = new Map();
+  (m.eras || []).forEach(e => (e.entries || []).forEach(x => { if (x.id) r.set(x.id, { when: x.when, src: x.src || [], to: [e.id, 'In the timeline'] }); }));
+  (m.headlines || []).forEach(h => { if (h.id) r.set(h.id, { when: mlDate(h.date), src: [{ outlet: h.outlet, date: h.date, dateNote: h.dateNote, url: h.url }], to: ['ml-headlines', 'In the headlines'] }); });
+  const mfEra = ((m.eras || []).find(e => e.id === 'ml-2020') || {}).id || 'ml-timeline';
+  ((m.motherfund || {}).steps || []).forEach(s => { if (s.id) r.set(s.id, { when: s.when, src: s.src ? [s.src] : [], to: [mfEra, 'In the timeline'] }); });
+  if (m.babyquip) r.set(m.babyquip.id, { when: mlDate(m.babyquip.date), src: (m.babyquip.src || []).filter(x => /\d{4}-\d{2}-\d{2}/.test(x.date)).slice(0, 1), to: [m.babyquip.id, 'The front page'] });
+  return r;
+}
+function mlAchievements(m) {
+  const rec = mlRecords(m);
+  return `<ol class="ml-achs">${(m.achievements || []).map(a => { const refs = [].concat(a.from).map(id => rec.get(id)).filter(Boolean); if (!refs.length) return '';
+    return `<li class="ml-ach"><p class="ml-ach-kind">${escapeHTML(a.kind)}</p><h5 class="ml-ach-head">${escapeHTML(a.headline)}</h5><p class="ml-ach-date">${escapeHTML(refs.map(r => r.when).join(' · '))}</p>
+      ${mlSources(refs.flatMap(r => r.src))}${mlChapterLink(refs[0].to)}</li>`; }).join('')}</ol>`;
+}
 function mlClosing(c, all) {
   if (!c) return '';
-  const cards = SB_BOOK.filter(b => b.id !== 'memory-lane').map(b => `<a class="ml-postcard sb-${escapeHTML(b.id)}" href="#${escapeHTML(b.id)}" data-sb-link="${escapeHTML(b.id)}"><span class="ml-postcard-n">Chapter ${sbNum(b.id)}</span><span class="ml-postcard-name">${escapeHTML(b.label)}</span><span class="ml-postcard-count">${b.photos(all, true).length} photos</span></a>`).join('');
+  const cards = SB_TABS.map(b => `<a class="ml-postcard sb-${escapeHTML(b.id)}" href="#${escapeHTML(b.id)}" data-sb-link="${escapeHTML(b.id)}"><span class="ml-postcard-n">Chapter ${sbNum(b.id)}</span><span class="ml-postcard-name">${escapeHTML(b.label)}</span><span class="ml-postcard-count">${b.editorial ? 'A special edition' : `${b.photos(all, true).length} photos`}</span></a>`).join('');
   return `<section class="ml-part ml-closing" id="${escapeHTML(c.id)}" aria-labelledby="${escapeHTML(c.id)}-title">
-    <header class="ml-part-head"><p class="ml-part-n">Part IV · The Story Continues</p><h4 class="ml-closing-head" id="${escapeHTML(c.id)}-title">${escapeHTML(c.headline)}</h4></header>
+    <header class="ml-part-head"><p class="ml-part-n">The Story Continues</p><h4 class="ml-closing-head" id="${escapeHTML(c.id)}-title">${escapeHTML(c.headline)}</h4></header>
     <p class="ml-closing-copy">${escapeHTML(c.copy)}</p>
     <div class="ml-postcards">${cards}</div>
     <div class="ml-invite"><p>${escapeHTML(c.invite)}</p>${uploadButton('Add a memory', 'photos', '', 'button secondary')}</div></section>`;
@@ -1030,29 +1056,36 @@ function mlSharpenNow(prints) {
     mlFull.set(id, photoFull(id).then(d => { const src = d && d.ok && /^data:image\/(jpeg|png|webp);base64,/.test(String(d.src)) ? d.src : ''; mlFull.set(id, src); put(src); return src; }).catch(() => { mlFull.delete(id); return ''; }));
   });
 }
-function mlChapter(all) {
-  const m = content.memoryLane || {}, byId = new Map(all.map(p => [p.id, p])), posted = m.posted || {};
+function mlChapter() {
+  const m = content.memoryLane || {}, h = content.huddle || {}, eras = m.eras || [];
+  const split = eras.findIndex(e => e.id === 'ml-2019') + 1 || eras.length; // the front page follows 2019–2020
+  const from = ((eras[0] || {}).years || '').split(/[–-]/)[0];
+  return `<div class="ml-times">
+    <header class="ml-mast"><p class="ml-mast-kicker">Chapter ${sbNum('memory-lane')} · Memory Lane</p>
+      <h3 class="ml-mast-title"><span class="sr-only">Memory Lane: </span>${escapeHTML(m.masthead || 'Memory Lane')}</h3>
+      ${m.tagline ? `<p class="ml-mast-tag">${escapeHTML(m.tagline)}</p>` : ''}
+      <p class="ml-mast-bar"><span>A special historical edition</span>${from ? `<span>${escapeHTML(from)} to today</span>` : ''}</p>
+      <nav class="ml-index" aria-label="In this edition">${ML_SECTIONS.map(([id, t]) => `<a href="#${id}" data-sb-link="${id}">${escapeHTML(t)}</a>`).join('')}</nav></header>
+    ${eras.length ? `<section class="ml-sec ml-timeline-sec" id="ml-timeline" aria-labelledby="ml-timeline-title">${mlSecHead('ml-timeline', 'The Timeline', 'How a business-school idea became the company we work with today.')}
+      ${eras.slice(0, split).map((e, i) => mlEra(e, i)).join('')}${mlFrontPage(m.babyquip)}${eras.slice(split).map((e, i) => mlEra(e, split + i, e.id === 'ml-2020' ? mlMotherFund(m.motherfund) : '')).join('')}</section>` : ''}
+    ${(m.headlines || []).length ? `<section class="ml-sec ml-press" id="ml-headlines" aria-labelledby="ml-headlines-title">${mlSecHead('ml-headlines', 'The Squad in the Headlines', 'Clippings from the years in between.')}${mlHeadlines(m.headlines, m.archive)}</section>` : ''}
+    ${(m.achievements || []).length ? `<section class="ml-sec ml-achievements" id="ml-achievements" aria-labelledby="ml-achievements-title">${mlSecHead('ml-achievements', 'Achievements & Milestones', 'What Tot Squad accomplished along the way.')}${mlAchievements(m)}</section>` : ''}
+    ${(h.sections || []).length ? `<p class="ml-huddle-note">${escapeHTML(h.note || '')} ${mlChapterLink(['the-huddle', `Visit ${h.title || 'the Huddle Diaries'}`])}</p>` : ''}</div>`;
+}
+// The Huddle's memories until Chapter 6 (unlisted): the photo stops, the featured memory and the closing words, as before.
+function huddleView(all) {
+  const m = content.huddle || {}, byId = new Map(all.map(p => [p.id, p])), posted = m.posted || {};
   const label = p => [p.by ? `<span class="hunt-who">${escapeHTML(p.by)}</span>` : '', posted[p.id] ? `<span class="ml-date">${escapeHTML(mlDay(posted[p.id]))}</span>` : ''].join('');
-  const stops = (m.sections || []).map(s => { const ps = (s.photos || []).map(id => byId.get(id)).filter(Boolean); if (!ps.length) return null;
+  const stops = (m.sections || []).map(s => { const ps = (s.photos || []).map(id => byId.get(id)).filter(Boolean); if (!ps.length) return '';
     const when = mlWhen(ps.map(p => posted[p.id]));
-    return [s.id, s.title, `<section class="ml-stop" id="${escapeHTML(s.id)}" aria-labelledby="${escapeHTML(s.id)}-title">
+    return `<section class="ml-stop" id="${escapeHTML(s.id)}" aria-labelledby="${escapeHTML(s.id)}-title">
       <p class="ml-when${when ? '' : ' is-undated'}">${when ? escapeHTML(when) : '<span aria-hidden="true">✶</span>'}</p>${sbCutout(s.cutout)}
       <div class="joy-h-row ml-h-row"><h4 class="ml-h" id="${escapeHTML(s.id)}-title">${escapeHTML(s.title)}</h4>${sbNote(s.note)}</div>
-      ${s.feature ? mlFeature(s.feature, byId.get(s.feature.photo)) : `<div class="ml-collage">${ps.map(p => cupPol(p, 'ml-photo', label(p), 'A memory from Huddle')).join('')}</div>`}</section>`]; }).filter(Boolean);
-  const cover = (m.cover || []).map(id => byId.get(id)).filter(Boolean).slice(0, 3);
-  const letters = w => `<span class="cut-word">${[...w].map(L => `<b>${escapeHTML(L)}</b>`).join('')}</span>`;
-  const eras = m.eras || [], split = eras.findIndex(e => e.id === 'ml-2019') + 1 || eras.length; // the front page follows 2019–2020
-  return `<div class="cup-chapter ml-chapter">
-    <header class="ml-head"><p class="cup-kicker">Chapter ${sbNum('memory-lane')}</p>
-      <h3 class="ml-title"><span class="sr-only">Memory Lane</span><span class="cut cut-sm" aria-hidden="true">${letters('MEMORY')} ${letters('LANE')}</span></h3>
-      ${m.subtitle ? `<p class="hunt-sub ml-sub">${escapeHTML(m.subtitle)}</p>` : ''}
-      ${cover.length ? `<div class="ml-cover">${cover.map(p => cupPol(p, 'ml-photo ml-cover-pol', '', 'A memory from Huddle')).join('')}</div>` : ''}</header>
-    <nav class="ml-parts-nav" aria-label="Memory Lane, in four parts">${ML_PARTS.map(([id, n, t]) => `<a href="#${id}" data-sb-link="${id}"><span>Part ${n}</span>${escapeHTML(t)}</a>`).join('')}</nav>
-    ${eras.length ? `<section class="ml-part ml-history" id="ml-before" aria-labelledby="ml-before-title">${mlPartHead('ml-before', 'I', 'Before We Were the Squad', 'How a business-school idea became the company we work with today.')}
-      ${eras.slice(0, split).map(mlEra).join('')}${mlFrontPage(m.babyquip)}${eras.slice(split).map(e => e.id === 'ml-2020' ? mlEra(e).replace('</ol></section>', `</ol>${mlMotherFund(m.motherfund)}</section>`) : mlEra(e)).join('')}</section>` : ''}
-    ${(m.headlines || []).length ? `<section class="ml-part ml-press" id="ml-headlines" aria-labelledby="ml-headlines-title">${mlPartHead('ml-headlines', 'II', 'The Squad in the Headlines', 'Clippings from the years in between.')}${mlHeadlines(m.headlines, m.archive)}</section>` : ''}
-    <section class="ml-part ml-diaries" id="ml-huddle-diaries" aria-labelledby="ml-huddle-diaries-title">${mlPartHead('ml-huddle-diaries', 'III', 'The Huddle Diaries', 'Photos and conversations from our original Huddle community.')}
-      ${stops.length ? `<div class="ml-timeline">${stops.map(x => x[2]).join('')}</div>` : '<p class="ml-empty">Huddle photos show here once a coordinator approves them.</p>'}</section>
+      ${s.feature ? mlFeature(s.feature, byId.get(s.feature.photo)) : `<div class="ml-collage">${ps.map(p => cupPol(p, 'ml-photo', label(p), 'A memory from Huddle')).join('')}</div>`}</section>`; }).filter(Boolean);
+  return `<div class="cup-chapter ml-chapter ml-huddle">
+    <header class="ml-huddle-head" id="ml-huddle-diaries"><p class="cup-kicker">From the Huddle</p><h3 class="ml-huddle-title">${escapeHTML(m.title || 'The Huddle Diaries')}</h3>
+      ${m.subtitle ? `<p class="hunt-sub ml-sub">${escapeHTML(m.subtitle)}</p>` : ''}${m.note ? `<p class="ml-huddle-soon">${escapeHTML(m.note)}</p>` : ''}</header>
+    ${stops.length ? `<div class="ml-timeline">${stops.join('')}</div>` : '<p class="ml-empty">Huddle photos show here once a coordinator approves them.</p>'}
     ${mlClosing(m.closing, all)}</div>`;
 }
 /* ABC Kids Expo 2026: the Squad's trip to the show, from the abc2026 folder (content.abcExpo). It reads like the show:
