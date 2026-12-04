@@ -4,7 +4,9 @@ Read "How we build" in README.md first: it applies to every change across the Cr
 reuse before rebuilding, simplify before adding, verify before deploying.
 
 Standing rules:
-- Never push or deploy without Taylor's approval. Keep each change in its own commit.
+- Never push or deploy without Taylor's approval. Keep unrelated changes in separate commits.
+- Never silently discard approved content, and never silently bypass a deployment safeguard (the pre-push check
+  included: no --no-verify).
 - Run `node scripts/validate-content.cjs`, `node tests/content.test.cjs` and `node tests/apps-script.test.cjs` before
   every commit. Never remove, weaken or skip a test to make a change pass.
 - Content goes in `content.js`; `script.js` renders it. Don't add systems, endpoints, sheet columns, admin tools,

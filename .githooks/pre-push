@@ -3,8 +3,10 @@
 # Turn it on once per copy of the repository:  git config core.hooksPath .githooks
 cd "$(git rev-parse --show-toplevel)" || exit 1
 if ! command -v node >/dev/null 2>&1; then
-  echo "pre-push: Node isn't installed here, so the checks didn't run. GitHub still runs them after the push." >&2
-  exit 0
+  echo "pre-push: stopped. The checks need Node, and it isn't installed (or isn't on this app's PATH), so nothing was pushed." >&2
+  echo "Install Node from https://nodejs.org (or: brew install node), then push again." >&2
+  echo "If Node is installed but a desktop app can't find it, push from Terminal instead." >&2
+  exit 1
 fi
 if node --check script.js && node --check content.js && node scripts/validate-content.cjs \
   && node tests/content.test.cjs >/dev/null && node tests/apps-script.test.cjs >/dev/null; then

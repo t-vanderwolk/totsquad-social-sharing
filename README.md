@@ -5,6 +5,18 @@ A public, buildless GitHub Pages hub for Tot Squad Baby Specialists: one home fo
 ## How we build (applies to the whole Creators Club)
 Functionality should grow without complexity growing at the same rate. Build on what works. Reuse before rebuilding. Simplify before adding. Verify before deploying.
 
+Standing principles:
+- Reuse before rebuilding.
+- Simplify before adding.
+- Measure before optimizing.
+- Protect existing functionality before expanding it.
+- Prefer centralized content updates (`content.js`) over structural code changes.
+- Never silently discard approved content.
+- Never silently bypass a deployment safeguard.
+- Keep unrelated changes in separate commits.
+- Every new feature should improve usability, reliability or maintainability.
+- Functionality should grow without complexity growing at the same rate.
+
 Before adding a feature or changing one, answer:
 - Does it solve a real need for Specialists or coordinators?
 - Can something that already exists do it?
@@ -14,9 +26,11 @@ Before adding a feature or changing one, answer:
 - Could it break something that works today?
 - Will it still be manageable as the community grows?
 
-Choose the simplest reliable way. Don't add a new system, database, spreadsheet column, API endpoint, admin tool, dependency, button, filter, tab or navigation layer when what exists can do the job. Measure before optimizing. Content belongs in `content.js` and rendering in `script.js`: a new photo, article or memory should be a content edit, not code.
+Choose the simplest reliable way. Don't add a new system, database, spreadsheet column, API endpoint, admin tool, dependency, button, filter, tab or navigation layer when what exists can do the job. Content belongs in `content.js` and rendering in `script.js`: a new photo, article or memory should be a content edit, not code.
 
 **The Squad Scrapbook's rules** (the tests and the content checker enforce them): every approved photo is in exactly one chapter or flagged for coordinators in All photos; every approved photo is in All photos; curated features point to existing photos instead of copying them; only approved photos are ever shown; an unknown category never hides a photo; counts are worked out live (528 approved on Dec 4, 2026 is a checkpoint, not a limit); press and history never count as photos; chapter numbers never decide a photo's chapter, and links use stable ids; full names only for signed-in members; no Drive IDs, private Huddle threads or acquisition terms on the page; no third-party photos without permission.
+
+**Known limitation (future backend improvement):** the Apps Script library (`apps-script/photos.gs`, `readPhotoLibrary`) still leaves out an approved photo whose category is blank or not one it recognises, until a coordinator gives it a category. It isn't silent: Refresh from Drive tells coordinators how many approved photos need a category. The goal is that every approved photo stays in All photos whatever its category, as the page already does for categories it doesn't recognise. Make that change in its own Apps Script release, not alongside unrelated work.
 
 ## Files
 - `index.html`: Creators Club home: hero with the newest published Reel covers, the four-step “How a Reel comes together” path, Casting now, This week + Toolkit, Made by the Squad, Meet the Squad and a closing call to action. Ideas live only on `ideas.html`.
@@ -124,7 +138,7 @@ node tests/content.test.cjs
 ```
 GitHub runs both on every push. If the check fails, the error says which entry to fix.
 
-GitHub Pages publishes `main` whether or not GitHub's checks pass, so run them before you push. To make that automatic, turn on the pre-push check once per copy of the repository: `git config core.hooksPath .githooks`. A failing check then stops the push (and the deploy) until it's fixed. It needs Node; without Node it says so and lets the push through.
+GitHub Pages publishes `main` whether or not GitHub's checks pass, so run them before you push. To make that automatic, turn on the pre-push check once per copy of the repository: `git config core.hooksPath .githooks`. A failing check then stops the push (and the deploy) until it's fixed. It needs Node: on a computer without Node it stops the push and says how to install it, rather than letting untested changes through.
 
 ## Drafts and sharing
 - **Pitch** uses a concept template (hook, shot list, series, lead) and can start from an Idea Bank idea ("Build on this").
