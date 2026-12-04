@@ -807,6 +807,7 @@ function renderPhotos() {
   $('#photo-more').innerHTML = live && !yearbook && !chapter && shown.length > photoShown ? `<button type="button" class="button secondary" data-photo-more>Show more photos <span class="count">${shown.length - photoShown} more</span></button>` : '';
   if (live) watchPhotoThumbs();
   if (chapter && photoFilter === 'squad-cup') startCupStrip();
+  if (chapter && photoFilter === 'memory-lane') (typeof setTimeout === 'function' ? setTimeout : f => f())(mlSharpen, 0);
   if (live && photoLinkedCat && !renderPhotos.jumped && has('#photo-gallery')) { renderPhotos.jumped = true; setTimeout(() => sbScrollTo(photoSection), 0); } // a linked chapter or section: straight to it
 }
 // The address names the open chapter, so it can be shared or bookmarked (no new history entry for each tab).
@@ -913,6 +914,37 @@ function mlWhen(dates) { // a stop's tag: its dated photos' months ("Mar 2026", 
   const f = ym => `${ML_MONTHS[+ym.slice(5) - 1]} ${ym.slice(0, 4)}`, a = ms[0], b = ms[ms.length - 1];
   return a === b ? f(a) : a.slice(0, 4) === b.slice(0, 4) ? `${ML_MONTHS[+a.slice(5) - 1]} – ${f(b)}` : `${f(a)} – ${f(b)}`;
 }
+/* A featured memory: one photo and the conversation around it, laid out like a printed page pasted into the book. The
+   print sits in the middle with handwritten labels on what each half shows; each side of the debate keeps its own
+   quotes (word for word) and retellings (no quote marks); the editorial caption runs underneath. The print loads the
+   larger image once it's on the page, so it stays sharp at this size. */
+function mlFeature(f, p) {
+  if (!p) return '';
+  const bubble = (n, side) => n.quote ? `<blockquote class="ml-bubble ml-bubble-${side}"><p>“${escapeHTML(n.quote)}”</p><footer>${escapeHTML(n.by)}</footer></blockquote>`
+    : `<p class="ml-told">${escapeHTML(n.by)} ${escapeHTML(n.told)}</p>`;
+  const team = (name, side, notes) => `<div class="ml-team ml-team-${side}"><h5 class="ml-team-h">${escapeHTML(name)}</h5>${(notes || []).map(n => bubble(n, side)).join('')}</div>`;
+  const sticky = (n, cls) => n ? `<figure class="hunt-sticky ml-sticky ${cls}"><blockquote>“${escapeHTML(n.quote)}”</blockquote><figcaption>${escapeHTML(n.by)}</figcaption></figure>` : '';
+  const labels = f.labels || {};
+  return `<article class="ml-feature" aria-labelledby="ml-feature-title">
+    <header class="ml-feature-head"><p class="ml-accent" id="ml-feature-title">${escapeHTML(f.accent || '')}</p><p class="ml-feature-when">${escapeHTML(f.when || '')}${f.source ? ` · <span>${escapeHTML(f.source)}</span>` : ''}</p></header>
+    <div class="ml-feature-grid">
+      ${team('Team Knot', 'knot', f.knot)}
+      <div class="ml-center">${sticky(f.opening, 'ml-sticky-open')}<div class="ml-print-wrap">${cupPol(p, 'ml-photo ml-print', '', f.accent || 'A memory from Huddle').replace('<button ', `<button data-ml-full="${escapeHTML(p.id)}" `)}
+        ${labels.left ? `<span class="ml-label ml-label-l" aria-hidden="true">${escapeHTML(labels.left)}</span>` : ''}${labels.right ? `<span class="ml-label ml-label-r" aria-hidden="true">${escapeHTML(labels.right)}</span>` : ''}</div></div>
+      ${team('Team Tuck', 'tuck', f.tuck)}
+    </div>
+    ${f.caption ? `<p class="ml-caption">${escapeHTML(f.caption)}</p>` : ''}${f.kicker ? `<p class="ml-kicker">${escapeHTML(f.kicker)}</p>` : ''}
+    ${sticky(f.closing, 'ml-sticky-close')}</article>`;
+}
+// The featured print, sharper: the larger image (the same request the photo view makes), once per photo per visit.
+const mlFull = new Map();
+function mlSharpen() {
+  document.querySelectorAll?.('[data-ml-full]').forEach(b => {
+    const id = b.dataset.mlFull, put = src => { const img = b.querySelector('img'); if (img && src) img.src = src; };
+    if (mlFull.has(id)) { const v = mlFull.get(id); return v && v.then ? v.then(put) : put(v); }
+    mlFull.set(id, photoFull(id).then(d => { const src = d && d.ok && /^data:image\/(jpeg|png|webp);base64,/.test(String(d.src)) ? d.src : ''; mlFull.set(id, src); put(src); return src; }).catch(() => { mlFull.delete(id); return ''; }));
+  });
+}
 function mlChapter(all) {
   const m = content.memoryLane || {}, byId = new Map(all.map(p => [p.id, p])), posted = m.posted || {};
   const label = p => [p.by ? `<span class="hunt-who">${escapeHTML(p.by)}</span>` : '', posted[p.id] ? `<span class="ml-date">${escapeHTML(mlDay(posted[p.id]))}</span>` : ''].join('');
@@ -921,7 +953,7 @@ function mlChapter(all) {
     return [s.id, s.title, `<section class="ml-stop" id="${escapeHTML(s.id)}" aria-labelledby="${escapeHTML(s.id)}-title">
       <p class="ml-when${when ? '' : ' is-undated'}">${when ? escapeHTML(when) : '<span aria-hidden="true">✶</span>'}</p>${sbCutout(s.cutout)}
       <div class="joy-h-row ml-h-row"><h4 class="ml-h" id="${escapeHTML(s.id)}-title">${escapeHTML(s.title)}</h4>${sbNote(s.note)}</div>
-      <div class="ml-collage">${ps.map(p => cupPol(p, 'ml-photo', label(p), 'A memory from Huddle')).join('')}</div></section>`]; }).filter(Boolean);
+      ${s.feature ? mlFeature(s.feature, byId.get(s.feature.photo)) : `<div class="ml-collage">${ps.map(p => cupPol(p, 'ml-photo', label(p), 'A memory from Huddle')).join('')}</div>`}</section>`]; }).filter(Boolean);
   const cover = (m.cover || []).map(id => byId.get(id)).filter(Boolean).slice(0, 3);
   const letters = w => `<span class="cut-word">${[...w].map(L => `<b>${escapeHTML(L)}</b>`).join('')}</span>`;
   return `<div class="cup-chapter ml-chapter">

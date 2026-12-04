@@ -541,7 +541,23 @@ window.HUB_CONTENT = {
     sections: [
       { id: 'ml-march', title: 'One day in March', note: 'saved from Huddle', cutout: 'stroller', photos: ['dr-9a0a21d8b386', 'dr-00650e45a221', 'dr-22de0dad3626', 'dr-47bde975b0d9'] },
       { id: 'ml-boutique', title: 'Life in the Baby Boutique', note: 'aisle by aisle', cutout: 'bag', photos: ['dr-3d572d6a0687', 'dr-e6ab3d9fb5f5', 'dr-2ab24aa13ad7', 'dr-058c158863cc'] },
-      { id: 'ml-gear', title: 'In our Squad gear', note: 'the grey tee', cutout: 'tee', photos: ['dr-d9238bbff880', 'dr-5e670f072428', 'dr-154c2790d03e'] }
+      { id: 'ml-gear', title: 'In our Squad gear', note: 'the grey tee', cutout: 'tee', photos: ['dr-d9238bbff880', 'dr-5e670f072428'] },
+      /* A featured memory (Taylor, Dec 4, 2026): the story behind a photo, from its Huddle thread, which Taylor verified
+         (the post and all 13 replies). One image with two photos in it, shown as the one print it is. Names follow the
+         signed-out rule (First L.); quotes are word for word, and replies that weren't quoted are told, not quoted. The
+         thread's link and the shirt-swap details stay out: the Hub is members-only, and support questions aren't
+         memories. Not a poll: nobody counted votes. labels: what each photo shows, checked against the photos. */
+      { id: 'ml-tuck-or-knot', title: 'Team Tuck or Team Knot?', cutout: 'tee', photos: ['dr-154c2790d03e'],
+        feature: {
+          photo: 'dr-154c2790d03e', when: 'Nov 12–13, 2026', accent: 'The Great Squad Shirt Debate', source: 'From a Huddle thread · 13 replies',
+          labels: { left: 'untucked', right: 'tucked!' },
+          opening: { by: 'Samantha A.', quote: 'I got my Tot Squad mail, yay!' },
+          knot: [{ by: 'Taylor V.', quote: 'Sooooo cute!! Can you knot it for the time being?' }, { by: 'Sydney P.', quote: 'I knot mine....' }, { by: 'Jen S.', quote: 'Knot! With high rise jeans 🔥' }],
+          tuck: [{ by: 'Kristin J.', told: 'thought it looked great tucked in' }, { by: 'Taylor V.', quote: 'Yeah I agree, tucked!!' }, { by: 'Angela F.', told: 'preferred tucking hers in' }],
+          closing: { by: 'Samantha A.', quote: 'Haha I’ll have to post a photo of how I wear it my next shift!' },
+          caption: 'Samantha’s Tot Squad mail arrived, and a simple shirt-size question turned into an unofficial Squad-wide styling debate! Sydney knotted hers, Angela preferred a tuck, and even Jen weighed in: “Knot! With high rise jeans 🔥”',
+          kicker: 'A little everyday moment, full of Squad personality.'
+        } }
     ],
     posted: { 'dr-9a0a21d8b386': '2026-03-30', 'dr-00650e45a221': '2026-03-30', 'dr-22de0dad3626': '2026-03-30', 'dr-47bde975b0d9': '2026-03-30', 'dr-3d572d6a0687': '2026-04-04', 'dr-d9238bbff880': '2026-10-21', 'dr-154c2790d03e': '2026-11-12' },
     cover: ['dr-00650e45a221', 'dr-d9238bbff880', 'dr-e6ab3d9fb5f5']

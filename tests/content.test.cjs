@@ -1364,7 +1364,7 @@ console.log('PASS: Squad Scrapbook Chapter 2: approved photos only, verified quo
   const claimed = book.filter(x => x.claims).flatMap(x => x.claims);
   assert.equal(new Set(claimed).size, claimed.length, 'no photo is curated into two chapters');
   assert.ok(claimed.every(id => !cupIds.has(id)), 'a curated photo is never placed in the Squad Cup too');
-  for (const s of [joys, abc, c.memoryLane]) assert.doesNotMatch(JSON.stringify(s), /https?:|drive\.google|\.jpe?g|\.png|Jenkins|Huddle file|atiba|Samantha|Ashley/i); // Photo IDs and "First L." bylines only: no Drive links, file names or full names
+  for (const s of [joys, abc, c.memoryLane]) assert.doesNotMatch(JSON.stringify(s), /https?:|disco\.co|drive\.google|\.jpe?g|\.png|Jenkins|Huddle file|atiba|Ashley|Saxton|Proctor|Fong|Mitchell|Vanderwolk/i); // Photo IDs and "First L." bylines only: no links (Drive or Hub), file names or full names
   assert.doesNotMatch(JSON.stringify(abc), /caption|by:/); // nothing made up: no captions or names came with these files
   // Links: every chapter, section and #chapter-<n> is a route; no section id is used twice.
   const routes = JSON.parse(B.run('JSON.stringify(SB_ROUTES)')), secs = book.flatMap(x => x.sections);
@@ -1477,7 +1477,7 @@ console.log('PASS: Squad Scrapbook Chapter 2: ABC Kids Expo 2026 from the abc202
   assert.ok(Object.keys(m.posted).every(id => ids.includes(id)) && Object.values(m.posted).every(d => /^2026-\d\d-\d\d$/.test(d)));
   const firstDated = s => s.photos.map(id => m.posted[id]).filter(Boolean).sort()[0] || '9999';
   { const f = JSON.parse(JSON.stringify(m.sections.map(firstDated))); assert.deepEqual(f, [...f].sort()); } // oldest first
-  assert.doesNotMatch(JSON.stringify(m), /caption|by:/);
+  assert.doesNotMatch(JSON.stringify({ ...m, sections: m.sections.map(s => ({ ...s, feature: null })) }), /caption|by:/); // only a verified featured memory carries words
   P.run(`photoState = 'done'; photoLive = ${JSON.stringify({ ok: true, public: true, photos: [{ id: 'dr-0000000000aa', category: 'meet-the-squad', by: 'Zahra D.', portrait: true }] })}; photoFilter = 'memory-lane'; renderPhotos()`);
   assert.match(P.html('#photo-grid'), /No Memory Lane photos yet\.[\s\S]*once a coordinator approves them/); // nothing before approval
   const march = m.sections[0], gear = m.sections[2], boutique = m.sections[1];
@@ -1496,6 +1496,31 @@ console.log('PASS: Squad Scrapbook Chapter 2: ABC Kids Expo 2026 from the abc202
   assert.equal(P.run(`mlWhen(['2026-10-21', '2026-11-12'])`), 'Oct – Nov 2026'); assert.equal(P.run(`mlWhen(['', ''])`), '');
 }
 console.log('PASS: Squad Scrapbook Chapter 5: Memory Lane from Huddle, approved only, oldest first, dated only from file names');
+
+// Chapter 5's featured memory, Team Tuck or Team Knot? (Dec 4): one approved photo record (one image, two photos),
+// shown once, as the stop's print; quotes word for word, retellings without quote marks; First L. names; no Hub link,
+// no poll, no vote count; a label for what each half shows. Before approval: no spread at all.
+{
+  const P = boot(undefined, false, new Map()), m = P.run('content.memoryLane'), s = m.sections.find(x => x.id === 'ml-tuck-or-knot'), f = s.feature;
+  assert.deepEqual([...s.photos], [f.photo]); assert.equal(m.sections.flatMap(x => x.photos).filter(id => id === f.photo).length, 1); // one record, placed once
+  for (const n of [f.opening, f.closing, ...f.knot, ...f.tuck]) { assert.match(n.by, /^[A-Z][a-z]+ [A-Z]\.$/); assert.ok(!!n.quote !== !!n.told, n.by); } // First L.; a quote or a retelling, never both
+  assert.doesNotMatch(JSON.stringify(f), /disco\.co|https?:|\bvotes?\b|\d+ ?%|swap|exchange|rain/i); // no link, no tally, no support details
+  P.run(`photoState = 'done'; photoLive = ${JSON.stringify({ ok: true, public: true, photos: [{ id: 'dr-0000000000aa', category: 'meet-the-squad', by: 'Zahra D.', portrait: true }] })}; photoFilter = 'memory-lane'; renderPhotos()`);
+  assert.doesNotMatch(P.html('#photo-grid'), /ml-feature/); // not approved: no spread
+  P.run(`photoLive.photos = photoLive.photos.concat([{ id: '${f.photo}', category: 'uncategorized', caption: '', by: '' }]); renderPhotos()`);
+  const g = P.html('#photo-grid');
+  assert.match(g, /<section class="ml-stop" id="ml-tuck-or-knot"[\s\S]*?<p class="ml-when">Nov 2026<\/p>[\s\S]*?<h4 class="ml-h" id="ml-tuck-or-knot-title">Team Tuck or Team Knot\?<\/h4>/);
+  assert.match(g, /<p class="ml-accent" id="ml-feature-title">The Great Squad Shirt Debate<\/p><p class="ml-feature-when">Nov 12–13, 2026 · <span>From a Huddle thread · 13 replies<\/span><\/p>/);
+  assert.equal((g.match(new RegExp(`data-photo="${f.photo}"`, 'g')) || []).length, 1); assert.match(g, new RegExp(`<button data-ml-full="${f.photo}" type="button" class="cup-pol ml-photo ml-print"`));
+  assert.match(g, /<div class="ml-team ml-team-knot"><h5 class="ml-team-h">Team Knot<\/h5><blockquote class="ml-bubble ml-bubble-knot"><p>“Sooooo cute!! Can you knot it for the time being\?”<\/p><footer>Taylor V\.<\/footer>/);
+  assert.match(g, /<blockquote class="ml-bubble ml-bubble-knot"><p>“Knot! With high rise jeans 🔥”<\/p><footer>Jen S\.<\/footer><\/blockquote>/);
+  assert.match(g, /<p class="ml-told">Kristin J\. thought it looked great tucked in<\/p>/); assert.match(g, /<p class="ml-told">Angela F\. preferred tucking hers in<\/p>/);
+  assert.match(g, /<span class="ml-label ml-label-l" aria-hidden="true">untucked<\/span><span class="ml-label ml-label-r" aria-hidden="true">tucked!<\/span>/);
+  assert.match(g, /<p class="ml-kicker">A little everyday moment, full of Squad personality\.<\/p>/);
+  assert.doesNotMatch(g, /<button[^>]*data-poll|which team are YOU/i); // the poll is a future idea, not built
+  assert.deepEqual(JSON.parse(P.run('JSON.stringify(photoInView(photoList()).map(p => p.id))')), [f.photo]); // in the larger view once
+}
+console.log('PASS: Memory Lane featured memory: Team Tuck or Team Knot?, one record, verified words only, no link or poll');
 
 // Signed in and signed out (Dec 3 review): the chapters show whatever name the Photo Bucket sends. Signed in, the
 // request carries the member key and full names come back; signed out, no key and "First L.". Nothing in the chapters

@@ -2280,3 +2280,45 @@ button.reel-snap{border:0;font:inherit;color:inherit;cursor:zoom-in}
   .ml-collage{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px}
   .ml-collage .ml-photo:nth-child(n){margin-top:0}.ml-collage .ml-photo:nth-child(even){margin-top:14px}
 }
+
+/* Memory Lane's featured memory: a printed page pasted into the book. The accent is a little ribbon, the print sits in
+   the middle with handwritten labels in its margin, each team's words sit on its side as speech bubbles (quotes) and
+   pencilled notes (retellings), and two sticky notes bookend the thread. */
+.ml-feature{position:relative;margin:10px 0 0;padding:clamp(22px,3vw,36px) clamp(16px,3vw,36px) clamp(26px,3vw,38px);background:linear-gradient(175deg,#fffdf8,#f8f1e3);
+  box-shadow:0 1px 2px #5a46361f,0 22px 40px -26px #5a463699;transform:rotate(-.4deg)}
+.ml-feature::before{content:'';position:absolute;top:-12px;left:clamp(30px,8%,90px);width:96px;height:24px;transform:rotate(-5deg);background:#e9d7b3c7}
+.ml-feature::after{content:'';position:absolute;top:-10px;right:clamp(30px,8%,90px);width:96px;height:24px;transform:rotate(4deg);background:#d9ecdfc7}
+.ml-feature-head{text-align:center;margin:0 0 var(--s5)}
+.ml-accent{display:inline-block;margin:0;padding:8px 30px 9px;font:800 clamp(18px,2.4vw,24px)/1.15 var(--serif);color:#fff;background:#8d5a8a;
+  clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%);transform:rotate(-1.5deg)}
+.ml-feature-when{margin:10px 0 0;font:400 clamp(17px,1.9vw,20px)/1.2 var(--hand);color:var(--ml-sepia)}
+.ml-feature-when span{font-size:.88em}
+.ml-feature-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.3fr) minmax(0,1fr);gap:clamp(14px,2.5vw,30px);align-items:center}
+.ml-print-wrap{position:relative}
+.ml-print{width:100%;padding:12px 12px 50px;--tilt:1deg}
+.ml-print .photo-thumb{aspect-ratio:5/4}
+.ml-print .photo-thumb img{object-fit:cover;object-position:center}
+.ml-label{position:absolute;z-index:2;bottom:12px;font:400 clamp(20px,2.3vw,26px)/1 var(--hand);color:#8d5a8a;pointer-events:none;transform:rotate(-3deg)}
+.ml-label-l{left:27%;translate:-50% 0}.ml-label-r{left:73%;translate:-50% 0;transform:rotate(2deg);color:#2f8f78}
+.ml-team{display:grid;gap:14px;align-content:center}
+.ml-team-h{margin:0;font:400 clamp(26px,3vw,34px)/1 var(--hand);text-align:center;transform:rotate(-3deg)}
+.ml-team-knot .ml-team-h{color:#8d5a8a}.ml-team-tuck .ml-team-h{color:#2f8f78;transform:rotate(2deg)}
+.ml-bubble{position:relative;margin:0;padding:11px 14px 10px;border-radius:16px;background:#fff;box-shadow:0 1px 2px #5a46361f,0 8px 16px -10px #5a463666}
+.ml-bubble p{margin:0;font:600 15px/1.35 var(--sans);color:var(--plum-ink)}
+.ml-bubble footer{margin-top:5px;font:600 12px/1.2 var(--sans);color:var(--muted)}
+.ml-bubble::after{content:'';position:absolute;top:22px;width:14px;height:14px;background:#fff;transform:rotate(45deg)}
+.ml-bubble-knot::after{right:-6px}.ml-bubble-tuck::after{left:-6px}
+.ml-bubble-knot{border:1.5px solid #e3cfe3}.ml-bubble-tuck{border:1.5px solid #cfe8de}
+.ml-told{margin:0;padding:0 4px;font:400 clamp(17px,1.8vw,19px)/1.25 var(--hand);color:var(--ml-ink)}
+.ml-sticky{max-width:260px;margin:0}
+.ml-center{display:grid;gap:0}
+.ml-sticky-open{position:relative;z-index:3;justify-self:start;max-width:250px;margin:0 0 -14px -10px;padding:12px 16px;transform:rotate(-3deg)}
+.ml-sticky-open blockquote{font-size:19px}
+.ml-sticky-close{margin:var(--s5) auto 0;transform:rotate(2deg)}
+.ml-caption{max-width:60ch;margin:var(--s6) auto 0;font:500 clamp(16px,1.7vw,18px)/1.6 var(--sans);color:var(--plum-ink);text-align:center}
+.ml-kicker{margin:10px 0 0;font:400 clamp(19px,2.1vw,23px)/1.2 var(--hand);color:var(--ml-sepia);text-align:center}
+@media (max-width:820px){
+  .ml-feature-grid{grid-template-columns:1fr}.ml-center{order:-1}
+  .ml-team{gap:10px}.ml-bubble::after{display:none}
+  .ml-sticky-close{max-width:none}.ml-sticky-open{margin:0 0 -10px}
+}
