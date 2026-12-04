@@ -692,7 +692,7 @@ const SB_ROUTES = { // link → [chapter, section]
   'all': ['all', '']
 };
 const sbRoute = h => { try { return SB_ROUTES[decodeURIComponent(String(h || '').replace(/^#/, ''))] || null; } catch { return null; } };
-const sbLabel = route => ({ 'meet-the-squad':'Meet the Squad', 'squad-cup':'The Squad Cup', 'scavenger-hunt':'The Scavenger Hunt', 'cup-diaries':'The Squad Cup Diaries', 'welcome-hours':'Welcome Hours',
+const sbLabel = route => ({ 'meet-the-squad':'Meet the Squad', 'squad-cup':'The Squad Cup', 'scavenger-hunt':'The Scavenger Hunt', 'cup-diaries':'The Squad Cup Diaries', 'memory-strip':'The Squad Cup', 'welcome-hours':'Welcome Hours',
   'everyday-joys':'Little Everyday Joys', 'squad-pets':'Little Everyday Joys', 'flowers':'Little Everyday Joys' })[route] || 'Photo Bucket';
 const photoLinked = typeof location !== 'undefined' ? sbRoute(location.hash) : null;
 const photoLinkedCat = photoLinked ? photoLinked[0] : ''; // kept for the jump to a linked chapter
@@ -772,7 +772,7 @@ function renderPhotos() {
   const shown = inCat.filter(p => photoMatches(p, photoQuery)), yearbook = photoFilter === 'meet-the-squad' && shown.some(p => p.portrait)
   const chapter = photoFilter === 'squad-cup' && !photoQuery && !!content.squadCup && shown.length > 0;
   const joys = photoFilter === 'everyday-joys' && !photoQuery && shown.length > 0;
-  if (has('#photo-summary')) $('#photo-summary').textContent = live && all.length ? `${shown.length === all.length ? all.length : `${shown.length} of ${all.length}`}` : '';
+  if (has('#photo-summary')) $('#photo-summary').textContent = live && all.length && (photoQuery || photoFilter === 'all') ? `${shown.length === all.length ? all.length : `${shown.length} of ${all.length}`}` : ''; // a chapter's tab already shows its count
   const count = id => id === 'squad-cup' ? cupPhotos(all, true).length : id === 'everyday-joys' ? joysPhotos(all).length : all.filter(p => p.category === id).length;
   $('#photo-filters').innerHTML = live && all.length ? `<div class="sb-tabs">${SB_CHAPTERS.map(c => `<button type="button" class="sb-tab sb-ch${c.n}" data-photo-cat="${c.id}" aria-pressed="${photoFilter === c.id}"><span class="sb-n">Chapter ${c.n}</span><span class="sb-name">${escapeHTML(c.label)}</span><span class="count">${count(c.id)}</span></button>`).join('')}</div>
     <button type="button" class="text-button sb-all" data-photo-cat="all" aria-pressed="${photoFilter === 'all'}">All photos <span class="count">${all.length}</span></button>` : '';
@@ -889,10 +889,13 @@ function joysChapter(all) {
       ${q ? `<figure class="hunt-sticky joy-prompt"><blockquote>“${escapeHTML(q.text)}”</blockquote><figcaption>${escapeHTML(q.by)} · ${escapeHTML(cupDay(q.date))} ${cupTeamTag(q.team)}</figcaption></figure>` : ''}
       <div class="joy-wall">${ps.map((p, i) => cupPol(p, 'joy-pol', `<span class="hunt-who">${escapeHTML(p.by || '')}</span>`)).join('')}</div></section>`;
   }).filter(Boolean);
+  const secPs = ((content.everydayJoys || {}).sections || []).map(s => (s.photos || []).map(id => byId.get(id)).filter(Boolean));
+  const cover = [secPs[0]?.[0], secPs[1]?.[0], secPs[0]?.[1]].filter(Boolean).filter((p, i, a) => a.indexOf(p) === i); // the first of each section, then one more
   return `<div class="cup-chapter joy-chapter">
     <header class="joy-head"><p class="cup-kicker">Chapter 3</p>
       <h3 class="joy-title"><span class="sr-only">Little Everyday Joys</span><span class="cut cut-sm" aria-hidden="true">${letters('LITTLE')} ${letters('EVERYDAY')} ${letters('JOYS')}</span></h3>
-      <p class="hunt-sub">The lives behind the lanyards</p>${doodle('coffee', 'joy-d jd1')}${doodle('heart', 'joy-d jd2')}</header>
+      <p class="hunt-sub">The lives behind the lanyards</p>${doodle('coffee', 'joy-d jd1')}${doodle('heart', 'joy-d jd2')}
+      ${cover.length ? `<div class="joy-cover">${cover.map(p => cupPol(p, 'joy-cover-pol', '')).join('')}</div>` : ''}</header>
     ${secs.join('')}</div>`;
 }
 function cupPol(p, cls, label) { // label: a few words written under the photo (the Scavenger Hunt names who found it)
@@ -966,7 +969,7 @@ function cupChapter(all) {
       <p class="cup-sub">Three squads. One very competitive family.</p>${CUP_TROPHY}${doodle('star', 'cup-star cs1')}${doodle('heart', 'cup-star cs2')}
       ${cover.length ? `<div class="cup-cover">${cover.map((p, i) => cupPol(p, 'cover-' + i)).join('')}</div>` : ''}
     </header>
-    <nav class="cup-toc" aria-label="In this chapter">${[['competition', 'Meet the competition'], ['cup-diaries', 'Diaries'], ['scavenger-hunt', 'The Scavenger Hunt'], ['memory-strip', 'Memory strip'], ['moments', 'Moments'], ['more-squad-cup', 'More photos']]
+    <nav class="cup-toc" aria-label="In this chapter">${[['cup-diaries', 'Diaries'], ['scavenger-hunt', 'The Scavenger Hunt'], ['memory-strip', 'Memory strip'], ['moments', 'Moments'], ['more-squad-cup', 'More photos']]
       .map(([h, t]) => `<a href="#${h}" data-sb-link="${h}">${t}</a>`).join('')}</nav>
     <section class="cup-sec cup-teams" id="competition" aria-labelledby="cup-teams-title"><h4 class="cup-h" id="cup-teams-title">Meet the competition</h4>
       <div class="cup-stickers" role="group" aria-label="Show one Squad’s memories">${cupTeams().map(t => `<button type="button" class="cup-sticker st-${escapeHTML(t.id)}" data-cup-team="${escapeHTML(t.id)}" aria-pressed="${cupTeam === t.id}"><span class="st-icon" aria-hidden="true">${t.icon}</span><span class="st-name">${escapeHTML(t.name)}</span><span class="st-region">${escapeHTML(t.region)}</span></button>`).join('')}</div>
@@ -979,7 +982,8 @@ function cupChapter(all) {
       ${live ? `<button type="button" class="reel-pause" id="cup-reel-pause"${reduceMotion() ? ' hidden' : ''}>Pause the photos</button>` : ''}</section>` : ''}
     ${moments.length ? `<section class="cup-sec cup-moments" id="moments" aria-labelledby="cup-moments-title"><h4 class="cup-h" id="cup-moments-title">Moments worth remembering</h4><ol class="cup-moment-list">${moments.map(m => `<li class="cup-moment"><p class="cup-stamp">${escapeHTML(cupDay(m.date))}</p><h5>${escapeHTML(m.title)}</h5><p>${escapeHTML(m.text)}</p>${m.team ? cupTeamTag(m.team) : ''}<button type="button" class="cup-cheer" data-cup-cheer aria-label="${escapeHTML('Cheer: ' + m.title)}"><span aria-hidden="true">🎉</span></button></li>`).join('')}</ol></section>` : ''}
     ${more.length ? `<section class="cup-sec cup-snaps" id="more-squad-cup" aria-labelledby="cup-snaps-title"><h4 class="cup-h" id="cup-snaps-title">More from the Squad Cup</h4>
-      ${more.map(([title, ps, cat]) => `<h5 class="cup-more-h" id="more-${cat}">${escapeHTML(title)} <span class="count">${ps.length}</span></h5><div class="photo-grid">${ps.map(photoCard).join('')}</div>`).join('')}</section>` : ''}
+      ${more.map(([title, ps, cat]) => `<div class="cup-more" id="more-${cat}" aria-labelledby="more-${cat}-title"><h5 class="cup-more-h" id="more-${cat}-title">${escapeHTML(title)} <span class="count">${ps.length}</span></h5>
+        <div class="more-wall">${ps.map(p => cupPol(p, 'more-pol', `<span class="hunt-who">${escapeHTML(p.by || '')}</span>`)).join('')}</div></div>`).join('')}</section>` : ''}
   </div>`;
 }
 function startCupStrip() { // after drawing: the memory strip joins the motion engine; its previews load once it's on screen
@@ -1305,9 +1309,9 @@ function guideTile(r) {
    arrive, or if they never do, the four still Polaroids in index.html stay. Each photo opens its chapter of the Photo
    Bucket, like the buttons above it. The strip moves only while it is on screen, loaded, not paused, not pointed at,
    not keyboard-focused, with no dialog open and motion allowed; otherwise the animation loop stops altogether. */
-const SCRAPBOOK_PHOTOS = [['sc-d575a4a1cdeb','welcome-hours'],['sc-211e1eff97eb','flowers'],['sc-2b0cd2406708','squad-cup'],['sc-7b0119c34b55','meet-the-squad'],
+const SCRAPBOOK_PHOTOS = [['sc-d575a4a1cdeb','welcome-hours'],['sc-211e1eff97eb','flowers'],['sc-2b0cd2406708','memory-strip'],['sc-7b0119c34b55','meet-the-squad'],
   ['sc-6278552873b8','squad-pets'],['sc-d4425df9f962','scavenger-hunt'],['sc-3352ef61dd69','welcome-hours'],['sc-4a5acbc10f9c','meet-the-squad'],['sc-403f3a9a4b29','squad-pets'],
-  ['sc-7b7fe662d306','squad-cup'],['sc-22a1a9e42ceb','meet-the-squad'],['sc-49a77d778006','squad-pets'],['sc-08db363ef23b','meet-the-squad'],['sc-53743ce5531f','welcome-hours'],['sc-43a8f1fb430b','meet-the-squad']]; // [Photo ID, its place in the scrapbook]
+  ['sc-7b7fe662d306','memory-strip'],['sc-22a1a9e42ceb','meet-the-squad'],['sc-49a77d778006','squad-pets'],['sc-08db363ef23b','meet-the-squad'],['sc-53743ce5531f','welcome-hours'],['sc-43a8f1fb430b','meet-the-squad']]; // [Photo ID, its place in the scrapbook]
 const REEL_SPEED = 0.028; // pixels a millisecond: about 28 a second
 let reelState = 'idle', reelSrc = {}, scrapbookReel = null;
 function reelSnap([id, cat], i, copy) { // cat: where the photo lives in the scrapbook (SB_ROUTES)
