@@ -1364,7 +1364,9 @@ console.log('PASS: Squad Scrapbook Chapter 2: approved photos only, verified quo
   const claimed = book.filter(x => x.claims).flatMap(x => x.claims);
   assert.equal(new Set(claimed).size, claimed.length, 'no photo is curated into two chapters');
   assert.ok(claimed.every(id => !cupIds.has(id)), 'a curated photo is never placed in the Squad Cup too');
-  for (const s of [joys, abc, c.memoryLane]) assert.doesNotMatch(JSON.stringify(s), /https?:|disco\.co|drive\.google|\.jpe?g|\.png|Jenkins|Huddle file|atiba|Ashley|Saxton|Proctor|Fong|Mitchell|Vanderwolk/i); // Photo IDs and "First L." bylines only: no links (Drive or Hub), file names or full names
+  { const { eras, babyquip, headlines, archive, motherfund, closing, ...community } = c.memoryLane; c.memoryLaneCommunity = community; // Memory Lane's history is published press: links and Jen's public name belong there
+    assert.doesNotMatch(JSON.stringify({ eras, babyquip, headlines, archive, motherfund, closing }), /disco\.co|drive\.google|docs\.google|\bdr-|\bsc-/); } // never a Hub, Drive or photo link
+  for (const s of [joys, abc, c.memoryLaneCommunity]) assert.doesNotMatch(JSON.stringify(s), /https?:|disco\.co|drive\.google|\.jpe?g|\.png|Jenkins|Huddle file|atiba|Ashley|Saxton|Proctor|Fong|Mitchell|Vanderwolk/i); // Photo IDs and "First L." bylines only: no links (Drive or Hub), file names or full names
   assert.doesNotMatch(JSON.stringify(abc), /caption|by:/); // nothing made up: no captions or names came with these files
   // Links: every chapter, section and #chapter-<n> is a route; no section id is used twice.
   const routes = JSON.parse(B.run('JSON.stringify(SB_ROUTES)')), secs = book.flatMap(x => x.sections);
@@ -1479,7 +1481,8 @@ console.log('PASS: Squad Scrapbook Chapter 2: ABC Kids Expo 2026 from the abc202
   { const f = JSON.parse(JSON.stringify(m.sections.map(firstDated))); assert.deepEqual(f, [...f].sort()); } // oldest first
   assert.doesNotMatch(JSON.stringify({ ...m, sections: m.sections.map(s => ({ ...s, feature: null })) }), /caption|by:/); // only a verified featured memory carries words
   P.run(`photoState = 'done'; photoLive = ${JSON.stringify({ ok: true, public: true, photos: [{ id: 'dr-0000000000aa', category: 'meet-the-squad', by: 'Zahra D.', portrait: true }] })}; photoFilter = 'memory-lane'; renderPhotos()`);
-  assert.match(P.html('#photo-grid'), /No Memory Lane photos yet\.[\s\S]*once a coordinator approves them/); // nothing before approval
+  { const g0 = P.html('#photo-grid'); // before approval: the story shows, no photo does
+    assert.match(g0, /id="ml-before"/); assert.match(g0, /<p class="ml-empty">Huddle photos show here once a coordinator approves them\.<\/p>/); assert.doesNotMatch(g0, /data-photo="dr-/); }
   const march = m.sections[0], gear = m.sections[2], boutique = m.sections[1];
   const approved = [march.photos[0], march.photos[1], ...boutique.photos.filter(id => !m.posted[id]), gear.photos[0]].map((id, i) => ({ id, category: 'uncategorized', by: i ? '' : 'Taylor V.', caption: '' }));
   P.run(`photoLive.photos = photoLive.photos.concat(${JSON.stringify(approved)}); renderPhotos()`);
@@ -1521,6 +1524,39 @@ console.log('PASS: Squad Scrapbook Chapter 5: Memory Lane from Huddle, approved 
   assert.deepEqual(JSON.parse(P.run('JSON.stringify(photoInView(photoList()).map(p => p.id))')), [f.photo]); // in the larger view once
 }
 console.log('PASS: Memory Lane featured memory: Team Tuck or Team Knot?, one record, verified words only, no link or poll');
+
+// Memory Lane's story (Dec 4): Parts I–IV. Every history entry and clipping links its source; quotes are short, word for
+// word and attributed, one per source; no money figures; the BabyQuip page says cleaning and repair were sold, not Tot
+// Squad; editorial parts never carry photo records or change a count; every part and featured memory has a link.
+{
+  const P = boot(undefined, false, new Map()), m = P.run('content.memoryLane');
+  const quotes = [...m.eras.flatMap(e => e.entries).filter(x => x.quote).map(x => [x.quote.text, x.src[0].url]), ...m.babyquip.quotes.map(q => [q.text, q.src])];
+  for (const [q] of quotes) assert.ok(q.split(/\s+/).length < 15, q); // short quotes
+  assert.equal(new Set(quotes.map(q => q[1])).size, quotes.length, 'one quote per source');
+  for (const x of m.eras.flatMap(e => e.entries)) assert.ok((x.src && x.src.length) || x.link, x.when); // sourced, or our own chapter
+  for (const s of [...m.eras.flatMap(e => e.entries).flatMap(x => x.src || []), ...m.babyquip.src, ...m.headlines, ...m.archive]) { assert.match(s.url, /^https?:\/\//); assert.ok(s.date || s.dateNote, s.title || s.url); }
+  assert.doesNotMatch(JSON.stringify({ e: m.eras, b: m.babyquip, h: m.headlines }), /\$\s?\d|million|valuation|purchase price/i); // no financial terms
+  assert.match(m.babyquip.deck, /cleaning and repair business/); assert.match(m.babyquip.deck, /Tot Squad itself carries on/);
+  const approved = m.sections.flatMap(s => s.photos).slice(0, 3).map(id => ({ id, category: 'uncategorized', caption: '', by: '' }));
+  P.run(`photoState = 'done'; photoLive = ${JSON.stringify({ ok: true, public: true, photos: [{ id: 'dr-0000000000aa', category: 'meet-the-squad', by: 'Zahra D.', portrait: true }, ...approved] })}; photoFilter = 'memory-lane'; renderPhotos()`);
+  const g = P.html('#photo-grid');
+  assert.match(g, /<nav class="ml-parts-nav" aria-label="Memory Lane, in four parts">/);
+  const at = id => g.indexOf(`id="${id}"`); const order = ['ml-before', 'ml-2009', 'ml-2011', 'ml-2015', 'ml-2019', 'ml-babyquip', 'ml-2020', 'ml-2025', 'ml-headlines', 'ml-press-archive', 'ml-huddle-diaries', 'ml-story-continues'];
+  assert.ok(order.every(id => at(id) > 0), 'every part'); assert.deepEqual(order.map(at), [...order.map(at)].sort((a, b) => a - b)); // in order: the front page after 2019–2020
+  assert.match(g, /<h5 class="ml-front-head" id="ml-babyquip-title">The End of an Era\. The Beginning of Another\.<\/h5>/);
+  assert.match(g, /<p class="ml-split-h">To BabyQuip<\/p>[\s\S]*<p class="ml-split-h">Still Tot Squad<\/p>/);
+  assert.match(g, /<aside class="ml-mf" aria-labelledby="ml-motherfund-title">/); assert.ok(g.indexOf('ml-motherfund-title') > at('ml-2020') && g.indexOf('ml-motherfund-title') < at('ml-2025'));
+  assert.equal((g.match(/<article class="ml-clip /g) || []).length, m.headlines.length); assert.match(g, new RegExp(`The press archive <span class="count">${m.archive.length} more</span>`));
+  assert.match(g, /Jun 24, 2010/); assert.match(g, /January 2015 \(from the article’s link/); // dates as published, inferred ones said so
+  const editorial = g.slice(at('ml-before'), at('ml-huddle-diaries')) + g.slice(at('ml-story-continues'));
+  assert.doesNotMatch(editorial, /data-photo=/); // text and links only: no photo records
+  assert.match(g.slice(at('ml-story-continues')), /href="#abc-2026" data-sb-link="abc-2026">[\s\S]*Chapter 2[\s\S]*ABC Kids Expo 2026/); assert.equal((g.slice(at('ml-story-continues')).match(/class="ml-postcard /g) || []).length, 4);
+  assert.match(P.html('#photo-filters'), new RegExp(`Memory Lane</span><span class="count">${approved.length}</span>`)); // the story isn't counted
+  const routes = JSON.parse(P.run('JSON.stringify(SB_ROUTES)'));
+  for (const id of ['ml-before', 'ml-babyquip', 'ml-headlines', 'ml-press-archive', 'ml-huddle-diaries', 'ml-tuck-or-knot', 'ml-story-continues', 'ml-2025']) assert.deepEqual(routes[id], ['memory-lane', id], id);
+  assert.ok(m.sections.find(s => s.id === 'ml-tuck-or-knot').feature.knot.some(n => n.quote === 'Or leggings!!'));
+}
+console.log('PASS: Memory Lane story: four parts, sourced history, BabyQuip front page, press clippings, closing, links, no counts changed');
 
 // Signed in and signed out (Dec 3 review): the chapters show whatever name the Photo Bucket sends. Signed in, the
 // request carries the member key and full names come back; signed out, no key and "First L.". Nothing in the chapters

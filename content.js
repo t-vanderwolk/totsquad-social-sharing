@@ -552,13 +552,157 @@ window.HUB_CONTENT = {
           photo: 'dr-154c2790d03e', when: 'Nov 12–13, 2026', accent: 'The Great Squad Shirt Debate', source: 'From a Huddle thread · 13 replies',
           labels: { left: 'untucked', right: 'tucked!' },
           opening: { by: 'Samantha A.', quote: 'I got my Tot Squad mail, yay!' },
-          knot: [{ by: 'Taylor V.', quote: 'Sooooo cute!! Can you knot it for the time being?' }, { by: 'Sydney P.', quote: 'I knot mine....' }, { by: 'Jen S.', quote: 'Knot! With high rise jeans 🔥' }],
+          knot: [{ by: 'Taylor V.', quote: 'Sooooo cute!! Can you knot it for the time being?' }, { by: 'Sydney P.', quote: 'I knot mine....' }, { by: 'Jen S.', quote: 'Knot! With high rise jeans 🔥' }, { by: 'Taylor V.', quote: 'Or leggings!!' }],
           tuck: [{ by: 'Kristin J.', told: 'thought it looked great tucked in' }, { by: 'Taylor V.', quote: 'Yeah I agree, tucked!!' }, { by: 'Angela F.', told: 'preferred tucking hers in' }],
           closing: { by: 'Samantha A.', quote: 'Haha I’ll have to post a photo of how I wear it my next shift!' },
           caption: 'Samantha’s Tot Squad mail arrived, and a simple shirt-size question turned into an unofficial Squad-wide styling debate! Sydney knotted hers, Angela preferred a tuck, and even Jen weighed in: “Knot! With high rise jeans 🔥”',
           kicker: 'A little everyday moment, full of Squad personality.'
         } }
     ],
+    /* Memory Lane's story (Taylor, Dec 4, 2026): Part I the company's history, Part II the press, Part III the Huddle
+       Diaries (the photo stops above), Part IV the closing. Researched Dec 4, 2026; every entry names its source and
+       links it. Dates are publication dates unless an entry says it's the event's date ("when"), and an undated source
+       says so. Summaries are ours; quotes are short, word for word and attributed, one per source. Press logos,
+       screenshots and photos aren't reproduced (rights unknown): clippings are text that links to the original. No
+       acquisition terms or fundraising figures. Not Photo Bucket records: never counted as photos. */
+    eras: [
+      { id: 'ml-2009', years: '2009–2010', title: 'It started with an idea', mood: 'kraft',
+        entries: [
+          { when: '2009', text: 'Jen starts researching a business while studying for her MBA at Northwestern’s Kellogg School of Management. The spark: a car seat a parent couldn’t get clean, and nobody to call.',
+            src: [{ outlet: 'Tot Squad press archive', title: 'Spotlight on CPS Business: Tot Squad', date: 'undated', url: 'https://totsquad.com/press/spotlight-on-cps-business-tot-squad' }, { outlet: 'Kellogg School of Management', title: 'Start me up: Jennifer Beall ’10', date: '2012-04-20', url: 'https://www.kellogg.northwestern.edu/news_articles/2012/start-me-up/' }] },
+          { when: 'June 2010', text: 'Her team’s plan for a mobile, eco-friendly stroller and car seat cleaning service, then called Spotless Strollers & Seats, wins the Kellogg Cup business plan competition, from a field of 50 teams.',
+            src: [{ outlet: 'Kellogg School of Management', title: 'Eternal sunshine of the spotless car seat', date: '2010-06-24', url: 'https://www.kellogg.northwestern.edu/news/blog/2010/06/24/eternal-sunshine-of-the-spotless-car-seat/' }] }
+        ] },
+      { id: 'ml-2011', years: '2011–2014', title: 'The CleanBeeBaby days', mood: 'kraft',
+        entries: [
+          { when: 'March 2011', text: 'CleanBeeBaby opens in Los Angeles, steam-cleaning strollers and car seats while parents wait. By 2012 it’s in about 25 West Coast children’s boutiques.',
+            src: [{ outlet: 'Kellogg School of Management', title: 'Start me up: Jennifer Beall ’10', date: '2012-04-20', url: 'https://www.kellogg.northwestern.edu/news_articles/2012/start-me-up/' }] },
+          { when: 'July 2014', text: 'SoFi names CleanBeeBaby its Entrepreneur Program “Startup of the Year,” and MSNBC’s “Your Business” features how partnering with Whole Foods, Nordstrom and Children’s Hospital Los Angeles helped it grow.',
+            src: [{ outlet: 'SoFi', title: 'SoFi Announces CleanBeeBaby Awarded “Startup of the Year”', date: '2014-07-09', url: 'https://www.sofi.com/newsroom/sofi-announces-cleanbeebaby-awarded-startup-year/' }, { outlet: 'Kellogg School of Management', title: 'Video: CleanBeeBaby on MSNBC', date: '2014-07-15', url: 'https://www.kellogg.northwestern.edu/news_articles/2014/07152014-cleanbeebaby-msnbc/' }] },
+          { when: 'November 1, 2014', text: 'CleanBeeBaby becomes Tot Squad: a name for health, safety and repair, not just cleaning.', big: true,
+            src: [{ outlet: 'Kellogg School of Management', title: 'Video: CleanBeeBaby on MSNBC (update)', date: '2014-07-15', url: 'https://www.kellogg.northwestern.edu/news_articles/2014/07152014-cleanbeebaby-msnbc/' }] }
+        ] },
+      { id: 'ml-2015', years: '2015–2018', title: 'Building the Squad', mood: 'newsprint',
+        entries: [
+          { when: '2015', text: 'Tot Squad begins offering franchise licenses. By now the Squad doesn’t just clean and repair gear: it teaches car seat safety, too.',
+            src: [{ outlet: 'Tot Squad press archive', title: 'Spotlight on CPS Business: Tot Squad', date: 'undated', url: 'https://totsquad.com/press/spotlight-on-cps-business-tot-squad' }] },
+          { when: 'June 2016', text: 'The first franchise opens in Washington, D.C., joining Los Angeles, San Diego and New York.',
+            src: [{ outlet: '1851 Franchise', title: 'Tot Squad Expands into Washington D.C. with its First Franchisee', date: '2016-10-21', url: 'https://1851franchise.com/tot-squad-expands-into-washington-dc-with-its-first-franchisee-6792' }] },
+          { when: 'May 2017', text: 'Jen tells Voyage LA where she’s headed.', quote: { text: 'Our goal is to become the ‘Geek Squad’ of the baby industry.', by: 'Jen Saxton, 2017' },
+            src: [{ outlet: 'Voyage LA', title: 'Meet Jennifer Saxton of Tot Squad', date: '2017-05-08', url: 'https://voyagela.com/interview/meet-jennifer-saxton-tot-squad-headquarters-culver-city-mobile-business-pop-events-different-retailer-daily-throughout-los-angeles-far-nort/' }] },
+          { when: '2017', text: 'A big year: Jen becomes a Tory Burch Fellow, headquarters move to a Sherman Oaks storefront, a Manhattan spot opens inside buybuy BABY, and, by the team’s own count, the Squad grows from about a dozen full-timers to more than 300 people in 40-plus states.',
+            src: [{ outlet: 'Tot Squad blog', title: 'Looking Back: 2017 Year in Review', date: 'early 2018 (undated)', url: 'https://totsquad.com/blog/looking-back-2017-year-in-review' }, { outlet: 'Tory Burch Foundation', title: 'Spotlight on 10 Ambitious Tory Burch Fellows', date: '2018-09-10', url: 'https://www.toryburchfoundation.org/resources/start-my-business/spotlight-on-10-ambitious-tory-burch-fellows/' }] },
+          { when: 'July 2018', text: 'On the Franchise Rising podcast, Jen shares how a business-school idea about work-life balance became an emerging franchise.',
+            src: [{ outlet: 'Franchise Rising', title: '#018: How to Build a Franchise Brand from the Ground Up ft. Jen Saxton', date: '2018-07-10', url: 'https://franchiserising.podbean.com/e/018-how-to-build-a-franchise-brand-from-the-ground-up-ft-jen-saxton-from-tot-squad/' }] }
+        ] },
+      { id: 'ml-2019', years: '2019–2020', title: 'The end of an era. The beginning of another.', mood: 'newsprint',
+        entries: [
+          { when: 'September 2019', text: 'On The Pitch, Jen talks candidly about a years-long retail partnership that ended, a pivot toward selling car seat installation online, and how hard raising money as a founder and mom can be.',
+            src: [{ outlet: 'The Pitch (podcast)', title: 'Raising Kids Is Hard. So Is Raising a Startup.', date: '2019-09-11', url: 'https://www.thepitch.show/71-raising-kids-is-hard-so-is-raising-a-startup' }] },
+          { when: '2020', text: 'Tot Squad joins the 2020 Techstars Anywhere accelerator class.',
+            src: [{ outlet: 'Techstars', title: 'Founders Come From All Over to be Part of Techstars Anywhere', date: '2020', url: 'https://www.techstars.com/newsroom/founders-come-from-all-over-to-be-part-of-techstars-anywhere' }] }
+        ] },
+      { id: 'ml-2020', years: '2020–2024', title: 'It takes a Squad', mood: 'color',
+        entries: [
+          { when: 'Spring 2020', text: 'Tot Squad relaunches as a place to find parenting help: sleep and lactation consultants, car seat technicians, babyproofers, much of it virtual at first.',
+            src: [{ outlet: 'Walmart', title: 'It Takes a Squad: Tot Squad Helps Parents Find Support', date: '2022-03-09', url: 'https://corporate.walmart.com/news/2022/03/09/it-takes-a-squad-tot-squad-helps-parents-find-support' }] },
+          { when: 'Motherhood', text: 'Jen becomes a mom about eight years after starting her first business, and learns firsthand how hard it is to find trusted help after the baby arrives.',
+            quote: { text: 'There is no way to say what I am doing is easy.', by: 'Jen Saxton, 2022' },
+            src: [{ outlet: 'Kellogg School of Management', title: 'Tilting the work-life scale back to balance', date: '2022-05-06', url: 'https://www.kellogg.northwestern.edu/news/blog/2022/05/06/work-life-balance-as-a-mom/' }] },
+          { when: 'February 2022', text: 'Walmart becomes the first major retailer to offer Tot Squad services, on Walmart.com, in carts and on baby registries.',
+            quote: { text: 'I want to normalize parents asking for support and help.', by: 'Jen Saxton, 2022' },
+            src: [{ outlet: 'Walmart', title: 'It Takes a Squad: Tot Squad Helps Parents Find Support', date: '2022-03-09', url: 'https://corporate.walmart.com/news/2022/03/09/it-takes-a-squad-tot-squad-helps-parents-find-support' }, { outlet: 'Kellogg School of Management', title: 'Tilting the work-life scale back to balance', date: '2022-05-06', url: 'https://www.kellogg.northwestern.edu/news/blog/2022/05/06/work-life-balance-as-a-mom/' }] },
+          { when: 'November 2023', text: 'Tot Squad services arrive on Target.com and Target baby registries, so parents can register for help, not just gear.',
+            src: [{ outlet: 'PR Newswire', title: 'Tot Squad Announces New Parent Services Now Available at Target.com', date: '2023-11-01', url: 'https://www.prnewswire.com/news-releases/tot-squad-announces-new-parent-services-now-available-at-targetcom-301974107.html' }] }
+        ] },
+      { id: 'ml-2025', years: '2025–2026', title: 'And then came us', mood: 'squad',
+        entries: [
+          { when: 'July–August 2025', text: 'Tot Squad acquires the Gugu Concierge training program, used to train and certify registry consultants: the groundwork for hundreds of new Baby Specialists.',
+            src: [{ outlet: 'EIN Presswire', title: 'Tot Squad Acquires Gugu Concierge Training Program', date: '2025-08-01', url: 'https://www.einpresswire.com/article/835974603/tot-squad-acquires-gugu-concierge-training-program-to-expand-baby-registry-consultation-services-at-target' }] },
+          { when: 'August 1, 2025', text: 'Target Baby Concierge starts online, with Tot Squad experts helping Target shoppers build registries. An in-store pilot was planned for 15 stores in Los Angeles and Minneapolis that September.', big: true,
+            src: [{ outlet: 'EIN Presswire', title: 'Tot Squad Acquires Gugu Concierge Training Program', date: '2025-08-01', url: 'https://www.einpresswire.com/article/835974603/tot-squad-acquires-gugu-concierge-training-program-to-expand-baby-registry-consultation-services-at-target' }] },
+          { when: 'March 2026', text: 'Target opens its Baby Boutique in nearly 200 stores, and free Baby Concierge appointments with Tot Squad Baby Specialists go nationwide.', link: ['ml-march', 'One day in March, in photos'],
+            src: [{ outlet: 'Target', title: 'Target Makes Baby Shopping Easier with a New Boutique Experience', date: '2026-03-03', url: 'https://corporate.target.com/news-features/article/2026/03/target-baby-boutique-2026-shopping-experience' }, { outlet: 'EIN Presswire', title: 'Tot Squad Launches Free Baby Concierge Appointments In Target Stores Nationwide', date: '2026-03-30', url: 'https://www.todayinparenting.com/article/902137506-tot-squad-launches-free-baby-concierge-appointments-in-target-stores-nationwide' }] },
+          { when: 'May 2026', text: 'The Squad heads to ABC Kids Expo in Las Vegas.', link: ['abc-2026', 'Chapter 2: ABC Kids Expo 2026'] },
+          { when: 'May 2026', text: 'Tot Squad acquires Robyn, an AI doula, to give moms around-the-clock guidance between appointments.', quote: { text: 'so moms don’t have to do it alone', by: 'Jen Saxton, 2026' },
+            src: [{ outlet: 'Tot Squad press release', title: 'Tot Squad Acquires Maternal Health Startup Robyn', date: '2026-05-07', url: 'https://totsquad.com/press/tot-squad-acquires-maternal-health-startup-robyn' }] },
+          { when: 'Fall 2026', text: 'The Squad Cup turns our community into three teams, and the Creators Club starts making content together.', link: ['squad-cup', 'Chapter 3: The Squad Cup'] },
+          { when: 'Today', text: 'More than 300 Baby Specialists, in 200-plus Target stores and virtually nationwide. That’s us.', link: ['meet-the-squad', 'Chapter 1: Meet the Squad'],
+            src: [{ outlet: 'Tot Squad', title: 'About Tot Squad', date: 'current', url: 'https://totsquad.com/about-us' }] }
+        ] }
+    ],
+    // MotherFund's own story, told from the dated steps we could verify (no launch date was found: see the review notes).
+    motherfund: {
+      title: 'How MotherFund came to be',
+      steps: [
+        { when: 'Aug 2023', text: 'Jen compares registering for services to a honeymoon fund for weddings.', src: { outlet: 'Tiny Transitions (podcast)', date: '2023-08-16', url: 'https://tinytransitions.com/episode-135-welcome-jenn-saxton-ceo-of-tot-squad-these-new-cant-miss-places-to-get-parenting-support/' } },
+        { when: 'Oct 2025', text: 'The Service Exchange turns Tot Squad gift cards into credit across a network of partners.', src: { outlet: 'EIN Presswire', date: '2025-10-02', url: 'https://totsquad.com/press/service-exchange-launch' } },
+        { when: 'Mar 2026', text: 'Target shoppers can add a MotherFund gift card to their registry, good for 18 kinds of services.', src: { outlet: 'EIN Presswire', date: '2026-03-30', url: 'https://www.todayinparenting.com/article/902137506-tot-squad-launches-free-baby-concierge-appointments-in-target-stores-nationwide' } },
+        { when: 'Now', text: 'A virtual wallet where moms register for help like a night nanny or a prenatal massage, with 15 MotherFund Market partners.', src: { outlet: 'Tot Squad', date: 'current', url: 'https://totsquad.com/about-us' } }
+      ]
+    },
+    // The featured milestone: Jen's own announcement first. Cleaning and repair were sold; Tot Squad was not.
+    babyquip: {
+      id: 'ml-babyquip', date: '2020-03-31', kicker: 'Memory Lane Ledger · March 31, 2020',
+      headline: 'The End of an Era. The Beginning of Another.',
+      deck: 'BabyQuip acquires Tot Squad’s baby gear cleaning and repair business. Tot Squad itself carries on, in a new direction.',
+      body: [
+        'Nine years after the first stroller was steam-cleaned in Los Angeles, the business that started it all found a new home. BabyQuip, the baby gear rental company, took over Tot Squad’s cleaning and repair services and its team, renamed them BabyQuip Cleaning Services, and took on the Uber partnership in New York.',
+        'The timing was the story, too. Talks had started in January 2020; by the time the deal was announced, the pandemic had everyone rethinking clean gear and in-person help. Tot Squad kept its car seat installations, sleep and lactation support and more, and moved much of it online.'
+      ],
+      quotes: [
+        { text: 'We’re so thrilled to pass the baton to BabyQuip', by: 'Jen Saxton, March 31, 2020', src: 'PR Newswire' },
+        { text: 'Tot Squad remains your source for expert parenting advice and services.', by: 'Jen Saxton, in her note to customers', src: 'Tot Squad blog' }
+      ],
+      moved: ['Cleaning and repair, in Los Angeles and Washington, D.C.', 'The cleaning team and the Sherman Oaks storefront', 'The Uber car seat partnership in New York'],
+      kept: ['The Tot Squad name and mission', 'Car seat installation and babyproofing', 'Sleep, lactation and more, virtually at first'],
+      src: [
+        { outlet: 'Tot Squad blog (Jen’s note)', title: 'Tot Squad Cleaning & Repair Services Sold to BabyQuip', date: 'March 2020 (undated)', url: 'https://totsquad.com/blog/tot-squad-cleaning-repair-services-sold-to-babyquip' },
+        { outlet: 'PR Newswire', title: 'BabyQuip Acquires Tot Squad’s Baby Gear Cleaning Services As COVID-19 Concerns Grow', date: '2020-03-31', url: 'https://www.prnewswire.com/news-releases/babyquip-acquires-tot-squads-baby-gear-cleaning-services-as-covid-19-concerns-grow-301032365.html' },
+        { outlet: 'BabyQuip blog', title: 'BabyQuip Cleaning Services: Interview with CEO, Fran Maier', date: '2020-04-01', url: 'https://blog.babyquip.com/babyquip-cleaning-services' },
+        { outlet: 'San Fernando Valley Business Journal', title: 'Tot Squad Sells Baby Equipment Cleaning Business', date: '2020-04-02', url: 'https://valley.labusinessjournal.com/services/tot-squad-sells-baby-equipment-cleaning-business/' }
+      ]
+    },
+    // Part II: the main spread (featured) and the archive behind it. kind: clipping, broadcast, podcast, award, milestone.
+    headlines: [
+      { kind: 'award', date: '2010-06-24', outlet: 'Kellogg School of Management', title: 'Eternal sunshine of the spotless car seat', summary: 'A business plan for cleaning strollers and car seats wins the Kellogg Cup.', why: 'Where it all began.', url: 'https://www.kellogg.northwestern.edu/news/blog/2010/06/24/eternal-sunshine-of-the-spotless-car-seat/' },
+      { kind: 'broadcast', date: '2014-07-15', outlet: 'MSNBC · Your Business', title: 'CleanBeeBaby on MSNBC', summary: 'A national TV look at how a tiny startup grew by partnering with big brands.', why: 'CleanBeeBaby’s national TV moment.', url: 'https://www.kellogg.northwestern.edu/news_articles/2014/07152014-cleanbeebaby-msnbc/' },
+      { kind: 'clipping', date: '2015-01', dateNote: 'January 2015 (from the article’s link; the page couldn’t be opened)', outlet: 'The Wall Street Journal', title: 'Baby Stroller Cleaning & Repair Services: Bringing Buggies Back to New', summary: 'A national look at stroller cleaning and repair services, kept in Tot Squad’s press archive.', why: 'Stroller care makes the business pages.', url: 'https://www.wsj.com/articles/baby-stroller-cleaning-and-repair-services-bringing-buggies-back-to-brand-new-1421887733' },
+      { kind: 'clipping', date: '2016-11-04', outlet: 'The New York Times', title: 'As Strollers Roll Through New York City Grit and Muck, an Industry Is Born', summary: 'New York’s new stroller-cleaning trade, kept in Tot Squad’s press archive.', why: 'Proof the idea had become an industry.', url: 'https://www.nytimes.com/2016/11/04/nyregion/as-strollers-roll-through-new-york-city-grit-and-muck-an-industry-is-born.html' },
+      { kind: 'clipping', date: '2017-05-08', outlet: 'Voyage LA', title: 'Meet Jennifer Saxton of Tot Squad', summary: 'Jen on starting at Kellogg and taking a mobile service to retailers across LA.', why: 'The “Geek Squad of the baby industry” vision.', url: 'https://voyagela.com/interview/meet-jennifer-saxton-tot-squad-headquarters-culver-city-mobile-business-pop-events-different-retailer-daily-throughout-los-angeles-far-nort/' },
+      { kind: 'podcast', date: '2019-09-11', outlet: 'The Pitch', title: 'Raising Kids Is Hard. So Is Raising a Startup.', summary: 'Jen pitches live to investors after a big retail partnership ends.', why: 'An honest look at the hard part.', url: 'https://www.thepitch.show/71-raising-kids-is-hard-so-is-raising-a-startup' },
+      { kind: 'milestone', date: '2020-03-31', outlet: 'PR Newswire', title: 'BabyQuip Acquires Tot Squad’s Baby Gear Cleaning Services', summary: 'The cleaning and repair business moves to BabyQuip.', why: 'The end of one era, the start of the next.', url: 'https://www.prnewswire.com/news-releases/babyquip-acquires-tot-squads-baby-gear-cleaning-services-as-covid-19-concerns-grow-301032365.html', link: 'ml-babyquip' },
+      { kind: 'clipping', date: '2022-03-09', outlet: 'Walmart', title: 'It Takes a Squad: Tot Squad Helps Parents Find Support', summary: 'Tot Squad services land on Walmart.com and baby registries.', why: 'The first big retail partner for the new Tot Squad.', url: 'https://corporate.walmart.com/news/2022/03/09/it-takes-a-squad-tot-squad-helps-parents-find-support' },
+      { kind: 'milestone', date: '2026-03-03', outlet: 'Target', title: 'Target Makes Baby Shopping Easier with a New Boutique Experience', summary: 'Target’s Baby Boutique launches with free Baby Concierge help from Tot Squad.', why: 'The program our Squad works in.', url: 'https://corporate.target.com/news-features/article/2026/03/target-baby-boutique-2026-shopping-experience' },
+      { kind: 'clipping', date: '2026-04-21', outlet: 'Modern Retail', title: 'How Target plans to own the baby category', summary: 'How Baby Boutiques and Tot Squad’s Baby Concierges fit Target’s plans.', why: 'The industry takes notice.', url: 'https://www.modernretail.co/operations/how-target-plans-to-own-the-baby-category-as-it-rolls-out-new-in-store-displays/' }
+    ],
+    archive: [
+      { date: '2012-04-20', outlet: 'Kellogg School of Management', title: 'Start me up: Jennifer Beall ’10', url: 'https://www.kellogg.northwestern.edu/news_articles/2012/start-me-up/' },
+      { date: '2014-07-09', outlet: 'SoFi', title: 'SoFi Announces CleanBeeBaby Awarded “Startup of the Year”', url: 'https://www.sofi.com/newsroom/sofi-announces-cleanbeebaby-awarded-startup-year/' },
+      { date: '2016-10-21', outlet: '1851 Franchise', title: 'Tot Squad Expands into Washington D.C. with its First Franchisee', url: 'https://1851franchise.com/tot-squad-expands-into-washington-dc-with-its-first-franchisee-6792' },
+      { date: '2018', dateNote: 'early 2018 (undated)', outlet: 'Tot Squad blog', title: 'Looking Back: 2017 Year in Review', url: 'https://totsquad.com/blog/looking-back-2017-year-in-review' },
+      { date: '2018-03-12', outlet: '1851 Franchise', title: 'Emerging to Established: Jennifer Beall Saxton of Tot Squad', url: 'https://1851franchise.com/Emerging-to-Established-Jennifer-Beall-Saxton-of-Tot-Squad-2705890' },
+      { date: '2018-07-10', outlet: 'Franchise Rising (podcast)', title: 'How to Build a Franchise Brand from the Ground Up ft. Jen Saxton', url: 'https://franchiserising.podbean.com/e/018-how-to-build-a-franchise-brand-from-the-ground-up-ft-jen-saxton-from-tot-squad/' },
+      { date: '2018-09-10', outlet: 'Tory Burch Foundation', title: 'Spotlight on 10 Ambitious Tory Burch Fellows (2017 class)', url: 'https://www.toryburchfoundation.org/resources/start-my-business/spotlight-on-10-ambitious-tory-burch-fellows/' },
+      { date: '2020', outlet: 'Techstars', title: 'Founders Come From All Over to be Part of Techstars Anywhere', url: 'https://www.techstars.com/newsroom/founders-come-from-all-over-to-be-part-of-techstars-anywhere' },
+      { date: '2020-04-01', outlet: 'BabyQuip blog', title: 'BabyQuip Cleaning Services: Interview with CEO, Fran Maier', url: 'https://blog.babyquip.com/babyquip-cleaning-services' },
+      { date: '2020-04-02', outlet: 'San Fernando Valley Business Journal', title: 'Tot Squad Sells Baby Equipment Cleaning Business', url: 'https://valley.labusinessjournal.com/services/tot-squad-sells-baby-equipment-cleaning-business/' },
+      { date: '2022-05-06', outlet: 'Kellogg School of Management', title: 'Tilting the work-life scale back to balance', url: 'https://www.kellogg.northwestern.edu/news/blog/2022/05/06/work-life-balance-as-a-mom/' },
+      { date: '2023-08-16', outlet: 'Tiny Transitions (podcast)', title: 'Episode 135: Welcome Jenn Saxton, CEO of Tot Squad', url: 'https://tinytransitions.com/episode-135-welcome-jenn-saxton-ceo-of-tot-squad-these-new-cant-miss-places-to-get-parenting-support/' },
+      { date: '2023-11-01', outlet: 'PR Newswire', title: 'Tot Squad Announces New Parent Services Now Available at Target.com', url: 'https://www.prnewswire.com/news-releases/tot-squad-announces-new-parent-services-now-available-at-targetcom-301974107.html' },
+      { date: '2025-08-01', outlet: 'EIN Presswire', title: 'Tot Squad Acquires Gugu Concierge Training Program', url: 'https://www.einpresswire.com/article/835974603/tot-squad-acquires-gugu-concierge-training-program-to-expand-baby-registry-consultation-services-at-target' },
+      { date: '2026-03-30', outlet: 'EIN Presswire', title: 'Tot Squad Launches Free Baby Concierge Appointments In Target Stores Nationwide', url: 'https://www.todayinparenting.com/article/902137506-tot-squad-launches-free-baby-concierge-appointments-in-target-stores-nationwide' },
+      { date: '2026-05-07', outlet: 'Tot Squad press release', title: 'Tot Squad Acquires Maternal Health Startup Robyn', url: 'https://totsquad.com/press/tot-squad-acquires-maternal-health-startup-robyn' },
+      { date: '', dateNote: 'undated on Tot Squad’s press page', outlet: 'CNBC', title: 'Guess What Franchise Concept Is Red Hot', url: 'http://www.cnbc.com/id/102516445' },
+      { date: '', dateNote: 'undated on Tot Squad’s press page', outlet: 'TODAY', title: 'Founder Jen chats with TODAY on John Stamos and proper baby carrying', url: 'https://www.today.com/parents/john-stamos-gets-called-out-baby-carrier-fail-t133058' },
+      { date: '', dateNote: 'undated on Tot Squad’s press page', outlet: 'The Doctors', title: 'Shocking Thing You Didn’t Know About Car Seats', url: 'http://www.thedoctorstv.com/videos/shocking-thing-you-didn-t-know-about-car-seats' },
+      { date: '', dateNote: 'undated on Tot Squad’s press page', outlet: 'ABC7 New York', title: 'Stroller Cleaning Services Keeping Kids’ Rides Ready For City Streets', url: 'http://abc7ny.com/business/stroller-cleaning-services-keeping-kids-rides-ready-for-city-streets/1632669/' }
+    ],
+    closing: {
+      id: 'ml-story-continues', headline: 'And the Best Part? We’re Still Writing the Story.',
+      copy: 'From a simple idea to a growing community of people helping families navigate parenthood, Tot Squad has continued to evolve. The faces, uniforms, services, and spaces may have changed along the way, but the spirit of showing up for families remains. And now, we’re part of that story, too.',
+      invite: 'Have a memory from Huddle, a store, or a shift? Add it to the Photo Bucket, and it could be the next page here.'
+    },
     posted: { 'dr-9a0a21d8b386': '2026-03-30', 'dr-00650e45a221': '2026-03-30', 'dr-22de0dad3626': '2026-03-30', 'dr-47bde975b0d9': '2026-03-30', 'dr-3d572d6a0687': '2026-04-04', 'dr-d9238bbff880': '2026-10-21', 'dr-154c2790d03e': '2026-11-12' },
     cover: ['dr-00650e45a221', 'dr-d9238bbff880', 'dr-e6ab3d9fb5f5']
   },
