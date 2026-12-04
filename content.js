@@ -517,15 +517,16 @@ window.HUB_CONTENT = {
      Photo Bucket gives a file added in Drive ('dr-' + a hash of its Drive file ID), so a photo shows here the moment it's
      approved, and never before. No captions or names came with the files: none are made up here. Place and dates are
      from the show's own signage in the folder. A [list] is one moment taken several times: one shows, the rest open
-     from it. held: in the folder but not placed in a section (see review); approved, they show under "More from the show". */
+     from it. note: a few handwritten words beside a section's name (facts from the signage, or plain labels: never
+     a caption for someone's photo); the strip's note counts its own takes. cutout: the paper shape stuck on the page. held: in the folder but not placed in a section (see review); approved, they show under "More from the show". */
   abcExpo: {
     place: 'Mandalay Bay, Las Vegas', dates: 'May 13–15, 2026',
     sections: [
-      { id: 'abc-arrival', title: 'Welcome to ABC 2026', pill: 'gear', photos: ['dr-8e9adddd5ce5', 'dr-22e55adffb6d', 'dr-cbdd12e6da2e', 'dr-a7cfa24723a8'] },
-      { id: 'abc-vegas', title: 'The Squad takes Vegas', pill: 'toys', photos: [['dr-34fbf0eaafbc', 'dr-6c81e3d485f5'], 'dr-c66432b5e913', ['dr-75ea6bfcea6a', 'dr-302793ae1fa1', 'dr-78575a7050f8', 'dr-9e79aff551cb'], ['dr-a7e46174efa4', 'dr-73a05da7e092'], 'dr-b24c90265f30', 'dr-e226d5832d41', 'dr-eb8691298a10'] },
-      { id: 'abc-sign', title: 'Say “ABC”!', pill: 'furniture', photos: [['dr-f988f2560bf7', 'dr-12637eb46a83', 'dr-ceeedd19bedb', 'dr-50199fe8cd0b', 'dr-d64ad3bba971', 'dr-c2d993c03b4f', 'dr-d4386debf5cf', 'dr-52c093d1670b', 'dr-96580b2eed28'], ['dr-852b0c06d797', 'dr-1f8eaa78e7c1', 'dr-1dd6e1e98f22', 'dr-0c7c7d9d8e39', 'dr-d1c31fe0da38', 'dr-47a4683c0f75', 'dr-d87083672e5c', 'dr-99a1b1f197bf'], ['dr-416cb9ba09df', 'dr-242cc66767b8', 'dr-6f44ef0a206d', 'dr-26c74f09ff66']] },
-      { id: 'abc-show-floor', title: 'Exploring the show floor', pill: 'feeding', photos: ['dr-9264452c2190', 'dr-11acd8ba13e0', 'dr-0ef0eaf142c6', 'dr-50c19e0bc20e', 'dr-dc687acd00a6', 'dr-e170e6b193fe', 'dr-91e93961fef9', 'dr-1ede25ff7dad', 'dr-19ca62f38faf', 'dr-e8262a302bc9', 'dr-45634df6254d', 'dr-454b40506b3e'] },
-      { id: 'abc-finds', title: 'Favorite finds', pill: 'apparel', photos: ['dr-0d273a8b3bee', 'dr-a017d9130a3c', 'dr-e94713147e89', 'dr-24cc01f28189', ['dr-150a2128e6b0', 'dr-7cad7a22c04d']] },
+      { id: 'abc-arrival', note: 'Bayside E–F · May 13–15', cutout: 'rainbow', title: 'Welcome to ABC 2026', pill: 'gear', photos: ['dr-8e9adddd5ce5', 'dr-22e55adffb6d', 'dr-cbdd12e6da2e', 'dr-a7cfa24723a8'] },
+      { id: 'abc-vegas', note: 'Mandalay Bay, Las Vegas', cutout: 'palm', title: 'The Squad takes Vegas', pill: 'toys', photos: [['dr-34fbf0eaafbc', 'dr-6c81e3d485f5'], 'dr-c66432b5e913', ['dr-75ea6bfcea6a', 'dr-302793ae1fa1', 'dr-78575a7050f8', 'dr-9e79aff551cb'], ['dr-a7e46174efa4', 'dr-73a05da7e092'], 'dr-b24c90265f30', 'dr-e226d5832d41', 'dr-eb8691298a10'] },
+      { id: 'abc-sign', cutout: 'camera', title: 'Say “ABC”!', pill: 'furniture', photos: [['dr-f988f2560bf7', 'dr-12637eb46a83', 'dr-ceeedd19bedb', 'dr-50199fe8cd0b', 'dr-d64ad3bba971', 'dr-c2d993c03b4f', 'dr-d4386debf5cf', 'dr-52c093d1670b', 'dr-96580b2eed28'], ['dr-852b0c06d797', 'dr-1f8eaa78e7c1', 'dr-1dd6e1e98f22', 'dr-0c7c7d9d8e39', 'dr-d1c31fe0da38', 'dr-47a4683c0f75', 'dr-d87083672e5c', 'dr-99a1b1f197bf'], ['dr-416cb9ba09df', 'dr-242cc66767b8', 'dr-6f44ef0a206d', 'dr-26c74f09ff66']] },
+      { id: 'abc-show-floor', note: 'booth to booth', cutout: 'stroller', title: 'Exploring the show floor', pill: 'feeding', photos: ['dr-9264452c2190', 'dr-11acd8ba13e0', 'dr-0ef0eaf142c6', 'dr-50c19e0bc20e', 'dr-dc687acd00a6', 'dr-e170e6b193fe', 'dr-91e93961fef9', 'dr-1ede25ff7dad', 'dr-19ca62f38faf', 'dr-e8262a302bc9', 'dr-45634df6254d', 'dr-454b40506b3e'] },
+      { id: 'abc-finds', note: 'up close', cutout: 'bag', title: 'Favorite finds', pill: 'apparel', photos: ['dr-0d273a8b3bee', 'dr-a017d9130a3c', 'dr-e94713147e89', 'dr-24cc01f28189', ['dr-150a2128e6b0', 'dr-7cad7a22c04d']] },
     ],
     held: ['dr-a659ba0c0221', 'dr-f954c39aaa47', 'dr-66fcd1600377', 'dr-b767f0a2b950'], // 1 the show's own "I'm attending" graphic, 54 members of the public, 7 and 58 Instagram screenshots
     cover: ['dr-8e9adddd5ce5', 'dr-f988f2560bf7', 'dr-34fbf0eaafbc']

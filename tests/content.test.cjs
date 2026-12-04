@@ -1453,6 +1453,10 @@ console.log('PASS: Squad Scrapbook as a book: four chapters from SB_BOOK, one ch
   assert.match(g, new RegExp(`data-photo="${selfies[0]}"[\\s\\S]*?<span class="hunt-badge abc-more-takes"><b>\\+${selfies.length - 1}</b>`)); // a selfie pile: one shows
   for (const id of selfies.slice(1)) assert.ok(!g.includes(`data-photo="${id}"`)); // the other takes open from it
   assert.match(g, /<section class="abc-sec" id="abc-more"/); // held, then approved: under More from the show
+  assert.match(g, /<p class="abc-note" aria-hidden="true">1 pose, 9 takes<svg/); // the strip counts its own takes
+  assert.match(g, /<p class="abc-note" aria-hidden="true">Mandalay Bay, Las Vegas<svg/); assert.match(g, /<span class="cut cut-sm abc-word" aria-hidden="true">/);
+  assert.match(g, /<svg class="abc-cut abc-cut-camera" viewBox="0 0 100 100" fill="none" aria-hidden="true" focusable="false">/); // cut-outs are decoration
+  for (const s of abc.sections) assert.ok(!s.note || s.note.length <= 30, s.id); // notes stay a few words
   assert.doesNotMatch(g, /id="abc-finds"|id="abc-show-floor"/); // no photos approved there yet: no section
   assert.match(g, /<nav class="cup-toc" aria-label="In this chapter">[\s\S]*data-sb-link="abc-sign"/);
   assert.match(g, /aria-label="Open photo shared by Taylor V\.: At the ABC letters, take 1 of 9"/); assert.doesNotMatch(g, /: Uncategorized"/); // a plain description, never the category
