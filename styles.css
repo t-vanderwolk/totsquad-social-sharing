@@ -2102,7 +2102,7 @@ button.reel-snap{border:0;font:inherit;color:inherit;cursor:zoom-in}
 .sb-tabs{display:flex;gap:6px;align-items:flex-end;min-width:0}
 .sb-tab{position:relative;display:grid;grid-template-columns:auto auto;align-items:baseline;gap:0 8px;min-height:56px;margin-bottom:-2px;padding:9px 16px 10px;border:2px solid #eadfce;border-bottom:0;border-radius:10px 10px 0 0;
   background:#f6eef5;color:var(--plum-ink);font:inherit;text-align:left;cursor:pointer;transform:translateY(4px);transition:transform .15s ease,background-color .15s ease}
-.sb-abc-2026{background:#e8f2f9}.sb-squad-cup{background:#eaf6f1}.sb-everyday-joys{background:#fdf0e8} /* each chapter keeps its colour wherever it sits in the book */
+.sb-abc-2026{background:#e8f2f9}.sb-squad-cup{background:#eaf6f1}.sb-everyday-joys{background:#fdf0e8}.sb-memory-lane{background:#f1e6d4} /* each chapter keeps its colour wherever it sits in the book */
 .sb-tab .sb-n{grid-column:1/-1;font:700 13px/1.1 var(--hand);color:var(--teal-dark)}
 .sb-tab .sb-name{font:800 16px/1.2 var(--serif)}
 .sb-tab .count{font-size:12px;font-weight:600;color:var(--muted)}
@@ -2157,6 +2157,7 @@ button.reel-snap{border:0;font:inherit;color:inherit;cursor:zoom-in}
   .sb-tab:hover{transform:none}
   .sb-tab[aria-pressed=true]{border-color:var(--plum);box-shadow:0 0 0 1px var(--plum)}.sb-tab[aria-pressed=true]::after{display:none}
   .sb-tab .sb-name{grid-column:1;font-size:14px}.sb-tab .count{grid-column:2;grid-row:2;align-self:end}
+  .sb-tab:last-child:nth-child(odd){grid-column:1/-1} /* an odd last chapter takes the whole row */
   .cup-toc{margin-top:calc(var(--s4) * -1)}
   .joy-wall{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
   .joy-h-row{padding-right:64px}
@@ -2234,3 +2235,48 @@ button.reel-snap{border:0;font:inherit;color:inherit;cursor:zoom-in}
   .abc-cover{min-height:0}
 }
 @media (prefers-reduced-motion:reduce){.abc-frame:hover,.abc-frame:focus-visible{transform:none}}
+
+/* Chapter 5, Memory Lane: a shoebox of old photographs. Kraft paper, a timeline down the page with a handwritten date
+   tag at each stop, photos held by black album corners or a strip of tape, a little faded until you look closer. */
+.ml-chapter{--ml-kraft:#e9dcc4;--ml-ink:#5a4636;--ml-sepia:#8b6a4f}
+.ml-head{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:0 var(--s6);margin:0 0 var(--s8);padding:clamp(26px,4vw,46px) clamp(18px,3.5vw,40px);
+  background:radial-gradient(circle at 18% 22%,#ffffff40 0 2px,transparent 3px) 0 0/23px 23px,radial-gradient(circle at 70% 60%,#7a5a3a14 0 1px,transparent 2px) 0 0/17px 17px,linear-gradient(172deg,#efe4cf,#e4d4b8);box-shadow:inset 0 0 0 1px #c9b28f66,inset 0 0 60px #b08d6233}
+.ml-head>:not(.ml-cover){grid-column:1}
+.ml-title{margin:8px 0 0;line-height:1}
+.ml-title .cut b{background:#fbf6ea;color:var(--ml-ink)}.ml-title .cut b:nth-child(3n+2){background:#f3e1c8}.ml-title .cut b:nth-child(4n){background:#e8d8f0}
+.ml-sub{color:var(--ml-sepia)}
+.ml-cover{grid-column:2;grid-row:1/span 3;position:relative;min-height:330px}
+.ml-cover-pol{position:absolute;width:50%}
+.ml-cover-pol:nth-child(1){--tilt:-7deg;left:0;top:8%}.ml-cover-pol:nth-child(2){--tilt:5deg;left:27%;top:24%;z-index:1}.ml-cover-pol:nth-child(3){--tilt:-2deg;right:0;top:0}
+/* The photos: aged paper frames, faded a touch until hovered or focused; album corners on odd ones, tape on even. */
+.ml-photo{padding:9px 9px 26px;background:linear-gradient(170deg,#fbf6ea,#efe5d2)}
+.ml-photo .photo-thumb img{filter:sepia(.18) saturate(.86) contrast(.96);transition:filter .25s ease}
+.ml-photo:hover .photo-thumb img,.ml-photo:focus-visible .photo-thumb img{filter:none}
+.ml-photo:nth-child(odd)::before,.ml-photo:nth-child(odd)::after{content:'';position:absolute;z-index:1;width:22px;height:22px;background:#2f2924;pointer-events:none}
+.ml-photo:nth-child(odd)::before{top:4px;left:4px;clip-path:polygon(0 0,100% 0,0 100%)}
+.ml-photo:nth-child(odd)::after{bottom:20px;right:4px;clip-path:polygon(100% 0,100% 100%,0 100%)}
+.ml-photo:nth-child(even)::before{content:'';position:absolute;z-index:1;top:-10px;left:50%;width:70px;height:20px;transform:translateX(-50%) rotate(-4deg);background:#e9d7b3c7;pointer-events:none}
+.ml-photo .hunt-who{display:block;padding-top:7px;font:600 15px/1.2 var(--hand);color:var(--ml-ink);text-align:center}
+.ml-date{display:block;padding-top:3px;font:400 15px/1.1 var(--hand);color:var(--ml-sepia);text-align:center}
+.ml-photo .hunt-who+.ml-date{padding-top:0}
+/* The timeline: a dashed line down the left, a paper date tag at each stop. */
+.ml-timeline{position:relative;padding-left:clamp(22px,6vw,120px)}
+.ml-timeline::before{content:'';position:absolute;top:10px;bottom:30px;left:clamp(8px,2.4vw,46px);border-left:2px dashed #c4a882}
+.ml-stop{position:relative;margin:0 0 calc(var(--s10) * 1.3);scroll-margin-top:16px}
+.ml-when{position:relative;display:inline-block;margin:0 0 12px;padding:4px 12px 5px;background:#fbf6ea;box-shadow:0 1px 1px #5a46361f,0 6px 10px -6px #5a463666;
+  font:400 clamp(16px,1.8vw,20px)/1.1 var(--hand);color:var(--ml-ink);white-space:nowrap;transform:rotate(-3deg)}
+.ml-stop::before{content:'';position:absolute;top:9px;left:calc(clamp(22px,6vw,120px) * -1 + clamp(8px,2.4vw,46px) - 6px);width:14px;height:14px;border-radius:50%;background:#fbf6ea;box-shadow:0 0 0 2px #c4a882} /* the stop on the line */
+.ml-when.is-undated{padding:2px 8px;font-size:18px;color:var(--ml-sepia)}
+.ml-h{margin:0;font:800 clamp(24px,3vw,32px)/1.15 var(--serif);color:var(--ml-ink)}
+.ml-h-row .sb-note{color:var(--ml-sepia)}
+.ml-collage{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:34px 26px;align-items:start;padding-top:8px}
+.ml-collage .ml-photo:nth-child(4n+1){--tilt:-2.4deg}.ml-collage .ml-photo:nth-child(4n+2){--tilt:1.8deg;margin-top:26px}.ml-collage .ml-photo:nth-child(4n+3){--tilt:-1deg}.ml-collage .ml-photo:nth-child(4n){--tilt:2.6deg;margin-top:18px}
+@media (prefers-reduced-motion:reduce){.ml-photo .photo-thumb img{transition:none}}
+@media (max-width:640px){
+  .ml-head{grid-template-columns:1fr}.ml-cover{grid-column:1;grid-row:auto;min-height:0;display:flex;justify-content:center;margin-top:var(--s5)}
+  .ml-cover-pol{position:relative;inset:auto;width:33%;padding:5px 5px 14px}.ml-cover-pol:nth-child(2){margin:18px -10px 0}
+  .ml-timeline{padding-left:18px}.ml-timeline::before{left:4px}
+  .ml-stop::before{left:-20px}
+  .ml-collage{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px}
+  .ml-collage .ml-photo:nth-child(n){margin-top:0}.ml-collage .ml-photo:nth-child(even){margin-top:14px}
+}

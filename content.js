@@ -531,6 +531,21 @@ window.HUB_CONTENT = {
     held: ['dr-a659ba0c0221', 'dr-f954c39aaa47', 'dr-66fcd1600377', 'dr-b767f0a2b950'], // 1 the show's own "I'm attending" graphic, 54 members of the public, 7 and 58 Instagram screenshots
     cover: ['dr-8e9adddd5ce5', 'dr-f988f2560bf7', 'dr-34fbf0eaafbc']
   },
+  /* Chapter 5, Memory Lane: before the Hub. Photos saved from Huddle (the memory-lane folder in the Photo Bucket, added
+     Dec 4, 2026), shown once approved, like every photo. IDs are the ones the Photo Bucket gives a file added in Drive.
+     posted: the date in a file's Huddle name (when it was shared there, not necessarily taken), only where the name has
+     one; nothing else is dated. No captions or names came with these files: none are written here. Sections run
+     oldest first, by those dates. */
+  memoryLane: {
+    subtitle: 'A little look back at how far we’ve come.',
+    sections: [
+      { id: 'ml-march', title: 'One day in March', note: 'saved from Huddle', cutout: 'stroller', photos: ['dr-9a0a21d8b386', 'dr-00650e45a221', 'dr-22de0dad3626', 'dr-47bde975b0d9'] },
+      { id: 'ml-boutique', title: 'Life in the Baby Boutique', note: 'aisle by aisle', cutout: 'bag', photos: ['dr-3d572d6a0687', 'dr-e6ab3d9fb5f5', 'dr-2ab24aa13ad7', 'dr-058c158863cc'] },
+      { id: 'ml-gear', title: 'In our Squad gear', note: 'the grey tee', cutout: 'tee', photos: ['dr-d9238bbff880', 'dr-5e670f072428', 'dr-154c2790d03e'] }
+    ],
+    posted: { 'dr-9a0a21d8b386': '2026-03-30', 'dr-00650e45a221': '2026-03-30', 'dr-22de0dad3626': '2026-03-30', 'dr-47bde975b0d9': '2026-03-30', 'dr-3d572d6a0687': '2026-04-04', 'dr-d9238bbff880': '2026-10-21', 'dr-154c2790d03e': '2026-11-12' },
+    cover: ['dr-00650e45a221', 'dr-d9238bbff880', 'dr-e6ab3d9fb5f5']
+  },
   everydayJoys: {
     sections: [
       { id: 'squad-pets', note: '{n} and counting', cutout: 'paw', title: 'The fur (and feather) babies', doodle: 'heart',

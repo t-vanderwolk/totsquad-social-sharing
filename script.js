@@ -676,7 +676,8 @@ const PHOTO_USAGE = {
 const photoLabel = id => ([...PHOTO_CATS, PHOTO_UNCAT].find(c => c.id === id) || {}).label || 'Photo';
 /* The Squad Scrapbook: the Photo Bucket opens as a book. SB_BOOK is its table of contents, in order, and a chapter's
    number is its place in it: Chapter 1 Meet the Squad (the yearbook, the default), Chapter 2 ABC Kids Expo 2026
-   (content.abcExpo), Chapter 3 The Squad Cup, Chapter 4 Little Everyday Joys (content.everydayJoys), and All photos as
+   (content.abcExpo), Chapter 3 The Squad Cup, Chapter 4 Little Everyday Joys (content.everydayJoys), Chapter 5 Memory
+   Lane (content.memoryLane), and All photos as
    the archive behind them. Chapters are views of the same approved records: categories stay what uploads and review
    use. Every approved photo belongs to exactly one chapter: a chapter's curated IDs (claims) come first, then the
    category rules; anything else waits in All photos, flagged for coordinators. A new chapter is one more entry here
@@ -693,7 +694,9 @@ const SB_BOOK = [
       ['memory-strip', 'Memory strip'], ['moments', 'Moments'], ['more-squad-cup', 'More photos'], ['more-welcome-hours', 'Welcome Hours', 'Welcome Hours'], ['more-behind-the-scenes', 'Behind the scenes']],
     legacy: { 'scavenger-hunts': 'scavenger-hunt', 'welcome-hours': 'more-welcome-hours', 'behind-the-scenes': 'more-behind-the-scenes' } },
   { id:'everyday-joys', label:'Little Everyday Joys', claims: () => joysIds(), photos: all => joysPhotos(all), render: all => joysChapter(all),
-    sections: () => ((content.everydayJoys || {}).sections || []).map(s => [s.id, s.title]) }
+    sections: () => ((content.everydayJoys || {}).sections || []).map(s => [s.id, s.title]) },
+  { id:'memory-lane', label:'Memory Lane', claims: () => mlIds(), photos: all => mlPhotos(all), render: all => mlChapter(all),
+    sections: () => ((content.memoryLane || {}).sections || []).map(s => [s.id, s.title]) }
 ];
 const sbChapter = id => SB_BOOK.find(c => c.id === id) || null;
 const sbNum = id => SB_BOOK.findIndex(c => c.id === id) + 1;
@@ -897,6 +900,38 @@ function cupMore(all) {
   const placed = new Set([...(c.cover || []).map(([id]) => id), ...(c.diaries || []).flatMap(d => d.photos), ...cupPairs().map(([id]) => id)]);
   return CUP_CATS.map(([cat, title]) => [title, all.filter(p => p.category === cat && !placed.has(p.id) && !mine.has(p.id)), cat]).filter(g => g[1].length);
 }
+/* Chapter 5, Memory Lane: the Squad before the Hub, from photos saved from Huddle (content.memoryLane). A shoebox of old
+   photographs: a kraft-paper cover, a timeline down the page with a handwritten date tag for each stop, photos held by
+   album corners and tape, a little faded until you look closer. A photo is dated only where its Huddle file name gave
+   the day it was posted there; nothing else is dated, captioned or named. Approved photos only. */
+const mlIds = () => { const m = content.memoryLane || {}; return [...(m.sections || []).flatMap(s => s.photos || []), ...(m.held || [])]; };
+function mlPhotos(all) { const byId = new Map(all.map(p => [p.id, p])), seen = new Set(); return mlIds().map(id => byId.get(id)).filter(p => p && !seen.has(p.id) && seen.add(p.id)); }
+const ML_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const mlDay = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? `${ML_MONTHS[+m[2] - 1]} ${+m[3]}, ${m[1]}` : ''; };
+function mlWhen(dates) { // a stop's tag: its dated photos' months ("Mar 2026", "Oct – Nov 2026"); none dated: no tag
+  const ms = [...new Set(dates.filter(Boolean).sort().map(d => d.slice(0, 7)))]; if (!ms.length) return '';
+  const f = ym => `${ML_MONTHS[+ym.slice(5) - 1]} ${ym.slice(0, 4)}`, a = ms[0], b = ms[ms.length - 1];
+  return a === b ? f(a) : a.slice(0, 4) === b.slice(0, 4) ? `${ML_MONTHS[+a.slice(5) - 1]} – ${f(b)}` : `${f(a)} – ${f(b)}`;
+}
+function mlChapter(all) {
+  const m = content.memoryLane || {}, byId = new Map(all.map(p => [p.id, p])), posted = m.posted || {};
+  const label = p => [p.by ? `<span class="hunt-who">${escapeHTML(p.by)}</span>` : '', posted[p.id] ? `<span class="ml-date">${escapeHTML(mlDay(posted[p.id]))}</span>` : ''].join('');
+  const stops = (m.sections || []).map(s => { const ps = (s.photos || []).map(id => byId.get(id)).filter(Boolean); if (!ps.length) return null;
+    const when = mlWhen(ps.map(p => posted[p.id]));
+    return [s.id, s.title, `<section class="ml-stop" id="${escapeHTML(s.id)}" aria-labelledby="${escapeHTML(s.id)}-title">
+      <p class="ml-when${when ? '' : ' is-undated'}">${when ? escapeHTML(when) : '<span aria-hidden="true">✶</span>'}</p>${sbCutout(s.cutout)}
+      <div class="joy-h-row ml-h-row"><h4 class="ml-h" id="${escapeHTML(s.id)}-title">${escapeHTML(s.title)}</h4>${sbNote(s.note)}</div>
+      <div class="ml-collage">${ps.map(p => cupPol(p, 'ml-photo', label(p), 'A memory from Huddle')).join('')}</div></section>`]; }).filter(Boolean);
+  const cover = (m.cover || []).map(id => byId.get(id)).filter(Boolean).slice(0, 3);
+  const letters = w => `<span class="cut-word">${[...w].map(L => `<b>${escapeHTML(L)}</b>`).join('')}</span>`;
+  return `<div class="cup-chapter ml-chapter">
+    <header class="ml-head"><p class="cup-kicker">Chapter ${sbNum('memory-lane')}</p>
+      <h3 class="ml-title"><span class="sr-only">Memory Lane</span><span class="cut cut-sm" aria-hidden="true">${letters('MEMORY')} ${letters('LANE')}</span></h3>
+      ${m.subtitle ? `<p class="hunt-sub ml-sub">${escapeHTML(m.subtitle)}</p>` : ''}
+      ${cover.length ? `<div class="ml-cover">${cover.map(p => cupPol(p, 'ml-photo ml-cover-pol', '', 'A memory from Huddle')).join('')}</div>` : ''}</header>
+    ${stops.length > 1 ? `<nav class="cup-toc" aria-label="In this chapter">${stops.slice(1).map(([id, t]) => `<a href="#${id}" data-sb-link="${id}">${escapeHTML(t)}</a>`).join('')}</nav>` : ''}
+    <div class="ml-timeline">${stops.map(x => x[2]).join('')}</div></div>`;
+}
 /* ABC Kids Expo 2026: the Squad's trip to the show, from the abc2026 folder (content.abcExpo). It reads like the show:
    a lanyard badge for a cover, section names on the show's own category pills, Vegas as postcards, the letter sign as
    photo-booth strips (every take of a pose in one strip), the show floor as a pinned-up wall and the finds as swatches.
@@ -911,6 +946,7 @@ const SB_CUTOUTS = {
   stroller: '<path d="M20 55a32 32 0 0 1 32-32v32z" fill="#52bcc4"/><path d="M20 55h54c-2 12-12 21-26 21h-6c-12 0-21-8-22-21z" fill="#b9cf3d"/><path d="M74 55 87 30" stroke="#24345e" stroke-width="6" stroke-linecap="round"/><circle cx="31" cy="85" r="8" fill="#24345e"/><circle cx="66" cy="85" r="8" fill="#24345e"/>',
   paw: '<ellipse cx="50" cy="66" rx="20" ry="17" fill="#c77d9a"/><ellipse cx="25" cy="44" rx="8.5" ry="11" fill="#c77d9a" transform="rotate(-20 25 44)"/><ellipse cx="40" cy="30" rx="8.5" ry="11.5" fill="#c77d9a"/><ellipse cx="60" cy="30" rx="8.5" ry="11.5" fill="#c77d9a"/><ellipse cx="75" cy="44" rx="8.5" ry="11" fill="#c77d9a" transform="rotate(20 75 44)"/>',
   flower: '<path d="M50 54c-2 14-4 26-2 40" stroke="#6f9e6a" stroke-width="5" stroke-linecap="round"/><path d="M49 80c-10-8-22-6-26 0 10 2 18 2 26 0z" fill="#86b47c"/><g fill="#f6b7c9"><circle cx="50" cy="20" r="13"/><circle cx="68" cy="34" r="13"/><circle cx="61" cy="55" r="13"/><circle cx="39" cy="55" r="13"/><circle cx="32" cy="34" r="13"/></g><circle cx="50" cy="38" r="10" fill="#f6d97a"/>',
+  tee: '<path d="M30 16 12 28l9 16 9-5v46h40V39l9 5 9-16-18-12c-3 7-10 11-20 11s-17-4-20-11z" fill="#b9b4ad"/><path d="M38 56h24" stroke="#6fd3bd" stroke-width="5" stroke-linecap="round"/><path d="M40 66h20" stroke="#b05f93" stroke-width="5" stroke-linecap="round"/>',
   bag: '<path d="M20 38h60l-5 52H25z" fill="#f8b195"/><path d="M37 40v-9a13 13 0 0 1 26 0v9" fill="none" stroke="#24345e" stroke-width="6" stroke-linecap="round"/><path d="m50 54 3.4 7 7.6 1-5.5 5.3 1.3 7.7-6.8-3.6-6.8 3.6 1.3-7.7-5.5-5.3 7.6-1z" fill="#fff"/>'
 };
 const sbCutout = name => SB_CUTOUTS[name] ? `<svg class="sb-cut sb-cut-${name}" viewBox="0 0 100 100" fill="none" aria-hidden="true" focusable="false">${SB_CUTOUTS[name]}</svg>` : '';
@@ -1391,10 +1427,10 @@ function guideTile(r) {
    arrive, or if they never do, the four still Polaroids in index.html stay. Each photo opens its chapter of the Photo
    Bucket, like the buttons above it. The strip moves only while it is on screen, loaded, not paused, not pointed at,
    not keyboard-focused, with no dialog open and motion allowed; otherwise the animation loop stops altogether. */
-// ABC Kids Expo photos (dr-) join the strip as soon as they're approved: the strip only ever shows approved photos.
+// ABC Kids Expo and Memory Lane photos (dr-) join the strip as soon as they're approved: it only shows approved photos.
 const SCRAPBOOK_PHOTOS = [['sc-d575a4a1cdeb','welcome-hours'],['dr-8e9adddd5ce5','abc-arrival'],['sc-211e1eff97eb','flowers'],['sc-2b0cd2406708','memory-strip'],['sc-7b0119c34b55','meet-the-squad'],
   ['sc-6278552873b8','squad-pets'],['sc-d4425df9f962','scavenger-hunt'],['dr-f988f2560bf7','abc-sign'],['sc-3352ef61dd69','welcome-hours'],['sc-4a5acbc10f9c','meet-the-squad'],['sc-403f3a9a4b29','squad-pets'],
-  ['sc-7b7fe662d306','memory-strip'],['sc-22a1a9e42ceb','meet-the-squad'],['sc-49a77d778006','squad-pets'],['dr-e94713147e89','abc-finds'],['sc-08db363ef23b','meet-the-squad'],['sc-53743ce5531f','welcome-hours'],['sc-43a8f1fb430b','meet-the-squad']]; // [Photo ID, its place in the scrapbook]
+  ['sc-7b7fe662d306','memory-strip'],['sc-22a1a9e42ceb','meet-the-squad'],['sc-49a77d778006','squad-pets'],['dr-e94713147e89','abc-finds'],['sc-08db363ef23b','meet-the-squad'],['dr-00650e45a221','ml-march'],['sc-53743ce5531f','welcome-hours'],['sc-43a8f1fb430b','meet-the-squad'],['dr-e6ab3d9fb5f5','ml-boutique']]; // [Photo ID, its place in the scrapbook]
 const REEL_SPEED = 0.028; // pixels a millisecond: about 28 a second
 let reelState = 'idle', reelSrc = {}, scrapbookReel = null;
 function reelSnap([id, cat], i, copy) { // cat: where the photo lives in the scrapbook (SB_ROUTES)

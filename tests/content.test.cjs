@@ -1217,7 +1217,7 @@ console.log('PASS: Photo Bucket page: filters, search, paging, no Drive links, 3
   // open their place in Chapter 2. Anything else: Chapter 1.
   for (const [h, want, sec] of [['#meet-the-squad', 'meet-the-squad', ''], ['#squad-cup', 'squad-cup', ''], ['#everyday-joys', 'everyday-joys', ''], ['#all', 'all', ''],
     ['#scavenger-hunt', 'squad-cup', 'scavenger-hunt'], ['#scavenger-hunts', 'squad-cup', 'scavenger-hunt'], ['#welcome-hours', 'squad-cup', 'more-welcome-hours'], ['#behind-the-scenes', 'squad-cup', 'more-behind-the-scenes'],
-    ['#squad-pets', 'everyday-joys', 'squad-pets'], ['#chapter-2', 'abc-2026', ''], ['#chapter-3', 'squad-cup', ''], ['#chapter-4', 'everyday-joys', ''], ['#abc-2026', 'abc-2026', ''], ['#abc-kids-expo', 'abc-2026', ''], ['#abc-sign', 'abc-2026', 'abc-sign'], ['#nope', 'meet-the-squad', ''], ['', 'meet-the-squad', ''], ['#%E0%A4%A', 'meet-the-squad', '']]) {
+    ['#squad-pets', 'everyday-joys', 'squad-pets'], ['#memory-lane', 'memory-lane', ''], ['#chapter-5', 'memory-lane', ''], ['#ml-gear', 'memory-lane', 'ml-gear'], ['#chapter-2', 'abc-2026', ''], ['#chapter-3', 'squad-cup', ''], ['#chapter-4', 'everyday-joys', ''], ['#abc-2026', 'abc-2026', ''], ['#abc-kids-expo', 'abc-2026', ''], ['#abc-sign', 'abc-2026', 'abc-sign'], ['#nope', 'meet-the-squad', ''], ['', 'meet-the-squad', ''], ['#%E0%A4%A', 'meet-the-squad', '']]) {
     const B = boot(undefined, false, new Map(), h); assert.equal(B.run('photoFilter'), want, h); assert.equal(B.run('photoSection'), sec, h);
   }
 }
@@ -1355,7 +1355,7 @@ console.log('PASS: Squad Scrapbook Chapter 2: approved photos only, verified quo
 {
   const B = boot(undefined, false, new Map()), c = B.run('content'), joys = c.everydayJoys, abc = c.abcExpo;
   const book = JSON.parse(B.run('JSON.stringify(SB_BOOK.map(x => ({ id: x.id, label: x.label, claims: x.claims ? x.claims() : null, sections: x.sections ? x.sections().map(s => s[0]) : [] })))'));
-  assert.deepEqual(book.map(x => x.id), ['meet-the-squad', 'abc-2026', 'squad-cup', 'everyday-joys']);
+  assert.deepEqual(book.map(x => x.id), ['meet-the-squad', 'abc-2026', 'squad-cup', 'everyday-joys', 'memory-lane']);
   const joyIds = joys.sections.flatMap(s => s.photos), abcIds = [...abc.sections.flatMap(s => s.photos.flat()), ...abc.held];
   assert.equal(new Set(joyIds).size, joyIds.length); assert.equal(new Set(abcIds).size, abcIds.length); // each once
   assert.equal(abcIds.length, 59); assert.ok(abcIds.every(id => /^dr-[a-f0-9]{12}$/.test(id))); // the whole abc2026 folder, as the Photo Bucket names Drive files
@@ -1364,7 +1364,7 @@ console.log('PASS: Squad Scrapbook Chapter 2: approved photos only, verified quo
   const claimed = book.filter(x => x.claims).flatMap(x => x.claims);
   assert.equal(new Set(claimed).size, claimed.length, 'no photo is curated into two chapters');
   assert.ok(claimed.every(id => !cupIds.has(id)), 'a curated photo is never placed in the Squad Cup too');
-  for (const s of [joys, abc]) assert.doesNotMatch(JSON.stringify(s), /https?:|drive\.google|\.jpe?g|Jenkins/); // IDs and "First L." bylines only
+  for (const s of [joys, abc, c.memoryLane]) assert.doesNotMatch(JSON.stringify(s), /https?:|drive\.google|\.jpe?g|\.png|Jenkins|Huddle file|atiba|Samantha|Ashley/i); // Photo IDs and "First L." bylines only: no Drive links, file names or full names
   assert.doesNotMatch(JSON.stringify(abc), /caption|by:/); // nothing made up: no captions or names came with these files
   // Links: every chapter, section and #chapter-<n> is a route; no section id is used twice.
   const routes = JSON.parse(B.run('JSON.stringify(SB_ROUTES)')), secs = book.flatMap(x => x.sections);
@@ -1469,6 +1469,34 @@ console.log('PASS: Squad Scrapbook as a book: four chapters from SB_BOOK, one ch
 }
 console.log('PASS: Squad Scrapbook Chapter 2: ABC Kids Expo 2026 from the abc2026 folder, approved only, strips and piles, no made-up words');
 
+// Chapter 5, Memory Lane (Dec 4): photos saved from Huddle. Approved only; oldest first; a photo is dated only by the
+// day in its Huddle file name ("posted"), and a stop's tag only from those; no captions or names are made up.
+{
+  const P = boot(undefined, false, new Map()), m = P.run('content.memoryLane'), ids = m.sections.flatMap(s => s.photos);
+  assert.equal(new Set(ids).size, 11); assert.ok(ids.every(id => /^dr-[a-f0-9]{12}$/.test(id))); // the whole memory-lane folder, each once
+  assert.ok(Object.keys(m.posted).every(id => ids.includes(id)) && Object.values(m.posted).every(d => /^2026-\d\d-\d\d$/.test(d)));
+  const firstDated = s => s.photos.map(id => m.posted[id]).filter(Boolean).sort()[0] || '9999';
+  { const f = JSON.parse(JSON.stringify(m.sections.map(firstDated))); assert.deepEqual(f, [...f].sort()); } // oldest first
+  assert.doesNotMatch(JSON.stringify(m), /caption|by:/);
+  P.run(`photoState = 'done'; photoLive = ${JSON.stringify({ ok: true, public: true, photos: [{ id: 'dr-0000000000aa', category: 'meet-the-squad', by: 'Zahra D.', portrait: true }] })}; photoFilter = 'memory-lane'; renderPhotos()`);
+  assert.match(P.html('#photo-grid'), /No Memory Lane photos yet\.[\s\S]*once a coordinator approves them/); // nothing before approval
+  const march = m.sections[0], gear = m.sections[2], boutique = m.sections[1];
+  const approved = [march.photos[0], march.photos[1], ...boutique.photos.filter(id => !m.posted[id]), gear.photos[0]].map((id, i) => ({ id, category: 'uncategorized', by: i ? '' : 'Taylor V.', caption: '' }));
+  P.run(`photoLive.photos = photoLive.photos.concat(${JSON.stringify(approved)}); renderPhotos()`);
+  const g = P.html('#photo-grid');
+  assert.match(g, /^<div class="cup-chapter ml-chapter">/); assert.match(g, /<p class="cup-kicker">Chapter 5<\/p>/); assert.match(g, /<p class="hunt-sub ml-sub">A little look back at how far we’ve come\.<\/p>/);
+  assert.match(g, /<section class="ml-stop" id="ml-march"[\s\S]*?<p class="ml-when">Mar 2026<\/p>/);
+  assert.match(g, /<section class="ml-stop" id="ml-boutique"[\s\S]*?<p class="ml-when is-undated"><span aria-hidden="true">✶<\/span><\/p>/); // its approved photos aren't dated: no date made up
+  assert.match(g, /<section class="ml-stop" id="ml-gear"[\s\S]*?<p class="ml-when">Oct 2026<\/p>/);
+  assert.match(g, new RegExp(`data-photo="${march.photos[0]}"[\\s\\S]*?<span class="hunt-who">Taylor V\\.</span><span class="ml-date">Mar 30, 2026</span>`));
+  assert.equal((g.match(/class="ml-date"/g) || []).length, approved.filter(p => m.posted[p.id]).length); // a date only where the file name had one
+  assert.match(g, /aria-label="Open photo: A memory from Huddle"/);
+  assert.match(P.html('#photo-filters'), new RegExp(`Memory Lane</span><span class="count">${approved.length}</span>`));
+  const order = JSON.parse(P.run('JSON.stringify(photoInView(photoList()).map(p => p.id))')); assert.deepEqual(order, approved.map(p => p.id)); // the larger view walks the timeline in order
+  assert.equal(P.run(`mlWhen(['2026-10-21', '2026-11-12'])`), 'Oct – Nov 2026'); assert.equal(P.run(`mlWhen(['', ''])`), '');
+}
+console.log('PASS: Squad Scrapbook Chapter 5: Memory Lane from Huddle, approved only, oldest first, dated only from file names');
+
 // Signed in and signed out (Dec 3 review): the chapters show whatever name the Photo Bucket sends. Signed in, the
 // request carries the member key and full names come back; signed out, no key and "First L.". Nothing in the chapters
 // adds a name of its own beyond content.js's "First L." bylines.
@@ -1503,9 +1531,10 @@ console.log('PASS: Squad Scrapbook signed in and out: full names only from the s
   assert.equal(T.html('#scrapbook-track'), ''); // nothing drawn until the strip is on screen (the page's four still Polaroids show)
   await T.run('loadScrapbook()'); await T.run('loadScrapbook()'); // a second call asks for nothing
   assert.equal(asked.length, 2); assert.ok(asked.every(u => /\?action=photo-thumbs&ids=sc-/.test(u))); // two requests (12 at most each), never the full list
-  { const n = asked.map(u => new URL(u).searchParams.get('ids').split(',').length); assert.equal(n[0] + n[1], 18); assert.ok(n.every(x => x <= 12)); }
-  assert.deepEqual(JSON.parse(T.run("JSON.stringify(SCRAPBOOK_PHOTOS.filter(([id]) => id.startsWith('dr-')).map(([, r]) => [r, sbLabel(r)]))")), [['abc-arrival', 'ABC Kids Expo 2026'], ['abc-sign', 'ABC Kids Expo 2026'], ['abc-finds', 'ABC Kids Expo 2026']]);
-  assert.ok(JSON.parse(T.run("JSON.stringify(SCRAPBOOK_PHOTOS.filter(([id]) => id.startsWith('dr-')).map(([id]) => id))")).every(id => T.run('abcIds()').includes(id))); // each is in Chapter 2's sections
+  { const n = asked.map(u => new URL(u).searchParams.get('ids').split(',').length); assert.equal(n[0] + n[1], 20); assert.ok(n.every(x => x <= 12)); }
+  assert.deepEqual(JSON.parse(T.run("JSON.stringify(SCRAPBOOK_PHOTOS.filter(([id]) => id.startsWith('dr-')).map(([, r]) => [r, sbLabel(r)]))")), [['abc-arrival', 'ABC Kids Expo 2026'], ['abc-sign', 'ABC Kids Expo 2026'], ['abc-finds', 'ABC Kids Expo 2026'], ['ml-march', 'Memory Lane'], ['ml-boutique', 'Memory Lane']]);
+  for (const [id, r] of JSON.parse(T.run('JSON.stringify(SCRAPBOOK_PHOTOS)'))) { const [ch, sec] = JSON.parse(T.run(`JSON.stringify(SB_ROUTES[${JSON.stringify(r)}])`)); // each photo is in the section it links to
+    if (id.startsWith('dr-') && sec) assert.ok(T.run(`(content.${ch === 'abc-2026' ? 'abcExpo' : 'memoryLane'}.sections.find(s => s.id === ${JSON.stringify(sec)}).photos || []).flat().includes(${JSON.stringify(id)})`), id); }
   assert.equal(T.run('reelState'), 'done');
   const h = T.html('#scrapbook-track'), snaps = h.match(/<a class="reel-snap"[^>]*>/g);
   assert.equal(snaps.length, 28); assert.doesNotMatch(h, new RegExp(MISSING)); // 14 photos, twice over for the loop; the missing one drops out
