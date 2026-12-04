@@ -1413,6 +1413,7 @@ console.log('PASS: Squad Scrapbook Chapter 2: approved photos only, verified quo
   P.run(`photoLive.photos = ${JSON.stringify(fewer)}; photoFilter = 'everyday-joys'; renderPhotos()`); g = P.html('#photo-grid');
   assert.match(g, /^<div class="cup-chapter joy-chapter">/); assert.match(g, /<p class="cup-kicker">Chapter 4<\/p>/); assert.match(g, /<span class="sr-only">Little Everyday Joys<\/span>/);
   assert.match(g, /<section class="joy-sec" id="squad-pets"[\s\S]*<blockquote>“We talk about babies all the time[\s\S]*Kristin J\. · Nov 16/);
+  assert.match(g, /<p class="sb-note" aria-hidden="true">\d+ and counting<svg/); assert.match(g, /<svg class="sb-cut sb-cut-paw"/); assert.match(g, /<svg class="sb-cut sb-cut-flower"/); // notes count; cut-outs are decoration
   assert.match(g, /<section class="joy-sec" id="flowers"/); assert.doesNotMatch(g, new RegExp(gone)); assert.equal((g.match(/class="cup-pol joy-pol"/g) || []).length, joyIds.length - 1);
   assert.match(P.html('#photo-filters'), new RegExp(`Little Everyday Joys</span><span class="count">${joyIds.length - 1}</span>`));
   assert.equal(P.html('#photo-more'), ''); // no paging inside a chapter
@@ -1453,9 +1454,9 @@ console.log('PASS: Squad Scrapbook as a book: four chapters from SB_BOOK, one ch
   assert.match(g, new RegExp(`data-photo="${selfies[0]}"[\\s\\S]*?<span class="hunt-badge abc-more-takes"><b>\\+${selfies.length - 1}</b>`)); // a selfie pile: one shows
   for (const id of selfies.slice(1)) assert.ok(!g.includes(`data-photo="${id}"`)); // the other takes open from it
   assert.match(g, /<section class="abc-sec" id="abc-more"/); // held, then approved: under More from the show
-  assert.match(g, /<p class="abc-note" aria-hidden="true">1 pose, 9 takes<svg/); // the strip counts its own takes
-  assert.match(g, /<p class="abc-note" aria-hidden="true">Mandalay Bay, Las Vegas<svg/); assert.match(g, /<span class="cut cut-sm abc-word" aria-hidden="true">/);
-  assert.match(g, /<svg class="abc-cut abc-cut-camera" viewBox="0 0 100 100" fill="none" aria-hidden="true" focusable="false">/); // cut-outs are decoration
+  assert.match(g, /<p class="sb-note" aria-hidden="true">1 pose, 9 takes<svg/); // the strip counts its own takes
+  assert.match(g, /<p class="sb-note" aria-hidden="true">Mandalay Bay, Las Vegas<svg/); assert.match(g, /<span class="cut cut-sm abc-word" aria-hidden="true">/);
+  assert.match(g, /<svg class="sb-cut sb-cut-camera" viewBox="0 0 100 100" fill="none" aria-hidden="true" focusable="false">/); // cut-outs are decoration
   for (const s of abc.sections) assert.ok(!s.note || s.note.length <= 30, s.id); // notes stay a few words
   assert.doesNotMatch(g, /id="abc-finds"|id="abc-show-floor"/); // no photos approved there yet: no section
   assert.match(g, /<nav class="cup-toc" aria-label="In this chapter">[\s\S]*data-sb-link="abc-sign"/);

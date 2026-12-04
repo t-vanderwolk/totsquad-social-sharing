@@ -533,11 +533,11 @@ window.HUB_CONTENT = {
   },
   everydayJoys: {
     sections: [
-      { id: 'squad-pets', title: 'The fur (and feather) babies', doodle: 'heart',
+      { id: 'squad-pets', note: '{n} and counting', cutout: 'paw', title: 'The fur (and feather) babies', doodle: 'heart',
         prompt: { by: 'Kristin J.', team: 'eastern', date: '2026-11-16', text: 'We talk about babies all the time, but was thinking this morning we could give some love to the fur babies in your life 🐱🐶🐰 Share a pic and show them off!' },
         photos: ['sc-403f3a9a4b29', 'sc-6278552873b8', 'sc-dc238c786dfd', 'sc-76166a9da008', 'sc-56dc1933d661', 'sc-cdb00eb08840', 'sc-14f613747bee', 'sc-49a77d778006',
           'sc-72b980a90d39', 'sc-b810fdba59e2', 'sc-20314e114daa', 'sc-d723e4d9e60f', 'sc-e7833ab6418f', 'sc-4c04ca4806f3', 'sc-abde2a3cb62d', 'sc-dfcd6238670c'] },
-      { id: 'flowers', title: 'Flowers and fresh air', doodle: 'star',
+      { id: 'flowers', note: 'stop and smell them', cutout: 'flower', title: 'Flowers and fresh air', doodle: 'star',
         photos: ['sc-211e1eff97eb', 'sc-6cb610177720', 'sc-86c36a4bb569', 'sc-8bbdbf4fe282'] }
     ]
   },

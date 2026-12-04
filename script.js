@@ -903,16 +903,18 @@ function cupMore(all) {
    Approved photos only; one take of a repeated moment shows, and the larger view steps through the rest. No captions
    are written for these: none came with them. */
 const abcPiles = s => (s.photos || []).map(x => [].concat(x)); // each entry: one moment, one or more takes
-// Paper cut-outs stuck on the page: flat shapes in the show's colours; the white die-cut edge and shadow come from CSS.
-const ABC_CUTOUTS = {
+// Paper cut-outs stuck on a page (any chapter): flat shapes; the white die-cut edge and shadow come from CSS.
+const SB_CUTOUTS = {
   rainbow: '<path d="M14 82a36 36 0 0 1 72 0" stroke="#f2934a" stroke-width="9"/><path d="M24 82a26 26 0 0 1 52 0" stroke="#b9cf3d" stroke-width="9"/><path d="M34 82a16 16 0 0 1 32 0" stroke="#52bcc4" stroke-width="9"/><path d="M43 82a7 7 0 0 1 14 0" stroke="#7fb7e2" stroke-width="8"/>',
   palm: '<path d="M47 94c3-20 5-40 2-58l7 1c3 19 1 38-2 57z" fill="#b07a44"/><path d="M52 36C42 20 24 18 10 27c15-1 28 3 42 9z" fill="#4fa865"/><path d="M52 36c8-16 26-20 40-12-15 0-28 5-40 12z" fill="#5fbb72"/><path d="M52 37C38 34 22 42 16 56c10-10 22-15 36-19z" fill="#5fbb72"/><path d="M52 37c14-2 28 8 32 22-9-10-20-17-32-22z" fill="#4fa865"/><path d="M52 35c-4-12 0-24 10-30-4 10-6 20-10 30z" fill="#6cc47e"/>',
   camera: '<rect x="10" y="30" width="80" height="54" rx="11" fill="#24345e"/><rect x="33" y="19" width="26" height="15" rx="4" fill="#24345e"/><circle cx="50" cy="57" r="18" fill="#7fb7e2"/><circle cx="50" cy="57" r="9" fill="#24345e"/><rect x="71" y="38" width="11" height="7" rx="2" fill="#f2934a"/>',
   stroller: '<path d="M20 55a32 32 0 0 1 32-32v32z" fill="#52bcc4"/><path d="M20 55h54c-2 12-12 21-26 21h-6c-12 0-21-8-22-21z" fill="#b9cf3d"/><path d="M74 55 87 30" stroke="#24345e" stroke-width="6" stroke-linecap="round"/><circle cx="31" cy="85" r="8" fill="#24345e"/><circle cx="66" cy="85" r="8" fill="#24345e"/>',
+  paw: '<ellipse cx="50" cy="66" rx="20" ry="17" fill="#c77d9a"/><ellipse cx="25" cy="44" rx="8.5" ry="11" fill="#c77d9a" transform="rotate(-20 25 44)"/><ellipse cx="40" cy="30" rx="8.5" ry="11.5" fill="#c77d9a"/><ellipse cx="60" cy="30" rx="8.5" ry="11.5" fill="#c77d9a"/><ellipse cx="75" cy="44" rx="8.5" ry="11" fill="#c77d9a" transform="rotate(20 75 44)"/>',
+  flower: '<path d="M50 54c-2 14-4 26-2 40" stroke="#6f9e6a" stroke-width="5" stroke-linecap="round"/><path d="M49 80c-10-8-22-6-26 0 10 2 18 2 26 0z" fill="#86b47c"/><g fill="#f6b7c9"><circle cx="50" cy="20" r="13"/><circle cx="68" cy="34" r="13"/><circle cx="61" cy="55" r="13"/><circle cx="39" cy="55" r="13"/><circle cx="32" cy="34" r="13"/></g><circle cx="50" cy="38" r="10" fill="#f6d97a"/>',
   bag: '<path d="M20 38h60l-5 52H25z" fill="#f8b195"/><path d="M37 40v-9a13 13 0 0 1 26 0v9" fill="none" stroke="#24345e" stroke-width="6" stroke-linecap="round"/><path d="m50 54 3.4 7 7.6 1-5.5 5.3 1.3 7.7-6.8-3.6-6.8 3.6 1.3-7.7-5.5-5.3 7.6-1z" fill="#fff"/>'
 };
-const abcCutout = name => ABC_CUTOUTS[name] ? `<svg class="abc-cut abc-cut-${name}" viewBox="0 0 100 100" fill="none" aria-hidden="true" focusable="false">${ABC_CUTOUTS[name]}</svg>` : '';
-const abcNote = text => text ? `<p class="abc-note" aria-hidden="true">${escapeHTML(text)}<svg viewBox="0 0 60 30" fill="none" aria-hidden="true" focusable="false"><path d="M4 6c14 16 30 20 48 14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="m44 13 9 7-10 4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></p>` : '';
+const sbCutout = name => SB_CUTOUTS[name] ? `<svg class="sb-cut sb-cut-${name}" viewBox="0 0 100 100" fill="none" aria-hidden="true" focusable="false">${SB_CUTOUTS[name]}</svg>` : '';
+const sbNote = text => text ? `<p class="sb-note" aria-hidden="true">${escapeHTML(text)}<svg viewBox="0 0 60 30" fill="none" aria-hidden="true" focusable="false"><path d="M4 6c14 16 30 20 48 14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="m44 13 9 7-10 4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></p>` : '';
 function abcPhotos(all) {
   const a = content.abcExpo || {}, byId = new Map(all.map(p => [p.id, p])), seen = new Set(), out = [];
   const add = id => { const p = byId.get(id); if (p && !seen.has(id)) { seen.add(id); out.push(p); } };
@@ -933,8 +935,8 @@ function abcChapter(all) {
   const letters = (w, cls) => `<span class="cut-word ${cls || ''}">${[...w].map(L => `<b>${escapeHTML(L)}</b>`).join('')}</span>`;
   const secs = (a.sections || []).map(s => { const ps = abcPiles(s).map(takes).filter(t => t.length); if (!ps.length) return null;
     const n = ps.reduce((k, t) => k + t.length, 0), note = s.id === 'abc-sign' ? `${ps.length} ${ps.length === 1 ? 'pose' : 'poses'}, ${n} takes` : s.note; // the strip counts its own takes
-    return [s.id, s.title, `<section class="abc-sec abc-${escapeHTML(s.id)}" id="${escapeHTML(s.id)}" aria-labelledby="${escapeHTML(s.id)}-title">${abcCutout(s.cutout)}
-      <div class="abc-h-row"><h4 class="abc-h" id="${escapeHTML(s.id)}-title"><span class="abc-pill abc-pill-${escapeHTML(s.pill || 'gear')}">${escapeHTML(s.title)}</span></h4>${s.id === 'abc-vegas' ? `<span class="cut cut-sm abc-word" aria-hidden="true">${letters('VEGAS')}</span>` : ''}${abcNote(note)}</div>
+    return [s.id, s.title, `<section class="abc-sec abc-${escapeHTML(s.id)}" id="${escapeHTML(s.id)}" aria-labelledby="${escapeHTML(s.id)}-title">${sbCutout(s.cutout)}
+      <div class="abc-h-row"><h4 class="abc-h" id="${escapeHTML(s.id)}-title"><span class="abc-pill abc-pill-${escapeHTML(s.pill || 'gear')}">${escapeHTML(s.title)}</span></h4>${s.id === 'abc-vegas' ? `<span class="cut cut-sm abc-word" aria-hidden="true">${letters('VEGAS')}</span>` : ''}${sbNote(note)}</div>
       ${(kinds[s.id] || wall)(ps)}</section>`]; }).filter(Boolean);
   const held = takes(a.held || []);
   if (held.length) secs.push(['abc-more', 'More from the show', `<section class="abc-sec" id="abc-more" aria-labelledby="abc-more-title"><h4 class="abc-h" id="abc-more-title"><span class="abc-pill abc-pill-maternity">More from the show</span></h4>
@@ -963,7 +965,9 @@ function joysChapter(all) {
   const secs = ((content.everydayJoys || {}).sections || []).map(s => {
     const ps = (s.photos || []).map(id => byId.get(id)).filter(Boolean); if (!ps.length) return '';
     const q = s.prompt;
-    return `<section class="joy-sec" id="${escapeHTML(s.id)}" aria-labelledby="${escapeHTML(s.id)}-title"><h4 class="joy-h" id="${escapeHTML(s.id)}-title">${escapeHTML(s.title)}${doodle(s.doodle || 'heart', 'joy-doodle')}</h4>
+    const note = s.note ? s.note.replace('{n}', ps.length) : ''; // {n}: how many photos the section has now
+    return `<section class="joy-sec" id="${escapeHTML(s.id)}" aria-labelledby="${escapeHTML(s.id)}-title">${sbCutout(s.cutout)}
+      <div class="joy-h-row"><h4 class="joy-h" id="${escapeHTML(s.id)}-title">${escapeHTML(s.title)}${doodle(s.doodle || 'heart', 'joy-doodle')}</h4>${sbNote(note)}</div>
       ${q ? `<figure class="hunt-sticky joy-prompt"><blockquote>“${escapeHTML(q.text)}”</blockquote><figcaption>${escapeHTML(q.by)} · ${escapeHTML(cupDay(q.date))} ${cupTeamTag(q.team)}</figcaption></figure>` : ''}
       <div class="joy-wall">${ps.map((p, i) => cupPol(p, 'joy-pol', `<span class="hunt-who">${escapeHTML(p.by || '')}</span>`)).join('')}</div></section>`;
   }).filter(Boolean);
