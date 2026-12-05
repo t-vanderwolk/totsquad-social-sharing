@@ -725,21 +725,44 @@ window.HUB_CONTENT = {
         intro: 'The Baby Boutique opened on March 29 with a launch event, and the Squad spent its first weekend in stores across the country.',
         photos: ['dr-9a0a21d8b386', 'dr-00650e45a221', 'dr-22de0dad3626', 'dr-47bde975b0d9', 'dr-b7350d7b08f1', 'dr-18c6e71f9a6e',
           ['dr-dee91ca6a191', 'dr-45c272a1a91c', 'dr-a40e6e987b59', 'dr-e7273699df1b', 'dr-caf8c0892786', 'dr-e16d0ea7ffb7', 'dr-ab550913ec32', 'dr-1272c1adca39']],
-        labels: { 'dr-b7350d7b08f1': 'Britt O.', 'dr-18c6e71f9a6e': 'Honolulu, HI', 'dr-dee91ca6a191': 'Honolulu, HI' } },
+        labels: { 'dr-b7350d7b08f1': 'Britt O.', 'dr-18c6e71f9a6e': 'Honolulu, HI', 'dr-dee91ca6a191': 'Honolulu, HI' },
+        lines: [
+          { by: 'Britt O.', photo: 'dr-b7350d7b08f1', told: 'Britt snapped a Baby Concierge sign during opening weekend.' },
+          { by: 'Rina F.', quote: 'Gina and I completed our welcome hours yesterday at the Honolulu, Hawaii location.', likes: 3 },
+          { by: 'Rina F.', told: 'Rina suggested taking postcards to local OB-GYN offices, where expectant families already are.' },
+          { by: 'Mia K.', quote: 'Distributing postcards at local OBGYN offices is a fantastic idea to reach exactly the right audience.' },
+          { by: 'Jen S.', quote: 'We are here to support all families who have questions about gear.' },
+          { by: 'Rina F.', quote: 'a lot of people were asking us questions on all kind of baby items while we were there' }
+        ] },
       { id: 'ml-boutique', title: 'Hello from…', when: 'Apr 4–12, 2026', note: 'first Welcome Hours', cutout: 'bag', tone: 'linen',
         intro: 'The first Welcome Hours weekends: the Squad on the floor of the new Baby Boutiques, from coast to coast.',
         photos: ['dr-3d572d6a0687', 'dr-e6ab3d9fb5f5', 'dr-2ab24aa13ad7', 'dr-058c158863cc'],
         postcards: [
-          { from: 'Duluth, GA', stamp: 'GA', by: 'Kate K.', date: '2026-04-04', photos: ['dr-8fa8d10d58f2', 'dr-eb04d3cc9d74', 'dr-488db8e198b9'] },
-          { from: 'Georgia', stamp: 'GA', by: 'Brittany M.', date: '2026-04-04', photos: ['dr-98050c2a0f2c', 'dr-32c534e90549'] },
-          { from: 'Maryland', stamp: 'MD', by: 'Hillary L.', date: '2026-04-04', photos: ['dr-5b20b5050736', 'dr-fd6dbc5f2019', 'dr-ec6339432146', 'dr-0bfa2436a26b', 'dr-42045345abbc'] },
-          { from: 'Charlotte, NC', stamp: 'NC', by: 'Julia M.', date: '2026-04-04', photos: ['dr-e58fcbf19ef7', 'dr-b5d562d5d8d1'] },
-          { from: 'Roseville, CA', stamp: 'CA', by: 'Laura C.', date: '2026-04-04', photos: ['dr-3630355c3e3b', 'dr-7e72a98163fc', 'dr-9e041ec3c8ce'] },
-          { from: 'Birmingham, AL', stamp: 'AL', by: 'Tiffany P.', date: '2026-04-12', photos: ['dr-3ba43b3c8d9a', 'dr-8c99e020d862', 'dr-03964a68a387', 'dr-d99597faf4d1', 'dr-23995bbc7c35', 'dr-1e2d030798a1', 'dr-c80416384914', 'dr-fa10443e894b'] }
+          { from: 'Duluth, GA', stamp: 'GA', by: 'Kate K.', date: '2026-04-04', photos: ['dr-8fa8d10d58f2', 'dr-eb04d3cc9d74', 'dr-488db8e198b9'],
+            lines: [{ by: 'Kate K.', quote: 'Hey! I’m at the Target in Duluth, GA today for welcome hours. Here’s a few pictures!' }] },
+          { from: 'Georgia', stamp: 'GA', by: 'Brittany M.', date: '2026-04-04', photos: ['dr-98050c2a0f2c', 'dr-32c534e90549'],
+            lines: [{ by: 'Brittany M.', quote: 'I had an awesome first day… Customers are saying it’s very helpful to have in-person assistance! Can’t wait to be back next weekend!' }] },
+          { from: 'Maryland', stamp: 'MD', by: 'Hillary L.', date: '2026-04-04', photos: ['dr-5b20b5050736', 'dr-fd6dbc5f2019', 'dr-ec6339432146', 'dr-0bfa2436a26b', 'dr-42045345abbc'],
+            lines: [{ by: 'Hillary L.', quote: 'Hello from Maryland! The setup here looks good overall.' }] },
+          { from: 'Charlotte, NC', stamp: 'NC', by: 'Julia M.', date: '2026-04-04', photos: ['dr-e58fcbf19ef7', 'dr-b5d562d5d8d1'],
+            lines: [{ by: 'Julia M.', quote: 'Most people who stopped to talk just wanted help finding baby Easter basket items lol' }] },
+          { from: 'Roseville, CA', stamp: 'CA', by: 'Laura C.', date: '2026-04-04', photos: ['dr-3630355c3e3b', 'dr-7e72a98163fc', 'dr-9e041ec3c8ce'],
+            lines: [{ by: 'Laura C.', quote: 'Hello from Roseville, CA 💜 I enjoyed Welcome Hours today!' }, { by: 'Laura C.', quote: 'Some said they wish it was like this when I had my 1st baby!' }, { by: 'Laura C.', quote: 'the Disney section right next to the baby boutique had some great songs on that made it fun!' }, { by: 'Jessica C.', quote: 'I love that yours has a Disney section next to it also!' }, { by: 'Nicole B.', quote: 'No Appointments yet but I’m ready! :)' }] },
+          { from: 'Birmingham, AL', stamp: 'AL', by: 'Tiffany P.', date: '2026-04-12', photos: ['dr-3ba43b3c8d9a', 'dr-8c99e020d862', 'dr-03964a68a387', 'dr-d99597faf4d1', 'dr-23995bbc7c35', 'dr-1e2d030798a1', 'dr-c80416384914', 'dr-fa10443e894b'],
+            lines: [{ by: 'Tiffany P.', quote: 'So many moms are walking in section totally shocked that Target carries the luxury brands they do now.' }] }
         ] },
       { id: 'ml-proud-fix', title: 'A Proud Fix', when: 'Apr 13–27, 2026', note: 'two weeks later', cutout: 'chair', tone: 'teal',
         intro: 'A display high chair, a little Squad know-how, and a fix two weeks later.',
-        photos: [['dr-9567e595a9d8'], ['dr-a26a9a4e813d', 'dr-1c4394bb60fc', 'dr-3f05b5033646', 'dr-ab55c3d5e863']], pair: ['before', 'after'] },
+        photos: [['dr-9567e595a9d8'], ['dr-a26a9a4e813d', 'dr-1c4394bb60fc', 'dr-3f05b5033646', 'dr-ab55c3d5e863']], pair: ['before', 'after'],
+        lines: [
+          { by: 'Laura C.', told: 'Laura asked the Squad why a display Tripp Trapp’s tray wouldn’t sit right.' },
+          { by: 'Jill L.', quote: 'I can speak to the tray issue as a Tripp Trapp mom myself.' },
+          { by: 'Jill L.', told: 'Jill then explained the right setup order.' },
+          { by: 'Laura C.', quote: 'Yay! I had a proud moment fixing it' },
+          { by: 'Jill L.', quote: 'YAY! So funny I did the same thing' },
+          { by: 'Jill L.', quote: 'Great minds think alike :)' },
+          { by: 'Laura C.', quote: 'Great minds do think alike 😃' }
+        ] },
       { id: 'ml-gear', title: 'In our Squad gear', note: 'the grey tee', cutout: 'tee', tone: 'lavender', intro: 'The grey tee, the lanyard and the badge: the Squad’s uniform arrives.', photos: ['dr-d9238bbff880', 'dr-5e670f072428'] },
       /* A featured memory (Taylor, Dec 4, 2026): the story behind a photo, from its Huddle thread, which Taylor verified
          (the post and all 13 replies). One image with two photos in it, shown as the one print it is. Names follow the
@@ -750,16 +773,24 @@ window.HUB_CONTENT = {
         feature: {
           photo: 'dr-154c2790d03e', when: 'Nov 12–13, 2026', accent: 'The Great Squad Shirt Debate', source: 'From a Huddle thread · 13 replies',
           labels: { left: 'untucked', right: 'tucked!' },
-          /* Held back (Dec 4, 2026): the other Squad members' words come back once each has said yes (the contributor
-             checklist in the editorial review). Taylor's own replies stay; the print, the camps and the labels stay. */
-          knot: [{ by: 'Taylor V.', quote: 'Sooooo cute!! Can you knot it for the time being?' }],
-          tuck: [{ by: 'Taylor V.', quote: 'Yeah I agree, tucked!!' }],
-          caption: 'A Tot Squad shirt arrived in the mail, and a simple question turned into an unofficial Squad-wide styling debate: knot it or tuck it?',
+          /* Every contributor said yes (Dec 5, 2026), so the whole approved conversation is back. */
+          opening: { by: 'Samantha A.', quote: 'I got my Tot Squad mail, yay!' },
+          knot: [{ by: 'Taylor V.', quote: 'Sooooo cute!! Can you knot it for the time being?' }, { by: 'Sydney P.', quote: 'I knot mine....' }, { by: 'Jen S.', quote: 'Knot! With high rise jeans 🔥' }, { by: 'Taylor V.', quote: 'Or leggings!!' }],
+          tuck: [{ by: 'Kristin J.', told: 'thought it looked great tucked in' }, { by: 'Taylor V.', quote: 'Yeah I agree, tucked!!' }, { by: 'Angela F.', told: 'preferred tucking hers in' }],
+          closing: { by: 'Samantha A.', quote: 'Haha I’ll have to post a photo of how I wear it my next shift!' },
+          caption: 'Samantha’s Tot Squad mail arrived, and a simple shirt-size question turned into an unofficial Squad-wide styling debate! Sydney knotted hers, Angela preferred a tuck, and even Jen weighed in: “Knot! With high rise jeans 🔥”',
           kicker: 'A little everyday moment, full of Squad personality.'
         } },
-      { id: 'ml-spreading-word', title: 'Spreading the Word', when: 'Nov 22 – Dec 1, 2026', note: 'ideas, passed around', cutout: 'camera', tone: 'peach',
+      { id: 'ml-spreading-word', title: '“I did have one of them take this photo though 😂”', when: 'Nov 22 – Dec 1, 2026', note: 'ideas, passed around', cutout: 'camera', tone: 'peach',
         intro: 'Ideas from the Squad for spreading the word about Baby Concierge.',
-        photos: ['dr-8f920c9e4ec1'], labels: { 'dr-8f920c9e4ec1': 'Summer R.' } }
+        photos: ['dr-8f920c9e4ec1'], labels: { 'dr-8f920c9e4ec1': 'Summer R.' },
+        lines: [
+          { by: 'Summer R.', photo: 'dr-8f920c9e4ec1', told: 'Summer stopped by her local Target to get a feel for the layout, and got a team member to take her picture.', likes: 7 },
+          { by: 'Summer R.', quote: 'I’m thinking of getting a Dot card (tap to someone’s phone and it gives them my info, QR code to schedule etc). Just brainstorming!' },
+          { by: 'Sydney P.', quote: 'We utilized the TSquad marketing on Canva and created an 8 by 11 with our names on it, put it in a lucite frame' },
+          { by: 'Vanessa F.', quote: 'How do I contact my baby specialist in the area to tag team info?' },
+          { by: 'Sarah C.', quote: 'I connected the San Diego specialists in a group chat. I’m sure the mentor of your area could do the same!' }
+        ] }
     ],
     closing: {
       id: 'ml-story-continues', headline: 'And the Best Part? We’re Still Writing the Story.',

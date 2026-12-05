@@ -1496,9 +1496,9 @@ console.log('PASS: Squad Scrapbook Chapter 2: ABC Kids Expo 2026 from the abc202
   assert.deepEqual(JSON.parse(JSON.stringify(m.sections.map(s => s.id))), ['ml-march', 'ml-boutique', 'ml-proud-fix', 'ml-gear', 'ml-tuck-or-knot', 'ml-spreading-word']); // old links kept, new ones added
   assert.deepEqual(JSON.parse(JSON.stringify(Object.keys(P.run('content.photoTurns')).sort())), ['dr-1272c1adca39', 'dr-ab550913ec32', 'dr-e16d0ea7ffb7']); assert.equal(P.run("photoTurn('dr-e16d0ea7ffb7')"), 90); assert.equal(P.run("photoTurn('dr-00650e45a221')"), 0);
   P.run(`photoState = 'done'; photoLive = ${JSON.stringify({ ok: true, public: true, photos: [{ id: 'dr-0000000000aa', category: 'meet-the-squad', by: 'Zahra D.', portrait: true }] })}; photoFilter = 'the-huddle'; renderPhotos()`);
-  { const g0 = P.html('#photo-grid'); // before approval: the cover and the closing, nothing else
+  { const g0 = P.html('#photo-grid'); // before approval: the cover, the cleared words and the closing, no photos
     assert.match(g0, /<header class="hud-cover" id="ml-huddle-diaries"><p class="cup-kicker">Chapter 6 · The Huddle<\/p>/); assert.match(g0, /Before the chapters, there were conversations\./);
-    assert.match(g0, /<p class="ml-empty">Huddle photos show here once a coordinator approves them\.<\/p>/); assert.doesNotMatch(g0, /data-photo="dr-|hud-page|hud-index|Kate K\.|Duluth|Britt O\.|Honolulu/); }
+    assert.doesNotMatch(g0, /data-photo="dr-|ml-feature|id="ml-gear"/); assert.match(g0, /<p class="hud-told">Britt snapped a Baby Concierge sign during opening weekend\.<\/p>/); } // a caption waits in the thread until its photo is approved
   const [march, boutique, fix, , , word] = m.sections, honolulu = march.photos[6], kate = boutique.postcards[0];
   const approve = [march.photos[0], march.photos[4], honolulu[0], honolulu[2], honolulu[5], kate.photos[0], fix.photos[0][0], fix.photos[1][0], word.photos[0]];
   P.run(`photoLive.photos = photoLive.photos.concat(${JSON.stringify(approve.map(id => ({ id, category: 'uncategorized', by: '', caption: '' })))}); renderPhotos()`);
@@ -1507,11 +1507,12 @@ console.log('PASS: Squad Scrapbook Chapter 2: ABC Kids Expo 2026 from the abc202
   assert.deepEqual([...g.matchAll(/<section class="hud-page ([^"]+)" id="([^"]+)"/g)].map(x => [x[2], x[1]]), [['ml-march', 'hud-peach'], ['ml-boutique', 'hud-linen is-flip has-cards'], ['ml-proud-fix', 'hud-teal'], ['ml-spreading-word', 'hud-peach is-flip']]); // nothing approved in the grey-tee stories yet
   assert.match(g, /<nav class="hud-index" aria-label="Stories in this chapter"><a href="#ml-march" data-sb-link="ml-march">One Day in March<\/a><a href="#ml-boutique"/);
   assert.match(g, /<p class="hud-date">Mar 29–30, 2026<\/p>/); assert.match(g, /<\/div><p class="hud-lede">The Baby Boutique opened on March 29 with a launch event,[^<]*<\/p><\/header>/); // neutral copy until lines are cleared assert.match(g, /<h4 class="hud-title" id="ml-proud-fix-title">A Proud Fix<\/h4>/);
-  assert.match(g, new RegExp(`data-photo="${march.photos[4]}"[\\s\\S]*?<span class="hud-cap">Britt O\\.</span>`)); // a handwritten label, from content
+  assert.match(g, new RegExp(`data-photo="${march.photos[4]}"[\\s\\S]*?<span class="hud-cap">Britt snapped a Baby Concierge sign during opening weekend\\.</span>`)); // her retold caption, on her photo
   assert.match(g, new RegExp(`<div class="hud-pile has-more"[^>]*>\\s*<button type="button" class="cup-pol hud-pol" data-photo="${honolulu[0]}"[\\s\\S]*?<b>\\+2</b> more`)); // only the approved rest of the post counts
   assert.doesNotMatch(g, new RegExp(honolulu[1])); // waiting for review: not on the page
   assert.match(g, /<article class="hud-card"[\s\S]*?<span class="hud-stamp" aria-hidden="true">GA<\/span><span class="hud-postmark" aria-hidden="true">Apr 4<\/span>[\s\S]*?Duluth, GA<\/p>[\s\S]*?<p class="hud-card-by">Kate K\./);
-  assert.equal((g.match(/class="hud-card"/g) || []).length, 1); assert.doesNotMatch(g, /Brittany M\.|Maryland|Tiffany P\./); // the other postcards wait for their photos
+  assert.equal((g.match(/class="hud-card"/g) || []).length, 6); assert.equal((g.match(/class="cup-pol hud-pol hud-card-front"|hud-pile[^"]*hud-card-front/g) || []).length, 1); // every postcard has cleared words; only Kate's photo is approved here
+  assert.match(g, /Roseville, CA<\/p>[\s\S]*?<p class="hud-card-line">“I love that yours has a Disney section next to it also!” <span>Jessica C\.<\/span><\/p>/); // a reply carries its own name
   assert.match(g, /<div class="hud-pair">[\s\S]*?<span class="hud-pair-l" aria-hidden="true">before<\/span><span class="hud-pair-r" aria-hidden="true">after<\/span><\/div>/);
   assert.deepEqual(JSON.parse(P.run('JSON.stringify(photoInView(photoList()).map(p => p.id))')), [march.photos[0], march.photos[4], honolulu[0], honolulu[2], honolulu[5], kate.photos[0], fix.photos[0][0], fix.photos[1][0], word.photos[0]]); // page order: a pile's featured photo, then the rest of its post
   assert.equal(P.run(`photoNeighbors('${honolulu[0]}').next.id`), honolulu[2]);
@@ -1547,18 +1548,20 @@ console.log('PASS: Chapter 6, The Huddle: one renderer, approved photos and line
   assert.doesNotMatch(P.html('#photo-grid'), /ml-feature/); // not approved: no spread
   P.run(`photoLive.photos = photoLive.photos.concat([{ id: '${f.photo}', category: 'uncategorized', caption: '', by: '' }]); renderPhotos()`);
   const g = P.html('#photo-grid');
-  assert.match(g, /<section class="hud-page hud-lavender has-feature" id="ml-tuck-or-knot"[\s\S]*?<p class="hud-date">Nov 2026<\/p>[\s\S]*?<h4 class="hud-title" id="ml-tuck-or-knot-title">Team Tuck or Team Knot\?<\/h4>/);
+  assert.match(g, /<section class="hud-page hud-lavender(?: is-flip)? has-feature" id="ml-tuck-or-knot"[\s\S]*?<p class="hud-date">Nov 2026<\/p>[\s\S]*?<h4 class="hud-title" id="ml-tuck-or-knot-title">Team Tuck or Team Knot\?<\/h4>/);
   assert.match(g, /<p class="ml-accent" id="ml-feature-title">The Great Squad Shirt Debate<\/p><p class="ml-feature-when">Nov 12–13, 2026 · <span>From a Huddle thread · 13 replies<\/span><\/p>/);
   assert.equal((g.match(new RegExp(`data-photo="${f.photo}"`, 'g')) || []).length, 1); assert.match(g, new RegExp(`<button data-ml-full="${f.photo}" type="button" class="cup-pol ml-photo ml-print"`));
   assert.match(g, /<div class="ml-team ml-team-knot"><h5 class="ml-team-h">Team Knot<\/h5><blockquote class="ml-bubble ml-bubble-knot"><p>“Sooooo cute!! Can you knot it for the time being\?”<\/p><footer>Taylor V\.<\/footer>/);
-  assert.match(g, /<div class="ml-team ml-team-tuck"><h5 class="ml-team-h">Team Tuck<\/h5><blockquote class="ml-bubble ml-bubble-tuck"><p>“Yeah I agree, tucked!!”<\/p><footer>Taylor V\.<\/footer>/);
-  // Held back until each contributor says yes (Dec 4): only Taylor's own replies are quoted, and nobody else is named.
-  assert.doesNotMatch(g, /Samantha|Sydney|Jen S|Kristin|Angela|ml-told|ml-sticky/); assert.doesNotMatch(JSON.stringify(f), /Samantha|Sydney|Jen S|Kristin|Angela/);
+  assert.match(g, /<div class="ml-team ml-team-tuck"><h5 class="ml-team-h">Team Tuck<\/h5><p class="ml-told">Kristin J\. thought it looked great tucked in<\/p><blockquote class="ml-bubble ml-bubble-tuck"><p>“Yeah I agree, tucked!!”<\/p><footer>Taylor V\.<\/footer>/);
+  // Every contributor said yes (Dec 5): the whole approved conversation, Taylor's three replies included.
+  assert.match(g, /<blockquote class="ml-bubble ml-bubble-knot"><p>“Knot! With high rise jeans 🔥”<\/p><footer>Jen S\.<\/footer><\/blockquote>/);
+  assert.match(g, /<p class="ml-told">Kristin J\. thought it looked great tucked in<\/p>/); assert.match(g, /<p class="ml-told">Angela F\. preferred tucking hers in<\/p>/);
+  assert.match(g, /<blockquote>“I got my Tot Squad mail, yay!”<\/blockquote><figcaption>Samantha A\.<\/figcaption>/);
   assert.match(g, /<span class="ml-label ml-label-l" aria-hidden="true">untucked<\/span><span class="ml-label ml-label-r" aria-hidden="true">tucked!<\/span>/);
   assert.match(g, /<p class="ml-kicker">A little everyday moment, full of Squad personality\.<\/p>/);
   assert.doesNotMatch(g, /<button[^>]*data-poll|which team are YOU/i); // the poll is a future idea, not built
   assert.deepEqual(JSON.parse(P.run('JSON.stringify(photoInView(photoList()).map(p => p.id))')), [f.photo]); // in the larger view once
-  assert.ok([...f.knot, ...f.tuck].every(n => n.by === 'Taylor V.'));
+  assert.deepEqual([...f.knot, ...f.tuck].filter(n => n.by === 'Taylor V.').map(n => n.quote), ['Sooooo cute!! Can you knot it for the time being?', 'Or leggings!!', 'Yeah I agree, tucked!!']);
 }
 console.log('PASS: The Huddle featured memory: Team Tuck or Team Knot?, one record, verified words only, no link or poll');
 
