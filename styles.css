@@ -2572,6 +2572,7 @@ button.reel-snap{border:0;font:inherit;color:inherit;cursor:zoom-in}
   .topbar .section-nav li.nav-community{display:none}
 }
 @media (max-width:37.4375em){.topbar .section-nav>ul{display:none}}
+@media (max-width:43.6875em){body:not(.embed) .topbar .section-nav>ul{display:none}} /* outside the Hub the logo needs the room: links from 700 px */
 /* Open the full page: a 44 px target in the Hub. */
 .open-full a{display:inline-flex;align-items:center;min-height:44px;padding:0 .5rem}
 /* Meet the Squad, inside Community and membership. */
