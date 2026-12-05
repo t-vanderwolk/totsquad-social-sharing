@@ -252,6 +252,10 @@ function creditedTo(idea, ed) { return (idea && idea.credit || []).some(c => sam
    never a typed name. The team lives in the idea's JSON (team: { owner, members, invites }); idea-save never changes
    it or the visibility, only the team-* actions below do. Shared Idea Bank ideas keep every rule they had. */
 const isPrivate = i => !!i && i.visibility === 'private';
+// The switch: script property PRIVATE_PROJECTS = on. Off (the default), nobody can start a private project or send an
+// invitation, whatever a request says; reading, answering, leaving and removing keep working so nothing is stranded.
+const privateOn = () => PropertiesService.getScriptProperties().getProperty('PRIVATE_PROJECTS') === 'on';
+const privateOff = () => reply({ ok: false, error: 'Private projects aren’t open yet. Share it with the Idea Bank for now.' });
 function viewerOf(req) {
   const coord = isCoordinator(req.key) || isCoordinator(req.coordKey), full = accountName(req.key), a = full ? findAccount(full) : null;
   return { coord: coord, id: a ? String(a.id) : '', full: full || '', name: full ? rosterName(full) : '' };
@@ -293,10 +297,13 @@ function invitesFor(list, v) {
   return out;
 }
 function ideasReply(p) {
-  const v = viewerOf(p), all = readIdeas(), list = all.filter(i => canSee(i, v)).map(i => ideaOut(i, v));
+  // Only a page that knows about private projects asks for them (private=1). An older cached page never receives
+  // one, so it can't show one in the shared Idea Bank or save over it.
+  const knows = p.private === '1', v = viewerOf(p), all = readIdeas(), list = all.filter(i => (knows || !isPrivate(i)) && canSee(i, v)).map(i => ideaOut(i, v));
   // invitable: who a signed-in member could invite (roster name and account ID only; never emails, markets or hashes)
   const invitable = v.id ? eligibleMembers().filter(m => m.id !== v.id).map(m => ({ id: m.id, name: m.name })) : [];
-  return reply({ ok: true, ideas: list, counts: discussionCounts(list), invites: invitesFor(all, v), invitable: invitable });
+  if (!knows) return reply({ ok: true, ideas: list, counts: discussionCounts(list) }); // exactly what older pages got before
+  return reply({ ok: true, ideas: list, counts: discussionCounts(list), invites: invitesFor(all, v), invitable: invitable, privateProjects: privateOn(), teamMax: TEAM_MAX });
 }
 // Who can be invited: Creators Club roster members (not Alumni) with an account set up, by account ID.
 function eligibleMembers() {
@@ -325,6 +332,7 @@ function saveIdea(req) {
       delete raw.lead; delete raw.basedOn; if (!ed.coord) delete raw.credit;
     }
     if (wantsPrivate) {
+      if (!privateOn()) return privateOff();
       if (!v.id) return reply({ ok: false, error: 'Sign in with your own name and password to start a private project.' });
       const again = requestId && all.find(x => isPrivate(x) && teamOf(x).requestId === requestId && teamOf(x).owner && teamOf(x).owner.id === v.id);
       if (again) return reply({ ok: true, duplicate: true, idea: ideaOut(again, v) }); // a double tap or a retry never makes two
@@ -388,14 +396,16 @@ function leadIdea(req) {
 }
 
 /* ---------- Private projects: the team (Dec 5, 2026) ----------
-   POST team-invite { id, to: [roster names], note, requestId }: the owner invites up to 8 members at a time. Only
+   POST team-invite { id, to: [account IDs or roster names], note, requestId }: the owner invites up to 8 members at a time. Only
      roster members (not Alumni) with an account can be invited; never yourself, someone already on the team, or
      someone with an invitation waiting. A retry with the same requestId adds nothing.
    POST team-answer { id, invite, answer: 'accept' | 'decline' }: only the invited account answers, once.
    POST team-change { id, op: 'withdraw', invite } | { id, op: 'remove', member } (owner) | { id, op: 'leave' } (a collaborator).
    Access follows the record at once: canSee reads the team on every request. Nothing here is written to the shared
    activity feed. Coordinators keep oversight (they see every private project) but aren't team members. */
-const TEAM_MAX = 20, NOTE_MAX = 300;
+const TEAM_MAX = 20, NOTE_MAX = 300; // 20 people in all, the owner included
+// Places left: the owner, accepted collaborators and every waiting invitation hold one. Declined and withdrawn ones don't.
+const placesLeft = t => Math.max(0, TEAM_MAX - 1 - t.members.length - t.invites.filter(x => x.status === 'pending').length);
 function teamReply(req) {
   const v = viewerOf(req); if (!v.id) return reply({ ok: false, error: 'Sign in with your own name and password to work on private projects.' });
   const id = ideaIdOf(req.id), lock = LockService.getScriptLock(); lock.waitLock(10000);
@@ -406,6 +416,7 @@ function teamReply(req) {
     const save = () => { idea.team = { owner: t.owner, members: t.members, invites: t.invites, requestId: t.requestId }; found.sheet.getRange(found.at + 1, 1, 1, IDEA_COLUMNS.length).setValues([ideaRow(idea, v.name)]); };
     const done = extra => reply(Object.assign({ ok: true, idea: canSee(idea, v) ? ideaOut(idea, v) : null }, extra || {}));
     if (req.action === 'team-invite') {
+      if (!privateOn()) return privateOff();
       if (role !== 'owner') return role === 'collaborator' || role === 'coordinator' ? reply({ ok: false, error: 'Only the project’s owner can invite people.' }) : notFound();
       const rid = String(req.requestId || '').replace(/[^\w-]/g, '').slice(0, 40);
       if (rid && t.invites.some(x => x.requestId === rid)) return done({ duplicate: true });
@@ -422,7 +433,9 @@ function teamReply(req) {
         picked.push(m);
       });
       if (problems.length) return reply({ ok: false, error: problems.join('; ').replace(/^./, c => c.toUpperCase()) + '.' });
-      if (t.members.length + t.invites.filter(x => x.status === 'pending').length + picked.length > TEAM_MAX) return reply({ ok: false, error: 'A private project can have up to ' + TEAM_MAX + ' people.' });
+      const left = placesLeft(t);
+      if (picked.length > left) return reply({ ok: false, full: true, left: left, error: left ? 'There ' + (left === 1 ? 'is 1 place' : 'are ' + left + ' places') + ' left on this project. Choose up to ' + left + ', or withdraw an invitation that’s still waiting to free a place.'
+        : 'This project is full: ' + TEAM_MAX + ' people, including you and anyone with an invitation waiting. Withdraw a waiting invitation or remove someone to free a place.' });
       const note = text(req.note).slice(0, NOTE_MAX);
       picked.forEach(m => t.invites.push({ id: newId('inv'), to: { id: m.id, name: m.name }, by: { id: v.id, name: v.name }, note: note, status: 'pending', sent: now, answered: '', requestId: rid }));
       save(); return done({ invited: picked.map(m => m.name) });
@@ -433,6 +446,7 @@ function teamReply(req) {
       if (inv.status === 'withdrawn') return reply({ ok: false, error: 'This invitation was withdrawn.' });
       if (inv.status !== 'pending') return done({ already: inv.status }); // answering twice changes nothing
       if (req.answer === 'accept') {
+        if (1 + t.members.length >= TEAM_MAX) return reply({ ok: false, error: 'This project is full right now. Ask its owner to make room.' }); // can't happen: the invitation held a place
         if (!t.members.some(m => m.id === v.id)) t.members.push({ id: v.id, name: v.name, joined: now });
         inv.status = 'accepted';
       } else if (req.answer === 'decline') inv.status = 'declined';

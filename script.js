@@ -99,7 +99,7 @@ const allIdeas = () => (liveIdeas || content.ideas || []).map(withConcept);
 const ideas = () => allIdeas().filter(i => !isPrivateIdea(i));
 const findIdea = id => allIdeas().find(x => x.id === id);
 const myProjects = () => allIdeas().filter(i => isPrivateIdea(i) && ['owner', 'collaborator'].includes(i.role)); // coordinators get every one, but they're only "mine" on the team
-let teamInvites = [], invitable = []; // invitations waiting for you (title, who, note: what you need to decide, nothing more)
+let teamInvites = [], invitable = [], privateOpen = false, teamMax = 20; // privateOpen: the server's switch (PRIVATE_PROJECTS) // invitations waiting for you (title, who, note: what you need to decide, nothing more)
 const leadsOf = i => String(i.lead || '').split(/\s*&\s*/).map(s => s.trim()).filter(Boolean);
 const seriesById = id => SERIES.find(s => s.id === id);
 const tintOf = color => TINTS.includes(color) ? color : 'linen';
@@ -2274,7 +2274,7 @@ function discussionHtml(id) {
   if (d.state === 'failed') return `<div class="disc-status" role="alert"><p>${escapeHTML(d.error)}</p><button type="button" class="button secondary" data-disc-retry>Try again</button></div>`;
   const kids = discTree(d.comments), tops = kids[''] || [];
   const team = isPrivateIdea(findIdea(id)); // a private project's discussion is for its team only, and says so
-  return `${discForm('top', { label: team ? 'Share a thought with the team (only the team and coordinators see it)' : 'Have a thought? Build on this idea with the Squad!', button: 'Post comment', id: 'disc-new' })}
+  return `${discForm('top', { label: team ? 'Share a thought with the team (only the team and authorized coordinators see it)' : 'Have a thought? Build on this idea with the Squad!', button: 'Post comment', id: 'disc-new' })}
     ${tops.length ? `<ol class="cmt-list">${tops.map(c => commentHtml(c, kids, 0, '', id, d)).join('')}</ol>` : '<p class="quiet disc-empty">No comments yet. Start the conversation: a hook, a twist, a shot idea, who you’d film with.</p>'}
     ${d.next !== null && d.next !== undefined ? `<button type="button" class="button secondary disc-more" data-disc-more${d.state === 'more' ? ' disabled' : ''}>${d.state === 'more' ? 'Loading…' : 'Show earlier conversations'}</button>` : ''}`;
 }
@@ -3124,9 +3124,9 @@ async function loadIdeas() {
   if (!UPLOAD_ON() || !mentorKey() || typeof fetch !== 'function') return;
   ideasState = 'loading';
   try {
-    const res = await fetch(`${publicUrl(content.uploadEndpoint)}?action=ideas&key=${encodeURIComponent(mentorKey())}`); const data = await res.json(); // creators only
+    const res = await fetch(`${publicUrl(content.uploadEndpoint)}?action=ideas&private=1&key=${encodeURIComponent(mentorKey())}`); const data = await res.json(); // creators only
     if (data.ok && Array.isArray(data.ideas) && data.ideas.length) liveIdeas = data.ideas;
-    if (data.ok) { teamInvites = Array.isArray(data.invites) ? data.invites : []; invitable = Array.isArray(data.invitable) ? data.invitable : []; }
+    if (data.ok) { teamInvites = Array.isArray(data.invites) ? data.invites : []; invitable = Array.isArray(data.invitable) ? data.invitable : []; privateOpen = data.privateProjects === true; teamMax = Number(data.teamMax) || 20; }
     if (data.ok && data.counts && typeof data.counts === 'object') discCounts = data.counts; // live discussion comments per idea
     ideasState = data.ok ? 'done' : 'failed';
   } catch { ideasState = 'failed'; }
@@ -3151,10 +3151,10 @@ function canEditIdea(i) {
 const ideaRequest = payload => uploadRequest({ ...payload, coordKey: storageGet(COORD_CODE_KEY) || '', coordName: storageGet(UPLOAD_NAME_KEY) || '' });
 function openIdeaEdit(id, opts = {}) {
   const base = opts.base ? ideas().find(x => x.id === opts.base) : null; // "Work on this privately": a new private project linked to a shared idea
-  if (opts.base && (!base || !isAccount())) return;
+  if (opts.base && (!base || !isAccount() || !privateOpen)) return;
   const fresh = !id, i = fresh ? (base ? { credit: [], stage: 'idea', title: base.title, series: base.series } : { credit: [], stage: 'idea' }) : findIdea(id);
   if (!i || (fresh ? !(isCoord() || isAccount()) : !canEditIdea(i))) return; // any signed-in creator can add an idea; editing stays with its credits and coordinators
-  const priv = !fresh && isPrivateIdea(i), canPrivate = fresh && !base && isAccount(); // private projects belong to an account, so a coordinator code alone can't start one
+  const priv = !fresh && isPrivateIdea(i), canPrivate = fresh && !base && isAccount() && privateOpen; // private projects belong to an account, so a coordinator code alone can't start one
   const draftKey = fresh ? (base ? 'base:' + base.id : 'new') : '', draft = draftKey && ideaDrafts[draftKey];
   if (draft) Object.assign(i, draft.fields);
   const rid = (draft && draft.rid) || reqId(); // one ID for this project however many times Save is pressed
@@ -3164,11 +3164,11 @@ function openIdeaEdit(id, opts = {}) {
   title.textContent = base ? 'Work on this privately' : fresh ? 'Add an idea' : priv ? 'Edit private project' : 'Edit idea';
   body.innerHTML = `<form id="idea-edit-form" novalidate>
       ${draft ? `<p class="draft-note" role="status">Your unsaved draft is back. It’s only in this browser tab and isn’t saved to the Creators Club yet. <button class="text-button" type="button" data-ie-forget>Start over</button></p>` : ''}
-      ${base ? `<div class="linked-note"><p><strong>This starts a new private project</strong> linked to “${escapeHTML(base.title)}”. The Idea Bank idea stays exactly as it is, still credited to ${escapeHTML(credits(base.credit).join(' & ') || 'the Squad')}, with its own discussion and leads.</p><p class="quiet">Only you and the people you invite can see your project. Creators Club coordinators can see every private project.</p></div>`
+      ${base ? `<div class="linked-note"><p><strong>This starts a new private project</strong> linked to “${escapeHTML(base.title)}”. The Idea Bank idea stays exactly as it is, still credited to ${escapeHTML(credits(base.credit).join(' & ') || 'the Squad')}, with its own discussion and leads.</p><p class="quiet">Only you, the people who accept your invitation and authorized Creators Club coordinators can see your project.</p></div>`
         : canPrivate ? `<fieldset class="vis-choice"><legend>Who can see it?</legend>
-        ${[['shared', 'Share with the Idea Bank', 'Everyone in the Creators Club sees it and can build on it.'], ['private', 'Keep it private', 'Only you can see it, plus Creators Club coordinators. Invite people whenever you’re ready.'], ['invite', 'Keep it private and invite people', 'Next, you choose who to invite. Nothing is sent until you press Send invitations.']]
+        ${[['shared', 'Share with the Idea Bank', 'Everyone in the Creators Club sees it and can build on it.'], ['private', 'Keep it private', 'Only you and authorized Creators Club coordinators can see it. Invite people whenever you’re ready.'], ['invite', 'Keep it private and invite people', 'Next, you choose who to invite. Nothing is sent until you press Send invitations.']]
           .map(([v, l, h]) => `<label class="vis-opt"><input type="radio" name="ie-vis" value="${v}"${v === vis0 ? ' checked' : ''}><span><strong>${l}</strong><small>${h}</small></span></label>`).join('')}</fieldset>`
-        : `<p class="quiet">${fresh ? 'It goes straight into the Idea Bank for everyone to see and build on.' : priv ? 'Changes save for your team right away. Only the team and Creators Club coordinators can see this project.' : 'Changes save to the Creators Club ideas sheet and show for everyone right away.'}</p>`}
+        : `<p class="quiet">${fresh ? 'It goes straight into the Idea Bank for everyone to see and build on.' : priv ? 'Changes save for your team right away. ' + PRIVATE_NOTE : 'Changes save to the Creators Club ideas sheet and show for everyone right away.'}</p>`}
       ${askName ? `<label for="ie-name">Who’s editing?</label>
       <select id="ie-name" required><option value="">Choose your name</option>${names.map(n => `<option${n === savedName ? ' selected' : ''}>${escapeHTML(n)}</option>`).join('')}</select>` : ''}
       <label for="ie-title">Title</label>
@@ -3264,9 +3264,14 @@ function openIdeaDelete(id) {
    never on the device, so a shared computer keeps no private work after sign-out or reload. */
 const ideaDrafts = {};
 const ROLE_LABEL = { owner: 'You lead', collaborator: 'You collaborate', coordinator: 'Coordinator view' };
-const PRIVATE_NOTE = 'Only the team and Creators Club coordinators can see this project and its discussion. It isn’t in the Idea Bank.';
+const PRIVATE_NOTE = 'Private collaboration: This project is visible only to you, your accepted collaborators and authorized Creators Club coordinators.';
+// Everything loaded for one account goes when another signs in or anyone signs out (the server decides access; this keeps the screen honest).
+function clearPrivateState() {
+  liveIdeas = null; teamInvites = []; invitable = []; privateOpen = false;
+  Object.keys(ideaDrafts).forEach(k => delete ideaDrafts[k]); Object.keys(disc).forEach(k => delete disc[k]);
+}
 function privateStart(i) {
-  if (!isAccount() || !liveIdeas || LOCKED()) return '';
+  if (!privateOpen || !isAccount() || !liveIdeas || LOCKED()) return '';
   const lead = canEditIdea(i) || iLead(i), mine = myProjects().filter(p => p.basedOn === i.id && p.role === 'owner');
   return `<section class="private-start" aria-labelledby="ps-title"><h3 id="ps-title"><span aria-hidden="true">🔒</span> ${lead ? 'Develop it with a small team' : 'Work on this privately'}</h3>
     <p class="quiet">${lead ? 'Start a private project linked to this idea and invite the people you want to work with.' : 'Start your own private project linked to this idea.'} This creates a new project; this idea, its credit and its discussion stay in the Idea Bank as they are.</p>
@@ -3282,9 +3287,10 @@ function teamSection(i) {
     ...(mgr ? (t.invites || []).map(x => row(x.to.name, `Invited${dateValid(String(x.sent).slice(0, 10)) ? ' ' + shortDate(String(x.sent).slice(0, 10)) : ''}, waiting`, owner ? btn('withdraw', x, 'Withdraw') : '')) : [])];
   return `<section class="team" aria-labelledby="team-title"><h3 id="team-title"><span aria-hidden="true">👥</span> Team</h3>
     <ul class="team-list">${rows.join('')}</ul>
-    ${!(t.members || []).length && !(t.invites || []).length && owner ? '<p class="quiet">Just you so far. Invite people when you’re ready; nothing is shared until they accept.</p>' : ''}
-    <div class="button-row">${owner ? `<button class="button secondary" type="button" data-action="team-invite" data-id="${escapeHTML(i.id)}">Invite collaborators</button>` : ''}${i.role === 'collaborator' ? `<button class="text-button" type="button" data-team-op="leave" data-id="${escapeHTML(i.id)}">Leave project</button>` : ''}</div>
-    <p class="quiet field-help">Creators Club coordinators can see every private project to keep the club safe. They aren’t on the team.</p></section>`;
+    ${!(t.members || []).length && !(t.invites || []).length && owner && privateOpen ? '<p class="quiet">Just you so far. Invite people when you’re ready; nothing is shared until they accept.</p>' : ''}
+    ${owner ? `<p class="quiet">${escapeHTML(placesLine(i))}</p>` : ''}
+    <div class="button-row">${owner && privateOpen && placesFree(i) ? `<button class="button secondary" type="button" data-action="team-invite" data-id="${escapeHTML(i.id)}">Invite collaborators</button>` : ''}${i.role === 'collaborator' ? `<button class="text-button" type="button" data-team-op="leave" data-id="${escapeHTML(i.id)}">Leave project</button>` : ''}</div>
+    <p class="quiet field-help">Authorized Creators Club coordinators can see private projects for oversight, moderation and troubleshooting. They aren’t on the team unless they’re invited like anyone else.</p></section>`;
 }
 function openProject(i) {
   const s = seriesById(i.series), stage = stageKey(i.stage), o = i.origin, base = i.basedOn ? ideas().find(x => x.id === i.basedOn) : null;
@@ -3309,14 +3315,18 @@ function openProject(i) {
   if (keep !== null) modal.scrollTop = keep;
   const d = disc[i.id]; if (!d || d.state === 'idle' || d.state === 'failed') loadDiscussion(i.id);
 }
+// 20 people in all, the owner included; a waiting invitation holds a place until it's answered or withdrawn (the server checks).
+const placesFree = i => { const t = i.team || {}; return Math.max(0, teamMax - 1 - (t.members || []).length - (t.invites || []).length); };
+const placesLine = i => { const n = placesFree(i); return n ? `${n} of ${teamMax} places left, counting you and anyone with an invitation waiting.` : `This project is full: ${teamMax} people, counting you and anyone with an invitation waiting. Withdraw a waiting invitation or remove someone to free a place.`; };
 function openTeamInvite(id) {
-  const i = findIdea(id); if (!i || i.role !== 'owner') return;
+  const i = findIdea(id); if (!i || i.role !== 'owner' || !privateOpen) return;
   const t = i.team || {}, taken = [t.owner, ...(t.members || []), ...(t.invites || []).map(x => x.to)].filter(Boolean).map(x => x.id);
   const people = invitable.filter(m => !taken.includes(m.id)).sort((a, b) => a.name.localeCompare(b.name)), rid = reqId(); // members with an account, by account ID
   title.textContent = 'Invite collaborators';
   body.innerHTML = `<form id="ti-form" novalidate>
       <p>Invite Creators Club members to <strong>${escapeHTML(i.title)}</strong>. They’ll see your invitation on their dashboard and can accept or decline. Nothing is emailed or posted anywhere.</p>
-      <fieldset class="ti-people"><legend>Who to invite <span class="quiet">(up to 8 at a time)</span></legend>
+      <p class="quiet">${escapeHTML(placesLine(i))}</p>
+      <fieldset class="ti-people"><legend>Who to invite <span class="quiet">(up to ${Math.min(8, placesFree(i))} at a time)</span></legend>
       ${people.length ? `<div class="ti-list">${people.map(m => `<label class="check"><input type="checkbox" name="ti-to" value="${escapeHTML(m.id)}" data-name="${escapeHTML(m.name)}"> ${escapeHTML(m.name)}</label>`).join('')}</div>` : `<p class="quiet">${invitable.length ? 'Everyone with an account is already on the team or invited.' : 'Nobody else has set up their Creators Club account yet.'}</p>`}</fieldset>
       <p class="quiet field-help">Only members who’ve set up their own Creators Club account are listed.</p>
       <label for="ti-note">Note <span class="quiet">(optional; only the people you invite see it)</span></label>
@@ -3328,6 +3338,7 @@ function openTeamInvite(id) {
     const to = [...body.querySelectorAll('[name="ti-to"]:checked')].map(x => x.value);
     if (!to.length) { status.textContent = 'Choose at least one person to invite.'; return; }
     if (to.length > 8) { status.textContent = 'Invite up to 8 people at a time.'; return; }
+    if (to.length > placesFree(i)) { status.textContent = placesFree(i) ? `There’s room for ${placesFree(i)} more. Choose up to ${placesFree(i)}, or withdraw a waiting invitation to free a place.` : placesLine(i); return; }
     const go = $('#ti-go'); go.disabled = true; go.textContent = 'Sending…'; status.textContent = '';
     try {
       const res = await uploadRequest({ action: 'team-invite', id: i.id, to, note: $('#ti-note').value.trim(), requestId: rid });
@@ -3349,7 +3360,7 @@ function openInvite(invId) {
     ${v.pitch ? `<p class="lede">${escapeHTML(v.pitch)}</p>` : ''}
     ${v.basedOn ? `<p class="quiet">Builds on “${escapeHTML(v.basedOn)}” from the Idea Bank.</p>` : ''}
     ${v.note ? `<blockquote class="invite-note"><p>${escapeHTML(v.note)}</p><cite>${escapeHTML(v.from)}</cite></blockquote>` : ''}
-    <p class="quiet">If you accept, you’ll see the project, its team discussion and who’s on the team, and it shows in My active projects. You can leave any time. If you decline, the invitation goes away.</p>
+    <p class="quiet">If you accept, you’ll see the project, its team discussion and who’s on the team, and it shows in My active projects. It’s visible only to its team and authorized Creators Club coordinators. You can leave any time. If you decline, the invitation goes away.</p>
     <div class="form-actions"><button class="button" type="button" data-invite-answer="accept" data-invite="${escapeHTML(v.id)}">Accept</button><button class="button secondary" type="button" data-invite-answer="decline" data-invite="${escapeHTML(v.id)}">Decline</button></div>
   </div>`;
   showModal();
@@ -3646,7 +3657,7 @@ function setCoordinator(code) {
 if (storageGet(COORD_CODE_KEY)) document.documentElement?.classList?.add('coordinator');
 function signOut() {
   if (isAccount() && UPLOAD_ON() && typeof fetch === 'function') { try { fetch(content.uploadEndpoint, { method:'POST', keepalive:true, headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ action:'account-signout', key: mentorKey() }) }).catch(() => {}); } catch (e) {} } // forget this device's key
-  mentorMemory = ''; liveIdeas = null; teamInvites = []; invitable = []; Object.keys(ideaDrafts).forEach(k => delete ideaDrafts[k]); Object.keys(disc).forEach(k => delete disc[k]); // private work never outlives the sign-in
+  mentorMemory = ''; clearPrivateState(); // private work never outlives the sign-in
   try { localStorage.removeItem(MENTOR_KEY); localStorage.removeItem(COORD_CODE_KEY); localStorage.removeItem(ACCOUNT_NAME_KEY); localStorage.removeItem(ACCOUNT_CLAIM_KEY); localStorage.removeItem('totsquad-coordinator-name'); } catch (e) {}
   document.documentElement.classList.remove('unlocked', 'coordinator');
   location.href = pageUrl('index.html');
@@ -3681,7 +3692,7 @@ function passwordForm(form, input, note$, go, label, nameEl) {
       if (setup.shared) { ready(); input.value = ''; if (signinDialog()?.open) { const back = signinOpener; closeSignin(false); back?.focus?.({ preventScroll: true }); } return openAccountSetup(key, name); } // setup takes over from the sign-in dialog
       if (setup.error) { note$.textContent = setup.error; return ready(); }
       if (await coordinatorLogin(key)) { // not yours: maybe the coordinator password
-        ready(); input.value = ''; mentorMemory = key; storageSet(MENTOR_KEY, key); setCoordinator(key); unlock(); renderContent(); loadIdeas(); loadCalls(); loadActivity(); goToDashboard(); toast('You’re signed in as a coordinator.'); return;
+        ready(); input.value = ''; clearPrivateState(); mentorMemory = key; storageSet(MENTOR_KEY, key); setCoordinator(key); unlock(); renderContent(); loadIdeas(); loadCalls(); loadActivity(); goToDashboard(); toast('You’re signed in as a coordinator.'); return;
       }
       note$.textContent = !name ? 'Enter your full name and your password.' : !isFullName(name) ? 'Use your full name, first and last.' : 'That name and password don’t match. First time here? Use the creator password from Sarah or Taylor to set up your own.';
       (isFullName(name) ? input : nameEl || input).focus(); if (isFullName(name)) input.select();
@@ -3720,6 +3731,7 @@ function focusDashboard() {
   if (typeof club !== 'undefined' && club) dashFocus = false; // the full dashboard is in: done
 }
 function finishSignin(res) {
+  clearPrivateState(); // switching accounts: nothing the last person could see stays on screen
   mentorMemory = res.key; storageSet(MENTOR_KEY, res.key); storageSet(ACCOUNT_NAME_KEY, res.name); storageSet(ACCOUNT_CLAIM_KEY, res.claimed || ''); storageSet(UPLOAD_NAME_KEY, res.name); setCoordinator('');
   if (typeof club !== 'undefined') club = null; // club.js: reload the dashboard for this person
   unlock(); renderContent(); loadIdeas(); loadCalls(); loadActivity(); goToDashboard();

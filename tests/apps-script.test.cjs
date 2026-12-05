@@ -1091,11 +1091,11 @@ console.log('PASS: Photo Bucket contributors: signed-in account, roster for coor
 // Private projects (Dec 5, 2026): the server decides who sees a private project on every read and write. Simulated
 // accounts only (fake Google); nothing here touches production.
 {
-  const t = boot(), coord = { key: 'Coord-123', coordKey: 'Coord-123', coordName: 'Sarah' };
+  const t = boot({ MENTOR_PASSCODE: 'shared-test-pass', COORDINATOR_PASSCODE: 'Coord-123', PRIVATE_PROJECTS: 'on' }), coord = { key: 'Coord-123', coordKey: 'Coord-123', coordName: 'Sarah' };
   t.post({ action: 'admin-seed', ...coord, members: [{ name: 'Kristin Jenkins' }, { name: 'Lora Park' }, { name: 'Ana Lopez' }, { name: 'Dee Alum' }, { name: 'Ned Noacct' }] });
   const acct = (name, password) => { const r = t.post({ action: 'account-setup', agreed: true, key: 'shared-test-pass', name, password }); assert.equal(r.ok, true, JSON.stringify(r)); return r.key; };
   const kris = acct('Kristin Jenkins', 'kris-pass-1'), lora = acct('Lora Park', 'lora-pass-1'), ana = acct('Ana Lopez', 'ana-pass-1');
-  const ids = k => t.get({ action: 'ideas', key: k }).ideas.map(i => i.id);
+  const ids = k => t.get({ action: 'ideas', private: '1', key: k }).ideas.map(i => i.id);
   const save = (key, idea, extra) => t.post({ action: 'idea-save', key, idea, ...(extra || {}) });
   const team = (key, body) => t.post({ key, ...body });
   // A shared idea (unchanged behaviour) and a private one.
@@ -1106,9 +1106,9 @@ console.log('PASS: Photo Bucket contributors: signed-in account, roster for coor
   assert.equal(p.team.owner.name, 'Kristin Jenkins'); assert.deepEqual(p.team.members, []);
   // 2. A double tap or retry never makes two.
   r = save(kris, { title: 'Secret car seat swap', visibility: 'private', requestId: 'rq1' }); assert.equal(r.duplicate, true); assert.equal(r.idea.id, p.id);
-  assert.equal(t.get({ action: 'ideas', key: kris }).ideas.filter(i => i.visibility === 'private').length, 1);
+  assert.equal(t.get({ action: 'ideas', private: '1', key: kris }).ideas.filter(i => i.visibility === 'private').length, 1);
   // 3. Other members and the shared password see nothing: not in the list, counts, discussion, activity.
-  assert.ok(!ids(lora).includes(p.id)); assert.ok(ids(lora).includes(shared.id)); assert.equal(t.get({ action: 'ideas', key: 'shared-test-pass' }).locked, true); // the shared password never reaches ideas
+  assert.ok(!ids(lora).includes(p.id)); assert.ok(ids(lora).includes(shared.id)); assert.equal(t.get({ action: 'ideas', private: '1', key: 'shared-test-pass' }).locked, true); // the shared password never reaches ideas
   assert.ok(ids(kris).includes(p.id)); assert.ok(ids('Coord-123').includes(p.id)); // coordinators keep oversight
   assert.ok(!JSON.stringify(t.get({ action: 'activity', key: kris })).includes('Secret car seat')); // private work stays out of the shared feed
   r = t.post({ action: 'discussion-add', key: kris, ideaId: p.id, body: 'Private note about the swap' }); assert.equal(r.ok, true, JSON.stringify(r));
@@ -1117,7 +1117,12 @@ console.log('PASS: Photo Bucket contributors: signed-in account, roster for coor
   for (const body of [{ action: 'discussion-list', ideaId: p.id }, { action: 'discussion-add', ideaId: p.id, body: 'hi' }, { action: 'discussion-edit', id: cid, body: 'changed' }]) {
     r = t.post({ key: lora, ...body }); assert.equal(r.ok, false, body.action); assert.doesNotMatch(JSON.stringify(r), /Secret|Private note/);
   }
-  assert.equal(t.get({ action: 'ideas', key: lora }).counts[p.id], undefined);
+  assert.equal(t.get({ action: 'ideas', private: '1', key: lora }).counts[p.id], undefined);
+  // An older cached page (no private=1) never receives a private project, even its owner's or a coordinator's,
+  // and gets exactly the old reply: no invites, no invitable list, no team on shared ideas.
+  for (const k of [kris, 'Coord-123']) { const old = t.get({ action: 'ideas', key: k }); assert.ok(!old.ideas.some(i => i.visibility === 'private')); assert.deepEqual(Object.keys(old).sort(), ['counts', 'ideas', 'ok']); assert.equal(old.counts[p.id], undefined); }
+  // A direct request with a known ID still gets nothing for a non-member, by every route.
+  for (const body of [{ action: 'discussion-list', ideaId: p.id }, { action: 'team-change', id: p.id, op: 'leave' }, { action: 'team-answer', id: p.id, invite: 'x', answer: 'accept' }]) assert.match(t.post({ key: lora, ...body }).error, /wasn’t found/, body.action);
   // 4. Non-members can't save, delete or lead it, and are told nothing about it.
   for (const body of [{ action: 'idea-save', idea: { id: p.id, title: 'Hijack' } }, { action: 'idea-delete', id: p.id }, { action: 'idea-lead', id: p.id }]) {
     r = t.post({ key: lora, ...body }); assert.equal(r.ok, false, body.action); assert.match(r.error, /wasn’t found/);
@@ -1135,23 +1140,23 @@ console.log('PASS: Photo Bucket contributors: signed-in account, roster for coor
   r = team(kris, { action: 'team-invite', id: p.id, to: ['Lora Park'], note: 'Want to film this with me?', requestId: 'iv1' }); assert.equal(r.ok, true, JSON.stringify(r)); assert.deepEqual(r.invited, ['Lora Park']);
   assert.equal(team(kris, { action: 'team-invite', id: p.id, to: ['Lora Park'], requestId: 'iv1' }).duplicate, true); // a retry adds nothing
   r = team(kris, { action: 'team-invite', id: p.id, to: ['lora park'] }); assert.equal(r.ok, false); assert.match(r.error, /already has an invitation/);
-  assert.equal(r = t.get({ action: 'ideas', key: kris }).ideas.find(i => i.id === p.id).team.invites.length, 1);
+  assert.equal(r = t.get({ action: 'ideas', private: '1', key: kris }).ideas.find(i => i.id === p.id).team.invites.length, 1);
   // The invite list: members with an account, by account ID and roster name only; never yourself, Alumni-free, nothing else.
-  const pool = t.get({ action: 'ideas', key: kris }).invitable; assert.deepEqual(pool.map(m => m.name).sort(), ['Ana Lopez', 'Lora Park']);
-  assert.deepEqual(Object.keys(pool[0]).sort(), ['id', 'name']); assert.equal(t.get({ action: 'ideas', key: 'Coord-123' }).invitable.length, 0);
+  const pool = t.get({ action: 'ideas', private: '1', key: kris }).invitable; assert.deepEqual(pool.map(m => m.name).sort(), ['Ana Lopez', 'Lora Park']);
+  assert.deepEqual(Object.keys(pool[0]).sort(), ['id', 'name']); assert.equal(t.get({ action: 'ideas', private: '1', key: 'Coord-123' }).invitable.length, 0);
   // 7. The invitee sees only what they need to decide: no project in the list, no discussion, a short summary.
-  let L = t.get({ action: 'ideas', key: lora }); assert.ok(!L.ideas.some(i => i.id === p.id)); assert.equal(L.invites.length, 1);
+  let L = t.get({ action: 'ideas', private: '1', key: lora }); assert.ok(!L.ideas.some(i => i.id === p.id)); assert.equal(L.invites.length, 1);
   const inv = L.invites[0]; assert.equal(inv.title, 'Secret car seat swap'); assert.equal(inv.from, 'Kristin Jenkins'); assert.equal(inv.note, 'Want to film this with me?');
   assert.deepEqual(Object.keys(inv).sort(), ['basedOn', 'from', 'id', 'ideaId', 'note', 'owner', 'pitch', 'sent', 'series', 'stage', 'title']);
   assert.equal(t.post({ action: 'discussion-list', key: lora, ideaId: p.id }).ok, false);
-  assert.equal(t.get({ action: 'ideas', key: ana }).invites.length, 0); // nobody else sees it
+  assert.equal(t.get({ action: 'ideas', private: '1', key: ana }).invites.length, 0); // nobody else sees it
   assert.equal(team(ana, { action: 'team-answer', id: p.id, invite: inv.id, answer: 'accept' }).ok, false); // only the invitee answers
   // 8. Accept (twice changes nothing): now a collaborator, with the discussion.
   r = team(lora, { action: 'team-answer', id: p.id, invite: inv.id, answer: 'accept' }); assert.equal(r.ok, true); assert.equal(r.idea.role, 'collaborator');
   assert.equal(team(lora, { action: 'team-answer', id: p.id, invite: inv.id, answer: 'accept' }).already, 'accepted');
-  assert.equal(t.get({ action: 'ideas', key: kris }).ideas.find(i => i.id === p.id).team.members.length, 1);
+  assert.equal(t.get({ action: 'ideas', private: '1', key: kris }).ideas.find(i => i.id === p.id).team.members.length, 1);
   assert.ok(ids(lora).includes(p.id)); assert.equal(t.post({ action: 'discussion-list', key: lora, ideaId: p.id }).ok, true);
-  assert.deepEqual(t.get({ action: 'ideas', key: lora }).ideas.find(i => i.id === p.id).team.invites, []); // pending invites: managers only
+  assert.deepEqual(t.get({ action: 'ideas', private: '1', key: lora }).ideas.find(i => i.id === p.id).team.invites, []); // pending invites: managers only
   r = team(kris, { action: 'team-invite', id: p.id, to: ['Lora Park'] }); assert.match(r.error, /already on the team/);
   // 9. Collaborators can't change details, invite, manage, delete, lead or change visibility.
   assert.match(save(lora, { id: p.id, title: 'Renamed' }).error, /owner/);
@@ -1160,39 +1165,79 @@ console.log('PASS: Photo Bucket contributors: signed-in account, roster for coor
   assert.match(t.post({ action: 'idea-delete', key: lora, id: p.id }).error, /owner/);
   assert.equal(t.post({ action: 'idea-lead', key: lora, id: p.id }).ok, false);
   // 10. Decline and withdraw.
-  team(kris, { action: 'team-invite', id: p.id, to: [pool.find(m => m.name === 'Ana Lopez').id] }); let A = t.get({ action: 'ideas', key: ana }).invites[0];
+  team(kris, { action: 'team-invite', id: p.id, to: [pool.find(m => m.name === 'Ana Lopez').id] }); let A = t.get({ action: 'ideas', private: '1', key: ana }).invites[0];
   assert.equal(team(ana, { action: 'team-answer', id: p.id, invite: A.id, answer: 'decline' }).answered, 'declined'); assert.ok(!ids(ana).includes(p.id));
-  team(kris, { action: 'team-invite', id: p.id, to: ['Ana Lopez'] }); A = t.get({ action: 'ideas', key: ana }).invites[0];
+  team(kris, { action: 'team-invite', id: p.id, to: ['Ana Lopez'] }); A = t.get({ action: 'ideas', private: '1', key: ana }).invites[0];
   assert.equal(team(kris, { action: 'team-change', id: p.id, op: 'withdraw', invite: A.id }).ok, true);
-  assert.equal(t.get({ action: 'ideas', key: ana }).invites.length, 0); assert.match(team(ana, { action: 'team-answer', id: p.id, invite: A.id, answer: 'accept' }).error, /withdrawn/);
+  assert.equal(t.get({ action: 'ideas', private: '1', key: ana }).invites.length, 0); assert.match(team(ana, { action: 'team-answer', id: p.id, invite: A.id, answer: 'accept' }).error, /withdrawn/);
   // 11. Leave and remove: access ends at once, including your own old comments.
   const lid = t.post({ action: 'discussion-add', key: lora, ideaId: p.id, body: 'Lora idea' });
   assert.equal(team(lora, { action: 'team-change', id: p.id, op: 'leave' }).ok, true);
   assert.ok(!ids(lora).includes(p.id)); assert.equal(t.post({ action: 'discussion-list', key: lora, ideaId: p.id }).ok, false);
   assert.equal(lid.ok, true); const lcid = lid.comment.id;
   assert.equal(t.post({ action: 'discussion-edit', key: lora, id: lcid, body: 'edited after leaving' }).ok, false);
-  team(kris, { action: 'team-invite', id: p.id, to: ['Lora Park'] }); const L2 = t.get({ action: 'ideas', key: lora }).invites[0];
+  team(kris, { action: 'team-invite', id: p.id, to: ['Lora Park'] }); const L2 = t.get({ action: 'ideas', private: '1', key: lora }).invites[0];
   team(lora, { action: 'team-answer', id: p.id, invite: L2.id, answer: 'accept' }); assert.ok(ids(lora).includes(p.id));
-  const loraId = t.get({ action: 'ideas', key: kris }).ideas.find(i => i.id === p.id).team.members[0].id;
+  const loraId = t.get({ action: 'ideas', private: '1', key: kris }).ideas.find(i => i.id === p.id).team.members[0].id;
   assert.equal(team(kris, { action: 'team-change', id: p.id, op: 'remove', member: loraId }).ok, true); assert.ok(!ids(lora).includes(p.id));
   assert.match(team(kris, { action: 'team-change', id: p.id, op: 'leave' }).error, /own this project/);
   // 12. A linked private project from a shared idea: the shared idea is untouched; attribution kept; the base must be shared.
-  const before = JSON.stringify(t.get({ action: 'ideas', key: lora }).ideas.find(i => i.id === shared.id));
+  const before = JSON.stringify(t.get({ action: 'ideas', private: '1', key: lora }).ideas.find(i => i.id === shared.id));
   r = save(ana, { title: 'My take on the fold race', visibility: 'private', basedOn: shared.id, requestId: 'rq9' }); assert.equal(r.ok, true);
   assert.equal(r.idea.basedOn, shared.id); assert.equal(r.idea.origin.title, 'Stroller fold race'); assert.equal(r.idea.team.owner.name, 'Ana Lopez');
-  assert.equal(JSON.stringify(t.get({ action: 'ideas', key: lora }).ideas.find(i => i.id === shared.id)), before);
+  assert.equal(JSON.stringify(t.get({ action: 'ideas', private: '1', key: lora }).ideas.find(i => i.id === shared.id)), before);
   assert.equal(save(ana, { title: 'Nested', visibility: 'private', basedOn: p.id }).ok, false); // can't build on someone's private project
   // 13. Casting calls never carry a private project's link to others.
   r = t.post({ action: 'call-save', key: kris, call: { title: 'Need a car seat swap', description: 'Film a swap', instructions: 'Send a clip', ideaId: p.id } }); assert.equal(r.ok, true, JSON.stringify(r));
   for (const k of [lora, kris]) assert.equal(t.get({ action: 'casting', key: k }).calls.find(x => x.title === 'Need a car seat swap').ideaId, ''); // the call's text stands on its own
   r = t.post({ action: 'call-save', key: kris, call: { title: 'Fold race cast', description: 'Fold', instructions: 'Send a clip', ideaId: shared.id } }); assert.equal(r.ok, true);
   assert.equal(t.get({ action: 'casting', key: lora }).calls.find(x => x.title === 'Fold race cast').ideaId, shared.id); // shared links unchanged
-  assert.equal(t.get({ action: 'ideas', key: kris }).ideas.find(i => i.id === p.id).stage, 'idea'); // a call doesn't move a private project
+  assert.equal(t.get({ action: 'ideas', private: '1', key: kris }).ideas.find(i => i.id === p.id).stage, 'idea'); // a call doesn't move a private project
   // 14. Signed out, the shared password and wrong keys get nothing new; shared ideas keep their lead rules.
-  assert.equal(t.get({ action: 'ideas', key: 'nope' }).locked, true);
+  assert.equal(t.get({ action: 'ideas', private: '1', key: 'nope' }).locked, true);
   assert.equal(t.post({ action: 'team-invite', key: 'shared-test-pass', id: p.id, to: ['Ana Lopez'] }).ok, false);
   assert.equal(t.post({ action: 'idea-lead', key: lora, id: shared.id }).ok, true); // self-service leading on shared ideas unchanged
   // Owner deletes: gone for the coordinator too.
   assert.equal(t.post({ action: 'idea-delete', key: kris, id: p.id }).ok, true); assert.ok(!ids('Coord-123').includes(p.id));
 }
+// The switch (PRIVATE_PROJECTS) and the 20-person limit.
+{
+  const props = { MENTOR_PASSCODE: 'shared-test-pass', COORDINATOR_PASSCODE: 'Coord-123' }, t = boot(props), coord = { key: 'Coord-123', coordKey: 'Coord-123', coordName: 'Sarah' };
+  const names = Array.from({ length: 24 }, (_, n) => 'Member' + String.fromCharCode(65 + n) + ' Test');
+  t.post({ action: 'admin-seed', ...coord, members: names.map(name => ({ name })) });
+  const keys = names.map((name, n) => t.post({ action: 'account-setup', agreed: true, key: 'shared-test-pass', name, password: 'pass-word-' + n }).key);
+  const [own, ...rest] = keys, sw = v => t.ctx.PropertiesService.getScriptProperties().setProperty('PRIVATE_PROJECTS', v);
+  // Off (the default after deploy): no private project and no invitation, whatever a direct request says.
+  let r = t.post({ action: 'idea-save', key: own, idea: { title: 'Too early', visibility: 'private', requestId: 'e1' } });
+  assert.equal(r.ok, false); assert.match(r.error, /aren’t open yet/);
+  assert.equal(t.get({ action: 'ideas', private: '1', key: own }).privateProjects, false);
+  assert.ok(!t.get({ action: 'ideas', private: '1', key: 'Coord-123' }).ideas.some(i => i.title === 'Too early'));
+  assert.equal(t.post({ action: 'idea-save', key: own, idea: { title: 'Shared still works' } }).ok, true);
+  sw('on'); assert.equal(t.get({ action: 'ideas', private: '1', key: own }).privateProjects, true);
+  const p = t.post({ action: 'idea-save', key: own, idea: { title: 'Big team', visibility: 'private', requestId: 'b1' } }).idea;
+  const pool = t.get({ action: 'ideas', private: '1', key: own }).invitable, idOf = n => pool.find(m => m.name === names[n]).id;
+  const invite = (from, to) => t.post({ action: 'team-invite', key: own, id: p.id, to: Array.from({ length: to - from }, (_, k) => idOf(from + k)) });
+  // 20 people in all, the owner included: 19 places, and waiting invitations hold them.
+  for (const [a, b] of [[1, 9], [9, 17]]) assert.equal(invite(a, b).ok, true);
+  r = invite(17, 21); assert.equal(r.ok, false); assert.equal(r.left, 3); assert.match(r.error, /3 places left/);
+  assert.equal(invite(17, 20).ok, true); // 19 waiting = full
+  r = invite(20, 21); assert.equal(r.full, true); assert.match(r.error, /This project is full: 20 people, including you/);
+  // Everyone accepts (one after another under the lock, as simultaneous requests are): never more than 20.
+  for (let n = 1; n < 20; n++) { const k = keys[n], inv = t.get({ action: 'ideas', private: '1', key: k }).invites[0]; assert.equal(t.post({ action: 'team-answer', key: k, id: p.id, invite: inv.id, answer: 'accept' }).ok, true); }
+  let team = t.get({ action: 'ideas', private: '1', key: own }).ideas.find(i => i.id === p.id).team; assert.equal(1 + team.members.length, 20);
+  assert.equal(invite(20, 21).full, true);
+  // Removing someone frees a place; a decline or withdrawal releases the place its invitation held.
+  t.post({ action: 'team-change', key: own, id: p.id, op: 'remove', member: team.members[0].id });
+  assert.equal(invite(20, 21).ok, true); assert.equal(invite(21, 22).full, true);
+  const w = t.get({ action: 'ideas', private: '1', key: keys[20] }).invites[0];
+  assert.equal(t.post({ action: 'team-answer', key: keys[20], id: p.id, invite: w.id, answer: 'decline' }).ok, true); assert.equal(invite(21, 22).ok, true);
+  const w2 = t.get({ action: 'ideas', private: '1', key: own }).ideas.find(i => i.id === p.id).team.invites[0];
+  assert.equal(t.post({ action: 'team-change', key: own, id: p.id, op: 'withdraw', invite: w2.id }).ok, true); assert.equal(invite(22, 23).ok, true);
+  // Off again: no new projects or invitations, but the team keeps its project and can still answer and leave.
+  sw('off'); assert.match(invite(23, 24).error, /aren’t open yet/);
+  assert.ok(t.get({ action: 'ideas', private: '1', key: keys[5] }).ideas.some(i => i.id === p.id));
+  const last = t.get({ action: 'ideas', private: '1', key: keys[22] }).invites[0]; assert.equal(t.post({ action: 'team-answer', key: keys[22], id: p.id, invite: last.id, answer: 'accept' }).ok, true);
+  assert.equal(t.post({ action: 'team-change', key: keys[5], id: p.id, op: 'leave' }).ok, true);
+}
+console.log('PASS: Private projects: off until PRIVATE_PROJECTS=on, older pages get nothing private, 20 people including the owner');
 console.log('PASS: Private projects: owner/collaborator/coordinator access on every read and write, invitations, leave and remove, linked projects, no private activity or links');

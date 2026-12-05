@@ -234,11 +234,24 @@ Private thread content is never copied to the public page. Videos still go throu
 Members can keep an idea private and work on it with people they invite. It reuses the Ideas sheet, the idea dialog, the creative discussion and the ideas endpoint; there are no new sheets, columns or pages.
 
 - **What makes it private:** `visibility: 'private'` and a `team` ({ owner, members, invites }, by account ID) inside the idea's JSON. Only the server sets them: `idea-save` ignores both, and the `team-invite`, `team-answer` and `team-change` actions change the team.
-- **Who sees it:** its owner, accepted collaborators and coordinators (`canSee` in `apps-script/upload.gs`, checked on every idea, discussion, casting and team request). Everyone else gets "not found". Pending invitees get a short summary (title, who, note) in the `ideas` reply's `invites`, and nothing else.
-- **Kept out of shared places:** the Idea Bank grid, production board, discussion counts, the shared activity feed and casting-call links. A casting call can't link to a private project in this release.
+- **Who sees it:** its owner, accepted collaborators and authorized coordinators (`canSee` in `apps-script/upload.gs`, checked on every idea, discussion, casting and team request). Everyone else gets "not found", even with a known ID. Pending invitees get a short summary (title, who, note) in the `ideas` reply's `invites`, and nothing else. Coordinators see every private project for oversight but aren't on its team, aren't invited and don't get it in My active projects.
+- **What members are told:** "Private collaboration: This project is visible only to you, your accepted collaborators and authorized Creators Club coordinators."
+- **Kept out of shared places:** the Idea Bank grid, production board, discussion counts, the shared activity feed and casting-call links. A casting call can't link to a private project in this release. Sharing a private project to the Idea Bank isn't built (deferred).
+- **Older pages:** only a page that sends `private=1` with `?action=ideas` receives private projects. A cached older page gets exactly the reply it always did, so it can't show or save over one.
+- **Team size:** 20 people in all, the owner included. A waiting invitation holds a place; declining or withdrawing frees it. Checked on the server under the script lock.
 - **Adding an idea** offers Share with the Idea Bank (the default), Keep it private, or Keep it private and invite people. **On a shared idea**, its owner or lead sees *Invite collaborators* and everyone else *Work on this privately*; both start a new private project linked by `basedOn`, and the shared idea stays as it is.
-- **Leaving or being removed** ends access on the next request. Unsaved form text stays in memory for the tab only and is cleared on sign-out; nothing private is written to the device.
-- **Deploy order:** deploy `apps-script/upload.gs` first, check that shared ideas and discussions still work, then publish the page. The old page never sends `visibility`, so nothing private can be created until the new page is live.
+- **Leaving or being removed** ends access on the next request. Unsaved form text stays in memory for the tab only. Signing out, or signing in as someone else, clears everything loaded for the last account; nothing private is written to the device.
+
+### Turning it on, and rolling back
+
+The switch is the script property `PRIVATE_PROJECTS`. Until it is `on`, the server refuses to start a private project or send an invitation, whatever a request says, and the page offers neither.
+
+1. Deploy `apps-script/upload.gs` as a new version of the existing web app deployment (same URL). Leave `PRIVATE_PROJECTS` unset.
+2. Check that shared ideas, discussions, casting calls and the activity feed work as before.
+3. Publish the page (merge to main and push).
+4. Set `PRIVATE_PROJECTS` to `on` in Project Settings → Script properties. Nothing needs redeploying.
+
+**Rollback.** To stop new private projects, set `PRIVATE_PROJECTS` to `off`: existing teams keep their projects and can still answer, leave and remove. To undo the page, revert its commits and push; the older page never receives private projects. **Once a private project exists, never roll the web app back to a version from before this change:** those versions send every idea to every member. If the server must go back, first move private rows out of the Ideas sheet, or roll back only to a version that includes this change.
 
 ## B-roll library sync
 

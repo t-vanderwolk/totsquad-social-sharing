@@ -1965,7 +1965,7 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   const P = boot(null, false, store);
   P.run(require('node:fs').readFileSync(root + '/club.js', 'utf8'));
   P.ctx.document.getElementById = id => P.el('#' + id);
-  P.run(`invitable = [{ id: 'a2', name: 'Ana Lopez' }, { id: 'a3', name: 'Dee Park' }, { id: 'a4', name: 'Lora Park' }]`);
+  P.run(`invitable = [{ id: 'a2', name: 'Ana Lopez' }, { id: 'a3', name: 'Dee Park' }, { id: 'a4', name: 'Lora Park' }]; privateOpen = true;`);
   const shared = { id: 'sh-1', title: 'Fold Race', series: 'reels', stage: 'idea', summary: 'Who folds fastest?', credit: ['Lora'], date: '2026-12-01' };
   const own = { id: 'pv-1', title: 'Secret Swap', series: 'reels', stage: 'idea', summary: 'Our pitch', credit: ['Kristin Smith'], visibility: 'private', role: 'owner',
     basedOn: 'sh-1', origin: { id: 'sh-1', title: 'Fold Race', credit: ['Lora'] }, team: { owner: { id: 'a1', name: 'Kristin Smith' }, members: [{ id: 'a2', name: 'Ana Lopez', joined: '' }], invites: [{ id: 'inv-9', to: { id: 'a3', name: 'Dee Park' }, by: { id: 'a1', name: 'Kristin Smith' }, sent: '2026-12-04T10:00:00Z' }] } };
@@ -1983,7 +1983,7 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   P.run(`liveIdeas[0].lead = 'Kristin Smith'; openPanel('idea',{id:'sh-1'})`); assert.match(P.html('#modal-body'), /data-invite="1">Invite collaborators</); P.run(`liveIdeas[0].lead = ''`);
   // 3. The project view: Private, the team, a team discussion; no lead button, no casting call, no production thread set-up.
   P.run("openPanel('idea',{id:'pv-1'})"); h = P.html('#modal-body');
-  assert.match(h, /chip private">Private</); assert.match(h, /Only the team and Creators Club coordinators can see/); assert.match(h, /Builds on <button[^>]*data-id="sh-1">“Fold Race”<\/button> from the Idea Bank, an idea by Lora/);
+  assert.match(h, /chip private">Private</); assert.match(h, /<p class="private-note">Private collaboration: This project is visible only to you, your accepted collaborators and authorized Creators Club coordinators\.<\/p>/); assert.match(h, /Builds on <button[^>]*data-id="sh-1">“Fold Race”<\/button> from the Idea Bank, an idea by Lora/);
   assert.match(h, /Ana Lopez<\/strong>[^]*Collaborator[^]*data-team-op="remove"/); assert.match(h, /Dee Park[^]*Invited Dec 4, waiting[^]*data-team-op="withdraw"/);
   assert.match(h, /data-action="team-invite" data-id="pv-1"/); assert.match(h, /Team discussion/); assert.match(h, />Edit project</);
   assert.doesNotMatch(h, /data-idea-lead|data-action="call-new"|Set up the production thread|Leave project/);
@@ -2024,6 +2024,22 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   P.run(`teamInvites = []; renderDashboard();`); assert.doesNotMatch(P.html('#club-dash'), /Collaboration invitations/); // only when one is waiting
   // 7. My ideas: private projects by stage, labelled.
   P.run("openPanel('my-ideas',{})"); h = P.html('#modal-body'); assert.match(h, /Secret Swap<\/strong><span>Private · You lead/); assert.match(h, /Team Car Seat<\/strong><span>Private · You collaborate/);
+  // Capacity: shown to the owner, counting the owner and waiting invitations (20 in all).
+  assert.match(P.run("placesLine(findIdea('pv-1'))"), /^17 of 20 places left, counting you and anyone with an invitation waiting/);
+  // 9. With the server's switch off: no way to start private work or invite, but existing projects still open, with Leave.
+  P.run(`privateOpen = false`);
+  P.run("openPanel('idea-new',{})"); assert.doesNotMatch(P.html('#modal-body'), /name="ie-vis"/);
+  P.run("openPanel('idea',{id:'sh-1'})"); assert.doesNotMatch(P.html('#modal-body'), /idea-private|Work on this privately/);
+  P.run("openPanel('idea',{id:'pv-1'})"); assert.doesNotMatch(P.html('#modal-body'), /data-action="team-invite"/); assert.match(P.html('#modal-body'), /visible only to you, your accepted collaborators and authorized Creators Club coordinators/);
+  P.run("openPanel('idea',{id:'pv-2'})"); assert.match(P.html('#modal-body'), /data-team-op="leave"/);
+  P.run(`privateOpen = true`);
+  // The page asks for private records explicitly; older pages never do, so they never receive them.
+  assert.match(require('node:fs').readFileSync(root + '/script.js', 'utf8'), /\?action=ideas&private=1&key=/);
+  // 10. Signing in as someone else clears what the last account loaded before anything new arrives.
+  P.ctx.fetch = () => new Promise(() => {}); P.ctx.document.documentElement = { classList: { remove() {}, add() {}, toggle() {} } };
+  try { P.run("finishSignin({ key: 'acct.other.secretsecretsecretsecretsecr', name: 'Lora Park' })"); } catch (e) { /* the rest of sign-in needs a fuller page */ }
+  assert.equal(P.run('liveIdeas'), null); assert.equal(P.run('teamInvites.length'), 0); assert.equal(P.run('invitable.length'), 0);
+  P.run(`liveIdeas = ${JSON.stringify([shared, own, joined])}; teamInvites = [{ id:'inv-1' }];`);
   // 8. Sign-out drops everything loaded for the account at once.
   P.ctx.location.href = ''; P.ctx.document.documentElement = { classList: { remove() {} } }; P.run("signOut()");
   assert.equal(P.run('liveIdeas'), null); assert.equal(P.run('teamInvites.length'), 0); assert.equal(P.run('Object.keys(ideaDrafts).length'), 0);
