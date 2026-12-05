@@ -2599,3 +2599,42 @@ button.reel-snap{border:0;font:inherit;color:inherit;cursor:zoom-in}
 .club-logged h4{margin:0 0 var(--s2);font-size:14px;color:var(--plum-ink)}
 /* This week fills the row when there are no deadlines to show. */
 .info-row:has(#deadlines-box[hidden]){grid-template-columns:1fr}
+
+/* ---------- Private projects (Dec 5, 2026): reuse the idea dialog; one quiet marker for "private" ---------- */
+.chip.private{background:var(--plum-ink);color:var(--white)}
+.private-note{margin:var(--s3) 0;padding:var(--s3) var(--s4);border-radius:var(--r-sm);background:var(--linen);font-size:14px;color:var(--plum-ink)}
+.vis-choice{border:0;margin:0 0 var(--s4);padding:0;display:grid;gap:var(--s2)}
+.vis-choice legend{font-weight:700;color:var(--plum-ink);margin-bottom:var(--s2)}
+.vis-opt{margin:0;display:flex;gap:var(--s3);align-items:flex-start;padding:var(--s3) var(--s4);border:1px solid var(--line);border-radius:var(--r-sm);background:var(--white);cursor:pointer;font-weight:400}
+.vis-opt input{width:auto;margin-top:4px;accent-color:var(--plum)}
+.vis-opt strong{display:block;color:var(--plum-ink)}
+.vis-opt small{display:block;color:var(--muted);font-size:13px;line-height:1.45}
+.vis-opt:has(input:checked){border-color:var(--plum);box-shadow:inset 0 0 0 1px var(--plum);background:var(--lavender)}
+.vis-opt:has(input:focus-visible){outline:2px solid var(--plum);outline-offset:2px}
+.linked-note,.draft-note{background:var(--teal-soft);border-radius:var(--r-sm);padding:var(--s3) var(--s4);margin:0 0 var(--s4);font-size:14px;color:var(--plum-ink)}
+.linked-note p{margin:0}.linked-note p+p{margin-top:var(--s2)}
+.draft-note{background:var(--peach)}
+.private-start{margin:var(--s5) 0 0;padding:var(--s4) var(--s5);border:1px dashed var(--line);border-radius:var(--r-sm)}
+.private-start h3{margin:0 0 var(--s2);font-size:16px}
+.private-start p{margin:0 0 var(--s2)}
+.team{margin:var(--s4) 0;padding:var(--s4) var(--s5);border-radius:var(--r-sm);background:var(--white);border:1px solid var(--line)}
+.team h3{margin:0 0 var(--s3)}
+.team .field-help{margin:var(--s3) 0 0}
+.detail .team-list{list-style:none;margin:0 0 var(--s3);padding:0;display:grid;font-size:15px}
+.detail .team-list li{margin:0}
+.team-list li{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s3);padding:var(--s2) 0;border-top:1px solid var(--line-soft)}
+.team-list li:first-child{border-top:0}
+.team-list li>span:first-child{flex:1 1 12rem}
+.team-what{font-size:13px;color:var(--muted)}
+.team-list .text-button{min-height:2.25rem;font-size:14px}
+.ti-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(12rem,1fr));gap:var(--s2) var(--s4);max-height:16rem;overflow:auto;padding:var(--s1) 0}
+.ti-people{border:0;margin:0;padding:0}
+.ti-people legend{font-weight:700;color:var(--plum-ink);margin-bottom:var(--s2)}
+.invite-review h3{margin:var(--s3) 0 var(--s2)}
+.invite-note{margin:var(--s4) 0;padding:var(--s3) var(--s4);border-left:4px solid var(--teal);background:var(--teal-soft);border-radius:0 var(--r-sm) var(--r-sm) 0}
+.invite-note p{margin:0}.invite-note cite{display:block;margin-top:var(--s1);font-size:13px;font-style:normal;color:var(--muted)}
+.club-invites{border-color:var(--plum)}
+.club-invites .proj-links{align-items:center;gap:var(--s2) var(--s3);margin-top:var(--s2)}
+.club-invites .proj-links .button{min-height:2.5rem;padding-top:0;padding-bottom:0}
+.ti-list .check{margin:0;font-weight:600}
+.proj-tags{display:inline-flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}

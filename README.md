@@ -229,6 +229,17 @@ threads go to the standalone site, where members sign in once on that browser.
 Open casting calls are for every Tot Squad specialist, so their filming directions must stay complete on the casting call itself.
 Private thread content is never copied to the public page. Videos still go through the casting call's upload.
 
+## Private projects (Dec 2026)
+
+Members can keep an idea private and work on it with people they invite. It reuses the Ideas sheet, the idea dialog, the creative discussion and the ideas endpoint; there are no new sheets, columns or pages.
+
+- **What makes it private:** `visibility: 'private'` and a `team` ({ owner, members, invites }, by account ID) inside the idea's JSON. Only the server sets them: `idea-save` ignores both, and the `team-invite`, `team-answer` and `team-change` actions change the team.
+- **Who sees it:** its owner, accepted collaborators and coordinators (`canSee` in `apps-script/upload.gs`, checked on every idea, discussion, casting and team request). Everyone else gets "not found". Pending invitees get a short summary (title, who, note) in the `ideas` reply's `invites`, and nothing else.
+- **Kept out of shared places:** the Idea Bank grid, production board, discussion counts, the shared activity feed and casting-call links. A casting call can't link to a private project in this release.
+- **Adding an idea** offers Share with the Idea Bank (the default), Keep it private, or Keep it private and invite people. **On a shared idea**, its owner or lead sees *Invite collaborators* and everyone else *Work on this privately*; both start a new private project linked by `basedOn`, and the shared idea stays as it is.
+- **Leaving or being removed** ends access on the next request. Unsaved form text stays in memory for the tab only and is cleared on sign-out; nothing private is written to the device.
+- **Deploy order:** deploy `apps-script/upload.gs` first, check that shared ideas and discussions still work, then publish the page. The old page never sends `visibility`, so nothing private can be created until the new page is live.
+
 ## B-roll library sync
 
 The B-roll page lists approved clips straight from Google Drive, so nothing in this repo changes when a clip is approved.

@@ -1957,3 +1957,75 @@ console.log('PASS: Squad Scrapbook signed in and out: full names only from the s
   assert.match(html, /<h2 id="wanted-title">Wanted shots<\/h2>/); assert.match(fs.readFileSync(root + '/b-roll.html', 'utf8'), /<h2 id="wanted-title">Wanted shots<\/h2>/);
 }
 console.log('PASS: navigation and experience, Phase 1: one set of destinations, short menu, anchors kept, Recently logged, Made by the Squad for members, no empty deadlines');
+
+// Private projects (Dec 5, 2026), page side. The server is the gate; these check the page puts private work only where
+// it belongs, says what each action does, never keeps private text on the device, and drops it all on sign-out.
+(async () => {
+  const store = new Map([['totsquad-mentor-key', 'acct.testaccount1.testsecretsecretsecretsecret'], ['totsquad-account-name', 'Kristin Smith'], ['totsquad-account-claim', 'Kristin']]);
+  const P = boot(null, false, store);
+  P.run(require('node:fs').readFileSync(root + '/club.js', 'utf8'));
+  P.ctx.document.getElementById = id => P.el('#' + id);
+  P.run(`invitable = [{ id: 'a2', name: 'Ana Lopez' }, { id: 'a3', name: 'Dee Park' }, { id: 'a4', name: 'Lora Park' }]`);
+  const shared = { id: 'sh-1', title: 'Fold Race', series: 'reels', stage: 'idea', summary: 'Who folds fastest?', credit: ['Lora'], date: '2026-12-01' };
+  const own = { id: 'pv-1', title: 'Secret Swap', series: 'reels', stage: 'idea', summary: 'Our pitch', credit: ['Kristin Smith'], visibility: 'private', role: 'owner',
+    basedOn: 'sh-1', origin: { id: 'sh-1', title: 'Fold Race', credit: ['Lora'] }, team: { owner: { id: 'a1', name: 'Kristin Smith' }, members: [{ id: 'a2', name: 'Ana Lopez', joined: '' }], invites: [{ id: 'inv-9', to: { id: 'a3', name: 'Dee Park' }, by: { id: 'a1', name: 'Kristin Smith' }, sent: '2026-12-04T10:00:00Z' }] } };
+  const joined = { id: 'pv-2', title: 'Team Car Seat', series: 'reels', stage: 'filming', summary: 'x', credit: ['Ana Lopez'], visibility: 'private', role: 'collaborator', team: { owner: { id: 'a2', name: 'Ana Lopez' }, members: [{ id: 'a1', name: 'Kristin Smith' }], invites: [] } };
+  P.run(`liveIdeas = ${JSON.stringify([shared, own, joined])}; teamInvites = [{ id:'inv-1', ideaId:'pv-7', title:'Stroller <Secrets>', series:'reels', stage:'idea', pitch:'A pitch', from:'Lora Park', owner:'Lora Park', note:'Film it with me?', sent:'2026-12-05T09:00:00Z', basedOn:'' }]; renderIdeas();`);
+  // 1. Never in the shared Idea Bank, its counts or the production board.
+  assert.match(P.html('#idea-grid'), /Fold Race/); assert.doesNotMatch(P.html('#idea-grid'), /Secret Swap|Team Car Seat/);
+  assert.match(P.el('#idea-summary').textContent, /^1 ideas? /);
+  assert.doesNotMatch(JSON.stringify(P.run('productionItems()')), /Team Car Seat/);
+  // 2. A shared idea someone else suggested: "Work on this privately", clearly a new linked project; your existing one is linked.
+  P.run("openPanel('idea',{id:'sh-1'})"); let h = P.html('#modal-body');
+  assert.match(h, /data-action="idea-private" data-base="sh-1">Work on this privately</); assert.match(h, /This creates a new project; this idea, its credit and its discussion stay/);
+  assert.match(h, /Your private project: <button[^>]*data-id="pv-1">Secret Swap/);
+  // An owner or lead of a shared idea sees "Invite collaborators" instead.
+  P.run(`liveIdeas[0].lead = 'Kristin Smith'; openPanel('idea',{id:'sh-1'})`); assert.match(P.html('#modal-body'), /data-invite="1">Invite collaborators</); P.run(`liveIdeas[0].lead = ''`);
+  // 3. The project view: Private, the team, a team discussion; no lead button, no casting call, no production thread set-up.
+  P.run("openPanel('idea',{id:'pv-1'})"); h = P.html('#modal-body');
+  assert.match(h, /chip private">Private</); assert.match(h, /Only the team and Creators Club coordinators can see/); assert.match(h, /Builds on <button[^>]*data-id="sh-1">“Fold Race”<\/button> from the Idea Bank, an idea by Lora/);
+  assert.match(h, /Ana Lopez<\/strong>[^]*Collaborator[^]*data-team-op="remove"/); assert.match(h, /Dee Park[^]*Invited Dec 4, waiting[^]*data-team-op="withdraw"/);
+  assert.match(h, /data-action="team-invite" data-id="pv-1"/); assert.match(h, /Team discussion/); assert.match(h, />Edit project</);
+  assert.doesNotMatch(h, /data-idea-lead|data-action="call-new"|Set up the production thread|Leave project/);
+  P.run("openPanel('idea',{id:'pv-2'})"); h = P.html('#modal-body'); // a collaborator: Leave, nothing to manage, no pending invites
+  assert.match(h, /data-team-op="leave"/); assert.doesNotMatch(h, /Edit project|Delete project|data-action="team-invite"|data-team-op="remove"|Invited/);
+  assert.match(h, /You collaborate/);
+  // 4. Add an idea: three clear choices, shared by default; no lead for private work.
+  P.run("openPanel('idea-new',{})"); h = P.html('#modal-body');
+  assert.match(h, /value="shared" checked><span><strong>Share with the Idea Bank/); assert.match(h, /value="private"><span><strong>Keep it private</); assert.match(h, /value="invite"><span><strong>Keep it private and invite people/);
+  assert.match(h, /Nothing is sent until you press Send invitations/); assert.match(h, />Add idea</);
+  // 5. Starting private work: one request ID however many times you press Save; no lead, credit or team from the page; nothing on the device.
+  const sent = []; P.ctx.__sent = sent;
+  P.run(`uploadRequest = async req => { globalThis.__sent.push(JSON.parse(JSON.stringify(req))); return { ok: false, error: 'Offline' }; };`);
+  P.run("openPanel('idea-private',{base:'sh-1'})"); h = P.html('#modal-body');
+  assert.match(h, /This starts a new private project<\/strong> linked to “Fold Race”. The Idea Bank idea stays exactly as it is, still credited to Lora/); assert.match(h, />Start private project</);
+  assert.doesNotMatch(h, /name="ie-vis"/);
+  for (const [k, v] of Object.entries({ 'ie-title': 'My fold take', 'ie-series': 'reels', 'ie-lead': 'Lora', 'ie-summary': 'private words', 'ie-concept': '', 'ie-how': '', 'ie-guidance': '', 'ie-notes': '', 'ie-questions': '' })) Object.assign(P.el('#' + k), { value: v });
+  Object.assign(P.el('#ie-save'), { disabled: false, textContent: 'Start private project' });
+  await P.el('#idea-edit-form').onsubmit({ preventDefault() {} }); await P.el('#idea-edit-form').onsubmit({ preventDefault() {} });
+  assert.equal(sent.length, 2); assert.equal(sent[0].idea.visibility, 'private'); assert.equal(sent[0].idea.basedOn, 'sh-1');
+  assert.ok(sent[0].idea.requestId); assert.equal(sent[0].idea.requestId, sent[1].idea.requestId);
+  for (const k of ['lead', 'credit', 'team']) assert.equal(sent[0].idea[k], undefined, k);
+  P.run(`stash()`); assert.ok(store.size >= 3); assert.doesNotMatch(JSON.stringify([...store.values()]), /private words|My fold take/); // never on the device
+  // 6. The invitation card and review: just what you need to decide, escaped; Accept and Decline right there.
+  P.run(`storageSet(UPLOAD_NAME_KEY, 'Kristin Smith'); club = { ok:true, settings:{}, roster:['Kristin Smith'], member:{ name:'Kristin Smith', status:'Active' }, submissions:[], participation:{} }; renderDashboard();`);
+  const d = P.html('#club-dash');
+  assert.ok(d.indexOf('Collaboration invitations') > 0 && d.indexOf('Collaboration invitations') < d.indexOf('My active projects')); // above My active projects
+  assert.match(d, /Stroller &lt;Secrets&gt;/); assert.doesNotMatch(d, /<Secrets>/); assert.match(d, /From Lora Park · Dec 5/);
+  assert.match(d, /data-action="team-review" data-invite="inv-1"/); assert.match(d, /data-invite-answer="accept"/); assert.match(d, /data-invite-answer="decline"/);
+  // My active projects: private work with its role and the Private label; the next step is about developing it together.
+  assert.match(d, /Secret Swap<\/strong><span class="proj-tags"><span class="chip private">Private<\/span>/); assert.match(d, /You lead/); assert.match(d, /Team Car Seat[^]*You collaborate/);
+  assert.match(d, /Develop the concept together in the team discussion/);
+  // The invite picker lists members with accounts by account ID, minus the team and anyone already invited.
+  P.run("openPanel('team-invite',{id:'pv-1'})"); h = P.html('#modal-body');
+  assert.match(h, /value="a4" data-name="Lora Park"> Lora Park/); assert.doesNotMatch(h, /value="a2"|value="a3"|Kristin/);
+  P.run("openPanel('team-review',{invite:'inv-1'})"); h = P.html('#modal-body');
+  assert.match(h, /Lora Park<\/strong> invited you to collaborate on a private project/); assert.match(h, /Film it with me\?/); assert.doesNotMatch(h, /disc-area|Team discussion/);
+  P.run(`teamInvites = []; renderDashboard();`); assert.doesNotMatch(P.html('#club-dash'), /Collaboration invitations/); // only when one is waiting
+  // 7. My ideas: private projects by stage, labelled.
+  P.run("openPanel('my-ideas',{})"); h = P.html('#modal-body'); assert.match(h, /Secret Swap<\/strong><span>Private · You lead/); assert.match(h, /Team Car Seat<\/strong><span>Private · You collaborate/);
+  // 8. Sign-out drops everything loaded for the account at once.
+  P.ctx.location.href = ''; P.ctx.document.documentElement = { classList: { remove() {} } }; P.run("signOut()");
+  assert.equal(P.run('liveIdeas'), null); assert.equal(P.run('teamInvites.length'), 0); assert.equal(P.run('Object.keys(ideaDrafts).length'), 0);
+  console.log('PASS: private projects (page): kept out of the Idea Bank, clear choices, one request per project, invitations, roles, sign-out');
+})().catch(e => { console.error(e); process.exit(1); });

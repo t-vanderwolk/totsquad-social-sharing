@@ -57,11 +57,12 @@ function drawDashboard() {
   const quick = `<div class="club-quick" role="group" aria-label="Quick actions"><button class="button" type="button" data-action="idea-new">Add an idea</button><button class="button secondary" type="button" data-action="call-new">Post a casting call</button>${UPLOAD_ON() ? '<button class="button secondary" type="button" data-action="upload" data-dest="collab">Upload clips</button>' : ''}</div>`;
   const head = `<div class="club-head"><div><h2 id="dash-title">${name ? `Hi, ${escapeHTML(firstName(name))}!` : 'Your Creators Club'}</h2><p>${m ? escapeHTML(memberLine(m)) : 'Your brief, casting calls, ideas and standing, all in one place.'}</p></div>${namePickerHTML('club-name', name ? 'Not you?' : 'Who are you?')}</div>${name ? quick : ''}`;
   if (!name) { box.innerHTML = head + `<p class="quiet">Choose your name to see the current brief and your commitments.</p>`; return; }
-  if (!m || ['Inactive', 'Alumni'].includes(m.status)) { box.innerHTML = head + outsiderCard(m) + `<div class="club-stack">${activeProjectsCard()}${castingCard()}${myIdeasCard()}</div>`; return; }
+  if (!m || ['Inactive', 'Alumni'].includes(m.status)) { box.innerHTML = head + outsiderCard(m) + `<div class="club-stack">${invitationsCard()}${activeProjectsCard()}${castingCard()}${myIdeasCard()}</div>`; return; }
   const part = club.participation || {}, week = part.thisWeek || { stories: 0 }, month = part.thisMonth || { posts: 0 };
   const req = club.settings || {}, need = n => Math.max(0, Number(n) || 0);
   const paused = m.status === 'Paused';
   box.innerHTML = head + `<div class="club-grid"><div class="club-main">
+    ${invitationsCard()}
     ${activeProjectsCard()}
     ${castingCard()}
     <article class="club-card brief-card">${b ? `
@@ -104,6 +105,17 @@ const NEXT_STEP = { idea: 'Develop the working concept, then post a casting call
 // "3 videos", "1 photo", "2 submissions": named by what was actually sent (script.js sentNoun), or what the call asks for.
 const sentCount = (p, v) => typeof sentNoun === 'function' ? sentNoun(p, v.videos || []).n(v.count) : (v.count === 1 ? '1 video' : v.count + ' videos');
 const sentKind = (p, v) => typeof sentNoun === 'function' ? MEDIA[sentNoun(p, v.videos || []).k] : { watch: 'Watch', one: 'video', many: 'videos' };
+// Private projects: they start in the writers' room, so "Next" is about developing it together, not casting.
+const PRIVATE_NEXT = { idea: 'Develop the concept together in the team discussion.', casting: 'Line up who films what in the team discussion.', filming: 'Film your part and share progress in the team discussion.', editing: 'The Reel is being edited. Follow along in the team discussion.' };
+// Collaboration invitations: only when one is waiting. Review shows what you need to decide; nothing more.
+function invitationsCard() {
+  const list = typeof teamInvites !== 'undefined' ? teamInvites : []; if (!list.length) return '';
+  return `<article class="club-card club-invites" id="dash-invites"><p class="club-kicker">Collaboration invitations <span class="count">${list.length}</span></p>
+    <ul class="proj-list">${list.map(v => `<li class="proj-row"><div class="proj-top"><strong>${escapeHTML(v.title)}</strong><span class="chip private">Private</span></div>
+      <span class="quiet">${escapeHTML(['From ' + (v.from || v.owner), dateValid(String(v.sent).slice(0, 10)) ? shortDate(String(v.sent).slice(0, 10)) : ''].filter(Boolean).join(' · '))}</span>
+      <div class="proj-links"><button class="text-button" type="button" data-action="team-review" data-invite="${escapeHTML(v.id)}">Review</button><button class="button" type="button" data-invite-answer="accept" data-invite="${escapeHTML(v.id)}">Accept</button><button class="button secondary" type="button" data-invite-answer="decline" data-invite="${escapeHTML(v.id)}">Decline</button></div></li>`).join('')}</ul>
+  </article>`;
+}
 function activeProjects() {
   if (typeof ideas !== 'function' || typeof liveIdeas === 'undefined' || !liveIdeas) return null; // still loading
   const rows = [], seenCalls = new Set();
@@ -116,6 +128,11 @@ function activeProjects() {
         url ? externalLink(url, 'Production thread', 'text-button') : '',
         call && call.open !== false ? `<button class="text-button" type="button" data-action="cast" data-project="${escapeHTML(call.id)}">Casting call</button>` : '',
         v.count ? `<button class="text-button" type="button" data-action="cast-videos" data-project="${escapeHTML(call.id)}">${sentCount(call, v)} sent in</button>` : ''] });
+  });
+  if (typeof myProjects === 'function') myProjects().filter(i => stageKey(i.stage) !== 'published').forEach(i => {
+    const stage = stageKey(i.stage), url = productionUrl(i);
+    rows.push({ title: i.title, stage, private: true, role: i.role === 'owner' ? 'You lead' : 'You collaborate', next: PRIVATE_NEXT[stage], due: '',
+      links: [`<button class="text-button" type="button" data-action="idea" data-id="${escapeHTML(i.id)}">Open the project</button>`, url ? externalLink(url, 'Production thread', 'text-button') : ''] });
   });
   // Calls you posted (by name: for coordinators every call is "mine" because they can edit any call).
   myCalls().filter(c => !seenCalls.has(c.id) && c.status !== 'closed' && c.open !== false && c.lead && isMe(c.lead)).forEach(c => {
@@ -134,7 +151,7 @@ function activeProjects() {
 function activeProjectsCard() {
   const rows = activeProjects();
   const body = rows === null ? '<p class="quiet" role="status">Loading your projects…</p>'
-    : rows.length ? `<ul class="proj-list">${rows.map(r => `<li class="proj-row"><div class="proj-top"><strong>${escapeHTML(r.title)}</strong><span class="stage stage-${r.stage}">${STAGES[r.stage]}</span></div>
+    : rows.length ? `<ul class="proj-list">${rows.map(r => `<li class="proj-row"><div class="proj-top"><strong>${escapeHTML(r.title)}</strong>${r.private ? `<span class="proj-tags"><span class="chip private">Private</span><span class="stage stage-${r.stage}">${STAGES[r.stage]}</span></span>` : `<span class="stage stage-${r.stage}">${STAGES[r.stage]}</span>`}</div>
         <span class="quiet">${escapeHTML([r.role, r.due ? 'Due ' + shortDate(r.due) : ''].filter(Boolean).join(' · '))}</span>
         <p class="proj-next"><span>Next:</span> ${escapeHTML(r.next)}</p><div class="proj-links">${r.links.filter(Boolean).join('')}</div></li>`).join('')}</ul>`
     : `<p class="quiet">Nothing in progress yet. Pick an opportunity below, or lead an idea from the Idea Bank.</p><div class="button-row"><a class="button secondary" href="#dash-casting">Browse opportunities</a><a class="text-button" href="${escapeHTML(pageUrl('ideas.html'))}" data-tool-page="ideas.html" data-label="Idea Bank">Open the Idea Bank</a></div>`;
@@ -156,11 +173,11 @@ function castingCard() {
 // My ideas on the dashboard: your ideas by stage and your casting calls, with the full list one tap away (script.js).
 function myIdeasCard() {
   if (typeof isMine !== 'function') return '';
-  const mine = ideas().filter(isMine), calls = myCalls().filter(c => c.status !== 'closed' && c.open !== false);
+  const mine = (typeof allIdeas === 'function' ? allIdeas() : ideas()).filter(isMine), calls = myCalls().filter(c => c.status !== 'closed' && c.open !== false);
   const waiting = calls.filter(c => c.audience === 'public' && c.review === 'waiting').length, responses = calls.reduce((n, c) => n + (c.responses || 0), 0);
   return `<article class="club-card club-ideas" id="dash-ideas">
     <div class="club-ideas-head"><div><p class="club-kicker">My ideas</p><h3>${mine.length ? plural(mine.length, 'idea') : 'Your ideas live here'}</h3>
-      <p>${mine.length ? 'Credited to you or led by you, from first spark to published Reel.' : liveIdeas ? 'Add an idea, or take the lead on one in the Idea Bank, and it shows up here.' : 'Loading your ideas…'}</p></div>
+      <p>${mine.length ? 'Credited to you, led by you, or private projects you’re on, from first spark to published Reel.' : liveIdeas ? 'Add an idea, or take the lead on one in the Idea Bank, and it shows up here.' : 'Loading your ideas…'}</p></div>
       <div class="button-row"><button class="button secondary" type="button" data-action="my-ideas">Open My ideas</button></div></div>
     <ol class="stage-track" aria-label="Your ideas by stage">${STAGE_ORDER.map(st => `<li class="stage-step stage-step-${st}"><b>${mine.filter(i => stageKey(i.stage) === st).length}</b><span>${STAGES[st]}</span></li>`).join('')}</ol>
     <p class="quiet">${calls.length ? `You have ${plural(calls.length, 'casting call')} open${waiting ? `, ${waiting} waiting for public approval` : ''} · ${plural(responses, 'response')} so far.` : 'You have no casting calls open. Post one to find creators for your idea.'}</p>
