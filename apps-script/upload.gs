@@ -54,6 +54,7 @@ function doPost(e) {
     if (req.action === 'idea-delete') return deleteIdea(req);
     if (req.action === 'idea-build') return addComment({ key: req.key, coordKey: req.coordKey, coordName: req.coordName || req.name, ideaId: req.id, body: req.note }); // older pages: a build-on is now a discussion comment
     if (req.action === 'idea-lead') return leadIdea(req); // take the lead (or co-lead) on an idea, on purpose: commenting never does
+    if (/^team-(invite|answer|change)$/.test(String(req.action))) return teamReply(req); // private projects: invitations and the team
     if (/^discussion-(list|add|edit|delete)$/.test(String(req.action))) return discussionReply(req); // Idea Bank threaded discussion
     if (req.action === 'call-save') return saveCall(req); // post or edit a casting call
     if (req.action === 'call-status') return setCallStatus(req); // close or reopen your casting call
@@ -244,6 +245,66 @@ const ideaLeads = idea => String(idea && idea.lead || '').split(/\s*&\s*/).map(s
 // Leading an idea lets you develop its working concept and production links, but never its original concept or credit.
 function leadsIdea(idea, ed) { return ideaLeads(idea).some(l => sameName(l, ed.name) || sameName(l, ed.roster) || (ed.claimed && sameName(l, ed.claimed))); }
 function creditedTo(idea, ed) { return (idea && idea.credit || []).some(c => sameName(c, ed.name) || sameName(c, ed.roster) || (ed.claimed && sameName(c, ed.claimed))); }
+/* ---------- Private projects (Dec 5, 2026) ----------
+   An idea whose JSON says visibility: 'private' is a private project. The server decides who sees it, on every read
+   and write: its owner, its accepted collaborators and coordinators. Nobody else gets it in the idea list, its
+   discussion, its counts, the activity feed or a casting call. Team identity is the account ID from the sign-in,
+   never a typed name. The team lives in the idea's JSON (team: { owner, members, invites }); idea-save never changes
+   it or the visibility, only the team-* actions below do. Shared Idea Bank ideas keep every rule they had. */
+const isPrivate = i => !!i && i.visibility === 'private';
+function viewerOf(req) {
+  const coord = isCoordinator(req.key) || isCoordinator(req.coordKey), full = accountName(req.key), a = full ? findAccount(full) : null;
+  return { coord: coord, id: a ? String(a.id) : '', full: full || '', name: full ? rosterName(full) : '' };
+}
+function teamOf(i) {
+  const t = (i && i.team) || {};
+  return { owner: t.owner && t.owner.id ? t.owner : null, members: Array.isArray(t.members) ? t.members : [], invites: Array.isArray(t.invites) ? t.invites : [], requestId: t.requestId || '' };
+}
+// owner | collaborator | coordinator | invited | '' (shared ideas: '')
+function teamRole(i, v) {
+  if (!isPrivate(i) || !v) return '';
+  const t = teamOf(i);
+  if (v.id && t.owner && t.owner.id === v.id) return 'owner';
+  if (v.id && t.members.some(m => m.id === v.id)) return 'collaborator';
+  if (v.coord) return 'coordinator';
+  if (v.id && t.invites.some(x => x.status === 'pending' && x.to && x.to.id === v.id)) return 'invited';
+  return '';
+}
+function canSee(i, v) { return !!i && (!isPrivate(i) || ['owner', 'collaborator', 'coordinator'].indexOf(teamRole(i, v)) >= 0); }
+// What a member is sent: shared ideas as they are; private projects with the team as their role allows.
+function ideaOut(i, v) {
+  if (!isPrivate(i)) { const o = Object.assign({}, i); delete o.team; return o; }
+  const role = teamRole(i, v), t = teamOf(i), o = Object.assign({}, i);
+  o.team = { owner: t.owner, members: t.members.map(m => ({ id: m.id, name: m.name, joined: m.joined })),
+    invites: role === 'owner' || role === 'coordinator' ? t.invites.filter(x => x.status === 'pending').map(x => ({ id: x.id, to: x.to, by: x.by, sent: x.sent })) : [] };
+  o.role = role; return o;
+}
+// A pending invitee gets enough to decide, and nothing else: no discussion, references, notes or links.
+function invitesFor(list, v) {
+  if (!v || !v.id) return [];
+  const out = [];
+  list.forEach(i => {
+    if (!isPrivate(i) || teamRole(i, v) !== 'invited') return;
+    const base = i.basedOn ? list.find(x => x.id === i.basedOn && !isPrivate(x)) : null;
+    teamOf(i).invites.filter(x => x.status === 'pending' && x.to && x.to.id === v.id).forEach(x => out.push({
+      id: x.id, ideaId: i.id, title: i.title, series: i.series || '', stage: i.stage || 'idea', pitch: text(i.summary || '').slice(0, 280),
+      from: x.by ? x.by.name : '', owner: teamOf(i).owner ? teamOf(i).owner.name : '', note: x.note || '', sent: x.sent || '', basedOn: base ? base.title : '' }));
+  });
+  return out;
+}
+function ideasReply(p) {
+  const v = viewerOf(p), all = readIdeas(), list = all.filter(i => canSee(i, v)).map(i => ideaOut(i, v));
+  // invitable: who a signed-in member could invite (roster name and account ID only; never emails, markets or hashes)
+  const invitable = v.id ? eligibleMembers().filter(m => m.id !== v.id).map(m => ({ id: m.id, name: m.name })) : [];
+  return reply({ ok: true, ideas: list, counts: discussionCounts(list), invites: invitesFor(all, v), invitable: invitable });
+}
+// Who can be invited: Creators Club roster members (not Alumni) with an account set up, by account ID.
+function eligibleMembers() {
+  const roster = allMembers(false).filter(m => m.status !== 'Alumni').map(m => String(m.name));
+  return allAccountRows().filter(a => a.hash).map(a => ({ id: String(a.id), name: rosterName(a.name), full: String(a.name) }))
+    .filter(a => roster.some(n => sameName(n, a.name) || sameName(n, a.full)));
+}
+const notFound = () => reply({ ok: false, error: 'That idea wasn’t found. Refresh the page and try again.' });
 function ideaRowAt(id) {
   const sheet = ideasSheet(), ids = sheet.getRange(1, 1, Math.max(sheet.getLastRow(), 1), 1).getValues().map(r => String(r[0]));
   return { sheet: sheet, at: id ? ids.indexOf(id) : -1 };
@@ -254,21 +315,44 @@ function saveIdea(req) {
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
     const id = String(raw.id || '').replace(/[^\w-]/g, '').slice(0, 80), found = ideaRowAt(id), sheet = found.sheet, at = found.at;
-    const before = at > 0 ? readIdeas().find(x => x.id === id) : null;
-    const credited = before && creditedTo(before, ed), leading = before && leadsIdea(before, ed);
+    const all = readIdeas(), before = at > 0 ? all.find(x => x.id === id) : null, v = viewerOf(req);
+    const wantsPrivate = !before && raw.visibility === 'private', requestId = String(raw.requestId || '').replace(/[^\w-]/g, '').slice(0, 40);
+    ['team', 'visibility', 'role', 'requestId', 'origin'].forEach(k => delete raw[k]); // set by the server only
+    if (id && !before) return notFound();
+    if (before && !canSee(before, v)) return notFound();
+    if (before && isPrivate(before)) { // a private project: its owner (and coordinators) edit it; nobody leads it by picking themselves
+      if (!ed.coord && teamRole(before, v) !== 'owner') return reply({ ok: false, error: 'Only the project’s owner can change its details. Share your thoughts in the project discussion.' });
+      delete raw.lead; delete raw.basedOn; if (!ed.coord) delete raw.credit;
+    }
+    if (wantsPrivate) {
+      if (!v.id) return reply({ ok: false, error: 'Sign in with your own name and password to start a private project.' });
+      const again = requestId && all.find(x => isPrivate(x) && teamOf(x).requestId === requestId && teamOf(x).owner && teamOf(x).owner.id === v.id);
+      if (again) return reply({ ok: true, duplicate: true, idea: ideaOut(again, v) }); // a double tap or a retry never makes two
+      const baseId = String(raw.basedOn || '').replace(/[^\w-]/g, '').slice(0, 80), base = baseId ? all.find(x => x.id === baseId) : null;
+      if (baseId && (!base || isPrivate(base))) return reply({ ok: false, error: 'That Idea Bank idea wasn’t found. Refresh the page and try again.' });
+      raw.basedOn = base ? base.id : ''; delete raw.lead;
+      raw._private = { requestId: requestId, origin: base ? { id: base.id, title: base.title, credit: base.credit || [] } : null };
+    }
+    const credited = before && creditedTo(before, ed), leading = before && !isPrivate(before) && leadsIdea(before, ed);
     if (before && !ed.coord && !credited && !leading) return reply({ ok: false, error: 'You can edit the ideas credited to you or that you lead. Ask a coordinator about this one.' });
     if (before && !ed.coord && !credited) delete raw.summary; // a lead develops the idea; the original concept stays its creator’s
     const linkProblem = ideaLinkProblem(raw); if (linkProblem) return reply({ ok: false, error: linkProblem });
     if (!ed.coord) { if (before) delete raw.credit; else raw.credit = [ed.roster || ed.name]; } // only coordinators change credit
     else if (!before && !raw.credit) raw.credit = [ed.name];
+    const priv = raw._private; delete raw._private;
     const idea = cleanIdea(raw, before || {});
     if (!text(idea.title)) return reply({ ok: false, error: 'Give the idea a title.' });
     if (!before) { idea.date = idea.date || Utilities.formatDate(new Date(), 'UTC', 'yyyy-MM-dd'); }
+    if (priv) {
+      idea.visibility = 'private'; idea.stage = 'idea'; idea.credit = [v.name || v.full]; idea.lead = '';
+      idea.team = { owner: { id: v.id, name: v.name || v.full }, members: [], invites: [], requestId: priv.requestId };
+      if (priv.origin) idea.origin = priv.origin; // attribution: the shared idea it builds on, and who suggested it
+    }
     idea.id = before ? id : newId('idea');
     if (before) sheet.getRange(at + 1, 1, 1, IDEA_COLUMNS.length).setValues([ideaRow(idea, ed.name)]);
     else sheet.appendRow(ideaRow(idea, ed.name));
-    logActivity('edit', ed.roster || ed.name, (before ? 'updated “' : 'added “') + idea.title + '”', 'idea:' + idea.id);
-    return reply({ ok: true, idea: idea });
+    if (!isPrivate(idea)) logActivity('edit', ed.roster || ed.name, (before ? 'updated “' : 'added “') + idea.title + '”', 'idea:' + idea.id); // private work stays out of the shared feed
+    return reply({ ok: true, idea: ideaOut(idea, v) });
   } finally { lock.releaseLock(); }
 }
 // POST idea-delete { id }: removes the idea's row from the ideas sheet (Google Sheets keeps version history).
@@ -278,7 +362,8 @@ function deleteIdea(req) {
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
     const found = ideaRowAt(id), idea = found.at > 0 ? readIdeas().find(x => x.id === id) : null;
-    if (!idea) return reply({ ok: false, error: 'That idea wasn’t found. Refresh the page and try again.' });
+    if (!idea || !canSee(idea, viewerOf(req))) return notFound();
+    if (isPrivate(idea) && !ed.coord && teamRole(idea, viewerOf(req)) !== 'owner') return reply({ ok: false, error: 'Only the project’s owner can delete it. You can leave the project instead.' });
     if (!ed.coord && !creditedTo(idea, ed)) return reply({ ok: false, error: 'You can delete the ideas credited to you. Ask a coordinator about this one.' });
     found.sheet.deleteRow(found.at + 1);
     return reply({ ok: true, id: id });
@@ -291,13 +376,85 @@ function leadIdea(req) {
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
     const found = ideaRowAt(id), idea = found.at > 0 ? readIdeas().find(x => x.id === id) : null;
-    if (!idea) return reply({ ok: false, error: 'That idea wasn’t found. Refresh the page and try again.' });
+    if (!idea || !canSee(idea, viewerOf(req))) return notFound();
+    if (isPrivate(idea)) return reply({ ok: false, error: 'Private projects are led by their owner. You can join one when the owner invites you.' });
     const leads = ideaLeads(idea), ed = { name: full, roster: by, claimed: claimOf(findAccount(full)) };
     if (leadsIdea(idea, ed)) return reply({ ok: true, idea: idea });
     leads.push(by); idea.lead = leads.join(' & ');
     found.sheet.getRange(found.at + 1, 1, 1, IDEA_COLUMNS.length).setValues([ideaRow(idea, by)]);
     logActivity('build', by, (leads.length > 1 ? 'is co-leading “' : 'is leading “') + idea.title + '”', 'idea:' + id);
     return reply({ ok: true, idea: idea });
+  } finally { lock.releaseLock(); }
+}
+
+/* ---------- Private projects: the team (Dec 5, 2026) ----------
+   POST team-invite { id, to: [roster names], note, requestId }: the owner invites up to 8 members at a time. Only
+     roster members (not Alumni) with an account can be invited; never yourself, someone already on the team, or
+     someone with an invitation waiting. A retry with the same requestId adds nothing.
+   POST team-answer { id, invite, answer: 'accept' | 'decline' }: only the invited account answers, once.
+   POST team-change { id, op: 'withdraw', invite } | { id, op: 'remove', member } (owner) | { id, op: 'leave' } (a collaborator).
+   Access follows the record at once: canSee reads the team on every request. Nothing here is written to the shared
+   activity feed. Coordinators keep oversight (they see every private project) but aren't team members. */
+const TEAM_MAX = 20, NOTE_MAX = 300;
+function teamReply(req) {
+  const v = viewerOf(req); if (!v.id) return reply({ ok: false, error: 'Sign in with your own name and password to work on private projects.' });
+  const id = ideaIdOf(req.id), lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const found = ideaRowAt(id), idea = found.at > 0 ? readIdeas().find(x => x.id === id) : null;
+    if (!idea || !isPrivate(idea)) return notFound();
+    const role = teamRole(idea, v), t = teamOf(idea), now = new Date().toISOString();
+    const save = () => { idea.team = { owner: t.owner, members: t.members, invites: t.invites, requestId: t.requestId }; found.sheet.getRange(found.at + 1, 1, 1, IDEA_COLUMNS.length).setValues([ideaRow(idea, v.name)]); };
+    const done = extra => reply(Object.assign({ ok: true, idea: canSee(idea, v) ? ideaOut(idea, v) : null }, extra || {}));
+    if (req.action === 'team-invite') {
+      if (role !== 'owner') return role === 'collaborator' || role === 'coordinator' ? reply({ ok: false, error: 'Only the project’s owner can invite people.' }) : notFound();
+      const rid = String(req.requestId || '').replace(/[^\w-]/g, '').slice(0, 40);
+      if (rid && t.invites.some(x => x.requestId === rid)) return done({ duplicate: true });
+      const names = (Array.isArray(req.to) ? req.to : [req.to]).map(x => clean(x)).filter(Boolean);
+      if (!names.length) return reply({ ok: false, error: 'Choose who to invite.' });
+      if (names.length > 8) return reply({ ok: false, error: 'Invite up to 8 people at a time.' });
+      const pool = eligibleMembers(), picked = [], problems = [];
+      names.forEach(n => {
+        const m = pool.find(a => a.id === n) || pool.find(a => sameName(a.name, n) || sameName(a.full, n)); // by account ID (the page), or a name
+        if (!m) return problems.push(n + ' can’t be invited yet (they need a Creators Club account)');
+        if (m.id === v.id) return problems.push('you’re already the owner');
+        if (t.members.some(x => x.id === m.id)) return problems.push(m.name + ' is already on the team');
+        if (t.invites.some(x => x.status === 'pending' && x.to && x.to.id === m.id) || picked.some(x => x.id === m.id)) return problems.push(m.name + ' already has an invitation waiting');
+        picked.push(m);
+      });
+      if (problems.length) return reply({ ok: false, error: problems.join('; ').replace(/^./, c => c.toUpperCase()) + '.' });
+      if (t.members.length + t.invites.filter(x => x.status === 'pending').length + picked.length > TEAM_MAX) return reply({ ok: false, error: 'A private project can have up to ' + TEAM_MAX + ' people.' });
+      const note = text(req.note).slice(0, NOTE_MAX);
+      picked.forEach(m => t.invites.push({ id: newId('inv'), to: { id: m.id, name: m.name }, by: { id: v.id, name: v.name }, note: note, status: 'pending', sent: now, answered: '', requestId: rid }));
+      save(); return done({ invited: picked.map(m => m.name) });
+    }
+    if (req.action === 'team-answer') {
+      const inv = t.invites.find(x => x.id === String(req.invite || '') && x.to && x.to.id === v.id);
+      if (!inv) return role ? reply({ ok: false, error: 'That invitation wasn’t found.' }) : notFound();
+      if (inv.status === 'withdrawn') return reply({ ok: false, error: 'This invitation was withdrawn.' });
+      if (inv.status !== 'pending') return done({ already: inv.status }); // answering twice changes nothing
+      if (req.answer === 'accept') {
+        if (!t.members.some(m => m.id === v.id)) t.members.push({ id: v.id, name: v.name, joined: now });
+        inv.status = 'accepted';
+      } else if (req.answer === 'decline') inv.status = 'declined';
+      else return reply({ ok: false, error: 'Accept or decline the invitation.' });
+      inv.answered = now; save(); return done({ answered: inv.status });
+    }
+    // team-change
+    const op = String(req.op || '');
+    if (op === 'leave') {
+      if (role !== 'collaborator') return role === 'owner' ? reply({ ok: false, error: 'You own this project. Delete it if it’s finished, or keep it for later.' }) : notFound();
+      t.members = t.members.filter(m => m.id !== v.id); save(); return done({ left: true });
+    }
+    if (role !== 'owner') return role === 'collaborator' || role === 'coordinator' ? reply({ ok: false, error: 'Only the project’s owner can change the team.' }) : notFound();
+    if (op === 'withdraw') {
+      const inv = t.invites.find(x => x.id === String(req.invite || '') && x.status === 'pending'); if (!inv) return reply({ ok: false, error: 'That invitation isn’t waiting any more.' });
+      inv.status = 'withdrawn'; inv.answered = now; save(); return done();
+    }
+    if (op === 'remove') {
+      const who = String(req.member || ''); if (!t.members.some(m => m.id === who)) return reply({ ok: false, error: 'They’re not on the team.' });
+      t.members = t.members.filter(m => m.id !== who); save(); return done();
+    }
+    return reply({ ok: false, error: 'Unknown team change.' });
   } finally { lock.releaseLock(); }
 }
 
@@ -381,6 +538,7 @@ function commentOut(c, me) {
 const ideaIdOf = v => String(v || '').replace(/[^\w-]/g, '').slice(0, 80);
 function discussionReply(req) {
   const me = discussionAuthor(req); if (!me) return reply({ ok: false, locked: true, error: 'Sign in with your own name and password to join the discussion.' });
+  me.viewer = viewerOf(req); // private projects: only their team and coordinators (canSee)
   if (req.action === 'discussion-list') return listDiscussion(req, me);
   if (req.action === 'discussion-add') return addComment(req, me);
   return changeComment(req, me);
@@ -388,7 +546,7 @@ function discussionReply(req) {
 /* discussion-list { ideaId, cursor }: the newest DISCUSSION_PAGE threads (a top-level comment with all its replies), newest
    first, and next (a cursor for the following page, or null). Removed comments only show when they still have replies. */
 function listDiscussion(req, me) {
-  const idea = readIdeas().find(x => x.id === ideaIdOf(req.ideaId)); if (!idea) return reply({ ok: false, error: 'That idea wasn’t found. Refresh the page and try again.' });
+  const idea = readIdeas().find(x => x.id === ideaIdOf(req.ideaId)); if (!idea || !canSee(idea, me.viewer || viewerOf(req))) return notFound();
   const all = ideaComments(idea, discussionRows(discussionSheetIfAny())), kids = {};
   all.forEach(c => { (kids[c.parentId || ''] = kids[c.parentId || ''] || []).push(c); });
   const live = {}, isLive = c => c.id in live ? live[c.id] : (live[c.id] = false, live[c.id] = !c.deleted || (kids[c.id] || []).some(isLive));
@@ -408,7 +566,7 @@ function addComment(req, me) {
   if (count >= 300) return reply({ ok: false, error: 'Lots of comments are coming in right now. Try again in a few minutes.' });
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
-    const ideasList = readIdeas(), idea = ideasList.find(x => x.id === id); if (!idea) return reply({ ok: false, error: 'That idea wasn’t found. Refresh the page and try again.' });
+    const ideasList = readIdeas(), idea = ideasList.find(x => x.id === id); if (!idea || !canSee(idea, me.viewer || viewerOf(req))) return notFound();
     migrateBuildOns(ideasList);
     const sheet = discussionSheet(), rows = discussionRows(sheet);
     const again = requestId && rows.find(r => r.requestId === requestId && r.authorId === me.id);
@@ -423,7 +581,7 @@ function addComment(req, me) {
     cache.put('discussion-count', String(count + 1), 3600);
     const c = { id: newId('c'), ideaId: idea.id, parentId: parent ? parent.id : '', authorId: me.id, name: me.roster || me.name, body: body, created: new Date(), updated: '', deleted: '', deletedBy: '', source: 'app', requestId: requestId };
     writeRow(sheet, DISCUSSION_COLUMNS, c, 0);
-    logActivity('build', c.name, parent ? 'replied to ' + parent.name + ' on “' + idea.title + '”' : 'joined the discussion on “' + idea.title + '”', 'idea:' + idea.id);
+    if (!isPrivate(idea)) logActivity('build', c.name, parent ? 'replied to ' + parent.name + ' on “' + idea.title + '”' : 'joined the discussion on “' + idea.title + '”', 'idea:' + idea.id);
     return reply({ ok: true, comment: commentOut(c, me) });
   } finally { lock.releaseLock(); }
 }
@@ -436,6 +594,8 @@ function changeComment(req, me) {
     if (/^bo-/.test(cid)) migrateBuildOns(); // an older build-on: copy it into the sheet before changing it
     const sheet = discussionSheetIfAny(), c = discussionRows(sheet).find(r => r.id === cid);
     if (!c || c.deleted) return reply({ ok: false, error: 'That comment wasn’t found. It may have been removed.' });
+    const onIdea = readIdeas().find(x => x.id === c.ideaId); // a comment on a private project: its team and coordinators only, even your own after you leave
+    if (onIdea && !canSee(onIdea, me.viewer || viewerOf(req))) return reply({ ok: false, error: 'That comment wasn’t found. It may have been removed.' });
     const own = ownsComment(c, me);
     if (del ? !(own || me.coord) : !own) return reply({ ok: false, error: del ? 'You can remove your own comments.' : 'You can edit your own comments.' });
     if (!del && req.expect && isoTime(c.updated || c.created) !== String(req.expect)) return reply({ ok: false, stale: true, error: 'This comment changed since you opened it. Refresh to see the latest, then try again.' });
@@ -598,7 +758,10 @@ function castingReply(p) {
     cache.put('calls-public', out, 120);
     return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
   }
-  return reply({ ok: true, calls: callRows().filter(r => coord || callOpen(r) || ownsCall(r, me)).map(r => Object.assign(callOut(r, true), { mine: coord || ownsCall(r, me) })).reverse() });
+  const v = viewerOf(p), ideasNow = readIdeas(), hidden = id => { const i = id && ideasNow.find(x => x.id === id); return !!i && !canSee(i, v); };
+  return reply({ ok: true, calls: callRows().filter(r => coord || callOpen(r) || ownsCall(r, me)).map(r => {
+    const o = Object.assign(callOut(r, true), { mine: coord || ownsCall(r, me) }); if (hidden(o.ideaId)) o.ideaId = ''; return o; // a private project's link stays with its team
+  }).reverse() });
 }
 // Casting calls in content.js (OPEN_CASTING) take videos from anyone; posted calls follow their own audience.
 function castOpenFor(project, key) {
@@ -648,7 +811,8 @@ function saveCall(req) {
     let row;
     if (before) row = writeRow(sheet, callCols(), fields, before._row);
     else {
-      const ideaId = String(c.ideaId || '').replace(/[^\w-]/g, '').slice(0, 80);
+      let ideaId = String(c.ideaId || '').replace(/[^\w-]/g, '').slice(0, 80);
+      if (ideaId && isPrivate(readIdeas().find(x => x.id === ideaId))) ideaId = ''; // first release: a call never links to a private project (its text stands on its own)
       Object.assign(fields, { id: newId('call'), status: 'Open', lead: ed.name, owner: ed.full, ideaId: ideaId, responses: 0, posted: new Date() });
       row = writeRow(sheet, callCols(), fields, 0);
       if (ideaId) moveIdeaToCasting(ideaId, ed);
@@ -663,7 +827,7 @@ function saveCall(req) {
 function moveIdeaToCasting(id, ed) {
   try {
     const found = ideaRowAt(id); if (found.at < 1) return;
-    const idea = readIdeas().find(x => x.id === id); if (!idea || idea.stage !== 'idea') return;
+    const idea = readIdeas().find(x => x.id === id); if (!idea || idea.stage !== 'idea' || isPrivate(idea)) return;
     const leads = String(idea.lead || '').split(/\s*&\s*/).map(x => x.trim());
     const mine = ed.coord || creditedTo(idea, { name: ed.full, roster: ed.name, claimed: ed.full ? claimOf(findAccount(ed.full)) : '' }) || leads.some(l => sameName(l, ed.name));
     if (!mine) return;
@@ -775,7 +939,7 @@ function doGet(e) {
   if (action === 'photo-thumbs') return photoThumbsReply(e.parameter); // previews as image data; the files stay private in Drive
   if (action === 'photo-full') return photoFullReply(e.parameter); // one photo, larger; coordinators also get the Drive link
   if (action && !isMentor(e.parameter.key)) return locked();
-  if (action === 'ideas') { const list = readIdeas(); return reply({ ok: true, ideas: list, counts: discussionCounts(list) }); } // creators only; counts = live discussion comments per idea
+  if (action === 'ideas') return ideasReply(e.parameter); // creators only; private projects only to their team and coordinators; counts = live discussion comments per idea
   if (action === 'broll-library') return brollLibraryReply(e.parameter); // creators only: approved B-roll, synced from Drive
   if (action === 'cast-videos') return castVideosReply(e.parameter); // creators only: videos sent in for each casting call
   if (action === 'club') { const me = accountName(e.parameter.key); return reply(clubForCreator(me ? rosterName(me) : clean(e.parameter.name))); }
