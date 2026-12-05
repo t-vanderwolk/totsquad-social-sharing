@@ -677,7 +677,7 @@ const photoLabel = id => ([...PHOTO_CATS, PHOTO_UNCAT].find(c => c.id === id) ||
 /* The Squad Scrapbook: the Photo Bucket opens as a book. SB_BOOK is its table of contents, in order, and a chapter's
    number is its place in it: Chapter 1 Meet the Squad (the yearbook, the default), Chapter 2 ABC Kids Expo 2026
    (content.abcExpo), Chapter 3 The Squad Cup, Chapter 4 Little Everyday Joys (content.everydayJoys), Chapter 5 Memory
-   Lane (content.memoryLane), and All photos as
+   Lane (content.memoryLane), Chapter 6 The Huddle (content.huddle), and All photos as
    the archive behind them. Chapters are views of the same approved records: categories stay what uploads and review
    use. Every approved photo belongs to exactly one chapter: a chapter's curated IDs (claims) come first, then the
    category rules; anything else waits in All photos, flagged for coordinators. A new chapter is one more entry here
@@ -701,19 +701,19 @@ const SB_BOOK = [
   { id:'memory-lane', label:'Memory Lane', editorial: true, always: true, photos: () => [], render: () => mlChapter(),
     sections: () => { const m = content.memoryLane || {}; return [...ML_SECTIONS, ...(m.eras || []).map(e => [e.id, e.title]), ...(m.babyquip ? [[m.babyquip.id, m.babyquip.headline]] : []), ['ml-press-archive', 'The press archive']]; },
     legacy: { 'ml-before': 'ml-timeline' } },
-  // The Huddle's memories, waiting for Chapter 6 (Dec 4, 2026): unlisted (no tab, no chapter number), but every old
-  // Memory Lane link to them opens here, and their photos stay in this one place, never unplaced.
-  { id:'the-huddle', label:'The Huddle', unlisted: true, always: true, claims: () => mlIds(), photos: all => mlPhotos(all), render: all => huddleView(all),
-    sections: () => { const h = content.huddle || {}; return [['ml-huddle-diaries', h.title || 'The Huddle Diaries'], ...(h.sections || []).map(s => [s.id, s.title]), ...(h.closing ? [[h.closing.id, h.closing.headline]] : [])]; } }
+  // Chapter 6 (Dec 4, 2026): the Squad's own stories, from the Huddle (content.huddle). Every old Memory Lane link to
+  // them still opens here.
+  { id:'the-huddle', label:'The Huddle', always: true, claims: () => mlIds(), photos: all => mlPhotos(all), render: all => hudChapter(all),
+    sections: () => { const h = content.huddle || {}; return [['ml-huddle-diaries', h.title || 'The Huddle'], ...(h.sections || []).map(s => [s.id, s.title]), ...(h.closing ? [[h.closing.id, h.closing.headline]] : [])]; } }
 ];
-const SB_TABS = SB_BOOK.filter(c => !c.unlisted); // the chapters a reader sees, numbered in this order
+const SB_TABS = SB_BOOK; // every chapter has a tab, numbered in this order
 const sbChapter = id => SB_BOOK.find(c => c.id === id) || null;
 const sbNum = id => SB_TABS.findIndex(c => c.id === id) + 1;
 const sbClaimed = except => new Set(SB_BOOK.filter(c => c.claims && c.id !== except).flatMap(c => c.claims())); // curated elsewhere: never a category's
 const SB_ROUTES = (() => { // link → [chapter, section]
   const r = { all: ['all', ''] };
   SB_BOOK.forEach(c => {
-    r[c.id] = [c.id, '']; if (!c.unlisted) r['chapter-' + sbNum(c.id)] = [c.id, '']; (c.links || []).forEach(l => { r[l] = [c.id, '']; });
+    r[c.id] = [c.id, '']; r['chapter-' + sbNum(c.id)] = [c.id, '']; (c.links || []).forEach(l => { r[l] = [c.id, '']; });
     (c.sections ? c.sections() : []).forEach(([s]) => { r[s] = [c.id, s]; }); Object.entries(c.legacy || {}).forEach(([l, s]) => { r[l] = [c.id, s]; });
   });
   return r;
@@ -760,7 +760,25 @@ function photoCard(p, i) {
     <span class="photo-meta"><span class="photo-cap">${escapeHTML(p.caption || photoLabel(p.category))}</span><span class="photo-by">${escapeHTML([p.by, photoLabel(p.category)].filter(Boolean).join(' · '))}</span></span></button>`;
 }
 function keepPhotoThumbs(d, want) {
-  Object.entries((d && d.thumbs) || {}).forEach(([id, src]) => { if (want.includes(id) && /^data:image\/(jpeg|png|webp);base64,/.test(String(src))) photoThumbs.set(id, src); });
+  Object.entries((d && d.thumbs) || {}).forEach(([id, src]) => {
+    if (!want.includes(id) || !/^data:image\/(jpeg|png|webp);base64,/.test(String(src))) return;
+    if (!photoTurn(id)) return photoThumbs.set(id, src);
+    photoTurning.add(id); turnSrc(src, photoTurn(id)).then(t => { photoTurning.delete(id); photoThumbs.set(id, t); showPhotoThumbs([id]); });
+  });
+}
+/* Photos taken sideways (content.photoTurns: Photo ID → degrees clockwise) are turned for display only, as each
+   preview or larger view arrives; the files in Drive and their details stay exactly as they are. */
+const photoTurn = id => (+((content.photoTurns || {})[id]) || 0) % 360, photoTurning = new Set();
+function turnSrc(src, deg) {
+  return new Promise(done => {
+    if (!deg || typeof Image !== 'function' || typeof document === 'undefined' || !document.createElement) return done(src);
+    const img = new Image();
+    img.onload = () => { try {
+      const c = document.createElement('canvas'), side = deg % 180; c.width = side ? img.naturalHeight : img.naturalWidth; c.height = side ? img.naturalWidth : img.naturalHeight;
+      const g = c.getContext('2d'); g.translate(c.width / 2, c.height / 2); g.rotate(deg * Math.PI / 180); g.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+      done(c.toDataURL('image/jpeg', .9)); } catch { done(src); } };
+    img.onerror = () => done(src); img.src = src;
+  });
 }
 // Previews for the cards on or near the screen, a dozen per request (about 0.4 MB), up to three requests at once.
 // Each preview is fetched once per visit.
@@ -780,7 +798,7 @@ async function loadPhotoThumbs(ids) {
   await Promise.all([next(), next(), next()]);
 }
 function showPhotoThumbs(want) {
-  want.forEach(id => (document.querySelectorAll?.(`[data-photo-thumb="${CSS.escape(id)}"]`) || []).forEach(el => { el.classList.remove('loading'); const src = photoThumbs.get(id); if (src) el.innerHTML = `<img src="${escapeHTML(src)}" alt="">`; else el.classList.add('missing'); })); // every copy: the Inner Squad's faces show twice
+  want.filter(id => !photoTurning.has(id)).forEach(id => (document.querySelectorAll?.(`[data-photo-thumb="${CSS.escape(id)}"]`) || []).forEach(el => { el.classList.remove('loading'); const src = photoThumbs.get(id); if (src) el.innerHTML = `<img src="${escapeHTML(src)}" alt="">`; else el.classList.add('missing'); })); // every copy: the Inner Squad's faces show twice
 }
 let photoObserver = null;
 function watchPhotoThumbs() {
@@ -932,7 +950,11 @@ function cupMore(all) {
    photographs: a kraft-paper cover, a timeline down the page with a handwritten date tag for each stop, photos held by
    album corners and tape, a little faded until you look closer. A photo is dated only where its Huddle file name gave
    the day it was posted there; nothing else is dated, captioned or named. Approved photos only. */
-const mlIds = () => { const m = content.huddle || {}; return [...(m.sections || []).flatMap(s => s.photos || []), ...(m.held || [])]; }; // the Huddle's photos
+const hudFlat = a => [].concat(...(a || []).map(x => Array.isArray(x) ? hudFlat(x) : [x]));
+// The Huddle's photos, in page order: each story's piles (featured first, then the rest of that post), then its postcards.
+// The photo viewer steps through them in this order, so a pile opens on its featured photo and continues with the rest.
+const hudStoryIds = s => [...hudFlat(s.photos), ...(s.postcards || []).flatMap(c => hudFlat(c.photos))];
+const mlIds = () => { const m = content.huddle || {}; return [...(m.sections || []).flatMap(hudStoryIds), ...(m.held || [])]; };
 function mlPhotos(all) { const byId = new Map(all.map(p => [p.id, p])), seen = new Set(); return mlIds().map(id => byId.get(id)).filter(p => p && !seen.has(p.id) && seen.add(p.id)); }
 const ML_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const mlDay = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? `${ML_MONTHS[+m[2] - 1]} ${+m[3]}, ${m[1]}` : ''; };
@@ -1070,22 +1092,65 @@ function mlChapter() {
       ${eras.slice(0, split).map((e, i) => mlEra(e, i)).join('')}${mlFrontPage(m.babyquip)}${eras.slice(split).map((e, i) => mlEra(e, split + i, e.id === 'ml-2020' ? mlMotherFund(m.motherfund) : '')).join('')}</section>` : ''}
     ${(m.headlines || []).length ? `<section class="ml-sec ml-press" id="ml-headlines" aria-labelledby="ml-headlines-title">${mlSecHead('ml-headlines', 'The Squad in the Headlines', 'Clippings from the years in between.')}${mlHeadlines(m.headlines, m.archive)}</section>` : ''}
     ${(m.achievements || []).length ? `<section class="ml-sec ml-achievements" id="ml-achievements" aria-labelledby="ml-achievements-title">${mlSecHead('ml-achievements', 'Achievements & Milestones', 'What Tot Squad accomplished along the way.')}${mlAchievements(m)}</section>` : ''}
-    ${(h.sections || []).length ? `<p class="ml-huddle-note">${escapeHTML(h.note || '')} ${mlChapterLink(['the-huddle', `Visit ${h.title || 'the Huddle Diaries'}`])}</p>` : ''}</div>`;
+    ${(h.sections || []).length ? `<p class="ml-huddle-note">${escapeHTML(h.note || '')} ${mlChapterLink(['the-huddle', `Chapter ${sbNum('the-huddle')}: ${h.title || 'The Huddle'}`])}</p>` : ''}</div>`;
 }
-// The Huddle's memories until Chapter 6 (unlisted): the photo stops, the featured memory and the closing words, as before.
-function huddleView(all) {
+/* Chapter 6, The Huddle: the Squad's group conversation, pasted into the scrapbook a page at a time (content.huddle).
+   One renderer for every story: a page lays out whatever its entry has (piles of polaroids, a before and after, the
+   featured print, the conversation as paper bubbles, a rack of postcards), so a new memory is a new entry, not new
+   code. Each page keeps its own sticker, paper tone and handwritten note, and pages alternate sides. A pile shows its
+   first approved photo with the rest of the post stacked behind it; the photo viewer steps through them. Only approved
+   photos show; a story or postcard with no approved photo and no lines stays off the page. */
+const hudDay = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? `${ML_MONTHS[+m[2] - 1]} ${+m[3]}` : ''; };
+const HUD_TONES = ['peach', 'linen', 'teal', 'lavender'];
+function hudPile(ps, s, i, cls) { // ps: one pile's approved photos, featured first
+  const p = ps[0], more = ps.length - 1, caption = (s.lines || []).find(l => l.photo === p.id && (l.quote || l.told));
+  const words = caption ? (caption.quote ? `“${escapeHTML(caption.quote)}”` : escapeHTML(caption.told)) : escapeHTML((s.labels || {})[p.id] || '');
+  const label = words ? `<span class="hud-cap">${words}</span>` : '';
+  return `<div class="hud-pile${more ? ' has-more' : ''}${cls ? ' ' + cls : ''}" style="--tilt:${[-2.2, 1.6, -1.1, 2.4, -1.8, 1.2][i % 6]}deg">
+    ${cupPol(p, 'hud-pol', label, (s.labels || {})[p.id] || 'A memory from the Huddle')}${more ? `<span class="hunt-badge hud-more" aria-hidden="true"><b>+${more}</b> more</span><span class="sr-only">${more} more ${more === 1 ? 'photo' : 'photos'} from this post: open the photo and use Next.</span>` : ''}${caption && caption.likes ? hudLikes(caption.likes) : ''}</div>`;
+}
+const hudLikes = n => `<span class="hud-likes"><span aria-hidden="true">♥</span> ${n}<span class="sr-only"> reactions in the Huddle</span></span>`;
+function hudThread(lines) {
+  return lines.length ? `<ol class="hud-thread">${lines.map((l, i) => `<li class="hud-line${i ? (i % 2 ? ' is-r' : ' is-l') : ' is-first'}">
+    ${l.quote ? `<blockquote class="hud-bubble"><p>“${escapeHTML(l.quote)}”</p></blockquote>` : `<p class="hud-told">${escapeHTML(l.told)}</p>`}
+    <p class="hud-by">${escapeHTML(l.by)}${l.date ? ` <span>${escapeHTML(hudDay(l.date))}</span>` : ''}${l.likes ? hudLikes(l.likes) : ''}</p></li>`).join('')}</ol>` : '';
+}
+function hudPostcards(cards, byId) {
+  const shown = cards.map(c => ({ c, ps: (c.photos || []).map(id => byId.get(id)).filter(Boolean), lines: (c.lines || []).filter(l => l.quote || l.told) })).filter(x => x.ps.length || x.lines.length);
+  return shown.length ? `<div class="hud-rack">${shown.map(({ c, ps, lines }, i) => `<article class="hud-card" style="--tilt:${[-1.4, 1.1, -.6, 1.6][i % 4]}deg">
+    ${ps.length ? hudPile(ps, { labels: {} }, 0, 'hud-card-front') : ''}
+    <div class="hud-card-back"><span class="hud-stamp" aria-hidden="true">${escapeHTML(c.stamp || '')}</span><span class="hud-postmark" aria-hidden="true">${escapeHTML(hudDay(c.date))}</span>
+      <p class="hud-card-from"><span class="sr-only">Postcard from </span>${escapeHTML(c.from)}</p>
+      ${lines.map(l => l.quote ? `<p class="hud-card-line">“${escapeHTML(l.quote)}”${l.by && l.by !== c.by ? ` <span>${escapeHTML(l.by)}</span>` : ''}</p>` : `<p class="hud-card-line is-told">${escapeHTML(l.told)}</p>`).join('')}
+      <p class="hud-card-by">${escapeHTML(c.by)}${c.date ? `<span class="sr-only">, ${escapeHTML(mlDay(c.date))}</span>` : ''}</p></div></article>`).join('')}</div>` : '';
+}
+function hudStory(s, all, byId, posted, n) {
+  const piles = (s.photos || []).map(x => [].concat(x).map(id => byId.get(id)).filter(Boolean));
+  const lines = (s.lines || []).filter(l => l.quote || l.told), thread = lines.filter(l => !l.photo || !piles.some(ps => ps[0] && ps[0].id === l.photo));
+  const cards = hudPostcards(s.postcards || [], byId), feature = s.feature ? mlFeature(s.feature, byId.get(s.feature.photo)) : '';
+  const pair = s.pair && piles[0] && piles[0].length && piles[1] && piles[1].length;
+  const loose = piles.filter(ps => ps.length && !(s.feature && ps[0].id === s.feature.photo));
+  if (!loose.length && !thread.length && !cards && !feature) return '';
+  const when = s.when || mlWhen(hudStoryIds(s).filter(id => byId.has(id)).map(id => posted[id]));
+  const photos = pair ? `<div class="hud-pair">${hudPile(piles[0], s, 0, 'is-before')}<svg class="hud-arrow" viewBox="0 0 90 40" fill="none" aria-hidden="true" focusable="false"><path d="M4 26c22-18 50-20 76-8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="m70 9 12 9-13 7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>${hudPile(piles[1], s, 1, 'is-after')}
+      <span class="hud-pair-l" aria-hidden="true">${escapeHTML(s.pair[0] || '')}</span><span class="hud-pair-r" aria-hidden="true">${escapeHTML(s.pair[1] || '')}</span></div>`
+    : loose.length && !feature ? `<div class="hud-photos${loose.length === 1 ? ' is-one' : ''}">${loose.map((ps, i) => hudPile(ps, s, i)).join('')}</div>` : '';
+  const tone = HUD_TONES.includes(s.tone) ? s.tone : HUD_TONES[n % HUD_TONES.length];
+  return `<section class="hud-page hud-${tone}${n % 2 ? ' is-flip' : ''}${feature ? ' has-feature' : ''}${cards ? ' has-cards' : ''}" id="${escapeHTML(s.id)}" aria-labelledby="${escapeHTML(s.id)}-title">
+    <header class="hud-head">${when ? `<p class="hud-date">${escapeHTML(when)}</p>` : ''}${sbCutout(s.cutout)}
+      <div class="joy-h-row hud-h-row"><h4 class="hud-title" id="${escapeHTML(s.id)}-title">${escapeHTML(s.title)}</h4>${sbNote(s.note)}</div></header>
+    ${feature || `<div class="hud-body${photos && thread.length ? ' is-two' : ''}">${photos}${hudThread(thread)}</div>`}${cards}</section>`;
+}
+function hudChapter(all) {
   const m = content.huddle || {}, byId = new Map(all.map(p => [p.id, p])), posted = m.posted || {};
-  const label = p => [p.by ? `<span class="hunt-who">${escapeHTML(p.by)}</span>` : '', posted[p.id] ? `<span class="ml-date">${escapeHTML(mlDay(posted[p.id]))}</span>` : ''].join('');
-  const stops = (m.sections || []).map(s => { const ps = (s.photos || []).map(id => byId.get(id)).filter(Boolean); if (!ps.length) return '';
-    const when = mlWhen(ps.map(p => posted[p.id]));
-    return `<section class="ml-stop" id="${escapeHTML(s.id)}" aria-labelledby="${escapeHTML(s.id)}-title">
-      <p class="ml-when${when ? '' : ' is-undated'}">${when ? escapeHTML(when) : '<span aria-hidden="true">✶</span>'}</p>${sbCutout(s.cutout)}
-      <div class="joy-h-row ml-h-row"><h4 class="ml-h" id="${escapeHTML(s.id)}-title">${escapeHTML(s.title)}</h4>${sbNote(s.note)}</div>
-      ${s.feature ? mlFeature(s.feature, byId.get(s.feature.photo)) : `<div class="ml-collage">${ps.map(p => cupPol(p, 'ml-photo', label(p), 'A memory from Huddle')).join('')}</div>`}</section>`; }).filter(Boolean);
-  return `<div class="cup-chapter ml-chapter ml-huddle">
-    <header class="ml-huddle-head" id="ml-huddle-diaries"><p class="cup-kicker">From the Huddle</p><h3 class="ml-huddle-title">${escapeHTML(m.title || 'The Huddle Diaries')}</h3>
-      ${m.subtitle ? `<p class="hunt-sub ml-sub">${escapeHTML(m.subtitle)}</p>` : ''}${m.note ? `<p class="ml-huddle-soon">${escapeHTML(m.note)}</p>` : ''}</header>
-    ${stops.length ? `<div class="ml-timeline">${stops.join('')}</div>` : '<p class="ml-empty">Huddle photos show here once a coordinator approves them.</p>'}
+  const pages = []; (m.sections || []).forEach(s => { const html = hudStory(s, all, byId, posted, pages.length); if (html) pages.push([s, html]); });
+  return `<div class="cup-chapter ml-chapter hud-chapter">
+    <header class="hud-cover" id="ml-huddle-diaries"><p class="cup-kicker">Chapter ${sbNum('the-huddle')} · ${escapeHTML(m.title || 'The Huddle')}</p>
+      <h3 class="hud-cover-title">${escapeHTML(m.title || 'The Huddle')}</h3>
+      ${m.tagline ? `<p class="hud-tagline"><span>${escapeHTML(m.tagline)}</span><span class="hud-typing" aria-hidden="true"><i></i><i></i><i></i></span></p>` : ''}
+      ${m.intro ? `<p class="hud-intro">${escapeHTML(m.intro)}</p>` : ''}
+      ${pages.length > 1 ? `<nav class="hud-index" aria-label="Stories in this chapter">${pages.map(([s]) => `<a href="#${escapeHTML(s.id)}" data-sb-link="${escapeHTML(s.id)}">${escapeHTML(s.title)}</a>`).join('')}</nav>` : ''}</header>
+    ${pages.length ? pages.map(([, h]) => h).join('') : '<p class="ml-empty">Huddle photos show here once a coordinator approves them.</p>'}
     ${mlClosing(m.closing, all)}</div>`;
 }
 /* ABC Kids Expo 2026: the Squad's trip to the show, from the abc2026 folder (content.abcExpo). It reads like the show:
@@ -1103,6 +1168,7 @@ const SB_CUTOUTS = {
   paw: '<ellipse cx="50" cy="66" rx="20" ry="17" fill="#c77d9a"/><ellipse cx="25" cy="44" rx="8.5" ry="11" fill="#c77d9a" transform="rotate(-20 25 44)"/><ellipse cx="40" cy="30" rx="8.5" ry="11.5" fill="#c77d9a"/><ellipse cx="60" cy="30" rx="8.5" ry="11.5" fill="#c77d9a"/><ellipse cx="75" cy="44" rx="8.5" ry="11" fill="#c77d9a" transform="rotate(20 75 44)"/>',
   flower: '<path d="M50 54c-2 14-4 26-2 40" stroke="#6f9e6a" stroke-width="5" stroke-linecap="round"/><path d="M49 80c-10-8-22-6-26 0 10 2 18 2 26 0z" fill="#86b47c"/><g fill="#f6b7c9"><circle cx="50" cy="20" r="13"/><circle cx="68" cy="34" r="13"/><circle cx="61" cy="55" r="13"/><circle cx="39" cy="55" r="13"/><circle cx="32" cy="34" r="13"/></g><circle cx="50" cy="38" r="10" fill="#f6d97a"/>',
   tee: '<path d="M30 16 12 28l9 16 9-5v46h40V39l9 5 9-16-18-12c-3 7-10 11-20 11s-17-4-20-11z" fill="#b9b4ad"/><path d="M38 56h24" stroke="#6fd3bd" stroke-width="5" stroke-linecap="round"/><path d="M40 66h20" stroke="#b05f93" stroke-width="5" stroke-linecap="round"/>',
+  chair: '<path d="M28 10h12l6 80h-9l-3-34H24l-2 34h-9l6-62z" fill="#d9b48a"/><path d="M30 30h44M28 56h44" stroke="#24345e" stroke-width="6" stroke-linecap="round"/><path d="M62 50h20a6 6 0 0 1 0 12H62z" fill="#6fc9ba"/><path d="M66 10h8l6 80h-9l-2-34" fill="#d9b48a"/>',
   bag: '<path d="M20 38h60l-5 52H25z" fill="#f8b195"/><path d="M37 40v-9a13 13 0 0 1 26 0v9" fill="none" stroke="#24345e" stroke-width="6" stroke-linecap="round"/><path d="m50 54 3.4 7 7.6 1-5.5 5.3 1.3 7.7-6.8-3.6-6.8 3.6 1.3-7.7-5.5-5.3 7.6-1z" fill="#fff"/>'
 };
 const sbCutout = name => SB_CUTOUTS[name] ? `<svg class="sb-cut sb-cut-${name}" viewBox="0 0 100 100" fill="none" aria-hidden="true" focusable="false">${SB_CUTOUTS[name]}</svg>` : '';
@@ -1398,7 +1464,7 @@ async function openPhoto(id) {
     const d = await photoFull(p.id);
     const frame = document.querySelector?.(`[data-photo-full="${CSS.escape(p.id)}"]`); if (!frame || !modal.open) return; // still showing this photo
     frame.classList.remove('loading');
-    if (d && d.ok && /^data:image\/(jpeg|png|webp);base64,/.test(String(d.src))) frame.innerHTML = `<img src="${escapeHTML(d.src)}" alt="${escapeHTML(alt)}">`;
+    if (d && d.ok && /^data:image\/(jpeg|png|webp);base64,/.test(String(d.src))) frame.innerHTML = `<img src="${escapeHTML(await turnSrc(d.src, photoTurn(p.id)))}" alt="${escapeHTML(alt)}">`;
     const orig = publicUrl(d && d.original), slot = document.querySelector?.('[data-photo-original]');
     if (slot && orig && !LOCKED()) slot.innerHTML = externalLink(orig, 'Open original in Drive', 'text-button');
   } catch { document.querySelector?.('[data-photo-full]')?.classList.remove('loading'); }

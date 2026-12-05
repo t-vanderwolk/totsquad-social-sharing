@@ -698,22 +698,50 @@ window.HUB_CONTENT = {
       { kind: 'Acquisition', headline: 'Tot Squad acquires Robyn, an AI doula', from: 'robyn' }
     ]
   },
-  /* The Huddle's community memories (moved out of Memory Lane, Dec 4, 2026, unchanged): the photo stops, the featured
-     memory and the closing words. They wait here for Chapter 6, The Huddle. Until then they show on an unlisted page
-     (#the-huddle) that every old Memory Lane link to them still opens. posted: the date in a file's Huddle name. */
+  // Photos taken sideways, turned for display only (degrees clockwise). The files in Drive stay exactly as they are.
+  photoTurns: { 'dr-e16d0ea7ffb7': 90, 'dr-1272c1adca39': 90, 'dr-ab550913ec32': 90 },
+  /* Chapter 6, The Huddle (Dec 4, 2026): the people's story, page by page. Each section is one story, a scrapbook page
+     with a date, a title, a handwritten note and a sticker (cutout), and any mix of:
+       photos     piles of Photo IDs: a plain ID is one photo; [featured, …the rest of that post] is a pile, its first photo
+                  on the page and the rest opened from it in the photo viewer
+       postcards  { from, stamp, by, date, photos: [featured, …the rest], lines }
+       pair       labels for the first two piles, shown as a before and after
+       lines      what the Squad said: { by, date?, quote | told, photo?, likes? }. quote is word for word, told is retold
+                  (no quote marks); photo makes a line that photo's handwritten caption; likes is the post's reactions.
+       labels     a few handwritten words under a photo (a place or a name)
+     Only approved photos show, and a story or postcard with nothing approved and no lines stays off the page. A line goes
+     in only after Taylor ticks it in the editorial review; nothing else from the Huddle is published. Names follow the
+     signed-out rule (First L.), places are city and state, and lines that criticize a store stay out.
+     posted: the day a photo was posted, from its Huddle file name.
+     A new memory is one more entry here, with its photos approved in the index: no code changes. */
   huddle: {
-    title: 'The Huddle Diaries', subtitle: 'Photos and conversations from our original Huddle community.',
-    note: 'These memories are moving to a chapter of their own soon.',
+    title: 'The Huddle', tagline: 'Before the chapters, there were conversations.',
+    intro: 'Memory Lane tells the story of the company that brought us together. This chapter is about the people who made it a community: first weekends, little fixes and inside jokes, the way the Squad shared them in the Huddle.',
+    note: 'The people behind these years have a chapter of their own.',
     sections: [
-      { id: 'ml-march', title: 'One day in March', note: 'saved from Huddle', cutout: 'stroller', photos: ['dr-9a0a21d8b386', 'dr-00650e45a221', 'dr-22de0dad3626', 'dr-47bde975b0d9'] },
-      { id: 'ml-boutique', title: 'Life in the Baby Boutique', note: 'aisle by aisle', cutout: 'bag', photos: ['dr-3d572d6a0687', 'dr-e6ab3d9fb5f5', 'dr-2ab24aa13ad7', 'dr-058c158863cc'] },
-      { id: 'ml-gear', title: 'In our Squad gear', note: 'the grey tee', cutout: 'tee', photos: ['dr-d9238bbff880', 'dr-5e670f072428'] },
+      { id: 'ml-march', title: 'One Day in March', when: 'Mar 29–30, 2026', note: 'opening weekend', cutout: 'stroller', tone: 'peach',
+        photos: ['dr-9a0a21d8b386', 'dr-00650e45a221', 'dr-22de0dad3626', 'dr-47bde975b0d9', 'dr-b7350d7b08f1', 'dr-18c6e71f9a6e',
+          ['dr-dee91ca6a191', 'dr-45c272a1a91c', 'dr-a40e6e987b59', 'dr-e7273699df1b', 'dr-caf8c0892786', 'dr-e16d0ea7ffb7', 'dr-ab550913ec32', 'dr-1272c1adca39']],
+        labels: { 'dr-b7350d7b08f1': 'Britt O.', 'dr-18c6e71f9a6e': 'Honolulu, HI', 'dr-dee91ca6a191': 'Honolulu, HI' } },
+      { id: 'ml-boutique', title: 'Hello from…', when: 'Apr 4–12, 2026', note: 'first Welcome Hours', cutout: 'bag', tone: 'linen',
+        photos: ['dr-3d572d6a0687', 'dr-e6ab3d9fb5f5', 'dr-2ab24aa13ad7', 'dr-058c158863cc'],
+        postcards: [
+          { from: 'Duluth, GA', stamp: 'GA', by: 'Kate K.', date: '2026-04-04', photos: ['dr-8fa8d10d58f2', 'dr-eb04d3cc9d74', 'dr-488db8e198b9'] },
+          { from: 'Georgia', stamp: 'GA', by: 'Brittany M.', date: '2026-04-04', photos: ['dr-98050c2a0f2c', 'dr-32c534e90549'] },
+          { from: 'Maryland', stamp: 'MD', by: 'Hillary L.', date: '2026-04-04', photos: ['dr-5b20b5050736', 'dr-fd6dbc5f2019', 'dr-ec6339432146', 'dr-0bfa2436a26b', 'dr-42045345abbc'] },
+          { from: 'Charlotte, NC', stamp: 'NC', by: 'Julia M.', date: '2026-04-04', photos: ['dr-e58fcbf19ef7', 'dr-b5d562d5d8d1'] },
+          { from: 'Roseville, CA', stamp: 'CA', by: 'Laura C.', date: '2026-04-04', photos: ['dr-3630355c3e3b', 'dr-7e72a98163fc', 'dr-9e041ec3c8ce'] },
+          { from: 'Birmingham, AL', stamp: 'AL', by: 'Tiffany P.', date: '2026-04-12', photos: ['dr-3ba43b3c8d9a', 'dr-8c99e020d862', 'dr-03964a68a387', 'dr-d99597faf4d1', 'dr-23995bbc7c35', 'dr-1e2d030798a1', 'dr-c80416384914', 'dr-fa10443e894b'] }
+        ] },
+      { id: 'ml-proud-fix', title: 'A Proud Fix', when: 'Apr 13–27, 2026', note: 'two weeks later', cutout: 'chair', tone: 'teal',
+        photos: [['dr-9567e595a9d8'], ['dr-a26a9a4e813d', 'dr-1c4394bb60fc', 'dr-3f05b5033646', 'dr-ab55c3d5e863']], pair: ['before', 'after'] },
+      { id: 'ml-gear', title: 'In our Squad gear', note: 'the grey tee', cutout: 'tee', tone: 'lavender', photos: ['dr-d9238bbff880', 'dr-5e670f072428'] },
       /* A featured memory (Taylor, Dec 4, 2026): the story behind a photo, from its Huddle thread, which Taylor verified
          (the post and all 13 replies). One image with two photos in it, shown as the one print it is. Names follow the
          signed-out rule (First L.); quotes are word for word, and replies that weren't quoted are told, not quoted. The
          thread's link and the shirt-swap details stay out: the Hub is members-only, and support questions aren't
          memories. Not a poll: nobody counted votes. labels: what each photo shows, checked against the photos. */
-      { id: 'ml-tuck-or-knot', title: 'Team Tuck or Team Knot?', cutout: 'tee', photos: ['dr-154c2790d03e'],
+      { id: 'ml-tuck-or-knot', title: 'Team Tuck or Team Knot?', cutout: 'tee', tone: 'lavender', photos: ['dr-154c2790d03e'],
         feature: {
           photo: 'dr-154c2790d03e', when: 'Nov 12–13, 2026', accent: 'The Great Squad Shirt Debate', source: 'From a Huddle thread · 13 replies',
           labels: { left: 'untucked', right: 'tucked!' },
@@ -723,7 +751,9 @@ window.HUB_CONTENT = {
           tuck: [{ by: 'Taylor V.', quote: 'Yeah I agree, tucked!!' }],
           caption: 'A Tot Squad shirt arrived in the mail, and a simple question turned into an unofficial Squad-wide styling debate: knot it or tuck it?',
           kicker: 'A little everyday moment, full of Squad personality.'
-        } }
+        } },
+      { id: 'ml-spreading-word', title: 'Spreading the Word', when: 'Nov 22 – Dec 1, 2026', note: 'ideas, passed around', cutout: 'camera', tone: 'peach',
+        photos: ['dr-8f920c9e4ec1'], labels: { 'dr-8f920c9e4ec1': 'Summer R.' } }
     ],
     closing: {
       id: 'ml-story-continues', headline: 'And the Best Part? We’re Still Writing the Story.',

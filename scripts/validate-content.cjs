@@ -133,6 +133,41 @@ function validate(c) {
   return errors;
 }
 
+/* Chapter 6, The Huddle: what the Squad said goes in only once Taylor has approved it, so every line names who said it
+   (First L.), is either word for word (quote) or retold (told), never both, and carries no links or handles. A caption
+   line belongs to a photo on its own page; a before and after needs two piles; postcards say where from and whose. */
+function huddle(c, err, ID) {
+  const h = c.huddle; if (!h) return;
+  const deep = x => [].concat(...(x || []).map(y => Array.isArray(y) ? deep(y) : [y]));
+  const BY = /^[A-Z][a-zA-Z'’-]+( [A-Z]\.)?$/, TONES = ['peach', 'linen', 'teal', 'lavender'];
+  const line = (w, l, own) => {
+    if (!l || !BY.test(String(l.by || ''))) err(w, 'needs "by": a first name and last initial, like "Laura C."');
+    if (!l.quote === !l.told) err(w, 'needs either a quote (word for word) or told (retold), not both');
+    if (/https?:|www\.|@\w|disco\.co|drive\.google/i.test(`${l.quote || ''} ${l.told || ''}`)) err(w, 'has a link or a handle: lines carry words only');
+    if (l.photo && !own.includes(l.photo)) err(w, `is a caption for ${l.photo}, which isn't a photo in this story`);
+    if (l.date && !/^\d{4}-\d{2}-\d{2}$/.test(l.date)) err(w, 'date must look like 2026-04-04');
+    if (l.likes != null && !(Number.isInteger(l.likes) && l.likes > 0)) err(w, 'likes must be a whole number above 0');
+  };
+  (h.sections || []).forEach((s, i) => {
+    const w = `huddle.sections[${i}] (${s.id || '?'})`, own = deep(s.photos);
+    if (!s.id || !s.title) err(w, 'needs an id and a title');
+    if (s.tone && !TONES.includes(s.tone)) err(w, `tone must be one of ${TONES.join(', ')}`);
+    if (s.pair && ((s.photos || []).length < 2 || !Array.isArray(s.pair))) err(w, 'pair needs two labels and at least two piles of photos');
+    Object.keys(s.labels || {}).forEach(id => { if (!own.includes(id)) err(w, `labels ${id}, which isn't a photo in this story`); });
+    (s.lines || []).forEach((l, j) => line(`${w} line ${j + 1}`, l, own));
+    (s.postcards || []).forEach((p, j) => {
+      const pw = `${w} postcard ${j + 1}`;
+      if (!p.from || !BY.test(String(p.by || ''))) err(pw, 'needs "from" (city and state) and "by" (First L.)');
+      if (p.date && !/^\d{4}-\d{2}-\d{2}$/.test(p.date)) err(pw, 'date must look like 2026-04-04');
+      (p.lines || []).forEach((l, k) => line(`${pw} line ${k + 1}`, l, deep(p.photos)));
+    });
+  });
+  Object.entries(c.photoTurns || {}).forEach(([id, deg]) => {
+    if (!ID.test(id)) err(`photoTurns "${id}"`, 'is not a Photo Bucket ID');
+    if (![90, 180, 270].includes(deg)) err(`photoTurns ${id}`, 'turns by 90, 180 or 270 degrees (clockwise)');
+  });
+}
+
 /* The Squad Scrapbook: the photos a chapter picks are references to approved records, never copies. Each photo is
    picked for one chapter only, a featured memory uses a photo from its own section, every section link is unique
    (deep links stay stable when chapters move), and every Memory Lane history entry or clipping keeps its source. */
@@ -141,7 +176,8 @@ function scrapbook(c, err, isUrl) {
   const chapters = [['abcExpo', 'ABC Kids Expo 2026'], ['everydayJoys', 'Little Everyday Joys'], ['memoryLane', 'Memory Lane'], ['huddle', 'The Huddle']];
   chapters.forEach(([key, name]) => {
     const ch = c[key]; if (!ch) return;
-    const mine = new Set([...(ch.sections || []).flatMap(s => (s.photos || []).flat()), ...(ch.held || [])]);
+    const deep = x => [].concat(...(x || []).map(y => Array.isArray(y) ? deep(y) : [y]));
+    const mine = new Set([...(ch.sections || []).flatMap(s => [...deep(s.photos), ...(s.postcards || []).flatMap(p => deep(p.photos))]), ...(ch.held || [])]);
     mine.forEach(id => {
       if (!ID.test(String(id))) err(`${key} photo "${id}"`, 'is not a Photo Bucket ID (dr-, pb- or sc- and 12 letters or numbers)');
       else if (picked.has(id)) err(`${key} photo ${id}`, `is already picked for ${picked.get(id)}: a photo belongs to one chapter`);
@@ -155,6 +191,7 @@ function scrapbook(c, err, isUrl) {
       if (!s.id) return; if (links.has(s.id)) err(`${key} section "${s.id}"`, `is also used in ${links.get(s.id)}: each link must be unique`); links.set(s.id, key);
     });
   });
+  huddle(c, err, ID);
   const ml = c.memoryLane; if (!ml) return;
   // Achievements & Milestones only point to records: each id must be one, and each record's id unique.
   const recs = new Map();
