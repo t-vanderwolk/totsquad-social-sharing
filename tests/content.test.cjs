@@ -1520,7 +1520,7 @@ console.log('PASS: The Huddle Diaries (until Chapter 6): approved only, oldest f
 {
   const P = boot(undefined, false, new Map()), m = P.run('content.huddle'), s = m.sections.find(x => x.id === 'ml-tuck-or-knot'), f = s.feature;
   assert.deepEqual([...s.photos], [f.photo]); assert.equal(m.sections.flatMap(x => x.photos).filter(id => id === f.photo).length, 1); // one record, placed once
-  for (const n of [f.opening, f.closing, ...f.knot, ...f.tuck]) { assert.match(n.by, /^[A-Z][a-z]+ [A-Z]\.$/); assert.ok(!!n.quote !== !!n.told, n.by); } // First L.; a quote or a retelling, never both
+  for (const n of [f.opening, f.closing, ...f.knot, ...f.tuck].filter(Boolean)) { assert.match(n.by, /^[A-Z][a-z]+ [A-Z]\.$/); assert.ok(!!n.quote !== !!n.told, n.by); } // First L.; a quote or a retelling, never both
   assert.doesNotMatch(JSON.stringify(f), /disco\.co|https?:|\bvotes?\b|\d+ ?%|swap|exchange|rain/i); // no link, no tally, no support details
   P.run(`photoState = 'done'; photoLive = ${JSON.stringify({ ok: true, public: true, photos: [{ id: 'dr-0000000000aa', category: 'meet-the-squad', by: 'Zahra D.', portrait: true }] })}; photoFilter = 'the-huddle'; renderPhotos()`);
   assert.doesNotMatch(P.html('#photo-grid'), /ml-feature/); // not approved: no spread
@@ -1530,13 +1530,14 @@ console.log('PASS: The Huddle Diaries (until Chapter 6): approved only, oldest f
   assert.match(g, /<p class="ml-accent" id="ml-feature-title">The Great Squad Shirt Debate<\/p><p class="ml-feature-when">Nov 12–13, 2026 · <span>From a Huddle thread · 13 replies<\/span><\/p>/);
   assert.equal((g.match(new RegExp(`data-photo="${f.photo}"`, 'g')) || []).length, 1); assert.match(g, new RegExp(`<button data-ml-full="${f.photo}" type="button" class="cup-pol ml-photo ml-print"`));
   assert.match(g, /<div class="ml-team ml-team-knot"><h5 class="ml-team-h">Team Knot<\/h5><blockquote class="ml-bubble ml-bubble-knot"><p>“Sooooo cute!! Can you knot it for the time being\?”<\/p><footer>Taylor V\.<\/footer>/);
-  assert.match(g, /<blockquote class="ml-bubble ml-bubble-knot"><p>“Knot! With high rise jeans 🔥”<\/p><footer>Jen S\.<\/footer><\/blockquote>/);
-  assert.match(g, /<p class="ml-told">Kristin J\. thought it looked great tucked in<\/p>/); assert.match(g, /<p class="ml-told">Angela F\. preferred tucking hers in<\/p>/);
+  assert.match(g, /<div class="ml-team ml-team-tuck"><h5 class="ml-team-h">Team Tuck<\/h5><blockquote class="ml-bubble ml-bubble-tuck"><p>“Yeah I agree, tucked!!”<\/p><footer>Taylor V\.<\/footer>/);
+  // Held back until each contributor says yes (Dec 4): only Taylor's own replies are quoted, and nobody else is named.
+  assert.doesNotMatch(g, /Samantha|Sydney|Jen S|Kristin|Angela|ml-told|ml-sticky/); assert.doesNotMatch(JSON.stringify(f), /Samantha|Sydney|Jen S|Kristin|Angela/);
   assert.match(g, /<span class="ml-label ml-label-l" aria-hidden="true">untucked<\/span><span class="ml-label ml-label-r" aria-hidden="true">tucked!<\/span>/);
   assert.match(g, /<p class="ml-kicker">A little everyday moment, full of Squad personality\.<\/p>/);
   assert.doesNotMatch(g, /<button[^>]*data-poll|which team are YOU/i); // the poll is a future idea, not built
   assert.deepEqual(JSON.parse(P.run('JSON.stringify(photoInView(photoList()).map(p => p.id))')), [f.photo]); // in the larger view once
-  assert.ok(f.knot.some(n => n.quote === 'Or leggings!!'));
+  assert.ok([...f.knot, ...f.tuck].every(n => n.by === 'Taylor V.'));
 }
 console.log('PASS: The Huddle featured memory: Team Tuck or Team Knot?, one record, verified words only, no link or poll');
 

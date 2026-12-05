@@ -717,11 +717,11 @@ window.HUB_CONTENT = {
         feature: {
           photo: 'dr-154c2790d03e', when: 'Nov 12–13, 2026', accent: 'The Great Squad Shirt Debate', source: 'From a Huddle thread · 13 replies',
           labels: { left: 'untucked', right: 'tucked!' },
-          opening: { by: 'Samantha A.', quote: 'I got my Tot Squad mail, yay!' },
-          knot: [{ by: 'Taylor V.', quote: 'Sooooo cute!! Can you knot it for the time being?' }, { by: 'Sydney P.', quote: 'I knot mine....' }, { by: 'Jen S.', quote: 'Knot! With high rise jeans 🔥' }, { by: 'Taylor V.', quote: 'Or leggings!!' }],
-          tuck: [{ by: 'Kristin J.', told: 'thought it looked great tucked in' }, { by: 'Taylor V.', quote: 'Yeah I agree, tucked!!' }, { by: 'Angela F.', told: 'preferred tucking hers in' }],
-          closing: { by: 'Samantha A.', quote: 'Haha I’ll have to post a photo of how I wear it my next shift!' },
-          caption: 'Samantha’s Tot Squad mail arrived, and a simple shirt-size question turned into an unofficial Squad-wide styling debate! Sydney knotted hers, Angela preferred a tuck, and even Jen weighed in: “Knot! With high rise jeans 🔥”',
+          /* Held back (Dec 4, 2026): the other Squad members' words come back once each has said yes (the contributor
+             checklist in the editorial review). Taylor's own replies stay; the print, the camps and the labels stay. */
+          knot: [{ by: 'Taylor V.', quote: 'Sooooo cute!! Can you knot it for the time being?' }],
+          tuck: [{ by: 'Taylor V.', quote: 'Yeah I agree, tucked!!' }],
+          caption: 'A Tot Squad shirt arrived in the mail, and a simple question turned into an unofficial Squad-wide styling debate: knot it or tuck it?',
           kicker: 'A little everyday moment, full of Squad personality.'
         } }
     ],
