@@ -404,7 +404,10 @@ console.log('PASS: idea concepts, examples, leads');
   const t10 = boot();
   const kit = t10.html('#resource-links');
   for (const page of ['ideas.html', 'b-roll.html', 'reels.html?view=board', 'reels.html?view=calendar']) assert.ok(kit.includes(`data-tool-page="${page}"`), page);
-  assert.match(t10.html('#nav-menu') + t10.html('#menu-tools'), /data-tool-page="ideas\.html"/);
+  // The Idea Bank still opens in a panel from the menu: members' Ideas link (index.html), not a repeated tile list.
+  { const menu = require('node:fs').readFileSync(root + '/index.html', 'utf8').split('id="nav-menu"')[1].split('</nav>')[0];
+    assert.match(menu, /<a data-mentor href="ideas\.html" data-tool-page="ideas\.html" data-label="Idea Bank">[\s\S]*?Ideas<\/a>/); }
+  assert.doesNotMatch(t10.html('#menu-tools'), /data-tool-page=|data-action="upload"/); // Resources tiles live on Resources only
   t10.run("location.href = 'https://t-vanderwolk.github.io/totsquad-social-sharing/index.html?embed=1'; openTool('reels.html?view=board','Reels tracker')");
   assert.match(t10.html('#modal-body'), /class="tool-frame" src="https:\/\/t-vanderwolk\.github\.io\/totsquad-social-sharing\/reels\.html\?view=board&amp;embed=1&amp;panel=1"/);
   assert.equal(t10.run('toolOpen'), true);
@@ -596,7 +599,10 @@ console.log('PASS: claimed cards and applicants');
     assert.match(cc, /Meet the Squad, Part 2/); assert.match(cc, /data-action="call-edit" data-call="call-b"/); assert.match(cc, /data-action="call-new"/); }
   // Signed in, the public sections (casting, published Reels, Meet the Squad, the path) are hidden.
   { const html = require('node:fs').readFileSync(root + '/index.html', 'utf8');
-    for (const id of ['casting', 'made', 'squad']) assert.match(html, new RegExp(`<section class="section" id="${id}"[^>]*data-public>`), id);
+    assert.match(html, /<section class="section" id="casting"[^>]*data-public>/);
+    assert.match(html, /<section class="section" id="made" aria-labelledby="gallery-title">/); // Dec 5: members see Made by the Squad (and Share) too
+    { const community = html.split('id="community"')[1].split('</section>')[0]; assert.match(html, /<section class="section community" id="community"[^>]*data-public>/);
+      assert.match(community, /<div class="community-squad" id="squad" role="group" aria-labelledby="squad-title">[\s\S]*id="squad-grid"[\s\S]*id="squad-toggle"/); } // Meet the Squad, inside Community
     assert.match(html, /<section class="hero"[^>]*data-public>/); assert.match(html, /<ol class="contribution-steps"/); assert.doesNotMatch(html, /permission to use the footage/); assert.match(html, /<li data-mentor><a href="#dash-casting">Opportunities<\/a><\/li>/); }
   { const tab = c.run(`coordCalls({ calls: ${calls} })`); assert.match(tab, /Approve for the public page/); assert.match(tab, /data-coord-call="call-b" data-decision="club"/); assert.match(tab, /data-coord-call="call-c" data-decision="open">Reopen/); }
 }
@@ -712,8 +718,9 @@ console.log('PASS: social templates');
   assert.match(html, /<article class="compare-card" id="join">[\s\S]*data-action="apply">Apply to the Creators Club<\/button>/); // Join lands on the application
   // Ways to participate: four public entry points, each with one action that reuses an existing flow.
   const ways = html.split('id="participate"')[1].split('</section>')[0];
-  assert.deepEqual([...ways.matchAll(/<h3>([^<]+)<\/h3>/g)].map(m => m[1]), ['Casting calls', 'B-roll', 'Idea Bank', 'Social content']);
-  assert.match(ways, /href="#casting"/); assert.match(ways, /data-action="upload" data-dest="broll" data-broll-submit>Submit B-roll</); assert.match(ways, /href="#squad-pitch">Pitch an idea</); assert.match(ways, /href="#made">See Squad Reels</);
+  // (Dec 5, 2026) Four action-led cards; each still opens the same flow as before.
+  assert.deepEqual([...ways.matchAll(/<h3>([^<]+)<\/h3>/g)].map(m => m[1]), ['Join a collaboration', 'Share some footage', 'Share an idea', 'Share Squad content']);
+  assert.match(ways, /href="#casting">Explore opportunities</); assert.match(ways, /data-action="upload" data-dest="broll" data-broll-submit>Submit B-roll</); assert.match(ways, /href="#squad-pitch">Pitch an idea</); assert.match(ways, /href="#made">Explore Squad Reels</);
   for (const m of (html.match(/<(button|a)\b[^>]*>Submit B-roll</g) || [])) assert.match(m, /data-action="upload" data-dest="broll"/, m);
   // Directions are beside each task, not inside the hero; each has three steps.
   const hero = html.split('<section class="hero"')[1].split('</section>')[0];
@@ -728,8 +735,9 @@ console.log('PASS: social templates');
   assert.match(html, /Open to Tot Squad specialists<\/span>/); assert.match(html, /By application<\/span>/);
   assert.match(html, /<strong>1 feed post<\/strong> a month/); assert.match(html, /<strong>1 Instagram story<\/strong> a week/); assert.doesNotMatch(html, /weekly feed post/i);
   assert.equal((html.match(/Membership is by application only\./g) || []).length, 1);
-  // Order: ways in, opportunities (casting, wanted B-roll), made, community and membership, resources, squad, pitch, questions.
-  const order = ['id="participate"','id="casting"','id="wanted"','id="made"','id="community"','id="guides"','id="squad"','id="squad-pitch"','id="questions"'].map(x => html.indexOf(x));
+  // Order (Dec 5, 2026): ways in and the pitch form under them, opportunities (casting, wanted shots), made, the
+  // Scrapbook, community and membership (Meet the Squad inside it), resources, questions.
+  const order = ['id="participate"','id="squad-pitch"','id="casting"','id="wanted"','id="made"','id="scrapbook"','id="community"','id="squad"','id="guides"','id="questions"'].map(x => html.indexOf(x));
   assert.match(html, /<h2 id="community-title">Community and membership<\/h2><p>The Instagram group is open to every specialist\. The Creators Club is by application, and members also get the private Creator Circle in Disco\.<\/p>/);
   assert.deepEqual([...order].sort((a,b) => a-b), order); assert.ok(order.every(i => i > 0));
   // Sign in lives in a dialog; the form, its alert line, autocomplete and the apply link are kept.
@@ -768,7 +776,11 @@ console.log('PASS: landing page structure');
   const fs = require('node:fs');
   const C = boot(undefined, false, new Map()); C.run('renderCasting()'); const cards = C.html('#casting-projects');
   assert.match(cards, /<details class="call-more"><summary>Full details<\/summary>/);
-  assert.match(cards, /Who can join<\/dt><dd>Open to Tot Squad specialists · no sign-in/); assert.match(cards, /<dt>Due<\/dt>/);
+  assert.match(cards, /Who can join<\/dt><dd>Open to Tot Squad specialists · no sign-in/);
+  // Due (Dec 5, 2026): shown with its date on the card and in Full details when a call has one; no "Not announced" line otherwise.
+  assert.doesNotMatch(cards, /Not announced/); assert.doesNotMatch(cards, /<dt>Due<\/dt>/);
+  { const D = boot(undefined, false, new Map()); D.run("content.activeCollaborations.forEach(p => { if (p.status === 'casting') p.submissionDeadline = '2099-01-10'; }); renderCasting()");
+    const due = D.html('#casting-projects'); assert.match(due, /<dl class="call-meta">[\s\S]*?<dt>Due<\/dt><dd><time datetime="2099-01-10">/); assert.match(due, /<dl class="cast-facts">[\s\S]*?<dt>Due<\/dt><dd><time datetime="2099-01-10">/); }
   assert.match(cards, /What to film:<\/strong> A short clip: catch the sunshine toy, smile for a second, and pass it the other way\. No talking needed\./); // the whole instruction, not the summary
   assert.match(cards, /How to send:<\/strong> Use Send your video on this call/);
   C.run("openCast(castingProjects().find(p => p.openCall && !p.openCall.toy).id, 1)"); assert.match(C.html('#modal-body'), /class="cast-facts"/);
@@ -1032,7 +1044,8 @@ console.log('PASS: Pass the Toy example clip for every specialist');
   // Signed out with only the public footage list, "You sent footage" never guesses from names.
   t.run(`castVideos = { ok:true, public:true, calls:[{ title:'Meet the Squad, Part 2: Pass the Toy', count:1, videos:[{ from:'Taylor V.' }] }] }`); assert.doesNotMatch(t.run('activeProjectsCard()'), /You sent footage/);
   // The dashboard leads with it, and its Community card keeps every link.
-  assert.match(fs.readFileSync(root + '/club.js', 'utf8'), /\$\{activeProjectsCard\(\)\}\s*<article class="club-card brief-card">/); assert.match(fs.readFileSync(root + '/club.js', 'utf8'), /<p class="club-kicker">Community<\/p>/);
+  // (Dec 5, 2026) then Opportunities, the brief and My ideas; the Community and resources card keeps every link.
+  assert.match(fs.readFileSync(root + '/club.js', 'utf8'), /\$\{activeProjectsCard\(\)\}\s*\$\{castingCard\(\)\}\s*<article class="club-card brief-card">/); assert.match(fs.readFileSync(root + '/club.js', 'utf8'), /<p class="club-kicker">Community and resources<\/p>/);
   // Opportunities say what they make: Instagram Reel by default, any short label later (an article, a product review).
   const L = boot(undefined, false, new Map()); L.run('renderCasting()'); assert.match(L.html('#casting-projects'), /<dt>Format<\/dt><dd>Instagram Reel<\/dd>/);
   L.run(`content.activeCollaborations[0].contentType = 'Website article'; renderCasting()`); assert.match(L.html('#casting-projects'), /<dt>Format<\/dt><dd>Website article<\/dd>/);
@@ -1208,7 +1221,7 @@ console.log('PASS: Photo Bucket page: filters, search, paging, no Drive links, 3
 // the four small snapshots the Photo Bucket card already uses, so the homepage never loads the gallery.
 {
   const html = fs.readFileSync(root + '/index.html', 'utf8'), at = id => html.indexOf(`id="${id}"`);
-  assert.ok(at('participate') < at('scrapbook') && at('scrapbook') < at('casting') && at('scrapbook') < at('guides'));
+  assert.ok(at('participate') < at('casting') && at('made') < at('scrapbook') && at('scrapbook') < at('community') && at('scrapbook') < at('guides')); // Dec 5: participation first, the teaser after Made by the Squad
   const sec = html.slice(html.indexOf('<section class="section scrapbook"'), html.indexOf('</section>', at('scrapbook')));
   assert.match(sec, /data-public>/); assert.match(sec, /<h2 id="scrapbook-title">The Squad Scrapbook <span aria-hidden="true">📸<\/span><\/h2>/);
   assert.match(sec, /From ABC Kids Expo in Vegas to Welcome Hours, scavenger hunts and the faces behind the Squad, we’ve been collecting some pretty great memories\. Come see what everyone’s been up to!/);
@@ -1902,3 +1915,45 @@ console.log('PASS: Squad Scrapbook signed in and out: full names only from the s
   assert.equal(O.run('storageGet(UPLOAD_NAME_KEY)'), null); // the fake upload stopped before the photo went: not remembered yet
   console.log('PASS: Photo Bucket contributors: account name signed in, live roster for coordinators, someone else self-reported, signed out as before');
 })().catch(err => { console.error(err); process.exit(1); });
+
+// Navigation & experience, Phase 1 (Dec 5, 2026): one set of destinations for everyone, a short menu that keeps every
+// account and community link, every old anchor still in place, My contributions folded into My commitments, Made by
+// the Squad for members, and no empty Deadlines box.
+{
+  const fs = require('node:fs'), html = fs.readFileSync(root + '/index.html', 'utf8');
+  const top = html.split('<nav class="section-nav" aria-label="Main">')[1].split('</ul>')[0];
+  const label = aud => [...top.matchAll(new RegExp(`<li data-${aud}[^>]*><a [^>]*>([^<]+)</a></li>`, 'g'))].map(m => m[1]);
+  assert.deepEqual(label('public'), ['Home', 'Opportunities', 'Ideas', 'Resources', 'Community']);
+  assert.deepEqual(label('mentor'), ['Home', 'Opportunities', 'Ideas', 'Resources']);
+  for (const [aud, href] of [['public', '#main'], ['public', '#casting'], ['public', '#squad-pitch'], ['public', '#guides'], ['mentor', '#dashboard'], ['mentor', '#dash-casting'], ['mentor', 'ideas.html'], ['mentor', '#toolkit']])
+    assert.match(top, new RegExp(`<li data-${aud}><a href="${href.replace('.', '\\.')}"`), aud + ' ' + href);
+  assert.doesNotMatch(top, />(Toolkit|Idea Bank|My ideas|B-roll|Dashboard)</); // one word per destination
+  // Every anchor that links already point to is still on the page.
+  for (const id of ['main', 'dashboard', 'casting', 'wanted', 'squad-pitch', 'made', 'scrapbook', 'community', 'join', 'squad', 'guides', 'toolkit', 'week', 'questions', 'participate', 'production'])
+    assert.ok(html.includes(`id="${id}"`), id); // dash-projects, dash-casting and dash-ideas are drawn by club.js (checked below)
+  // The menu: the same destinations, and every account link it had (profile, coordinator tools, sign out, This week).
+  const menu = html.split('id="nav-menu"')[1].split('</nav>')[0];
+  for (const x of ['data-action="profile"', 'data-action="coordinator" data-coordinator', 'data-signout', 'href="#week"', 'href="#dash-projects"', 'href="#mentor-signin"', 'data-action="apply"']) assert.ok(menu.includes(x), x);
+  const M = boot(); M.run(fs.readFileSync(root + '/club.js', 'utf8'));
+  M.run(`club = { ok:true, settings:{ creatorCircleUrl:'https://tot-squad-hub.disco.co/p/creator-circle' } }; renderMenu()`);
+  const comm = M.html('#menu-tools');
+  assert.match(comm, /href="https:\/\/tot-squad-hub\.disco\.co\/p\/creator-circle" target="_top">[\s\S]*Creator Circle/); assert.match(comm, /Squad group chat/); assert.match(comm, /data-action="guidelines"/);
+  assert.equal((comm.match(/<a |<button /g) || []).length, 3); // three community links, not the 12 Resources tiles
+  // Dashboard: My active projects, then Opportunities; posts and stories you log sit under My commitments as Recently logged.
+  M.run(`storageSet(UPLOAD_NAME_KEY, 'Ana B'); liveIdeas = []; club = { ok:true, settings:{ requiredPosts:1, requiredStories:1 }, roster:['Ana B'], member:{ name:'Ana B', status:'Active' },
+    submissions:[{ id:'s1', submitted:'2026-11-24T10:00:00Z', date:'2026-11-24', kind:'post', url:'https://www.instagram.com/reel/x/', status:'Counted' }],
+    participation:{ standing:'Good', weeksMet:2, weeksFinished:3, monthsMet:1, monthsFinished:1, thisWeek:{ stories:0 }, thisMonth:{ posts:1 } } }; renderDashboard()`);
+  const d = M.html('#club-dash');
+  assert.ok(d.indexOf('id="dash-projects"') < d.indexOf('id="dash-casting"') && d.indexOf('id="dash-casting"') < d.indexOf('brief-card') && d.indexOf('brief-card') < d.indexOf('id="dash-ideas"'));
+  assert.doesNotMatch(d, /My contributions|club-contrib/);
+  const commit = d.split('club-commit')[1].split('</article>')[0];
+  assert.match(commit, /<h4>Recently logged<\/h4><ul class="club-subs">[\s\S]*Feed post[\s\S]*Counted/); assert.match(commit, /Feed posts: 1 of 1 month · stories: 2 of 3 weeks since you joined\./);
+  assert.match(commit, /data-action="club-submit" data-kind="post"/); assert.match(commit, /data-action="club-request" data-type="pause"/); assert.match(commit, /data-action="guidelines"/); // logging, pauses and the guidelines stay
+  assert.match(d, /<p class="club-kicker">Opportunities/); assert.match(d, /<strong>Resources<\/strong>/); assert.doesNotMatch(d, /Creator resources/);
+  // Deadlines: no empty box; it comes back as soon as there is a date.
+  const N = boot({ upcomingDeadlines: [] }); N.run('renderDeadlines()'); assert.equal(N.el('#deadlines-box').hidden, true); assert.equal(N.html('#deadlines'), '');
+  const Y = boot({ upcomingDeadlines: [{ id: 'd1', title: 'Gift guide Reel', date: '2099-02-01', url: '' }] }); Y.run('renderDeadlines()'); assert.equal(Y.el('#deadlines-box').hidden, false); assert.match(Y.html('#deadlines'), /Gift guide Reel/);
+  // Wanted shots: one name on the homepage and the B-roll library.
+  assert.match(html, /<h2 id="wanted-title">Wanted shots<\/h2>/); assert.match(fs.readFileSync(root + '/b-roll.html', 'utf8'), /<h2 id="wanted-title">Wanted shots<\/h2>/);
+}
+console.log('PASS: navigation and experience, Phase 1: one set of destinations, short menu, anchors kept, Recently logged, Made by the Squad for members, no empty deadlines');

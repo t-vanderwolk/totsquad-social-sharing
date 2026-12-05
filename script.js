@@ -283,9 +283,10 @@ const ROUTE_ICON = {
 
 // Everything a specialist needs before sending: who can join, the deadline, the full filming directions and how to send.
 // The card's one-line summary never replaces these; the same facts open the "Film it" step of the cast flow.
+const dueRow = p => dateValid(p.submissionDeadline) ? `<div><dt>Due</dt><dd><time datetime="${p.submissionDeadline}">${dateLabel(p.submissionDeadline)} · ${escapeHTML(content.timeZone)}</time></dd></div>` : '';
 function castFacts(p) {
   const who = whoLabel(p).replace(/<[^>]+>/g, '');
-  return `<dl class="cast-facts"><div><dt>Who can join</dt><dd>${escapeHTML(who)}</dd></div><div><dt>Due</dt><dd>${dateValid(p.submissionDeadline) ? `<time datetime="${p.submissionDeadline}">${dateLabel(p.submissionDeadline)} · ${escapeHTML(content.timeZone)}</time>` : 'Not announced'}</dd></div></dl>`;
+  return `<dl class="cast-facts"><div><dt>Who can join</dt><dd>${escapeHTML(who)}</dd></div>${dueRow(p)}</dl>`;
 }
 function howToSend(p) {
   if (p.openCall && UPLOAD_ON()) return `Use ${castCta(p)} on this call. ${{ video: 'It walks you through filming, then you upload your clip here.', photo: 'It walks you through it, then you upload your photos here.', both: 'It walks you through it, then you upload your photos or videos here.' }[mediaKey(p)]}`;
@@ -408,7 +409,7 @@ function renderCasting() {
       exampleButton(p) || externalLink(p.exampleReelUrl, 'Watch an example', 'text-button'), externalLink(p.discussionUrl, 'Project discussion', 'text-button')].filter(Boolean).join('');
     const what = firstSentence(p.instructions) || firstSentence(p.description);
     return `<article class="call-card">${callArt(p, ci)}${whoLabel(p).replace('class="who', 'class="badge who')}<h3>${escapeHTML(p.title)}</h3>
-    <dl class="call-meta"><div><dt>Format</dt><dd>${escapeHTML(contentType(p))}</dd></div>${p.lead ? `<div><dt>${p.posted ? 'Posted by' : 'Led by'}</dt><dd>${escapeHTML(p.lead)}</dd></div>` : ''}<div><dt>Due</dt><dd>${dateValid(p.submissionDeadline) ? `<time datetime="${p.submissionDeadline}">${dateLabel(p.submissionDeadline)} · ${escapeHTML(content.timeZone)}</time>` : 'Not announced'}</dd></div></dl>
+    <dl class="call-meta"><div><dt>Format</dt><dd>${escapeHTML(contentType(p))}</dd></div>${p.lead ? `<div><dt>${p.posted ? 'Posted by' : 'Led by'}</dt><dd>${escapeHTML(p.lead)}</dd></div>` : ''}${dueRow(p)}</dl>
     ${what ? `<p class="call-what"><span>${mediaOf(p).verb}:</span> ${escapeHTML(what)}</p>` : ''}
     ${callDetails(p)}
     ${castVideoStrip(p)}
@@ -1543,7 +1544,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener('keydown', e => { if (!modal || !modal.open || !document.querySelector('[data-photo-full]') || !/^Arrow(Left|Right)$/.test(e.key) || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) return; const b = document.querySelectorAll('.photo-nav [data-photo]')[e.key === 'ArrowLeft' ? 0 : 1]; if (b && !b.disabled) { e.preventDefault(); openPhoto(b.dataset.photo); } });
 }
 
-/* Landing page: Wanted B-roll. Three shots from the B-roll page's list, plus "something else useful".
+/* Landing page: Wanted shots (B-roll). Three shots from the B-roll page's list, plus "something else useful".
    The cards are examples only: Submit B-roll opens the usual form, and nothing records which shot a clip is for. */
 const WANTED_OTHER = { title:'Something else useful', tip:'Gear, aisles or a quick demo.', art:'gearDemo' };
 const WANTED_STILLS = { aisles: 'inside-target', strollers: 'wagons', 'car-seats': 'lost' };
@@ -1583,7 +1584,8 @@ function renderWays() {
 function renderDeadlines() {
   const deadlines = [...content.activeCollaborations.filter(p => p.status !== 'published').map(p => ({id:p.id,title:p.title,date:p.submissionDeadline,url:p.discussionUrl})), ...content.upcomingDeadlines].filter(d => upcoming(d.date)).sort((a,b) => a.date.localeCompare(b.date));
   const unique = deadlines.filter((d,i) => deadlines.findIndex(x => x.id === d.id && x.date === d.date) === i);
-  $('#deadlines').innerHTML = unique.length ? unique.map(d => `<div class="deadline-item"><strong>${escapeHTML(d.title)}</strong><time datetime="${d.date}">${dateLabel(d.date)} · ${escapeHTML(content.timeZone)}</time>${externalLink(d.url,'View details','text-button')}</div>`).join('') : '<p class="quiet">No deadlines have been announced. New dates show up here first.</p>';
+  $('#deadlines').innerHTML = unique.length ? unique.map(d => `<div class="deadline-item"><strong>${escapeHTML(d.title)}</strong><time datetime="${d.date}">${dateLabel(d.date)} · ${escapeHTML(content.timeZone)}</time>${externalLink(d.url,'View details','text-button')}</div>`).join('') : '';
+  if (has('#deadlines-box')) $('#deadlines-box').hidden = !unique.length; // no empty box beside This week
 }
 
 const TOOL_ICON = { frame:'🖼️', heart:'💜', palette:'🎨', spark:'✨', check:'✅', upload:'📤', film:'🎬', board:'📋', calendar:'📅', draft:'📝', bulb:'💡', wave:'👋' };
@@ -1726,16 +1728,22 @@ function reelMotion(box, btn, ready, onSeen) {
 
 function renderGuides() { $('#public-guides').innerHTML = toolkitItems().filter(isPublicTool).map(guideTile).join(''); }
 function renderResources() { $('#resource-links').innerHTML = toolkitItems().map(toolTile).join(''); }
-// Hamburger menu: every section plus every tool, in one dropdown.
+// Menu (Dec 5, 2026): Home, Opportunities, Ideas and Resources are in index.html for both audiences; Resources holds
+// every tool tile, so the menu doesn't repeat them. Members also get their community and membership links here.
 function menuItem(r) {
   const inner = `<span aria-hidden="true">${TOOL_ICON[r.icon] || '📌'}</span>${escapeHTML(r.label)}`;
   return r.page ? `<a href="${escapeHTML(pageUrl(r.page))}" data-tool-page="${escapeHTML(r.page)}" data-label="${escapeHTML(r.label)}">${inner}</a>`
     : `<button type="button" data-action="${escapeHTML(r.action)}"${r.dest ? ` data-dest="${escapeHTML(r.dest)}"` : ''}>${inner}</button>`;
 }
+function menuCommunity() {
+  const circle = typeof clubCircle === 'function' ? clubCircle() : '', chat = publicUrl(content.squadChatUrl);
+  return [circle ? `<a href="${escapeHTML(circle)}" target="_top"><span aria-hidden="true">🔒</span>Creator Circle</a>` : '',
+    chat ? `<a href="${escapeHTML(chat)}" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">💬</span>Squad group chat</a>` : '',
+    '<button type="button" data-action="guidelines"><span aria-hidden="true">💜</span>Creators Club guidelines</button>'].join('');
+}
 function renderMenu() {
-  const items = toolkitItems();
-  if (has('#menu-tools')) $('#menu-tools').innerHTML = items.map(menuItem).join('');
-  if (has('#menu-guides')) $('#menu-guides').innerHTML = items.filter(isPublicTool).map(menuItem).join('');
+  if (has('#menu-tools')) $('#menu-tools').innerHTML = menuCommunity();
+  if (has('#menu-guides')) $('#menu-guides').innerHTML = toolkitItems().filter(isPublicTool).map(menuItem).join('');
 }
 function setupMenu() {
   const btn = document.getElementById && document.getElementById('menu-btn'), menu = document.getElementById && document.getElementById('nav-menu');

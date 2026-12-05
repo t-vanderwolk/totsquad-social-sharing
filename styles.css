@@ -988,7 +988,7 @@ a.casting-art .play svg{width:24px;height:24px;margin-left:3px}
 @media (max-width:820px){
   .club-grid{grid-template-columns:1fr}
   .club-main,.club-side{display:contents}
-  .brief-card{order:1}.club-commit{order:2}.club-casting{order:3}.club-ideas{order:4}.club-contrib{order:5}.club-links{order:6}
+  .club-casting{order:1}.brief-card{order:2}.club-ideas{order:3}.club-commit{order:4}.club-links{order:5} /* active projects first, as on wide screens */
 }
 @media (max-width:560px){
   .cast-row{flex-direction:column;align-items:stretch}
@@ -2561,3 +2561,40 @@ button.reel-snap{border:0;font:inherit;color:inherit;cursor:zoom-in}
 }
 @media (max-width:420px){.ml-postcards{grid-template-columns:1fr}.ml-mast-bar{justify-content:center}}
 .sb-refreshed{display:block;margin-top:6px;font-weight:600}
+
+/* Navigation & experience, Phase 1 (Dec 5, 2026). The same four destinations for everyone, a shorter way down the
+   page on phones and in the Hub, and a quieter side column on the dashboard. Layout only: no content is removed. */
+/* The four destinations stay in view down to 600 px (most Hub panels); Community moves into the menu below 56em, and
+   phones keep the menu alone. */
+@media (max-width:56em){
+  .topbar .section-nav>ul{display:flex;flex-wrap:nowrap;gap:0}
+  .topbar .section-nav>ul a{padding:.25rem .625rem;font-size:.875rem}
+  .topbar .section-nav li.nav-community{display:none}
+}
+@media (max-width:37.4375em){.topbar .section-nav>ul{display:none}}
+/* Open the full page: a 44 px target in the Hub. */
+.open-full a{display:inline-flex;align-items:center;min-height:44px;padding:0 .5rem}
+/* Meet the Squad, inside Community and membership. */
+.community-squad{margin-top:var(--sec,3rem);scroll-margin-top:16px}
+.community-squad h3{margin:0;font:800 1.5rem/1.2 var(--serif);color:var(--plum-ink)}
+/* Opportunities: two cards side by side down to 640 px, with a shorter preview picture. */
+.call-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:56em){.call-art,.call-art:has(.call-art-photo){height:11rem}}
+@media (max-width:40em){.call-grid{grid-template-columns:1fr}.call-art,.call-art:has(.call-art-photo){height:9rem}}
+/* Phones: the three how-to steps stay, set a little tighter. */
+@media (max-width:30em){.contribution-steps{gap:.625rem;padding:.875rem;margin-bottom:1.25rem}.contribution-steps strong{margin:.125rem 0 .125rem;font-size:.9375rem}.contribution-steps p{font-size:.875rem;line-height:1.45}}
+/* Community cards: the drawings are decoration; narrow screens go straight to the facts. */
+@media (max-width:56em){.compare-art{display:none}}
+/* Phones: the four ways in and the resource tiles two across. */
+@media (max-width:30em){.ways-grid{grid-template-columns:1fr 1fr;gap:.75rem}.ways-grid li{padding:.875rem}.ways-grid h3{font-size:1rem}.ways-grid p{font-size:.875rem}}
+@media (max-width:21em){.ways-grid{grid-template-columns:1fr}}
+@media (max-width:40em){.landing .guide-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}.landing .guide-grid .tool-text{padding:0 .875rem .875rem}.landing .guide-grid .tool-text strong{font-size:1rem}}
+@media (max-width:21em){.landing .guide-grid{grid-template-columns:1fr}}
+/* Dashboard: the side column is quieter than the work in the main one. */
+.club-side .club-card{background:transparent;border-color:var(--line-soft);box-shadow:none}
+.club-side .club-kicker{color:var(--muted)}
+.club-sub{margin:0 0 var(--s2);font-size:13px}
+.club-logged{margin-top:var(--s4);padding-top:var(--s3);border-top:1px solid var(--line-soft)}
+.club-logged h4{margin:0 0 var(--s2);font-size:14px;color:var(--plum-ink)}
+/* This week fills the row when there are no deadlines to show. */
+.info-row:has(#deadlines-box[hidden]){grid-template-columns:1fr}

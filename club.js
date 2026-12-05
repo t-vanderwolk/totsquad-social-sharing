@@ -46,6 +46,7 @@ function namePickerHTML(id, label) {
 function renderDashboard() {
   const keep = typeof document !== 'undefined' && document.activeElement && document.activeElement.id === 'dash-title';
   drawDashboard();
+  if (typeof renderMenu === 'function') renderMenu(); // the menu's Creator Circle link arrives with the dashboard data
   const h = keep && document.getElementById('dash-title'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
 }
 function drawDashboard() {
@@ -62,6 +63,7 @@ function drawDashboard() {
   const paused = m.status === 'Paused';
   box.innerHTML = head + `<div class="club-grid"><div class="club-main">
     ${activeProjectsCard()}
+    ${castingCard()}
     <article class="club-card brief-card">${b ? `
       <p class="club-kicker">Current brief${weekRange(b) ? ` · ${escapeHTML(weekRange(b))}` : ''}</p>
       <h3>${escapeHTML(b.title || b.theme)}</h3>
@@ -71,7 +73,6 @@ function drawDashboard() {
       <div class="button-row"><button class="button" type="button" data-action="club-brief">Read the full brief</button></div>`
       : `<p class="club-kicker">Brief</p><h3>Coming soon</h3><p>A new brief with trending audios, hooks and ideas lands here every other week. Meanwhile, pick an idea from the Idea Bank or join a casting call.</p>`}
     </article>
-    ${castingCard()}
     ${myIdeasCard()}
     </div><div class="club-side">
     <article class="club-card club-commit">
@@ -84,17 +85,12 @@ function drawDashboard() {
       ${standingNote(part, m)}
       <div class="button-row"><button class="button" type="button" data-action="club-submit" data-kind="post">Log a feed post</button><button class="button secondary" type="button" data-action="club-submit" data-kind="story">Log a story</button></div>`}
       ${m.request ? `<p class="quiet">Your “${escapeHTML(m.request.toLowerCase())}” request is with the coordinators.</p>` : paused ? '' : `<p class="quiet club-pause"><button class="text-button" type="button" data-action="club-request" data-type="pause">Need a break? Request a pause</button></p>`}
-    </article>
-    <article class="club-card club-contrib">
-      <p class="club-kicker">My contributions</p>
-      ${(club.submissions || []).length ? `<ul class="club-subs">${club.submissions.slice(0, 5).map(subRow).join('')}</ul>` : '<p class="quiet">Nothing yet. Your published links show up here once you submit them.</p>'}
-      ${part.weeksFinished || part.monthsFinished ? `<p class="quiet">${[part.monthsFinished ? `Feed posts: ${part.monthsMet} of ${plural(part.monthsFinished, 'month')}` : '', part.weeksFinished ? `stories: ${part.weeksMet} of ${plural(part.weeksFinished, 'week')}` : ''].filter(Boolean).join(' · ')} since you joined.</p>` : ''}
-      <p class="quiet"><button class="text-button" type="button" data-action="guidelines">Read the Creators Club guidelines</button></p>
+      ${recentlyLogged(part)}
     </article>
     <article class="club-card club-links">
-      <p class="club-kicker">Community</p>
+      <p class="club-kicker">Community and resources</p>
       <a href="${escapeHTML(pageUrl('ideas.html'))}" data-tool-page="ideas.html" data-label="Idea Bank"><span aria-hidden="true">💡</span><span><strong>Idea Bank</strong>Every Squad idea, ready to lead or build on</span></a>
-      <a href="#toolkit"><span aria-hidden="true">🧰</span><span><strong>Creator resources</strong>Footage, templates and guides</span></a>
+      <a href="#toolkit"><span aria-hidden="true">📖</span><span><strong>Resources</strong>Guides, templates and libraries</span></a>
       ${clubCircle() ? `<a href="${escapeHTML(clubCircle())}" target="_top"><span aria-hidden="true">🔒</span><span><strong>Creator Circle</strong>Our private channel in Disco</span></a>` : ''}
       ${publicUrl(content.squadChatUrl) ? `<a href="${escapeHTML(publicUrl(content.squadChatUrl))}" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">💬</span><span><strong>Squad group chat</strong>Our open Instagram chat</span></a>` : ''}
       <button type="button" data-action="profile"><span aria-hidden="true">🙋</span><span><strong>Edit my bio</strong>How the Squad sees you</span></button>
@@ -153,8 +149,8 @@ function castingCard() {
       ${p.instructions ? `<span class="cast-what">${escapeHTML(p.instructions)}</span>` : ''}${typeof castVideoStrip === 'function' ? castVideoStrip(p) : ''}</div>
     <div class="cast-acts">${p.openCall && UPLOAD_ON() ? `<button class="button" type="button" data-action="cast" data-project="${escapeHTML(p.id)}">${typeof castCta === 'function' ? castCta(p) : 'Send your video'}</button>` : `<button class="button" type="button" data-action="collab" data-project="${escapeHTML(p.id)}">I’m interested</button>`}${typeof exampleButton === 'function' ? exampleButton(p) : ''}${p.posted && p.call.mine ? `<button class="text-button" type="button" data-action="call-edit" data-call="${escapeHTML(p.id)}">Edit</button>` : ''}</div></li>`;
   return `<article class="club-card club-casting" id="dash-casting">
-    <div class="card-head"><p class="club-kicker">Casting calls${list.length ? ` <span class="count">${list.length}</span>` : ''}</p><button class="text-button" type="button" data-action="call-new">Post a casting call</button></div>
-    ${list.length ? `<ul class="cast-list">${list.map(row).join('')}</ul>` : '<p class="quiet">No calls are open right now. Post one to find creators for your idea.</p>'}
+    <div class="card-head"><p class="club-kicker">Opportunities${list.length ? ` <span class="count">${list.length}</span>` : ''}</p><button class="text-button" type="button" data-action="call-new">Post a casting call</button></div>
+    ${list.length ? `<p class="quiet club-sub">Casting calls open now</p><ul class="cast-list">${list.map(row).join('')}</ul>` : '<p class="quiet">No casting calls are open right now. Post one to find creators for your idea.</p>'}
   </article>`;
 }
 // My ideas on the dashboard: your ideas by stage and your casting calls, with the full list one tap away (script.js).
@@ -169,6 +165,14 @@ function myIdeasCard() {
     <ol class="stage-track" aria-label="Your ideas by stage">${STAGE_ORDER.map(st => `<li class="stage-step stage-step-${st}"><b>${mine.filter(i => stageKey(i.stage) === st).length}</b><span>${STAGES[st]}</span></li>`).join('')}</ol>
     <p class="quiet">${calls.length ? `You have ${plural(calls.length, 'casting call')} open${waiting ? `, ${waiting} waiting for public approval` : ''} · ${plural(responses, 'response')} so far.` : 'You have no casting calls open. Post one to find creators for your idea.'}</p>
   </article>`;
+}
+// Recently logged (Dec 5, 2026): the posts and stories you log for your membership, with your history. Footage and
+// ideas you contribute to Squad Reels show under My active projects and My ideas, not here: a creative contribution
+// never becomes a membership obligation.
+function recentlyLogged(part) {
+  const subs = (club.submissions || []).slice(0, 5), hist = part.weeksFinished || part.monthsFinished ? `<p class="quiet">${[part.monthsFinished ? `Feed posts: ${part.monthsMet} of ${plural(part.monthsFinished, 'month')}` : '', part.weeksFinished ? `stories: ${part.weeksMet} of ${plural(part.weeksFinished, 'week')}` : ''].filter(Boolean).join(' · ')} since you joined.</p>` : '';
+  return `<div class="club-logged"><h4>Recently logged</h4>${subs.length ? `<ul class="club-subs">${subs.map(subRow).join('')}</ul>` : '<p class="quiet">Nothing yet. Posts and stories you log for your membership show up here.</p>'}${hist}
+    <p class="quiet"><button class="text-button" type="button" data-action="guidelines">Read the Creators Club guidelines</button></p></div>`;
 }
 function memberLine(m) {
   const bits = [m.status === 'Active' ? 'Creators Club member' : m.status === 'Needs Check-In' ? 'Creators Club member · check-in pending' : `Creators Club · ${m.status}`, m.market, m.joined ? `since ${shortDate(m.joined)}` : ''];
@@ -197,7 +201,7 @@ function outsiderCard(m) {
   if (!a) return ''; // not on the roster and no application: nothing to nag about
   const line = !a ? ''
     : { 'Submitted': 'Your application is in. A coordinator will review it soon.', 'Under Review': 'Your application is being reviewed. A coordinator will reach out in Disco.', 'Waitlisted': 'You’re on the waitlist. We’ll reach out as soon as a spot opens.', 'Declined': 'Your application wasn’t approved this round. Reach out to a coordinator anytime.', 'Approved': 'You’re approved! Your dashboard appears as soon as a coordinator adds you to the roster.' }[a.status] || '';
-  return `<div class="club-card club-outside"><p class="club-kicker">${a ? `Application · ${escapeHTML(a.status)}` : 'Almost there'}</p><p>${escapeHTML(line)}</p><div class="button-row"><a class="button secondary" href="#dash-casting">Casting calls</a><a class="button secondary" href="#toolkit">Toolkit</a></div></div>`;
+  return `<div class="club-card club-outside"><p class="club-kicker">${a ? `Application · ${escapeHTML(a.status)}` : 'Almost there'}</p><p>${escapeHTML(line)}</p><div class="button-row"><a class="button secondary" href="#dash-casting">Opportunities</a><a class="button secondary" href="#toolkit">Resources</a></div></div>`;
 }
 
 /* ---------- Brief, submissions and requests ---------- */

@@ -13,7 +13,7 @@
 <meta property="og:image" content="https://t-vanderwolk.github.io/totsquad-social-sharing/images/meet-the-squad.jpg">
 <meta property="og:image:alt" content="Tot Squad Baby Specialists in the Meet the Squad Reel">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="styles.css?v=20261205-2">
+<link rel="stylesheet" href="styles.css?v=20261205-3">
 <script>try{if(localStorage.getItem('totsquad-mentor-key'))document.documentElement.classList.add('unlocked')}catch(e){}</script>
 </head>
 <body class="landing">
@@ -23,15 +23,15 @@
   <a href="#main" class="brand" aria-label="Tot Squad Creators Club, top of page"><img class="official-logo" src="https://cdn.prod.website-files.com/5f4a9ffd91010361e130f380/68407ea76a2d0b8be6420f9e_Tot-Squad-Logo-NEW-REG.png" alt="Tot Squad"><span class="hub-label">Creators Club</span></a>
   <nav class="section-nav" aria-label="Main">
     <ul>
-      <li data-mentor><a href="#dashboard">Dashboard</a></li>
+      <li data-public><a href="#main">Home</a></li>
+      <li data-mentor><a href="#dashboard">Home</a></li>
       <li data-public><a href="#casting">Opportunities</a></li>
-      <li data-public><a href="#wanted">B-roll</a></li>
-      <li data-public><a href="#guides">Resources</a></li>
-      <li data-public><a href="#community">Community</a></li>
       <li data-mentor><a href="#dash-casting">Opportunities</a></li>
-      <li data-mentor><a href="#dash-ideas">My ideas</a></li>
-      <li data-mentor><a href="#toolkit">Toolkit</a></li>
-      <li data-mentor><a href="ideas.html" data-tool-page="ideas.html" data-label="Idea Bank">Idea Bank</a></li>
+      <li data-public><a href="#squad-pitch">Ideas</a></li>
+      <li data-mentor><a href="ideas.html" data-tool-page="ideas.html" data-label="Idea Bank">Ideas</a></li>
+      <li data-public><a href="#guides">Resources</a></li>
+      <li data-mentor><a href="#toolkit">Resources</a></li>
+      <li data-public class="nav-community"><a href="#community">Community</a></li>
     </ul>
     <a class="button nav-signin" href="#mentor-signin" aria-label="Member sign in" data-public><span class="long">Member sign in</span><span class="short" aria-hidden="true">Sign in</span></a>
     <div class="bell-wrap" data-mentor>
@@ -44,20 +44,21 @@
     <div class="menu-wrap">
       <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="Menu"><span class="menu-burger" aria-hidden="true"><i></i><i></i><i></i></span><span class="menu-label">Menu</span></button>
       <div class="nav-menu" id="nav-menu" hidden>
-        <p class="menu-head">On this page</p>
+        <p class="menu-head">Go to</p>
         <div class="menu-list">
-          <a data-mentor href="#dashboard"><span aria-hidden="true">🗒️</span>My dashboard</a>
+          <a data-public href="#main"><span aria-hidden="true">🏠</span>Home</a>
+          <a data-mentor href="#dashboard"><span aria-hidden="true">🏠</span>Home</a>
           <a data-mentor href="#dash-projects"><span aria-hidden="true">🎬</span>My active projects</a>
           <a data-public href="#casting"><span aria-hidden="true">📣</span>Opportunities</a>
-          <a data-public href="#wanted"><span aria-hidden="true">🎞️</span>B-roll</a>
-          <a data-public href="#guides"><span aria-hidden="true">📖</span>Resources</a>
-          <a data-public href="#community"><span aria-hidden="true">👯</span>Community</a>
           <a data-mentor href="#dash-casting"><span aria-hidden="true">📣</span>Opportunities</a>
-          <a data-mentor href="#dash-ideas"><span aria-hidden="true">💡</span>My ideas</a>
-          <a data-mentor href="#toolkit"><span aria-hidden="true">🧰</span>Toolkit</a>
+          <a data-public href="#squad-pitch"><span aria-hidden="true">💡</span>Ideas</a>
+          <a data-mentor href="ideas.html" data-tool-page="ideas.html" data-label="Idea Bank"><span aria-hidden="true">💡</span>Ideas</a>
+          <a data-public href="#guides"><span aria-hidden="true">📖</span>Resources</a>
+          <a data-mentor href="#toolkit"><span aria-hidden="true">📖</span>Resources</a>
+          <a data-public href="#community"><span aria-hidden="true">👯</span>Community</a>
           <a data-mentor href="#week"><span aria-hidden="true">🗓️</span>This week</a>
         </div>
-        <p class="menu-head" data-mentor>Tools</p>
+        <p class="menu-head" data-mentor>Community</p>
         <div class="menu-list" id="menu-tools" data-mentor></div>
         <div class="menu-list menu-foot" data-public>
           <a href="#mentor-signin"><span aria-hidden="true">🔑</span>Member sign in</a>
@@ -90,11 +91,32 @@
   <section class="section ways-in" id="participate" aria-labelledby="participate-title" data-public>
     <div class="section-head"><div><h2 id="participate-title">Ways to participate</h2><p>Every Tot Squad Baby Specialist can do all four. No sign-up needed.</p></div></div>
     <ul class="ways-grid">
-      <li><span class="ways-ico" aria-hidden="true">📣</span><h3>Casting calls</h3><p>Film a short part for a Squad Reel, following the call’s directions.</p><a class="text-button" href="#casting">See what’s open</a></li>
-      <li><span class="ways-ico" aria-hidden="true">🎞️</span><h3>B-roll</h3><p>Send everyday clips from your store for future Reels.</p><button class="text-button" type="button" data-action="upload" data-dest="broll" data-broll-submit>Submit B-roll</button></li>
-      <li><span class="ways-ico" aria-hidden="true">💡</span><h3>Idea Bank</h3><p>Pitch an idea for a Squad Reel. Sarah and Taylor read every one.</p><a class="text-button" href="#squad-pitch">Pitch an idea</a></li>
-      <li><span class="ways-ico" aria-hidden="true">💬</span><h3>Social content</h3><p>Share the Squad’s published Reels with a ready-made caption.</p><a class="text-button" href="#made">See Squad Reels</a></li>
+      <li><span class="ways-ico" aria-hidden="true">📣</span><h3>Join a collaboration</h3><p>Be part of a Squad Reel. Each casting call says who can join and what to film.</p><a class="text-button" href="#casting">Explore opportunities</a></li>
+      <li><span class="ways-ico" aria-hidden="true">🎞️</span><h3>Share some footage</h3><p>Send everyday moments from your store to the B-roll library.</p><button class="text-button" type="button" data-action="upload" data-dest="broll" data-broll-submit>Submit B-roll</button></li>
+      <li><span class="ways-ico" aria-hidden="true">💡</span><h3>Share an idea</h3><p>Have something in mind? Pitch it, and let’s bring it to life.</p><a class="text-button" href="#squad-pitch">Pitch an idea</a></li>
+      <li><span class="ways-ico" aria-hidden="true">💬</span><h3>Share Squad content</h3><p>Find the Squad’s published Reels, each with a ready-to-use caption.</p><a class="text-button" href="#made">Explore Squad Reels</a></li>
     </ul>
+  </section>
+
+  <section class="squad-pitch" id="squad-pitch" aria-labelledby="sp-title" data-public>
+    <details class="pitch-details" id="pitch-details">
+      <summary><span class="squad-pitch-copy"><span class="pitch-h" id="sp-title">Have an idea for a Squad Reel?</span><span class="pitch-sub">Any Tot Squad Baby Specialist can pitch one; Sarah and Taylor read every idea.</span></span><span class="button secondary pitch-open">Pitch an idea</span></summary>
+    <form id="sp-form" novalidate>
+      <div class="field-pair">
+        <div><label for="sp-name">Your name</label><input id="sp-name" type="text" autocomplete="name" maxlength="80" required></div>
+        <div><label for="sp-contact">How can we reach you? <span class="quiet">(optional)</span></label><input id="sp-contact" type="text" maxlength="120" placeholder="Disco name, email or @handle"></div>
+      </div>
+      <label for="sp-title-in">Idea title</label>
+      <input id="sp-title-in" type="text" maxlength="120" placeholder="A working title is fine" required>
+      <label for="sp-series">Kind of idea <span class="quiet">(optional)</span></label>
+      <select id="sp-series"><option value="">Not sure</option></select>
+      <label for="sp-idea">Your idea</label>
+      <textarea id="sp-idea" maxlength="2000" placeholder="What happens in it, and why would families love it?" required></textarea>
+      <input class="hp" id="sp-website" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="form-actions"><button class="button" type="submit" id="sp-go">Send your idea</button></div>
+      <p class="gate-note" id="sp-note" role="status" aria-live="polite"></p>
+    </form>
+    </details>
   </section>
 
   <section class="section club-dash" id="dashboard" aria-labelledby="dash-title" data-mentor>
@@ -103,6 +125,30 @@
 
   <noscript><p>Please enable JavaScript to view collaborations and the draft tools.</p></noscript>
 
+
+  <section class="section" id="casting" aria-labelledby="casting-title" data-public>
+    <div class="section-head"><div><h2 id="casting-title">Current opportunities</h2><p>Open now. Each one says who can join, what to film and how to send it.</p></div></div>
+    <ol class="contribution-steps" aria-label="How to join a casting call"><li><span class="contribution-number" aria-hidden="true">1</span><div><strong>Choose a call</strong><p>Check who can join and read the filming directions.</p></div></li><li><span class="contribution-number" aria-hidden="true">2</span><div><strong>Film your part</strong><p>Follow the call’s brief and keep your clip ready.</p></div></li><li><span class="contribution-number" aria-hidden="true">3</span><div><strong>Send your clip</strong><p>Use the submission button on your chosen call.</p></div></li></ol>
+    <div id="casting-projects"></div>
+  </section>
+
+  <section class="section wanted-band" id="wanted" aria-labelledby="wanted-title" data-public>
+    <div class="section-head"><div><h2 id="wanted-title">Wanted shots</h2><p class="head-badge"><span class="badge">Open to Tot Squad specialists · anytime</span></p><p>Steady, vertical clips. Suggested: about 3–15 seconds, no talking or music.</p></div></div>
+    <ol class="contribution-steps" aria-label="How to contribute B-roll"><li><span class="contribution-number" aria-hidden="true">1</span><div><strong>Film a clip</strong><p>Choose a wanted shot or capture something useful.</p></div></li><li><span class="contribution-number" aria-hidden="true">2</span><div><strong>Upload your clip</strong><p>Add your name and complete the on-camera consent check.</p></div></li><li><span class="contribution-number" aria-hidden="true">3</span><div><strong>Coordinator review</strong><p>If approved, your clip joins the member library.</p></div></li></ol>
+    <ul class="shot-grid" id="wanted-shots"></ul>
+    <p class="wanted-note">A coordinator reviews B-roll submissions before approved clips join the library. Approval doesn’t guarantee a Reel.</p>
+    <div class="button-row" id="wanted-actions"></div>
+  </section>
+
+  <section class="section" id="production" aria-labelledby="production-title" hidden data-mentor>
+    <div class="section-head"><div><h2 id="production-title">In production</h2><p>From planning to filming to editing.</p></div></div>
+    <div id="production-board"></div>
+  </section>
+
+  <section class="section" id="made" aria-labelledby="gallery-title">
+    <div class="section-head"><div><h2 id="gallery-title">Made by the Squad</h2><p>Published Reels from the Squad.</p></div></div>
+    <div class="gallery" id="project-gallery"></div>
+  </section>
 
   <section class="section scrapbook" id="scrapbook" aria-labelledby="scrapbook-title" data-public>
     <div class="scrapbook-page">
@@ -125,46 +171,6 @@
       </div>
       <button type="button" class="reel-pause" id="scrapbook-pause" hidden>Pause the photos</button>
     </div>
-  </section>
-
-  <section class="section" id="casting" aria-labelledby="casting-title" data-public>
-    <div class="section-head"><div><h2 id="casting-title">Current opportunities</h2><p>Open now. Each one says who can join, what to film and how to send it.</p></div></div>
-    <ol class="contribution-steps" aria-label="How to join a casting call"><li><span class="contribution-number" aria-hidden="true">1</span><div><strong>Choose a call</strong><p>Check who can join and read the filming directions.</p></div></li><li><span class="contribution-number" aria-hidden="true">2</span><div><strong>Film your part</strong><p>Follow the call’s brief and keep your clip ready.</p></div></li><li><span class="contribution-number" aria-hidden="true">3</span><div><strong>Send your clip</strong><p>Use the submission button on your chosen call.</p></div></li></ol>
-    <div id="casting-projects"></div>
-  </section>
-
-  <section class="section wanted-band" id="wanted" aria-labelledby="wanted-title" data-public>
-    <div class="section-head"><div><h2 id="wanted-title">Wanted B-roll</h2><p class="head-badge"><span class="badge">Open to Tot Squad specialists · anytime</span></p><p>Steady, vertical clips. Suggested: about 3–15 seconds, no talking or music.</p></div></div>
-    <ol class="contribution-steps" aria-label="How to contribute B-roll"><li><span class="contribution-number" aria-hidden="true">1</span><div><strong>Film a clip</strong><p>Choose a wanted shot or capture something useful.</p></div></li><li><span class="contribution-number" aria-hidden="true">2</span><div><strong>Upload your clip</strong><p>Add your name and complete the on-camera consent check.</p></div></li><li><span class="contribution-number" aria-hidden="true">3</span><div><strong>Coordinator review</strong><p>If approved, your clip joins the member library.</p></div></li></ol>
-    <ul class="shot-grid" id="wanted-shots"></ul>
-    <p class="wanted-note">A coordinator reviews B-roll submissions before approved clips join the library. Approval doesn’t guarantee a Reel.</p>
-    <div class="button-row" id="wanted-actions"></div>
-  </section>
-
-  <section class="section" id="production" aria-labelledby="production-title" hidden data-mentor>
-    <div class="section-head"><div><h2 id="production-title">In production</h2><p>From planning to filming to editing.</p></div></div>
-    <div id="production-board"></div>
-  </section>
-
-  <section class="section toolkit" id="toolkit" aria-labelledby="toolkit-title" data-mentor>
-    <div class="section-head"><div><h2 id="toolkit-title">Toolkit</h2><p>For Creators Club members: everything you need to make a Squad Reel, right here.</p></div></div>
-    <div class="tool-grid" id="resource-links"></div>
-  </section>
-
-  <div class="info-row" data-mentor>
-    <section class="sidebox" id="week" aria-labelledby="week-title">
-      <h2 id="week-title">This week</h2>
-      <div id="week-events"></div>
-    </section>
-    <section class="sidebox" aria-labelledby="deadlines-title">
-      <h2 id="deadlines-title">Deadlines</h2>
-      <div id="deadlines"></div>
-    </section>
-  </div>
-
-  <section class="section" id="made" aria-labelledby="gallery-title" data-public>
-    <div class="section-head"><div><h2 id="gallery-title">Made by the Squad</h2><p>Published Reels from the Squad.</p></div></div>
-    <div class="gallery" id="project-gallery"></div>
   </section>
 
   <section class="section community" id="community" aria-labelledby="community-title" data-public>
@@ -201,39 +207,33 @@
       </article>
     </div>
     <p class="compare-note">Membership is by application only. Joining the chat, answering a casting call or sending B-roll doesn’t sign you up. The Creators Club is voluntary and separate from your role as a specialist.</p>
+    <div class="community-squad" id="squad" role="group" aria-labelledby="squad-title">
+      <div class="section-head"><div><h3 id="squad-title">Meet the Squad</h3><p>The specialists behind the Reels.</p></div></div>
+    <div class="squad-grid is-preview" id="squad-grid"></div>
+    <div class="button-row squad-more"><button class="button secondary" type="button" id="squad-toggle" aria-controls="squad-grid" aria-expanded="false">Meet the whole Squad</button></div>
+    </div>
   </section>
 
   <section class="section" id="guides" aria-labelledby="guides-title" data-public>
-    <div class="section-head"><div><h2 id="guides-title">Creator resources</h2><p>Guides and templates for every specialist. Preview B-roll, submit your own, or sign in as a Creators Club member to access approved originals.</p></div></div>
+    <div class="section-head"><div><h2 id="guides-title">Resources</h2><p>Guides and templates for every specialist. Preview B-roll, submit your own, or sign in as a Creators Club member to access approved originals.</p></div></div>
     <div class="tool-grid guide-grid" id="public-guides"></div>
   </section>
 
-  <section class="section" id="squad" aria-labelledby="squad-title" data-public>
-    <div class="section-head"><div><h2 id="squad-title">Meet the Squad</h2><p>The specialists behind the Reels.</p></div></div>
-    <div class="squad-grid is-preview" id="squad-grid"></div>
-    <div class="button-row squad-more"><button class="button secondary" type="button" id="squad-toggle" aria-controls="squad-grid" aria-expanded="false">Meet the whole Squad</button></div>
+  <section class="section toolkit" id="toolkit" aria-labelledby="toolkit-title" data-mentor>
+    <div class="section-head"><div><h2 id="toolkit-title">Resources</h2><p>Guides, templates, libraries and trackers for making a Squad Reel, right here.</p></div></div>
+    <div class="tool-grid" id="resource-links"></div>
   </section>
 
-  <section class="squad-pitch" id="squad-pitch" aria-labelledby="sp-title" data-public>
-    <details class="pitch-details" id="pitch-details">
-      <summary><span class="squad-pitch-copy"><span class="pitch-h" id="sp-title">Have an idea for a Squad Reel?</span><span class="pitch-sub">Any Tot Squad Baby Specialist can pitch one; Sarah and Taylor read every idea.</span></span><span class="button secondary pitch-open">Pitch an idea</span></summary>
-    <form id="sp-form" novalidate>
-      <div class="field-pair">
-        <div><label for="sp-name">Your name</label><input id="sp-name" type="text" autocomplete="name" maxlength="80" required></div>
-        <div><label for="sp-contact">How can we reach you? <span class="quiet">(optional)</span></label><input id="sp-contact" type="text" maxlength="120" placeholder="Disco name, email or @handle"></div>
-      </div>
-      <label for="sp-title-in">Idea title</label>
-      <input id="sp-title-in" type="text" maxlength="120" placeholder="A working title is fine" required>
-      <label for="sp-series">Kind of idea <span class="quiet">(optional)</span></label>
-      <select id="sp-series"><option value="">Not sure</option></select>
-      <label for="sp-idea">Your idea</label>
-      <textarea id="sp-idea" maxlength="2000" placeholder="What happens in it, and why would families love it?" required></textarea>
-      <input class="hp" id="sp-website" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <div class="form-actions"><button class="button" type="submit" id="sp-go">Send your idea</button></div>
-      <p class="gate-note" id="sp-note" role="status" aria-live="polite"></p>
-    </form>
-    </details>
-  </section>
+  <div class="info-row" data-mentor>
+    <section class="sidebox" id="week" aria-labelledby="week-title">
+      <h2 id="week-title">This week</h2>
+      <div id="week-events"></div>
+    </section>
+    <section class="sidebox" id="deadlines-box" aria-labelledby="deadlines-title">
+      <h2 id="deadlines-title">Deadlines</h2>
+      <div id="deadlines"></div>
+    </section>
+  </div>
 
   <section class="section faq" id="questions" aria-labelledby="faq-title" data-public>
     <h2 id="faq-title">Questions</h2>
@@ -278,9 +278,9 @@
   <p id="status" role="status" aria-live="polite"></p>
 </dialog>
 
-<script src="content.js?v=20261205-2" defer></script>
+<script src="content.js?v=20261205-3" defer></script>
 <script src="reels-data.js?v=20261130-1" defer></script>
-<script src="script.js?v=20261205-2" defer></script>
-<script src="club.js?v=20261205-2" defer></script>
+<script src="script.js?v=20261205-3" defer></script>
+<script src="club.js?v=20261205-3" defer></script>
 </body>
 </html>
