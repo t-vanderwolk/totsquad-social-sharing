@@ -2284,6 +2284,7 @@ button.reel-snap{border:0;font:inherit;color:inherit;cursor:zoom-in}
 .hud-h-row{margin:0}
 .hud-title{margin:0;font:800 clamp(26px,3.4vw,38px)/1.1 var(--serif);color:var(--hud-ink)}
 .hud-page .sb-note{color:var(--hud-plum)}
+.hud-lede{max-width:60ch;margin:10px 0 0;font:500 clamp(15px,1.5vw,16px)/1.55 var(--sans);color:var(--hud-ink)}
 /* The page's body: photos beside the conversation, swapping sides from one page to the next. */
 .hud-body.is-two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,3.4vw,44px);align-items:start}
 .hud-page.is-flip .hud-body.is-two{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
@@ -2375,7 +2376,7 @@ button.reel-snap{border:0;font:inherit;color:inherit;cursor:zoom-in}
 .ml-print{width:100%;padding:12px 12px 50px;--tilt:1deg}
 .ml-print .photo-thumb{aspect-ratio:5/4}
 .ml-print .photo-thumb img{object-fit:cover;object-position:center}
-.ml-label{position:absolute;z-index:2;bottom:12px;font:400 clamp(20px,2.3vw,26px)/1 var(--hand);color:#8d5a8a;pointer-events:none;transform:rotate(-3deg)}
+.ml-label{position:absolute;z-index:2;bottom:12px;white-space:nowrap;font:400 clamp(20px,2.3vw,26px)/1 var(--hand);color:#8d5a8a;pointer-events:none;transform:rotate(-3deg)}
 .ml-label-l{left:27%;translate:-50% 0}.ml-label-r{left:73%;translate:-50% 0;transform:rotate(2deg);color:#2f8f78}
 .ml-team{display:grid;gap:14px;align-content:center}
 .ml-team-h{margin:0;font:400 clamp(26px,3vw,34px)/1 var(--hand);text-align:center;transform:rotate(-3deg)}

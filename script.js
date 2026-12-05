@@ -1138,7 +1138,7 @@ function hudStory(s, all, byId, posted, n) {
   const tone = HUD_TONES.includes(s.tone) ? s.tone : HUD_TONES[n % HUD_TONES.length];
   return `<section class="hud-page hud-${tone}${n % 2 ? ' is-flip' : ''}${feature ? ' has-feature' : ''}${cards ? ' has-cards' : ''}" id="${escapeHTML(s.id)}" aria-labelledby="${escapeHTML(s.id)}-title">
     <header class="hud-head">${when ? `<p class="hud-date">${escapeHTML(when)}</p>` : ''}${sbCutout(s.cutout)}
-      <div class="joy-h-row hud-h-row"><h4 class="hud-title" id="${escapeHTML(s.id)}-title">${escapeHTML(s.title)}</h4>${sbNote(s.note)}</div></header>
+      <div class="joy-h-row hud-h-row"><h4 class="hud-title" id="${escapeHTML(s.id)}-title">${escapeHTML(s.title)}</h4>${sbNote(s.note)}</div>${s.intro ? `<p class="hud-lede">${escapeHTML(s.intro)}</p>` : ''}</header>
     ${feature || `<div class="hud-body${photos && thread.length ? ' is-two' : ''}">${photos}${hudThread(thread)}</div>`}${cards}</section>`;
 }
 function hudChapter(all) {

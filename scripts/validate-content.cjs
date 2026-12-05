@@ -152,6 +152,7 @@ function huddle(c, err, ID) {
     const w = `huddle.sections[${i}] (${s.id || '?'})`, own = deep(s.photos);
     if (!s.id || !s.title) err(w, 'needs an id and a title');
     if (s.tone && !TONES.includes(s.tone)) err(w, `tone must be one of ${TONES.join(', ')}`);
+    if (s.intro != null && (typeof s.intro !== 'string' || /[“"]|https?:/.test(s.intro))) err(w, 'intro is one neutral sentence: no quotes or links');
     if (s.pair && ((s.photos || []).length < 2 || !Array.isArray(s.pair))) err(w, 'pair needs two labels and at least two piles of photos');
     Object.keys(s.labels || {}).forEach(id => { if (!own.includes(id)) err(w, `labels ${id}, which isn't a photo in this story`); });
     (s.lines || []).forEach((l, j) => line(`${w} line ${j + 1}`, l, own));

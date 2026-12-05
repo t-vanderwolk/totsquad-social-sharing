@@ -1506,7 +1506,7 @@ console.log('PASS: Squad Scrapbook Chapter 2: ABC Kids Expo 2026 from the abc202
   assert.match(P.html('#photo-filters'), /<span class="sb-n">Chapter 6<\/span><span class="sb-name">The Huddle<\/span><span class="count">9<\/span>/);
   assert.deepEqual([...g.matchAll(/<section class="hud-page ([^"]+)" id="([^"]+)"/g)].map(x => [x[2], x[1]]), [['ml-march', 'hud-peach'], ['ml-boutique', 'hud-linen is-flip has-cards'], ['ml-proud-fix', 'hud-teal'], ['ml-spreading-word', 'hud-peach is-flip']]); // nothing approved in the grey-tee stories yet
   assert.match(g, /<nav class="hud-index" aria-label="Stories in this chapter"><a href="#ml-march" data-sb-link="ml-march">One Day in March<\/a><a href="#ml-boutique"/);
-  assert.match(g, /<p class="hud-date">Mar 29–30, 2026<\/p>/); assert.match(g, /<h4 class="hud-title" id="ml-proud-fix-title">A Proud Fix<\/h4>/);
+  assert.match(g, /<p class="hud-date">Mar 29–30, 2026<\/p>/); assert.match(g, /<\/div><p class="hud-lede">The Baby Boutique opened on March 29 with a launch event,[^<]*<\/p><\/header>/); // neutral copy until lines are cleared assert.match(g, /<h4 class="hud-title" id="ml-proud-fix-title">A Proud Fix<\/h4>/);
   assert.match(g, new RegExp(`data-photo="${march.photos[4]}"[\\s\\S]*?<span class="hud-cap">Britt O\\.</span>`)); // a handwritten label, from content
   assert.match(g, new RegExp(`<div class="hud-pile has-more"[^>]*>\\s*<button type="button" class="cup-pol hud-pol" data-photo="${honolulu[0]}"[\\s\\S]*?<b>\\+2</b> more`)); // only the approved rest of the post counts
   assert.doesNotMatch(g, new RegExp(honolulu[1])); // waiting for review: not on the page

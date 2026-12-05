@@ -709,8 +709,10 @@ window.HUB_CONTENT = {
        lines      what the Squad said: { by, date?, quote | told, photo?, likes? }. quote is word for word, told is retold
                   (no quote marks); photo makes a line that photo's handwritten caption; likes is the post's reactions.
        labels     a few handwritten words under a photo (a place or a name)
+       intro      one neutral sentence under the title, so a page reads well before any conversation is cleared
      Only approved photos show, and a story or postcard with nothing approved and no lines stays off the page. A line goes
-     in only after Taylor ticks it in the editorial review; nothing else from the Huddle is published. Names follow the
+     in only after its contributor has agreed (the contributor checklist in the editorial review), and a new photo is
+     approved in the index only then too; nothing else from the Huddle is published. Names follow the
      signed-out rule (First L.), places are city and state, and lines that criticize a store stay out.
      posted: the day a photo was posted, from its Huddle file name.
      A new memory is one more entry here, with its photos approved in the index: no code changes. */
@@ -720,10 +722,12 @@ window.HUB_CONTENT = {
     note: 'The people behind these years have a chapter of their own.',
     sections: [
       { id: 'ml-march', title: 'One Day in March', when: 'Mar 29–30, 2026', note: 'opening weekend', cutout: 'stroller', tone: 'peach',
+        intro: 'The Baby Boutique opened on March 29 with a launch event, and the Squad spent its first weekend in stores across the country.',
         photos: ['dr-9a0a21d8b386', 'dr-00650e45a221', 'dr-22de0dad3626', 'dr-47bde975b0d9', 'dr-b7350d7b08f1', 'dr-18c6e71f9a6e',
           ['dr-dee91ca6a191', 'dr-45c272a1a91c', 'dr-a40e6e987b59', 'dr-e7273699df1b', 'dr-caf8c0892786', 'dr-e16d0ea7ffb7', 'dr-ab550913ec32', 'dr-1272c1adca39']],
         labels: { 'dr-b7350d7b08f1': 'Britt O.', 'dr-18c6e71f9a6e': 'Honolulu, HI', 'dr-dee91ca6a191': 'Honolulu, HI' } },
       { id: 'ml-boutique', title: 'Hello from…', when: 'Apr 4–12, 2026', note: 'first Welcome Hours', cutout: 'bag', tone: 'linen',
+        intro: 'The first Welcome Hours weekends: the Squad on the floor of the new Baby Boutiques, from coast to coast.',
         photos: ['dr-3d572d6a0687', 'dr-e6ab3d9fb5f5', 'dr-2ab24aa13ad7', 'dr-058c158863cc'],
         postcards: [
           { from: 'Duluth, GA', stamp: 'GA', by: 'Kate K.', date: '2026-04-04', photos: ['dr-8fa8d10d58f2', 'dr-eb04d3cc9d74', 'dr-488db8e198b9'] },
@@ -734,8 +738,9 @@ window.HUB_CONTENT = {
           { from: 'Birmingham, AL', stamp: 'AL', by: 'Tiffany P.', date: '2026-04-12', photos: ['dr-3ba43b3c8d9a', 'dr-8c99e020d862', 'dr-03964a68a387', 'dr-d99597faf4d1', 'dr-23995bbc7c35', 'dr-1e2d030798a1', 'dr-c80416384914', 'dr-fa10443e894b'] }
         ] },
       { id: 'ml-proud-fix', title: 'A Proud Fix', when: 'Apr 13–27, 2026', note: 'two weeks later', cutout: 'chair', tone: 'teal',
+        intro: 'A display high chair, a little Squad know-how, and a fix two weeks later.',
         photos: [['dr-9567e595a9d8'], ['dr-a26a9a4e813d', 'dr-1c4394bb60fc', 'dr-3f05b5033646', 'dr-ab55c3d5e863']], pair: ['before', 'after'] },
-      { id: 'ml-gear', title: 'In our Squad gear', note: 'the grey tee', cutout: 'tee', tone: 'lavender', photos: ['dr-d9238bbff880', 'dr-5e670f072428'] },
+      { id: 'ml-gear', title: 'In our Squad gear', note: 'the grey tee', cutout: 'tee', tone: 'lavender', intro: 'The grey tee, the lanyard and the badge: the Squad’s uniform arrives.', photos: ['dr-d9238bbff880', 'dr-5e670f072428'] },
       /* A featured memory (Taylor, Dec 4, 2026): the story behind a photo, from its Huddle thread, which Taylor verified
          (the post and all 13 replies). One image with two photos in it, shown as the one print it is. Names follow the
          signed-out rule (First L.); quotes are word for word, and replies that weren't quoted are told, not quoted. The
@@ -753,6 +758,7 @@ window.HUB_CONTENT = {
           kicker: 'A little everyday moment, full of Squad personality.'
         } },
       { id: 'ml-spreading-word', title: 'Spreading the Word', when: 'Nov 22 – Dec 1, 2026', note: 'ideas, passed around', cutout: 'camera', tone: 'peach',
+        intro: 'Ideas from the Squad for spreading the word about Baby Concierge.',
         photos: ['dr-8f920c9e4ec1'], labels: { 'dr-8f920c9e4ec1': 'Summer R.' } }
     ],
     closing: {
