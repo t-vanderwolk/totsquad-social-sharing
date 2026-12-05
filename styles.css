@@ -2148,6 +2148,18 @@ button.reel-snap{border:0;font:inherit;color:inherit;cursor:zoom-in}
 .joy-pol .hunt-who{display:block;padding-top:8px;font:600 14px/1.25 var(--hand);color:var(--plum-ink);text-align:center}
 .joy-pol{padding-bottom:10px}
 @media (prefers-reduced-motion:reduce){.sb-tab{transition:none}}
+/* When the six tabs don't fit in one row (a narrow window, or the Hub's panel), they become the card index phones
+   use, three across, so a chapter name never breaks mid-word. Measured on the tab row itself, not the screen. */
+#photo-filters:has(.sb-tabs){container:sb-tabs/inline-size}
+.sb-tab .sb-name{overflow-wrap:normal;word-break:normal;hyphens:none}
+@container sb-tabs (max-width:1100px){
+  .sb-tabs{order:1;flex:1 1 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:var(--s3)}.sb-all{order:0;margin:0 0 0 auto}
+  .sb-tab{grid-template-columns:1fr auto;min-width:0;min-height:0;margin:0;padding:9px 10px 10px;border-bottom:2px solid #eadfce;border-radius:10px;transform:none}
+  .sb-tab:hover{transform:none}
+  .sb-tab[aria-pressed=true]{border-color:var(--plum);box-shadow:0 0 0 1px var(--plum)}.sb-tab[aria-pressed=true]::after{display:none}
+  .sb-tab .sb-name{grid-column:1;font-size:15px}.sb-tab .count{grid-column:2;grid-row:2;align-self:end}
+}
+@container sb-tabs (max-width:520px){.sb-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.sb-tab .sb-name{font-size:14px}}
 @media (max-width:640px){
   #photo-filters:has(.sb-tabs){flex-direction:column;align-items:stretch}
   /* Four chapters on a phone: a 2 × 2 card index, every chapter in view (no sideways scrolling to find one). */
