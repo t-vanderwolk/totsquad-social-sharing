@@ -287,6 +287,32 @@ Signed-in creators see every call on their dashboard and can Watch or Copy link 
 - To check after deploying, run `checkCastVideos()` in the Apps Script editor. It logs each call, its video count and
   whether its folder is link-viewable.
 
+## Contributor folders (Dec 2026)
+
+Every upload that names a person files the same way: **one folder per contributor in each casting call, creative project
+and B-roll stage, named with their canonical full name**. All of that person's photos and videos for that call go in it,
+however many times they send. There are no folders per upload, date or media type. The Photo Bucket is the exception: one
+flat folder, with credits in its sheet.
+
+- **Who it's from:**
+    - **Signed in:** always the verified account (`rosterName`), never a name the page sends.
+    - **Signed out:** the typed name, matched to the roster only when the match is clear (`contributorName`). It is marked `self-reported`, or `coordinator` when a coordinator sends.
+    - Casting calls (`cast-start`), B-roll (`broll-start`, `start`) and collaboration uploads (`start`) all use this rule.
+- **Finding the folder:**
+    - `personFolder` reuses an existing folder whose name differs only by capitals, spacing or punctuation. It never renames or merges folders.
+    - The lookup and creation run under the script lock (`contributorFolder`), so two sends at the same moment can't make two folders. The upload itself isn't locked.
+- **Confirmed variations:**
+    - The `CONTRIBUTOR_ALIASES` script property maps confirmed variations to the canonical name: `{"variation": "Canonical Name"}`, exact matches only, ignoring capitals and punctuation. An example is a roster name that differs from someone's confirmed full name.
+    - It changes only the folder and credit name, never the account, its ID or the roster.
+    - It lives in the script, not this public repository. If the property is missing or invalid, it's ignored.
+    - The Photo Bucket doesn't use it.
+- **On the file:** casting files now carry the same contributor tag as B-roll and collaboration files (`appProperties`: `contributor`, `contributorId`, `attribution`), so attribution doesn't depend on the folder name. The existing description is kept, and older files aren't rewritten.
+- **Credits:**
+    - Drive folders and signed-in creators see the full canonical name.
+    - Signed-out visitors see the first name and last initial ("Alyson G."), shortened by the backend itself (`shortName`) for casting videos and the B-roll library.
+    - The public B-roll answer is saved under a new cache key, `broll-library-public-v3`, so no answer saved before the change is served.
+- **Known limitation:** the B-Roll Library and casting call folders are link-viewable. Anyone who has a folder link can see the contributor folder names in Drive. The site gives those links only to signed-in creators.
+
 ## Choosing and sending files (Dec 2026)
 
 Casting calls and the B-roll / collaboration upload share one picker (`pickDropHTML`, `wirePicker`, `sendPicks` in `script.js`). The Photo Bucket keeps its own.

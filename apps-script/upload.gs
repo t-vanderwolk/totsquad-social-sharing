@@ -77,10 +77,9 @@ function doPost(e) {
 
     // Who it's from: a signed-in creator is always their own account (set above). A coordinator picks a name; it's
     // matched to the roster the same way as a typed name (contributorName), so spelling doesn't split folders.
-    const who = signedIn ? { name: name, id: accountIdOf(req.key), by: 'account' } : Object.assign(contributorName(name), { by: 'coordinator' });
-    let folder = dest === 'broll' ? brollReviewFolder() : DriveApp.getFolderById(ROOTS[dest]); // B-roll waits for review before it joins the library
-    if (dest === 'collab') folder = childFolder(folder, project);
-    folder = personFolder(folder, who.name);
+    const who = canonical(signedIn ? { name: name, id: accountIdOf(req.key), by: 'account' } : Object.assign(contributorName(name), { by: 'coordinator' }));
+    const folder = dest === 'broll' ? contributorFolder(() => brollReviewFolder(), who.name) // B-roll waits for review before it joins the library
+      : contributorFolder(() => childFolder(DriveApp.getFolderById(ROOTS[dest]), project), who.name);
 
     const origin = ORIGINS.indexOf(req.origin) >= 0 ? req.origin : ORIGINS[0];
     const res = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true', {
@@ -706,6 +705,8 @@ function castMediaFor(project) {
 }
 function startCastUpload(req) {
   const me = accountName(req.key), name = me ? rosterName(me) : clean(req.name), project = clean(req.project), type = String(req.type || ''), size = Number(req.size);
+  // Who it's from, the same way as B-roll and collaboration uploads: signed in = the account (never the name the page
+  // sent); otherwise the typed name, matched to the roster only when the match is clear, and kept as self-reported.
   if (!castOpenFor(project, req.key)) return reply({ ok: false, error: 'This casting call isn’t taking submissions right now.' });
   if (!name) return reply({ ok: false, error: 'Add your name first.' });
   if (req.agreed !== true) return reply({ ok: false, error: 'Check the box first.' });
@@ -718,13 +719,14 @@ function startCastUpload(req) {
   const cache = CacheService.getScriptCache(), count = Number(cache.get('cast-count') || 0);
   if (count >= 60) return reply({ ok: false, error: 'Lots of videos are coming in right now. Try again in an hour.' });
   cache.put('cast-count', String(count + 1), 3600);
-  const folder = childFolder(childFolder(DriveApp.getFolderById(ROOTS.collab), project), name);
+  const who = canonical(me ? { name: name, id: accountIdOf(req.key), by: 'account' } : Object.assign(contributorName(name), { by: isCoordinator(req.key) ? 'coordinator' : 'self-reported' }));
+  const folder = contributorFolder(() => childFolder(DriveApp.getFolderById(ROOTS.collab), project), who.name);
   const origin = ORIGINS.indexOf(req.origin) >= 0 ? req.origin : ORIGINS[0];
   const contact = text(req.contact).slice(0, 120);
   const res = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true', {
     method: 'post', contentType: 'application/json; charset=UTF-8',
     headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Upload-Content-Type': type, 'X-Upload-Content-Length': String(size), Origin: origin },
-    payload: JSON.stringify({ name: cleanFile(req.fileName), parents: [folder.getId()], description: 'Sent by ' + name + ' for ' + project + ' (casting call)' + (contact ? '. Reach them at: ' + contact : '') }),
+    payload: JSON.stringify({ name: cleanFile(req.fileName), parents: [folder.getId()], description: 'Sent by ' + who.name + ' for ' + project + ' (casting call)' + (contact ? '. Reach them at: ' + contact : ''), appProperties: contributorProps(who) }),
     muteHttpExceptions: true
   });
   const headers = res.getHeaders(), uploadUrl = headers.Location || headers.location;
@@ -888,10 +890,10 @@ function startBrollUpload(req) {
   const cache = CacheService.getScriptCache(), count = Number(cache.get('broll-count') || 0);
   if (count >= 120) return reply({ ok: false, error: 'Lots of clips are coming in right now. Try again in an hour.' });
   cache.put('broll-count', String(count + 1), 3600);
-  const who = Object.assign(contributorName(name), { by: 'self-reported' }); // no sign-in: the name is what they typed, matched to the roster when it clearly fits
+  const who = canonical(Object.assign(contributorName(name), { by: 'self-reported' })); // no sign-in: the name is what they typed, matched to the roster when it clearly fits
   const sender = req.onBehalf === true ? accountName(req.key) : ''; // a signed-in creator sending someone else's clips: who sent them, kept apart from whose they are (as photos.gs)
   const sentBy = sender ? '. Sent by ' + sender + ' for ' + who.name + ' (self-reported)' : '';
-  const folder = personFolder(brollReviewFolder(), who.name);
+  const folder = contributorFolder(() => brollReviewFolder(), who.name);
   const origin = ORIGINS.indexOf(req.origin) >= 0 ? req.origin : ORIGINS[0];
   const res = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true', {
     method: 'post', contentType: 'application/json; charset=UTF-8',
@@ -1057,6 +1059,25 @@ function personFolder(parent, name) {
   while (it.hasNext()) { const f = it.next(); if (f.getName() === name) return f; if (!loose && looseName(f.getName()) === want) loose = f; }
   return loose || parent.createFolder(name);
 }
+/* Contributor folders (Dec 6, 2026): one folder per person in each call, project and B-roll stage, named with their
+   canonical full name. CONTRIBUTOR_ALIASES (script property, JSON {"variation": "Canonical Name"}) holds confirmed
+   variations, such as a roster name that differs from someone's confirmed full name. It lives in the script, not this
+   public repository, and changes only the folder and credit name: never the account, its ID or the roster. Exact
+   matches only (ignoring capitals, spacing and punctuation), so similar names are never combined. The Photo Bucket
+   doesn't use it. */
+function contributorAliases() {
+  if (RUN.aliases) return RUN.aliases;
+  let v = {}; try { v = JSON.parse(PropertiesService.getScriptProperties().getProperty('CONTRIBUTOR_ALIASES') || '{}'); } catch (err) { console.error('CONTRIBUTOR_ALIASES isn’t valid JSON'); }
+  const map = {}; if (v && typeof v === 'object' && !Array.isArray(v)) Object.keys(v).forEach(k => { const to = clean(v[k]); if (looseName(k) && to) map[looseName(k)] = to; });
+  return (RUN.aliases = map);
+}
+function canonical(who) { const to = contributorAliases()[looseName(who.name)]; return to ? Object.assign({}, who, { name: to }) : who; }
+// Finding or making a person's folder (and their call's or project's folder) under the script lock, so two uploads
+// starting at the same moment can't each make one. Only the lookup is locked; the upload itself isn't.
+function contributorFolder(parentOf, name) {
+  const lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try { return personFolder(parentOf(), name); } finally { lock.releaseLock(); }
+}
 function clean(s) { return String(s || '').replace(/[^\p{L}\p{N} '’&.,#:()!?-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 80); }
 function cleanFile(s) { return String(s || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').trim().slice(0, 120) || 'clip'; }
 function reply(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }
@@ -1170,9 +1191,9 @@ function warmBrollLibrary() {
 }
 /* Signed out (every specialist, Taylor's decision Nov 28, 2026): the same approved folders and clips with their titles,
    categories, lengths and preview images, but no Drive links, file IDs or folder links. Watching stays with signed-in creators. */
-const BROLL_PUBLIC_CACHE = 'broll-library-public-v2';
+const BROLL_PUBLIC_CACHE = 'broll-library-public-v3'; // v3 (Dec 6, 2026): public folder names are short credits
 const brollPublicFrom = lib => ({ ok: true, public: true, updated: lib.updated, total: lib.total,
-  folders: lib.folders.map(f => ({ name: f.name, count: f.count, clips: f.clips.map(c => ({ title: c.title, category: c.category, thumbnail: c.thumbnail, length: c.length })) })) });
+  folders: lib.folders.map(f => ({ name: shortName(f.name), count: f.count, clips: f.clips.map(c => ({ title: c.title, category: c.category, thumbnail: c.thumbnail, length: c.length })) })) });
 function brollLibraryPublic() {
   try { return ContentService.createTextOutput(brollAnswer(true)).setMimeType(ContentService.MimeType.JSON); }
   catch (err) { console.error(err); return reply({ ok: false, error: 'The B-roll library couldn’t load from Drive. Try again in a minute.' }); }
