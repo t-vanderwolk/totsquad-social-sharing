@@ -306,6 +306,39 @@ Casting calls and the B-roll / collaboration upload share one picker (`pickDropH
 
 Casting cards: a call with `cardArt` uses `cardArt.photo` as its picture, and none if it has no photo; other calls use their `thumbnail`. The first two calls (Meet the Squad, Part 2 and Round Up: Point & Answer) have no card picture.
 
+### Release record (Dec 6, 2026)
+
+Media Upload Experience Refinement is live and now in routine maintenance.
+
+- **Production:** commit `6c2158b` (local main = GitHub main), frontend release `20261205-5`. No Apps Script change: the web app stays on Version 54, with `PRIVATE_PROJECTS` on.
+- **Checks before release:** 50 page test groups, 10 Apps Script test groups, validate-content, syntax checks and pre-push, all passing.
+- **Production verification, signed out (read-only, nothing submitted):** all 9 served page and script files are byte-identical to `6c2158b`. Checked:
+    - the casting and B-roll pickers: drag-over highlight, adding more, a wrong file flagged with the reason, remove, Clear, and labels (Submit video, Submit 3 videos, Submit 4 photos, Submit 3 files);
+    - the new wording, with no "at once" left;
+    - the two casting cards with no picture;
+    - Hub (760 px) and 390 px layouts;
+    - unchanged: the Photo Bucket uploader, the Scrapbook (six chapters), the B-roll library, Resources and Made by the Squad.
+- **Production verification, signed in as a member (read-only):**
+    - `PRIVATE_PROJECTS` is on: the ideas reply says `privateProjects: true`, with a team limit of 20.
+    - Private-project protection holds. No key, or a wrong key, is refused. A reply without `private=1` keeps the old shape and holds no private projects. The owner sees their own private projects. A private project shows the coordinator notice, its team and "18 of 20 places left".
+    - The Idea Bank shows 26 shared ideas, with no private ones. My Active Projects and My ideas load, and Invite collaborators is offered on the owner's private project.
+    - Members-only casting calls appear only when signed in, and their pickers work. Signed-in members get the "Watch … videos sent in" links.
+    - The signed-in collaboration upload (with the project destination list) and the B-roll upload both use the new picker.
+    - Resources, the Reels tracker, the Content calendar, the Current brief, My commitments and Recently logged all load.
+    - Coordinator-only data (Applications) is refused to a member account. Coordinator tools were not checked with a coordinator sign-in in this pass.
+- **Retry behavior:** as described above. Drive's answer to a status check decides what happens: finished (counted), part-sent (resume), nothing kept (restart in the same session) or expired (new upload). An unknown answer never starts a new upload: the person can choose **Send again** after a warning.
+- **Remaining limitations:**
+    - The page must stay open while uploading.
+    - Files go one at a time.
+    - The hourly limits still apply (60 casting starts, 120 B-roll starts).
+    - A duplicate is possible only if someone chooses Send again for a file whose earlier upload had in fact finished.
+    - Not yet confirmed in production: a real upload to Drive, real progress, and the phone's own picker. The first genuine Specialist submission is the acceptance test.
+- **Rollback:** `git revert --no-edit 6c2158b 258c1f2 55d52c7 3297c6c && git push`. There's no backend or data to undo, and Apps Script Version 54 and `PRIVATE_PROJECTS` stay as they are.
+- **Member-guide screenshots:** kept outside the repo, on Taylor's Mac, at `~/Desktop/TotSquad/Creators Club Member Guide Screenshots/Media Upload (Dec 2026)/`.
+    - `1-production` holds screenshots of the live site.
+    - `2-simulated-test-environment` holds progress, failure, retry and success from the isolated test environment, clearly labeled as simulated.
+    - The folder's `ABOUT THESE SCREENSHOTS.md` says which is which.
+
 ## Casting calls for photos, videos or both
 
 Posting or editing a casting call asks **What should people submit?**: Videos only (the default, and every call saved
