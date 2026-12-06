@@ -2665,3 +2665,5 @@ button.reel-snap{border:0;font:inherit;color:inherit;cursor:zoom-in}
 .pick-x{width:2.25rem;height:2.25rem;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:20px;line-height:1;cursor:pointer}
 .pick-x:hover{background:var(--lavender);color:var(--plum-ink)}
 .pick-x:focus-visible{outline:2px solid var(--plum);outline-offset:1px}
+/* A casting card with no preview picture starts with its badge: give it the card's padding (Dec 5, 2026). */
+.call-card>.badge:first-child,.landing [data-public] .call-card>.badge.who:first-child{margin:var(--card-pad) var(--card-pad) 0}

@@ -297,6 +297,8 @@ Casting calls and the B-roll / collaboration upload share one picker (`pickDropH
 - **Retrying:** only what failed is sent again. Before re-sending, the page asks the file's Drive session how far it got: finished means it's counted, not sent twice; part-sent means it continues from there; if Drive can't be reached it stays Failed. A file already marked Uploaded is never sent again. The button is off while sending, and leaving the page while uploading asks first. Uploads stop if the page closes.
 - **Limits that still apply:** casting uploads allow 60 starts an hour across everyone, and B-roll 120 (Apps Script).
 
+Casting cards: a call with `cardArt` uses `cardArt.photo` as its picture, and none if it has no photo; other calls use their `thumbnail`. The first two calls (Meet the Squad, Part 2 and Round Up: Point & Answer) have no card picture.
+
 ## Casting calls for photos, videos or both
 
 Posting or editing a casting call asks **What should people submit?**: Videos only (the default, and every call saved

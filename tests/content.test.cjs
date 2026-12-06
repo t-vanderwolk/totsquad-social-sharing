@@ -805,7 +805,11 @@ console.log('PASS: release checks');
   for (const m of html.match(/<svg class="art[^>]*>/g) || []) assert.match(m, /aria-hidden="true"/, m);
   const G = boot(undefined, false, new Map()); G.run('renderCasting(); renderWanted(); renderGuides()');
   const cards = G.html('#casting-projects');
-  assert.match(cards, /<img class="call-art-photo" src="images\/meet-the-squad\.jpg" alt="Meet the Squad Reel preview featuring the sunshine toy"/);
+  // Dec 5, 2026 (Taylor): the first two calls (Meet the Squad, Part 2 and Round Up: Point & Answer) show no preview
+  // image and no empty art box; a call that doesn't set cardArt still shows its thumbnail, with alt text.
+  assert.doesNotMatch(cards, /class="call-art|call-art-photo/);
+  assert.match(G.run(`callArt({ title: 'Some call', thumbnail: 'images/meet-the-squad.jpg' })`), /<img class="call-art-photo" src="images\/meet-the-squad\.jpg" alt="Some call preview"/);
+  assert.match(G.run(`callArt({ title: 'Own photo', cardArt: { photo: 'images/round-up-strollers.jpg', photoAlt: 'Alt' }, thumbnail: 'x' })`), /src="images\/round-up-strollers\.jpg" alt="Alt"/);
   assert.doesNotMatch(cards, /class="call-art-seq"|class="call-art-steps"/);
   assert.match(cards, /What to film:<\/strong> A short clip: catch the sunshine toy/); // directions still in text
   for (const m of cards.match(/<svg class="art[^>]*>/g) || []) assert.match(m, /aria-hidden="true"/);

@@ -309,9 +309,10 @@ function callDetails(p) {
     ${p.openCall && p.openCall.dont ? `<p>${escapeHTML(p.openCall.dont)}</p>` : ''}
     <p><strong>How to send:</strong> ${howToSend(p)}</p></div></details>`;
 }
-// Casting cards show Reel previews; filming instructions stay in Full details.
+// Casting cards show Reel previews; filming instructions stay in Full details. A call with cardArt chooses its own
+// picture (cardArt.photo), so leaving the photo out of cardArt shows no picture; other calls use their thumbnail.
 function callArt(p, i = 0) {
-  const a = p.cardArt || {}; const photo = imageUrl(a.photo || p.thumbnail);
+  const a = p.cardArt || {}; const photo = imageUrl(p.cardArt ? a.photo : p.thumbnail);
   if (!photo) return '';
   return `<div class="call-art tint-${a.tint || TINTS[(i + 1) % TINTS.length]}"><img class="call-art-photo" src="${escapeHTML(photo)}" alt="${escapeHTML(a.photoAlt || p.title + ' preview')}" loading="lazy"></div>`;
 }
