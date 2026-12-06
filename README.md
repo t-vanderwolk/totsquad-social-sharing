@@ -294,7 +294,14 @@ Casting calls and the B-roll / collaboration upload share one picker (`pickDropH
 - **Choosing:** drag files onto the drop area, or tap it or **Browse files**. The real file input covers the area, so phones, keyboards and screen readers get the browser's own picker. Add more, remove any (×), or **Clear**.
 - **Checking:** each file is checked on its own against the call's media (videos, photos, or both) and the existing limits (videos 2 GB, casting photos 25 MB). A file that can't go stays listed with the reason and never blocks the others.
 - **Sending:** one button (Submit video, Submit 3 videos, Submit 5 photos, Submit 4 files). Behind it, files go one at a time through the same upload start and Drive resumable session as before, so attribution and destinations don't change. Each file shows Ready, Uploading (with %), Uploaded or Failed.
-- **Retrying:** only what failed is sent again. Before re-sending, the page asks the file's Drive session how far it got: finished means it's counted, not sent twice; part-sent means it continues from there; if Drive can't be reached it stays Failed. A file already marked Uploaded is never sent again. The button is off while sending, and leaving the page while uploading asks first. Uploads stop if the page closes.
+- **Retrying:** only what failed is sent again, and a file marked Uploaded never is. Before re-sending, the page asks the file's Drive upload session how far it got, and only a clear answer moves on:
+    - finished → counted as Uploaded, not sent again;
+    - part-sent → continues in the same session from the next byte;
+    - nothing kept → starts over in the same session (one session can only ever make one file);
+    - session gone (expired) → a new upload.
+  Any other answer is unknown: nothing new starts on its own. The file says it may already be in Drive and offers **Send again**, which only the person can choose; Retry just asks again. If Drive can't be reached, the file stays Failed until a retry can ask. The button is off while sending, and leaving the page while uploading asks first. Uploads stop if the page closes.
+- **Wording:** the drop area says "Drag and drop your videos/photos/files here, or browse your device. You can add more … before submitting." On phones: "Choose one or more … from your device. You can add more before submitting." While sending: "Keep this page open until your uploads are complete."
+- **What can still duplicate:** only a file the person chose to Send again whose earlier upload had in fact finished. The page says so before they choose.
 - **Limits that still apply:** casting uploads allow 60 starts an hour across everyone, and B-roll 120 (Apps Script).
 
 Casting cards: a call with `cardArt` uses `cardArt.photo` as its picture, and none if it has no photo; other calls use their `thumbnail`. The first two calls (Meet the Squad, Part 2 and Round Up: Point & Answer) have no card picture.

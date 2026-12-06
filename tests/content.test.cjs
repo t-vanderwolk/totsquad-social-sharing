@@ -626,7 +626,8 @@ console.log('PASS: creator casting calls, My ideas');
   assert.match(b, /<li aria-current="step">1 · Take your photos<\/li><li>2 · Answer the questions<\/li><li>3 · Send it<\/li>/); assert.match(b, /<h3>Take your photos<\/h3>/); assert.match(b, /<ol class="cast-howto"><li>I just need headshots!<\/li><\/ol>/); assert.match(b, />I have my photos<\/button>/);
   c.run("openCast('call-h', 3)"); b = c.html('#modal-body');
   assert.match(b, /<label for="cs-file">Your photos<\/label>\s*<input id="cs-file" type="file" accept="image\/jpeg,image\/png,image\/webp,image\/heic,image\/heif,\.heic,\.heif" multiple required>/);
-  assert.match(b, /JPEG, PNG, WebP or HEIC, up to 25 MB each\. Pick all your photos at once\. Your first name and last initial show on this call for every specialist\. Signed-in Creators Club members can see the photos\./);
+  assert.match(b, /JPEG, PNG, WebP or HEIC, up to 25 MB each\. Your first name and last initial show on this call for every specialist\. Signed-in Creators Club members can see the photos\./); // Dec 6, 2026: "Pick all your photos at once" retired: the picker takes more later
+  assert.match(b, /Drag and drop your photos here, or browse your device\.[\s\S]*You can add more photos before submitting\.[\s\S]*Choose one or more photos from your device\. You can add more before submitting\./);
   assert.doesNotMatch(b, /9:16|Vertical|video|filmed|footage/i); assert.match(b, /agreed to be photographed/); assert.match(b, />Send my photos &amp; answers<\/button>/);
   c.run("openCast('call-m', 2)"); b = c.html('#modal-body');
   assert.match(b, /1 · Prepare your submission/); assert.match(b, /<label for="cs-file">Your photos or videos<\/label>\s*<input id="cs-file" type="file" accept="video\/\*,image\/jpeg,[^"]*\.heif" multiple required>/); assert.match(b, />Send my submission<\/button>/);
@@ -2062,8 +2063,10 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   // The drop area wraps the real file input (so mobile, keyboard and screen readers keep the browser's picker).
   U.run("openUpload({ dest: 'broll' })"); let h = U.html('#modal-body');
   assert.match(h, /<div class="drop" id="up-drop"><label for="up-files">Videos or photos<\/label>\s*<input id="up-files" type="file" accept="video\/\*,image\/\*" multiple required>/);
-  assert.match(h, /Drag and drop your files here[\s\S]*Or browse your device to select one or more files\.[\s\S]*>Browse files</);
+  assert.match(h, /Drag and drop your files here, or browse your device\.[\s\S]*You can add more files before submitting\.[\s\S]*Choose one or more files from your device\. You can add more before submitting\.[\s\S]*>Browse files</);
+  assert.doesNotMatch(h, /at once/);
   U.run("openCast('round-up-pointing', 3)"); assert.match(U.html('#modal-body'), /<div class="drop" id="cs-drop"><label for="cs-file">Your clips<\/label>\s*<input id="cs-file" type="file" accept="video\/\*" multiple required>/);
+  assert.match(U.html('#modal-body'), /Drag and drop your videos here, or browse your device\./); assert.doesNotMatch(U.html('#modal-body'), /at once/);
   // Selecting: add, add more, the same file twice counts once, a wrong file is listed with why and never sent.
   U.run("openCast('call-h', 3)"); // a photo call
   const pick = files => { U.el('#cs-file').files = files; U.el('#cs-file').onchange(); };
@@ -2095,7 +2098,7 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   await U.run("sendCast(projectById('call-m'))");
   assert.deepEqual(log.filter(x => x[0] === 'start').map(x => [x[2], x[3], x[4], x[5]]), [['one.jpg', 'image/jpeg', 'Say Hi', 'Pat Lee'], ['two.mp4', 'video/mp4', 'Say Hi', 'Pat Lee'], ['three.HEIC', 'image/heic', 'Say Hi', 'Pat Lee']]);
   L = U.html('#cast-list');
-  assert.match(L, /one\.jpg[\s\S]*Uploaded/); assert.match(L, /two\.mp4[\s\S]*Failed: Upload stopped\. Check your connection\.[\s\S]*data-pick-retry/); assert.match(L, /three\.HEIC[\s\S]*Uploaded/);
+  assert.match(L, /one\.jpg[\s\S]*Uploaded/); assert.match(L, /two\.mp4[\s\S]*Failed: Upload stopped\. Check your connection, then retry\.[\s\S]*data-pick-retry/); assert.doesNotMatch(L, /data-pick-fresh/); assert.match(L, /three\.HEIC[\s\S]*Uploaded/);
   assert.doesNotMatch(L, /aria-label="Remove one\.jpg"/); // a sent file can't be removed
   assert.match(U.el('#status').textContent, /^2 of 3 sent\. 1 file didn’t send: use Retry next to it, or the button below\. Files already sent won’t be sent again\./);
   assert.equal(U.el('#cs-go').textContent, 'Retry the failed video'); assert.equal(U.el('#cs-go').disabled, false);
@@ -2116,13 +2119,27 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   U.run("castProject = ''; openCast('call-m', 2)"); Object.assign(U.el('#cs-name'), { value: 'Pat Lee' }); U.el('#cs-agree').checked = true;
   U.el('#cs-file').files = [f('two.mp4', 'video/mp4', 5e7, 3)]; U.el('#cs-file').onchange();
   await U.run("sendCast(projectById('call-m'))"); log.length = 0; await U.run("sendCast(projectById('call-m'))");
-  assert.deepEqual(JSON.parse(JSON.stringify(log)), [['status', 'https://upload.example/two.mp4']]); assert.match(U.html('#cast-list'), /Failed: Upload stopped/);
+  assert.deepEqual(JSON.parse(JSON.stringify(log)), [['status', 'https://upload.example/two.mp4']]); assert.match(U.html('#cast-list'), /Failed: Couldn’t reach Drive to check this upload\. Check your connection, then retry\./); assert.doesNotMatch(U.html('#cast-list'), /data-pick-fresh/);
+  // An answer from Drive that doesn't say whether it finished: nothing new starts on its own; Send again is the person's choice.
+  U.ctx.__status = { unknown: true }; log.length = 0; await U.run("sendCast(projectById('call-m'))");
+  assert.deepEqual(JSON.parse(JSON.stringify(log)), [['status', 'https://upload.example/two.mp4']]);
+  L = U.html('#cast-list'); assert.match(L, /Couldn’t confirm whether this upload finished, so it wasn’t sent again\. It may already be in Drive\. Retry checks again; Send again uploads it as a new file\./); assert.match(L, /data-pick-fresh="cast:call-m" data-i="0">Send again</);
+  log.length = 0; await U.run("sendCast(projectById('call-m'))"); assert.deepEqual(JSON.parse(JSON.stringify(log)), [['status', 'https://upload.example/two.mp4']]); // Retry asks again, still no new upload
+  U.ctx.__retry = true; log.length = 0; U.run("pickOf('cast:call-m').items[0].fresh = true"); await U.run("sendCast(projectById('call-m'), 0)"); // the person chose Send again
+  assert.deepEqual(JSON.parse(JSON.stringify(log)).filter(x => x[0] !== 'done').map(x => x.slice(0, 3)), [['start', 'cast-start', 'two.mp4'], ['put', 'two.mp4', 'video/mp4']]); assert.match(U.html('#modal-body'), /Your submission is in!/);
+  // A session Drive says is gone (expired): a new upload, which can't duplicate anything that session made.
+  U.ctx.__retry = false; U.ctx.__status = { expired: true }; U.run("castProject = ''; openCast('call-m', 2)"); Object.assign(U.el('#cs-name'), { value: 'Pat Lee' }); U.el('#cs-agree').checked = true;
+  U.el('#cs-file').files = [f('two.mp4', 'video/mp4', 5e7, 4)]; U.el('#cs-file').onchange(); await U.run("sendCast(projectById('call-m'))");
+  U.ctx.__retry = true; log.length = 0; await U.run("sendCast(projectById('call-m'))");
+  assert.deepEqual(JSON.parse(JSON.stringify(log)).filter(x => x[0] !== 'done').map(x => x.slice(0, 3)), [['status', 'https://upload.example/two.mp4'], ['start', 'cast-start', 'two.mp4'], ['put', 'two.mp4', 'video/mp4']]);
+  U.ctx.__retry = false;
   // While sending: the button is off and a second press sends nothing.
+  U.run("castProject = ''; openCast('call-m', 2)"); Object.assign(U.el('#cs-name'), { value: 'Pat Lee' }); U.el('#cs-agree').checked = true;
   U.run(`pickOf('cast:call-m').items = []; renderPicks('cast:call-m')`);
   let release; U.run("putFile = (url, file, onP) => new Promise(r => { globalThis.__release = () => r('id'); })");
   U.el('#cs-file').files = [f('slow.mp4', 'video/mp4')]; U.el('#cs-file').onchange(); log.length = 0;
   const first = U.run("sendCast(projectById('call-m'))"); await new Promise(r => setImmediate(r));
-  assert.equal(U.el('#cs-go').disabled, true); assert.equal(U.el('#cs-go').textContent, 'Uploading…'); assert.match(U.el('#status').textContent, /Keep this page open until your files finish uploading/);
+  assert.equal(U.el('#cs-go').disabled, true); assert.equal(U.el('#cs-go').textContent, 'Uploading…'); assert.match(U.el('#status').textContent, /^Keep this page open until your uploads are complete\.$/);
   await U.run("sendCast(projectById('call-m'))"); assert.equal(log.filter(x => x[0] === 'start').length, 1);
   U.ctx.__release(); await first; assert.match(U.html('#modal-body'), /Your submission is in!/);
   // B-roll: the same picker; the start request keeps its attribution and destination; a new destination starts fresh.
