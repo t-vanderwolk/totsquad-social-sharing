@@ -2864,8 +2864,8 @@ function openUpload(d={}) {
         ${pickDropHTML('up', `<label for="up-files">Videos or photos</label>
         <input id="up-files" type="file" accept="video/*,image/*" multiple required>`)}
         <p class="quiet">Vertical (9:16), 3 to 15 seconds, no talking or music. Up to 2 GB per file.</p>
-        <label class="check agree"><input type="checkbox" id="up-agree">Everyone on camera said yes, and there are no babies’ faces, client names, registries or order details.</label>
         <ul class="upload-list" id="upload-list" aria-live="polite"></ul>
+        <label class="check agree"><input type="checkbox" id="up-agree">Everyone on camera said yes, and there are no babies’ faces, client names, registries or order details.</label>
         <div class="form-actions"><button class="button" type="submit" id="up-go">Upload</button></div>
       </form>`;
     $('#upload-form').onsubmit = ev => { ev.preventDefault(); runUpload(); };
@@ -3593,9 +3593,9 @@ function openCast(id, step = 1) {
       ${pickDropHTML('cs', `<label for="cs-file">${questions.length ? m.fields : m.field}</label>
       <input id="cs-file" type="file" accept="${m.accept}" multiple required>`)}
       <p class="quiet">${castFileNote(mk, questions.length)}</p>
+      <ul class="upload-list" id="cast-list" aria-live="polite"></ul>
       ${questions.length ? `<p class="quiet">${answered ? `${plural2(answered, 'answer')} ready to send with your ${mk === 'video' ? 'clips' : m.many}. ` : 'No answers yet. '}<button type="button" class="text-button" data-cast-step="${back}">${answered ? 'Review answers' : 'Answer the questions'}</button></p>` : ''}
       <label class="check agree"><input type="checkbox" id="cs-agree">${{ video: 'Everyone in the video agreed to be filmed, and there are no shoppers’ or babies’ faces in it.', photo: 'Everyone in the photos agreed to be photographed, and there are no shoppers’ or babies’ faces in them.', both: 'Everyone in them agreed to be photographed or filmed, and there are no shoppers’ or babies’ faces in them.' }[mk]}</label>
-      <ul class="upload-list" id="cast-list" aria-live="polite"></ul>
       <div class="form-actions"><button class="button" type="submit" id="cs-go">${questions.length ? m.submitMany : m.submit}</button>${backBtn}</div>
     </form>`;
     $('#cast-form').onsubmit = ev => { ev.preventDefault(); sendCast(p); };
