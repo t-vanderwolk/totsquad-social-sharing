@@ -2860,14 +2860,15 @@ function openUpload(d={}) {
       <form id="upload-form" novalidate>
         ${contributorFieldHTML('open', savedName, 'Clips')}
         <input id="up-dest" type="hidden" value="broll">
-        <label for="up-files">Videos or photos</label>
-        <input id="up-files" type="file" accept="video/*,image/*" multiple required>
+        ${pickDropHTML('up', `<label for="up-files">Videos or photos</label>
+        <input id="up-files" type="file" accept="video/*,image/*" multiple required>`)}
         <p class="quiet">Vertical (9:16), 3 to 15 seconds, no talking or music. Up to 2 GB per file.</p>
         <label class="check agree"><input type="checkbox" id="up-agree">Everyone on camera said yes, and there are no babies’ faces, client names, registries or order details.</label>
         <ul class="upload-list" id="upload-list" aria-live="polite"></ul>
         <div class="form-actions"><button class="button" type="submit" id="up-go">Upload</button></div>
       </form>`;
     $('#upload-form').onsubmit = ev => { ev.preventDefault(); runUpload(); };
+    wireUploadPicker();
     return showModal();
   }
   const member = uploadMode === 'member';
@@ -2876,63 +2877,171 @@ function openUpload(d={}) {
       ${contributorFieldHTML(uploadMode, savedName, 'Clips')}
       <label for="up-dest">What are these for?</label>
       <select id="up-dest"><option value="broll"${dest === 'broll' ? ' selected' : ''}>B-roll library (extra footage for Reels)</option>${targets.map(t => `<option value="${escapeHTML(t)}"${t === dest ? ' selected' : ''}>${escapeHTML(t)}</option>`).join('')}</select>
-      <label for="up-files">Videos or photos</label>
-      <input id="up-files" type="file" accept="video/*,image/*" multiple required>
+      ${pickDropHTML('up', `<label for="up-files">Videos or photos</label>
+      <input id="up-files" type="file" accept="video/*,image/*" multiple required>`)}
       <p class="quiet">Vertical (9:16) is best. Up to 2 GB per file.</p>
       <ul class="upload-list" id="upload-list" aria-live="polite"></ul>
       <div class="form-actions"><button class="button" type="submit" id="up-go">Upload</button></div>
     </form>`;
   $('#upload-form').onsubmit = ev => { ev.preventDefault(); runUpload(); };
   wireContributor(savedName, () => openUpload({ dest: 'broll', open: true }));
+  wireUploadPicker();
+  const destSel = $('#up-dest'); if (destSel) destSel.onchange = () => { pickOf('up').items.forEach(x => { if (x.state !== 'uploaded') x.url = ''; }); }; // a new destination means new Drive sessions
   showModal();
 }
+const uploadCheck = f => !/^(video|image)\//.test(castFileType(f)) ? 'Only videos and photos can be uploaded here.' : f.size > 2 * 1024 ** 3 ? 'Files can be up to 2 GB each.' : '';
+function wireUploadPicker() { wirePicker('up', { input: '#up-files', drop: '#up-drop', list: 'upload-list', row: 'up', go: 'up-go', idle: 'Upload', check: uploadCheck }); }
 async function uploadRequest(payload) {
   const res = await fetch(content.uploadEndpoint, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ ...payload, key: mentorKey() }) });
   const data = await res.json(); if (data && data.locked) data.error = 'Your sign-in on this device has expired. Sign out, then sign in again.';
   return data;
 }
-function putFile(url, file, onProgress, type) { // type: when the browser didn't name it (a HEIC photo), the one the upload was started with
+function putFile(url, file, onProgress, type, from = 0) { // type: when the browser didn't name it (a HEIC photo), the one the upload was started with; from: Drive already has the bytes before it
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('PUT', url);
     xhr.setRequestHeader('Content-Type', type || file.type);
-    xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+    if (from > 0) xhr.setRequestHeader('Content-Range', `bytes ${from}-${file.size - 1}/${file.size}`);
+    xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress((from + e.loaded) / file.size); };
     xhr.onload = () => { if (xhr.status < 200 || xhr.status >= 300) return reject(new Error('status '+xhr.status)); let id = ''; try { id = JSON.parse(xhr.responseText || '{}').id || ''; } catch {} resolve(id); };
     xhr.onerror = () => reject(new Error('network'));
-    xhr.send(file);
+    xhr.send(from > 0 ? file.slice(from) : file);
   });
 }
-async function runUpload() {
+/* Before sending a file again, ask its Drive upload session how far it got (Drive's resumable-upload status check):
+   finished → it's already in Drive, so it's counted, never sent twice; part-sent → continue from there; expired or
+   unknown → a new upload. If the page can't reach Drive at all, it stays Failed and nothing new starts. */
+function uploadStatus(url, size) {
+  return new Promise(resolve => {
+    const xhr = new XMLHttpRequest();
+    try { xhr.open('PUT', url); xhr.setRequestHeader('Content-Range', `bytes */${size}`); } catch { return resolve({ fresh: true }); }
+    xhr.onload = () => {
+      if (xhr.status === 200 || xhr.status === 201) { let id = ''; try { id = JSON.parse(xhr.responseText || '{}').id || ''; } catch {} return resolve({ done: true, id }); }
+      if (xhr.status === 308) { const r = String(xhr.getResponseHeader('Range') || ''), m = r.match(/bytes=0-(\d+)/); return resolve(m ? { offset: Number(m[1]) + 1 } : r ? { fresh: true } : { offset: 0 }); }
+      resolve({ fresh: true }); // 404/410: the session ended without a file
+    };
+    xhr.onerror = () => resolve({ offline: true });
+    xhr.send();
+  });
+}
+
+/* ---------- Choosing and sending files (Dec 5, 2026): casting calls and the B-roll / collaboration upload ----------
+   One picker for both: drag files onto it or tap Browse files (the real file input covers it, so mobile, keyboard and
+   screen readers get the browser's own picker). Add more, remove any, clear all. Each file is checked on its own: one
+   that can't go stays listed with the reason and never blocks the others. Sending is one action; behind it, each file
+   goes one at a time through the same upload start and Drive session as before. A file marked Uploaded is never sent
+   again, and a retry checks the old Drive session first (uploadStatus). Uploads need this page open until they finish.
+   The Photo Bucket keeps its own picker. */
+const picks = {}; // form key ('cast:<call id>' | 'up') -> { items: [{ file, state, note, progress, url }], busy, conf }
+const PICK_STATE = { ready: 'Ready', uploading: 'Uploading', uploaded: 'Uploaded', failed: 'Failed', invalid: 'Can’t send' };
+const pickOf = key => picks[key] = picks[key] || { items: [], busy: false };
+const sameFile = (a, b) => a.name === b.name && a.size === b.size && (a.lastModified || 0) === (b.lastModified || 0);
+const sendable = pk => pk.items.filter(x => x.state === 'ready' || x.state === 'failed');
+function addPicks(key, files, check) {
+  const pk = pickOf(key); if (pk.busy) return;
+  [...(files || [])].forEach(f => { if (!f || pk.items.some(x => sameFile(x.file, f))) return; const note = check(f); pk.items.push({ file: f, state: note ? 'invalid' : 'ready', note, progress: 0, url: '' }); });
+}
+const pickKind = items => { const photos = items.filter(x => /^image\//.test(castFileType(x.file))).length; return !photos ? 'video' : photos === items.length ? 'photo' : 'file'; };
+// "Submit video", "Submit 3 videos", "Submit 5 photos", "Submit 4 files"; after a failure, "Retry 2 failed videos".
+function pickLabel(items) {
+  const n = items.length, k = pickKind(items), retry = items.every(x => x.state === 'failed');
+  return retry ? `Retry ${n === 1 ? 'the failed ' + k : n + ' failed ' + k + 's'}` : `Submit ${n === 1 ? k : n + ' ' + k + 's'}`;
+}
+function pickDropHTML(id, inputHTML) {
+  return `<div class="drop" id="${id}-drop">${inputHTML}
+        <span class="drop-title" aria-hidden="true">Drag and drop your files here</span>
+        <span class="drop-or" id="${id}-drop-help">Or browse your device to select one or more files.</span>
+        <span class="drop-touch" aria-hidden="true">Choose one or more files from your device.</span>
+        <span class="button secondary drop-browse" aria-hidden="true">Browse files</span></div>`;
+}
+function renderPicks(key) {
+  const pk = pickOf(key), c = pk.conf; if (!c) return;
+  const list = $('#' + c.list), live = pk.items.filter(x => x.state !== 'invalid'), total = live.reduce((n, x) => n + x.file.size, 0);
+  const row = (x, i) => `<li id="${c.row}-${i}" class="pick ${x.state}"><span class="pick-name">${escapeHTML(x.file.name)} <small>${sizeLabel(x.file.size)}</small></span>${x.state === 'uploading' || x.state === 'uploaded' ? `<progress max="1" value="${x.state === 'uploaded' ? 1 : x.progress}"></progress>` : ''}<small class="up-state">${x.state === 'uploading' ? `Uploading ${Math.round(x.progress * 100)}%` : x.note ? `${PICK_STATE[x.state]}: ${escapeHTML(x.note)}` : PICK_STATE[x.state]}</small>${!pk.busy && x.state === 'failed' ? `<button class="text-button" type="button" data-pick-retry="${escapeHTML(key)}" data-i="${i}">Retry</button>` : ''}${!pk.busy && x.state !== 'uploaded' ? `<button class="pick-x" type="button" data-pick-remove="${escapeHTML(key)}" data-i="${i}" aria-label="Remove ${escapeHTML(x.file.name)}">×</button>` : ''}</li>`;
+  if (list) list.innerHTML = pk.items.length ? `<li class="pick-sum"><span>${plural2(live.length, 'file')} selected${live.length ? ' · ' + sizeLabel(total) : ''}</span>${pk.busy || !pk.items.some(x => x.state !== 'uploaded') ? '' : `<button class="text-button" type="button" data-pick-clear="${escapeHTML(key)}">Clear</button>`}</li>${pk.items.map(row).join('')}` : '';
+  const go = $('#' + c.go); if (!go) return;
+  go.disabled = pk.busy;
+  if (pk.busy) { go.textContent = 'Uploading…'; return; }
+  const s = sendable(pk); go.textContent = s.length ? pickLabel(s) + (c.extra ? c.extra() : '') : c.idle;
+}
+function wirePicker(key, conf) {
+  const pk = pickOf(key); pk.conf = conf; // what was picked, sent or failed stays listed until the whole submission is done
+  const input = $(conf.input), zone = $(conf.drop);
+  if (input) {
+    input.onchange = () => { addPicks(key, input.files, conf.check); try { input.value = ''; } catch {} renderPicks(key); status.textContent = ''; };
+    if (input.setAttribute) input.setAttribute('aria-describedby', conf.drop.slice(1) + '-help');
+  }
+  if (zone && zone.addEventListener && zone.classList) {
+    const on = e => { e.preventDefault(); if (!pk.busy) zone.classList.add('over'); }, off = () => zone.classList.remove('over');
+    zone.addEventListener('dragenter', on); zone.addEventListener('dragover', on);
+    zone.addEventListener('dragleave', e => { if (!zone.contains || !zone.contains(e.relatedTarget)) off(); });
+    zone.addEventListener('drop', e => { e.preventDefault(); off(); if (pk.busy) return; addPicks(key, e.dataTransfer && e.dataTransfer.files, conf.check); renderPicks(key); status.textContent = ''; });
+  }
+  renderPicks(key);
+}
+// Files chosen in the input but not listed yet (a browser that skipped the change event) join the list before sending.
+function takeInput(key, sel, check) { const input = $(sel); if (input && input.files && input.files.length) { addPicks(key, input.files, check); try { input.value = ''; } catch {} } }
+// Send what's Ready or Failed (or one file: Retry on its row). Returns what happened to those files.
+async function sendPicks(key, startReq, typeOf, only) {
+  const pk = pickOf(key); if (pk.busy) return { sent: 0, failed: 0, busy: true };
+  const queue = (only != null ? [pk.items[only]] : sendable(pk)).filter(x => x && (x.state === 'ready' || x.state === 'failed'));
+  pk.busy = true; renderPicks(key); status.textContent = 'Keep this page open until your files finish uploading.';
+  let stop = false;
+  for (const x of queue) {
+    const i = pk.items.indexOf(x); if (i < 0) continue;
+    x.state = 'uploading'; x.progress = 0; x.note = ''; renderPicks(key);
+    const show = p => { x.progress = p; const r = $('#' + pk.conf.row + '-' + i), bar = r && r.querySelector && r.querySelector('progress'), st = r && r.querySelector && r.querySelector('.up-state'); if (bar) bar.value = p; if (st) st.textContent = 'Uploading ' + Math.round(p * 100) + '%'; };
+    try {
+      let from = 0;
+      if (x.url) { // a retry: did the last attempt actually finish in Drive?
+        const s = await uploadStatus(x.url, x.file.size);
+        if (s.done) { x.state = 'uploaded'; x.progress = 1; uploadDone(s.id); renderPicks(key); continue; }
+        if (s.offline) throw new Error('network');
+        if (s.offset != null) from = s.offset; else x.url = '';
+      }
+      if (!x.url) {
+        const start = await uploadRequest(startReq(x.file));
+        if (!start.ok) { const e = new Error(start.error || 'Couldn’t start. Try again in a minute.'); e.stop = !!start.locked; throw e; }
+        x.url = start.uploadUrl; from = 0;
+      }
+      uploadDone(await putFile(x.url, x.file, show, typeOf(x.file), from));
+      x.state = 'uploaded'; x.progress = 1;
+    } catch (err) { x.state = 'failed'; x.note = /^(network|status)/.test(err.message) ? 'Upload stopped. Check your connection.' : err.message; stop = !!err.stop; }
+    renderPicks(key);
+    if (stop) break;
+  }
+  pk.busy = false; status.textContent = ''; renderPicks(key);
+  return { sent: queue.filter(x => x.state === 'uploaded').length, failed: queue.filter(x => x.state === 'failed').length };
+}
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('beforeunload', e => { if (Object.values(picks).some(p => p.busy)) { e.preventDefault(); e.returnValue = ''; } }); // leaving stops uploads in progress
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', e => {
+  const t = e.target && e.target.closest && e.target.closest('[data-pick-remove],[data-pick-clear],[data-pick-retry]'); if (!t) return;
+  const key = t.dataset.pickRemove || t.dataset.pickClear || t.dataset.pickRetry, pk = pickOf(key); if (pk.busy) return;
+  if (t.dataset.pickClear) { pk.items = pk.items.filter(x => x.state === 'uploaded'); renderPicks(key); const inp = pk.conf && $(pk.conf.input); if (inp && inp.focus) inp.focus(); return; }
+  const i = Number(t.dataset.i);
+  if (t.dataset.pickRemove) { pk.items.splice(i, 1); renderPicks(key); const next = $('#' + pk.conf.list + ' .pick-x') || (pk.conf && $(pk.conf.input)); if (next && next.focus) next.focus(); return; }
+  if (/^cast:/.test(key)) { const p = projectById(key.slice(5)); if (p) sendCast(p, i); } else runUpload(i);
+});
+async function runUpload(only) {
+  if (pickOf('up').busy) return; // already sending: a second press does nothing
   const who = contributorFromForm(), name = who.name || '', destVal = $('#up-dest').value;
-  const files = [...($('#up-files').files || [])];
-  const list = $('#upload-list'), go = $('#up-go');
   status.textContent = '';
   if (who.error) { status.textContent = who.error; $(who.focus).focus(); return; }
   const agree = document.getElementById ? document.getElementById('up-agree') : null;
   if (agree && !agree.checked) { status.textContent = 'Check the permission box first.'; agree.focus(); return; }
-  if (!files.length) { status.textContent = 'Choose at least one video or photo.'; $('#up-files').focus(); return; }
-  const bad = files.find(f => !/^(video|image)\//.test(f.type) || f.size > 2*1024**3);
-  if (bad) { status.textContent = `${bad.name} can’t be uploaded. Use videos or photos up to 2 GB.`; return; }
-  go.disabled = true; go.textContent = 'Uploading…';
-  list.innerHTML = files.map((f,i) => `<li id="up-${i}"><span>${escapeHTML(f.name)} <small>${sizeLabel(f.size)}</small></span><progress max="1" value="0"></progress><small class="up-state">Waiting</small></li>`).join('');
-  let done = 0;
+  takeInput('up', '#up-files', uploadCheck);
+  const pk = pickOf('up'), todo = sendable(pk);
+  if (!todo.length) { status.textContent = pk.items.some(x => x.state === 'invalid') ? 'None of these files can be uploaded. Use videos or photos up to 2 GB.' : 'Choose at least one video or photo.'; $('#up-files').focus(); return; }
   const chatFor = (content.activeCollaborations || []).find(p => p.title === destVal || p.id === destVal)?.discussionUrl || content.discoUrl;
-  for (const [i,f] of files.entries()) {
-    const row = $('#up-'+i), bar = row.querySelector('progress'), state = row.querySelector('.up-state');
-    try {
-      state.textContent = 'Starting';
-      const start = await uploadRequest(uploadMode === 'open' ? { action:'broll-start', name: name.trim(), agreed: true, ...(onBehalf() ? { onBehalf: true } : {}), fileName:f.name, type:f.type, size:f.size, origin: location.origin }
-        : { action:'start', name, dest: destVal === 'broll' ? 'broll' : 'collab', project: destVal === 'broll' ? '' : destVal, fileName:f.name, type:f.type, size:f.size, origin: location.origin });
-      if (!start.ok) { state.textContent = start.error || 'Couldn’t start'; row.classList.add('failed'); if (start.locked) break; continue; }
-      if (LOCKED()) storageSet(UPLOAD_NAME_KEY, name); // remembered for next time on this device: only someone's own name, typed signed out
-      uploadDone(await putFile(start.uploadUrl, f, p => { bar.value = p; state.textContent = Math.round(p*100)+'%'; }));
-      bar.value = 1; state.textContent = 'Uploaded'; row.classList.add('done'); done++;
-    } catch { state.textContent = 'Upload stopped. Check your connection and try again.'; row.classList.add('failed'); }
-  }
-  go.disabled = false; go.textContent = 'Upload more';
+  const r = await sendPicks('up', f => uploadMode === 'open' ? { action:'broll-start', name: name.trim(), agreed: true, ...(onBehalf() ? { onBehalf: true } : {}), fileName:f.name, type:castFileType(f) || f.type, size:f.size, origin: location.origin }
+    : { action:'start', name, dest: destVal === 'broll' ? 'broll' : 'collab', project: destVal === 'broll' ? '' : destVal, fileName:f.name, type:castFileType(f) || f.type, size:f.size, origin: location.origin }, f => castFileType(f) || f.type, only);
+  if (r.busy) return;
+  const done = pk.items.filter(x => x.state === 'uploaded').length, failed = pk.items.filter(x => x.state === 'failed').length, all = done + failed + sendable(pk).filter(x => x.state === 'ready').length;
+  if (done && LOCKED()) storageSet(UPLOAD_NAME_KEY, name); // remembered for next time on this device: only someone's own name, typed signed out
+  if (failed) { status.textContent = `${done} of ${all} uploaded. ${failed === 1 ? '1 file didn’t' : failed + ' files didn’t'} upload: use Retry next to it, or the button below. Files already uploaded won’t be sent again.`; return; }
   if (done) {
-    $('#up-files').value = '';
-    status.innerHTML = SIMULATED() ? `${simulatedNote()}${done} of ${files.length} test ${files.length === 1 ? 'file' : 'files'} accepted by the test backend.` : `${done === files.length ? 'All set!' : `${done} of ${files.length} uploaded.`} ${done === 1 ? 'Your file is' : 'Your files are'} in the Squad’s Drive.${destVal === 'broll' ? ' A coordinator will check it, and it shows in the library once it’s added.' : ''} ${chatLink(chatFor)}`;
+    status.innerHTML = SIMULATED() ? `${simulatedNote()}${done} of ${all} test ${all === 1 ? 'file' : 'files'} accepted by the test backend.` : `All set! ${done === 1 ? 'Your file is' : 'Your files are'} in the Squad’s Drive.${destVal === 'broll' ? ' A coordinator will check it, and it shows in the library once it’s added.' : ''} ${chatLink(chatFor)}`;
+    pk.items = []; renderPicks('up'); const go2 = $('#up-go'); if (go2) go2.textContent = 'Upload more';
   }
 }
 
@@ -3480,8 +3589,8 @@ function openCast(id, step = 1) {
       <input id="cs-name" type="text" autocomplete="name" maxlength="80" value="${escapeHTML(storageGet(ACCOUNT_NAME_KEY) || storageGet(UPLOAD_NAME_KEY) || '')}" required>
       <label for="cs-contact">How can the team reach you? <span class="quiet">(optional)</span></label>
       <input id="cs-contact" type="text" maxlength="120" placeholder="Disco name, email or @handle">
-      <label for="cs-file">${questions.length ? m.fields : m.field}</label>
-      <input id="cs-file" type="file" accept="${m.accept}"${questions.length || mk !== 'video' ? ' multiple' : ''} required>
+      ${pickDropHTML('cs', `<label for="cs-file">${questions.length ? m.fields : m.field}</label>
+      <input id="cs-file" type="file" accept="${m.accept}" multiple required>`)}
       <p class="quiet">${castFileNote(mk, questions.length)}</p>
       ${questions.length ? `<p class="quiet">${answered ? `${plural2(answered, 'answer')} ready to send with your ${mk === 'video' ? 'clips' : m.many}. ` : 'No answers yet. '}<button type="button" class="text-button" data-cast-step="${back}">${answered ? 'Review answers' : 'Answer the questions'}</button></p>` : ''}
       <label class="check agree"><input type="checkbox" id="cs-agree">${{ video: 'Everyone in the video agreed to be filmed, and there are no shoppers’ or babies’ faces in it.', photo: 'Everyone in the photos agreed to be photographed, and there are no shoppers’ or babies’ faces in them.', both: 'Everyone in them agreed to be photographed or filmed, and there are no shoppers’ or babies’ faces in them.' }[mk]}</label>
@@ -3490,6 +3599,8 @@ function openCast(id, step = 1) {
     </form>`;
     $('#cast-form').onsubmit = ev => { ev.preventDefault(); sendCast(p); };
     $('#cast-form').oninput = () => { if (!document.getElementById('cs-go').disabled) status.textContent = ''; };
+    wirePicker('cast:' + id, { input: '#cs-file', drop: '#cs-drop', list: 'cast-list', row: 'cast', go: 'cs-go', idle: (questions.length ? m.submitMany : m.submit).replace(/&amp;/g, '&'),
+      check: f => castFileProblem(mk, f), extra: () => questions.length && savedCastAnswers(id).some(x => x.a) ? ' & answers' : '' });
   }
   castProject = id;
   showModal();
@@ -3511,41 +3622,36 @@ function castFileProblem(mk, f) {
   if (mk === 'photo') return !photo ? `${f.name} can’t be sent. This call takes photos: JPEG, PNG, WebP or HEIC.` : f.size > 25*1024**2 ? `${f.name} is too big. Photos can be up to 25 MB each.` : '';
   return !video && !photo ? `${f.name} can’t be sent. Choose photos (JPEG, PNG, WebP or HEIC) or videos.` : photo && f.size > 25*1024**2 ? `${f.name} is too big. Photos can be up to 25 MB each.` : video && f.size > 2*1024**3 ? `${f.name} is too big. Videos can be up to 2 GB each.` : '';
 }
-async function sendCast(p) {
-  const val = id => document.getElementById(id).value.trim();
-  const name = val('cs-name'), files = [...(document.getElementById('cs-file').files || [])], answers = savedCastAnswers(p.id).filter(x => x.a);
+async function sendCast(p, only) {
+  const val = id => document.getElementById(id).value.trim(), key = 'cast:' + p.id;
+  if (pickOf(key).busy) return; // already sending: a second press does nothing
+  const name = val('cs-name'), answers = savedCastAnswers(p.id).filter(x => x.a);
   const asks = (p.openCall.questions || []).length, mk = mediaKey(p), m = MEDIA[mk];
+  takeInput(key, '#cs-file', f => castFileProblem(mk, f));
+  const pk = pickOf(key), todo = sendable(pk), already = pk.items.filter(x => x.state === 'uploaded');
   if (!name) { status.textContent = 'Add your name first.'; return document.getElementById('cs-name').focus(); }
-  if (!files.length && !answers.length) { status.textContent = mk === 'video' ? (asks ? 'Choose your clips, or answer the questions first.' : 'Choose your video.') : `Choose your ${m.many === 'submissions' ? 'photos or videos' : m.many}${asks ? ', or answer the questions first' : ''}.`; return document.getElementById('cs-file').focus(); }
-  const bad = files.map(f => castFileProblem(mk, f)).find(Boolean);
-  if (bad) { status.textContent = bad; return; }
-  if (files.length && !document.getElementById('cs-agree').checked) { status.textContent = 'Check the box first.'; return document.getElementById('cs-agree').focus(); }
-  const go = document.getElementById('cs-go'), label = go.textContent; go.disabled = true; go.textContent = 'Sending…'; status.textContent = '';
-  const list = document.getElementById('cast-list');
-  list.innerHTML = files.map((f,i) => `<li id="cast-${i}"><span>${escapeHTML(f.name)} <small>${sizeLabel(f.size)}</small></span><progress max="1" value="0"></progress><small class="up-state">Waiting</small></li>`).join('');
-  let sent = 0, failed = '';
-  for (const [i, file] of files.entries()) {
-    const row = document.getElementById('cast-' + i), bar = row.querySelector('progress'), state = row.querySelector('.up-state');
-    try {
-      const start = await uploadRequest({ action:'cast-start', name, contact: val('cs-contact'), project: p.title, agreed: true, fileName: file.name, type: castFileType(file), size: file.size, origin: location.origin });
-      if (!start.ok) throw new Error(start.error || 'Couldn’t start');
-      state.textContent = 'Uploading';
-      uploadDone(await putFile(start.uploadUrl, file, f => { bar.value = f; state.textContent = Math.round(f*100)+'%'; }, castFileType(file)));
-      bar.value = 1; state.textContent = 'Sent'; row.classList.add('done'); sent++;
-    } catch (err) { state.textContent = 'Didn’t send'; row.classList.add('failed'); failed = /network|status/.test(err.message) ? 'An upload stopped. Check your connection and try again.' : err.message; }
+  if (!todo.length && !already.length && !answers.length) {
+    const bad = pk.items.find(x => x.state === 'invalid'); if (bad) { status.textContent = bad.note; return; }
+    status.textContent = mk === 'video' ? (asks ? 'Choose your clips, or answer the questions first.' : 'Choose your video.') : `Choose your ${m.many === 'submissions' ? 'photos or videos' : m.many}${asks ? ', or answer the questions first' : ''}.`; return document.getElementById('cs-file').focus();
   }
-  let answersSent = false;
-  if (answers.length && !failed) {
-    try { const res = await uploadRequest({ action:'cast-answers', name, contact: val('cs-contact'), project: p.title, answers }); if (!res.ok) throw new Error(res.error || ''); answersSent = true; }
+  if (todo.length && !document.getElementById('cs-agree').checked) { status.textContent = 'Check the box first.'; return document.getElementById('cs-agree').focus(); }
+  const r = todo.length ? await sendPicks(key, file => ({ action:'cast-start', name, contact: val('cs-contact'), project: p.title, agreed: true, fileName: file.name, type: castFileType(file), size: file.size, origin: location.origin }), castFileType, only) : { sent: 0, failed: 0 };
+  if (r.busy) return;
+  const sentItems = pk.items.filter(x => x.state === 'uploaded'), failedN = pk.items.filter(x => x.state === 'failed').length, sent = sentItems.length;
+  let failed = failedN ? `${sent} of ${sent + failedN} sent. ${failedN === 1 ? '1 file didn’t' : failedN + ' files didn’t'} send: use Retry next to it, or the button below. Files already sent won’t be sent again.` : '';
+  let answersSent = !!pk.answersSent;
+  if (answers.length && !failed && !answersSent) {
+    try { const res = await uploadRequest({ action:'cast-answers', name, contact: val('cs-contact'), project: p.title, answers }); if (!res.ok) throw new Error(res.error || ''); answersSent = pk.answersSent = true; }
     catch (err) { failed = err.message || 'Your answers didn’t send. Try again in a minute.'; }
   }
-  if (failed) { status.textContent = failed; go.disabled = false; go.textContent = 'Try again'; return; }
+  if (failed) { status.textContent = failed; const go = document.getElementById('cs-go'); if (go && !sendable(pk).length) go.textContent = 'Send my answers'; return; }
   if (sent && !LOCKED()) setTimeout(() => loadCastVideos(true), 4000); // what was sent shows on the card once Drive has it
   storageSet(UPLOAD_NAME_KEY, name); delete castAnswers[p.id]; try { localStorage.removeItem('totsquad-cast-answers-' + p.id); } catch {}
-  const photos = files.filter(f => /^image\//.test(castFileType(f))).length, sentWhat = mk === 'video' ? (asks ? plural2(sent, 'clip') : 'your video') : !photos ? plural2(sent, 'video') : photos === sent ? plural2(sent, 'photo') : plural2(sent, 'file');
+  delete picks[key]; // done: a fresh form next time
+  const photos = sentItems.filter(x => /^image\//.test(castFileType(x.file))).length, sentWhat = mk === 'video' ? (asks ? plural2(sent, 'clip') : sent === 1 ? 'your video' : plural2(sent, 'video')) : !photos ? plural2(sent, 'video') : photos === sent ? plural2(sent, 'photo') : plural2(sent, 'file');
   const what = [sent ? sentWhat : '', answersSent ? 'your answers' : ''].filter(Boolean).join(' and ');
   if (SIMULATED()) { body.innerHTML = `<div class="cast-done"><h3>Simulated upload</h3><p>${simulatedNote(`This casting upload was simulated. No ${mk === 'video' ? 'video' : m.many} or answers reached Drive.`)}</p></div>`; status.textContent = ''; return; }
-  body.innerHTML = `<div class="cast-done"><h3>${asks ? 'Got it, thank you!' : m.done}</h3><p>Thanks, ${escapeHTML(name.split(/\s+/)[0])}. We have ${escapeHTML(what)} for ${escapeHTML(p.title)}, in the Squad’s Drive. ${p.lead ? escapeHTML(p.lead)+' and the team will' : 'The team will'} reach out if they need anything.</p></div>`;
+  body.innerHTML = `<div class="cast-done"><h3>${asks ? 'Got it, thank you!' : mk === 'video' && sent > 1 ? 'Your videos are in!' : m.done}</h3><p>Thanks, ${escapeHTML(name.split(/\s+/)[0])}. We have ${escapeHTML(what)} for ${escapeHTML(p.title)}, in the Squad’s Drive. ${p.lead ? escapeHTML(p.lead)+' and the team will' : 'The team will'} reach out if they need anything.</p></div>`;
   status.textContent = '';
 }
 

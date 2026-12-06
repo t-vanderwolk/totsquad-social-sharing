@@ -2638,3 +2638,30 @@ button.reel-snap{border:0;font:inherit;color:inherit;cursor:zoom-in}
 .club-invites .proj-links .button{min-height:2.5rem;padding-top:0;padding-bottom:0}
 .ti-list .check{margin:0;font-weight:600}
 .proj-tags{display:inline-flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
+
+/* ---------- Choosing files (Dec 5, 2026): drop area + selected list, casting calls and B-roll / collaboration ----------
+   The real file input covers the whole area, so a tap or click anywhere opens the device's picker. */
+.drop{position:relative;display:flex;flex-direction:column;align-items:center;gap:.25rem;margin:var(--s4) 0 var(--s2);padding:var(--s5) var(--s4);border:2px dashed var(--line);border-radius:var(--r-md);background:var(--white);text-align:center;transition:border-color .15s,background-color .15s}
+.drop>label{margin:0 0 var(--s1);font-size:13px}
+.drop input[type=file]{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer;z-index:1}
+.drop-title{font-weight:700;color:var(--plum-ink);font-size:16px}
+.drop-or,.drop-touch{font-size:14px;color:var(--muted)}
+.drop-touch{display:none}
+.drop-browse{margin-top:var(--s2);pointer-events:none}
+.drop:hover,.drop.over{border-color:var(--plum);background:var(--lavender)}
+.drop.over .drop-title{color:var(--plum)}
+.drop:focus-within{outline:2px solid var(--plum);outline-offset:2px}
+@media (hover:none) and (pointer:coarse){.drop-title,.drop-or{display:none}.drop-touch{display:block}.drop{padding:var(--s4)}}
+.upload-list .pick-sum{display:flex;justify-content:space-between;align-items:center;gap:var(--s3);font-size:13px;font-weight:700;color:var(--plum-ink);padding:var(--s1) 0;border:0}
+.upload-list li.pick-sum{background:none;padding:0 var(--s1)}
+.upload-list .pick{grid-template-columns:minmax(0,1fr) auto auto auto;gap:2px var(--s2);padding:var(--s2) var(--s2) var(--s2) var(--s3)}
+.upload-list .pick .pick-name{grid-column:1;grid-row:1;min-width:0}
+.upload-list .pick .up-state{grid-column:2;grid-row:1}
+.upload-list .pick progress{grid-column:1/-1;grid-row:2}
+.upload-list .pick.failed .up-state,.upload-list .pick.invalid .up-state{grid-column:1/-1;grid-row:2;white-space:normal}
+.upload-list .pick .text-button{min-height:2.25rem;font-size:13px}
+.upload-list .pick.invalid .up-state,.upload-list .pick.failed .up-state{color:var(--error)}
+.upload-list .pick.uploaded .up-state{color:var(--teal-dark)}
+.pick-x{width:2.25rem;height:2.25rem;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:20px;line-height:1;cursor:pointer}
+.pick-x:hover{background:var(--lavender);color:var(--plum-ink)}
+.pick-x:focus-visible{outline:2px solid var(--plum);outline-offset:1px}

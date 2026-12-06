@@ -631,7 +631,7 @@ console.log('PASS: creator casting calls, My ideas');
   c.run("openCast('call-m', 2)"); b = c.html('#modal-body');
   assert.match(b, /1 · Prepare your submission/); assert.match(b, /<label for="cs-file">Your photos or videos<\/label>\s*<input id="cs-file" type="file" accept="video\/\*,image\/jpeg,[^"]*\.heif" multiple required>/); assert.match(b, />Send my submission<\/button>/);
   c.run("openCast('call-v', 2)"); b = c.html('#modal-body');
-  assert.match(b, /1 · Film it/); assert.match(b, /<input id="cs-file" type="file" accept="video\/\*" required>/); assert.match(b, /Vertical \(9:16\), up to 2 GB each\./); assert.match(b, />Send my video<\/button>/); // as before
+  assert.match(b, /1 · Film it/); assert.match(b, /<input id="cs-file" type="file" accept="video\/\*" multiple required>/); assert.match(b, /Vertical \(9:16\), up to 2 GB each\./); assert.match(b, />Send my video<\/button>/); // Dec 5, 2026 (approved): several videos at once, like every other call
   // Files are checked against the call before anything uploads; a HEIC with no type goes up as image/heic.
   const file = (name, type, size = 3e6) => ({ name, type, size });
   assert.match(c.run(`castFileProblem('photo', ${JSON.stringify(file('clip.mov', 'video/quicktime'))})`), /This call takes photos/);
@@ -2044,4 +2044,92 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   P.ctx.location.href = ''; P.ctx.document.documentElement = { classList: { remove() {} } }; P.run("signOut()");
   assert.equal(P.run('liveIdeas'), null); assert.equal(P.run('teamInvites.length'), 0); assert.equal(P.run('Object.keys(ideaDrafts).length'), 0);
   console.log('PASS: private projects (page): kept out of the Idea Bank, clear choices, one request per project, invitations, roles, sign-out');
+})().catch(e => { console.error(e); process.exit(1); });
+
+// Choosing and sending files (Dec 5, 2026): drag and drop or Browse, a list to add to, remove from and clear, each file
+// checked on its own, one Submit, files sent one at a time, a failed file retried alone and never a duplicate.
+(async () => {
+  const U = boot({ uploadEndpoint: 'https://script.google.com/macros/s/AKfyc-test_456/exec' });
+  U.ctx.document.getElementById = id => U.el('#' + id); U.ctx.setTimeout = () => {};
+  U.run(`liveCalls = ${JSON.stringify([
+    { id:'call-h', title:'Headshots', audience:'network', media:'photo', description:'Headshots.', instructions:'Headshots.', steps:[], questions:['Coffee order?'], deadline:'', lead:'Kristin Jenkins', open:true, status:'open', review:'', mine:false, responses:0 },
+    { id:'call-m', title:'Say Hi', audience:'network', media:'both', description:'A hello.', instructions:'A photo or a 5-second hello.', steps:[], questions:[], deadline:'', lead:'Taylor Vanderwolk', open:true, status:'open', review:'', mine:true, responses:0 }])}; castVideos = { ok:true, calls:[] }; castVideosState = 'done'; renderCasting();`);
+  const f = (name, type, size = 3e6, lastModified = 1) => ({ name, type, size, lastModified });
+  // The drop area wraps the real file input (so mobile, keyboard and screen readers keep the browser's picker).
+  U.run("openUpload({ dest: 'broll' })"); let h = U.html('#modal-body');
+  assert.match(h, /<div class="drop" id="up-drop"><label for="up-files">Videos or photos<\/label>\s*<input id="up-files" type="file" accept="video\/\*,image\/\*" multiple required>/);
+  assert.match(h, /Drag and drop your files here[\s\S]*Or browse your device to select one or more files\.[\s\S]*>Browse files</);
+  U.run("openCast('round-up-pointing', 3)"); assert.match(U.html('#modal-body'), /<div class="drop" id="cs-drop"><label for="cs-file">Your clips<\/label>\s*<input id="cs-file" type="file" accept="video\/\*" multiple required>/);
+  // Selecting: add, add more, the same file twice counts once, a wrong file is listed with why and never sent.
+  U.run("openCast('call-h', 3)"); // a photo call
+  const pick = files => { U.el('#cs-file').files = files; U.el('#cs-file').onchange(); };
+  pick([f('a.jpg', 'image/jpeg'), f('b.png', 'image/png')]); pick([f('c.HEIC', ''), f('a.jpg', 'image/jpeg'), f('clip.mov', 'video/quicktime'), f('huge.jpg', 'image/jpeg', 30 * 1024 ** 2)]);
+  let L = U.html('#cast-list');
+  assert.match(L, /3 files selected · 9 MB/); assert.equal((L.match(/class="pick ready"/g) || []).length, 3); assert.equal((L.match(/class="pick invalid"/g) || []).length, 2);
+  assert.match(L, /clip\.mov[\s\S]*Can’t send: clip\.mov can’t be sent\. This call takes photos/); assert.match(L, /huge\.jpg[\s\S]*Can’t send: huge\.jpg is too big\. Photos can be up to 25 MB each\./);
+  assert.match(L, /aria-label="Remove b\.png">×<\/button>/); assert.match(L, /data-pick-clear=/);
+  assert.equal(U.el('#cs-go').textContent, 'Submit 3 photos');
+  // Remove one, then labels follow what's left; Clear empties the list and the button goes back.
+  const key = "'cast:call-h'";
+  U.run(`pickOf(${key}).items.splice(pickOf(${key}).items.findIndex(x => x.file.name === 'b.png'), 1); renderPicks(${key})`);
+  assert.equal(U.el('#cs-go').textContent, 'Submit 2 photos'); assert.doesNotMatch(U.html('#cast-list'), /b\.png/);
+  U.run(`pickOf(${key}).items = []; renderPicks(${key})`); assert.equal(U.html('#cast-list'), ''); assert.equal(U.el('#cs-go').textContent, 'Send my photos & answers');
+  // Labels: Submit video, Submit 3 videos, Submit 5 photos, Submit 4 files.
+  const items = list => JSON.stringify(list.map(([n, t]) => ({ file: { name: n, type: t, size: 1 }, state: 'ready' })));
+  assert.equal(U.run(`pickLabel(${items([['a.mp4', 'video/mp4']])})`), 'Submit video');
+  assert.equal(U.run(`pickLabel(${items([['a.mp4', 'video/mp4'], ['b.mov', 'video/quicktime'], ['c.mp4', 'video/mp4']])})`), 'Submit 3 videos');
+  assert.equal(U.run(`pickLabel(${items([1, 2, 3, 4, 5].map(i => [i + '.jpg', 'image/jpeg']))})`), 'Submit 5 photos');
+  assert.equal(U.run(`pickLabel(${items([['a.mp4', 'video/mp4'], ['b.jpg', 'image/jpeg'], ['c.jpg', 'image/jpeg'], ['d.mp4', 'video/mp4']])})`), 'Submit 4 files');
+  // Sending a mix to a "Photos or videos" call: one at a time, each with its own type; one stops mid-way.
+  const log = []; U.ctx.__log = log;
+  U.run(`uploadRequest = async r => { if (r.action === 'upload-done') { __log.push(['done', r.fileId]); return { ok: true }; } __log.push(['start', r.action, r.fileName, r.type, r.project, r.name]); return { ok: true, uploadUrl: 'https://upload.example/' + r.fileName }; };
+    putFile = async (url, file, onP, type, from = 0) => { __log.push(['put', file.name, type, from]); onP(0.5); if (file.name === 'two.mp4' && !globalThis.__retry) throw new Error('network'); return 'id-' + file.name; };
+    uploadStatus = async url => { __log.push(['status', url]); return globalThis.__status || { fresh: true }; };`);
+  U.run("castProject = ''; openCast('call-m', 2)"); Object.assign(U.el('#cs-name'), { value: 'Pat Lee' }); Object.assign(U.el('#cs-contact'), { value: '' }); U.el('#cs-agree').checked = true;
+  U.el('#cs-file').files = [f('one.jpg', 'image/jpeg'), f('two.mp4', 'video/mp4', 5e7), f('three.HEIC', '')]; U.el('#cs-file').onchange();
+  assert.equal(U.el('#cs-go').textContent, 'Submit 3 files');
+  await U.run("sendCast(projectById('call-m'))");
+  assert.deepEqual(log.filter(x => x[0] === 'start').map(x => [x[2], x[3], x[4], x[5]]), [['one.jpg', 'image/jpeg', 'Say Hi', 'Pat Lee'], ['two.mp4', 'video/mp4', 'Say Hi', 'Pat Lee'], ['three.HEIC', 'image/heic', 'Say Hi', 'Pat Lee']]);
+  L = U.html('#cast-list');
+  assert.match(L, /one\.jpg[\s\S]*Uploaded/); assert.match(L, /two\.mp4[\s\S]*Failed: Upload stopped\. Check your connection\.[\s\S]*data-pick-retry/); assert.match(L, /three\.HEIC[\s\S]*Uploaded/);
+  assert.doesNotMatch(L, /aria-label="Remove one\.jpg"/); // a sent file can't be removed
+  assert.match(U.el('#status').textContent, /^2 of 3 sent\. 1 file didn’t send: use Retry next to it, or the button below\. Files already sent won’t be sent again\./);
+  assert.equal(U.el('#cs-go').textContent, 'Retry the failed video'); assert.equal(U.el('#cs-go').disabled, false);
+  // Retry: only the failed file; Drive is asked about its old session first. Part-sent → it continues from there.
+  log.length = 0; U.ctx.__retry = true; U.ctx.__status = { offset: 2e7 };
+  await U.run("sendCast(projectById('call-m'))");
+  assert.deepEqual(JSON.parse(JSON.stringify(log)), [['status', 'https://upload.example/two.mp4'], ['put', 'two.mp4', 'video/mp4', 2e7], ['done', 'id-two.mp4']]); // no new start, no other file again
+  assert.match(U.html('#modal-body'), /<h3>Your submission is in!<\/h3><p>Thanks, Pat\. We have 3 files for Say Hi/);
+  // A retry whose earlier upload had actually finished in Drive: counted, never sent twice.
+  log.length = 0; U.ctx.__retry = false; U.ctx.__status = { done: true, id: 'already' };
+  U.run("castProject = ''; openCast('call-m', 2)"); Object.assign(U.el('#cs-name'), { value: 'Pat Lee' }); U.el('#cs-agree').checked = true;
+  U.el('#cs-file').files = [f('two.mp4', 'video/mp4', 5e7, 2)]; U.el('#cs-file').onchange();
+  await U.run("sendCast(projectById('call-m'))"); assert.match(U.html('#cast-list'), /Failed/);
+  log.length = 0; await U.run("sendCast(projectById('call-m'))");
+  assert.deepEqual(JSON.parse(JSON.stringify(log)), [['status', 'https://upload.example/two.mp4'], ['done', 'already']]); assert.match(U.html('#modal-body'), /Your submission is in!/);
+  // Can't reach Drive at all on retry: it stays Failed and nothing new starts.
+  log.length = 0; U.ctx.__status = { offline: true };
+  U.run("castProject = ''; openCast('call-m', 2)"); Object.assign(U.el('#cs-name'), { value: 'Pat Lee' }); U.el('#cs-agree').checked = true;
+  U.el('#cs-file').files = [f('two.mp4', 'video/mp4', 5e7, 3)]; U.el('#cs-file').onchange();
+  await U.run("sendCast(projectById('call-m'))"); log.length = 0; await U.run("sendCast(projectById('call-m'))");
+  assert.deepEqual(JSON.parse(JSON.stringify(log)), [['status', 'https://upload.example/two.mp4']]); assert.match(U.html('#cast-list'), /Failed: Upload stopped/);
+  // While sending: the button is off and a second press sends nothing.
+  U.run(`pickOf('cast:call-m').items = []; renderPicks('cast:call-m')`);
+  let release; U.run("putFile = (url, file, onP) => new Promise(r => { globalThis.__release = () => r('id'); })");
+  U.el('#cs-file').files = [f('slow.mp4', 'video/mp4')]; U.el('#cs-file').onchange(); log.length = 0;
+  const first = U.run("sendCast(projectById('call-m'))"); await new Promise(r => setImmediate(r));
+  assert.equal(U.el('#cs-go').disabled, true); assert.equal(U.el('#cs-go').textContent, 'Uploading…'); assert.match(U.el('#status').textContent, /Keep this page open until your files finish uploading/);
+  await U.run("sendCast(projectById('call-m'))"); assert.equal(log.filter(x => x[0] === 'start').length, 1);
+  U.ctx.__release(); await first; assert.match(U.html('#modal-body'), /Your submission is in!/);
+  // B-roll: the same picker; the start request keeps its attribution and destination; a new destination starts fresh.
+  log.length = 0; U.run("putFile = async (url, file) => { __log.push(['put', file.name]); return 'id'; }");
+  U.run("openUpload({ dest: 'broll' })"); U.el('#up-name').value = 'Taylor Vanderwolk'; U.el('#up-dest').value = 'broll'; U.el('#up-agree').checked = true;
+  U.el('#up-files').files = [f('a.mov', 'video/quicktime'), f('b.jpg', 'image/jpeg')]; U.el('#up-files').onchange();
+  assert.equal(U.el('#up-go').textContent, 'Submit 2 files');
+  await U.run('runUpload()');
+  assert.deepEqual(log.filter(x => x[0] === 'start').map(x => [x[1], x[2]]), [['start', 'a.mov'], ['start', 'b.jpg']]);
+  assert.match(U.el('#status').innerHTML, /All set! Your files are in the Squad’s Drive\. A coordinator will check it/); assert.equal(U.html('#upload-list'), '');
+  // The Photo Bucket keeps its own picker, unchanged.
+  U.run('openPhotoUpload({})'); assert.doesNotMatch(U.html('#modal-body'), /class="drop"/); assert.match(U.html('#modal-body'), /<input id="up-files" type="file" accept="image\/jpeg,image\/png,image\/heic,image\/heif,image\/webp" multiple required>/);
+  console.log('PASS: choosing and sending files: drop area, add/remove/clear, per-file checks, labels, one at a time, retry only what failed, no duplicates, no double submit');
 })().catch(e => { console.error(e); process.exit(1); });

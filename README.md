@@ -287,6 +287,16 @@ Signed-in creators see every call on their dashboard and can Watch or Copy link 
 - To check after deploying, run `checkCastVideos()` in the Apps Script editor. It logs each call, its video count and
   whether its folder is link-viewable.
 
+## Choosing and sending files (Dec 2026)
+
+Casting calls and the B-roll / collaboration upload share one picker (`pickDropHTML`, `wirePicker`, `sendPicks` in `script.js`). The Photo Bucket keeps its own.
+
+- **Choosing:** drag files onto the drop area, or tap it or **Browse files**. The real file input covers the area, so phones, keyboards and screen readers get the browser's own picker. Add more, remove any (×), or **Clear**.
+- **Checking:** each file is checked on its own against the call's media (videos, photos, or both) and the existing limits (videos 2 GB, casting photos 25 MB). A file that can't go stays listed with the reason and never blocks the others.
+- **Sending:** one button (Submit video, Submit 3 videos, Submit 5 photos, Submit 4 files). Behind it, files go one at a time through the same upload start and Drive resumable session as before, so attribution and destinations don't change. Each file shows Ready, Uploading (with %), Uploaded or Failed.
+- **Retrying:** only what failed is sent again. Before re-sending, the page asks the file's Drive session how far it got: finished means it's counted, not sent twice; part-sent means it continues from there; if Drive can't be reached it stays Failed. A file already marked Uploaded is never sent again. The button is off while sending, and leaving the page while uploading asks first. Uploads stop if the page closes.
+- **Limits that still apply:** casting uploads allow 60 starts an hour across everyone, and B-roll 120 (Apps Script).
+
 ## Casting calls for photos, videos or both
 
 Posting or editing a casting call asks **What should people submit?**: Videos only (the default, and every call saved
