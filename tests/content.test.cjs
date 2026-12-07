@@ -2160,7 +2160,7 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   assert.equal(U.el('#up-go').textContent, 'Submit 2 files');
   await U.run('runUpload()');
   assert.deepEqual(log.filter(x => x[0] === 'start').map(x => [x[1], x[2]]), [['start', 'a.mov'], ['start', 'b.jpg']]);
-  assert.match(U.el('#status').innerHTML, /All set! Your files are in the Squad’s Drive\. A coordinator will check it/); assert.equal(U.html('#upload-list'), '');
+  assert.match(U.el('#status').innerHTML, /All set! Your files are in the Squad’s Drive\. A coordinator will check them, and they show in the library once they’re added\. Approval doesn’t guarantee a Reel\./); // Dec 7: sent, not yet approved assert.equal(U.html('#upload-list'), '');
   // The Photo Bucket keeps its own picker, unchanged.
   U.run('openPhotoUpload({})'); assert.doesNotMatch(U.html('#modal-body'), /class="drop"/); assert.match(U.html('#modal-body'), /<input id="up-files" type="file" accept="image\/jpeg,image\/png,image\/heic,image\/heif,image\/webp" multiple required>/);
   console.log('PASS: choosing and sending files: drop area, add/remove/clear, per-file checks, labels, one at a time, retry only what failed, no duplicates, no double submit');

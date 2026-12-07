@@ -1534,7 +1534,7 @@ async function runPhotoUpload() {
     } catch { state.textContent = 'Upload stopped. Check your connection and try again.'; row.classList.add('failed'); }
   }
   go.disabled = false; go.textContent = 'Send more';
-  if (done) { $('#up-files').value = ''; status.innerHTML = SIMULATED() ? `${simulatedNote()}${done} of ${files.length} test ${files.length === 1 ? 'photo' : 'photos'} accepted by the test backend.` : `${done === files.length ? 'Thank you!' : `${done} of ${files.length} sent.`} A coordinator will review ${done === 1 ? 'it' : 'them'} before ${done === 1 ? 'it shows' : 'they show'} in the Photo Bucket.`; }
+  if (done) { $('#up-files').value = ''; status.innerHTML = SIMULATED() ? `${simulatedNote()}${done} of ${files.length} test ${files.length === 1 ? 'photo' : 'photos'} accepted by the test backend.` : `${done === files.length ? 'Thank you!' : `${done} of ${files.length} sent.`} A coordinator will review ${done === 1 ? 'it' : 'them'} before ${done === 1 ? 'it shows' : 'they show'} in the Photo Bucket.${has('#photo-grid') ? '' : ` <a class="text-button" href="${escapeHTML(pageUrl('photos.html'))}">Explore the Photo Bucket</a>`}`; }
 }
 if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener('click', e => {
@@ -3060,7 +3060,7 @@ async function runUpload(only) {
   if (done && LOCKED()) storageSet(UPLOAD_NAME_KEY, name); // remembered for next time on this device: only someone's own name, typed signed out
   if (failed) { status.textContent = `${done} of ${all} uploaded. ${failed === 1 ? '1 file didn’t' : failed + ' files didn’t'} upload: use Retry next to it, or the button below. Files already uploaded won’t be sent again.`; return; }
   if (done) {
-    status.innerHTML = SIMULATED() ? `${simulatedNote()}${done} of ${all} test ${all === 1 ? 'file' : 'files'} accepted by the test backend.` : `All set! ${done === 1 ? 'Your file is' : 'Your files are'} in the Squad’s Drive.${destVal === 'broll' ? ' A coordinator will check it, and it shows in the library once it’s added.' : ''} ${chatLink(chatFor)}`;
+    status.innerHTML = SIMULATED() ? `${simulatedNote()}${done} of ${all} test ${all === 1 ? 'file' : 'files'} accepted by the test backend.` : `All set! ${done === 1 ? 'Your file is' : 'Your files are'} in the Squad’s Drive.${destVal === 'broll' ? ` A coordinator will check ${done === 1 ? 'it, and it shows' : 'them, and they show'} in the library once ${done === 1 ? 'it’s' : 'they’re'} added. Approval doesn’t guarantee a Reel.` : ''} ${chatLink(chatFor)}`;
     pk.items = []; renderPicks('up'); const go2 = $('#up-go'); if (go2) go2.textContent = 'Upload more';
   }
 }
@@ -3236,7 +3236,7 @@ function openApply() {
       const res = await uploadRequest({ action:'apply', application, website: val('ap-website') });
       if (!res.ok) throw new Error(res.error || '');
       if (SIMULATED()) { body.innerHTML = `<p>${simulatedNote('This application went to the test backend. Nothing reached a coordinator.')}</p>`; status.textContent = ''; return; }
-      body.innerHTML = `<p><strong>Application sent!</strong> Thanks, ${escapeHTML(application.name.split(/\s+/)[0])}. A coordinator will review it and reply ${application.email ? 'by email' : 'on Instagram'}. You’re not a member until you hear back. In the meantime, the Instagram community, open casting calls and creator resources are open to every specialist.</p>`;
+      body.innerHTML = `<p><strong>Application sent!</strong> Thanks, ${escapeHTML(application.name.split(/\s+/)[0])}. A coordinator will review it and reply ${application.email ? 'by email' : 'on Instagram'}. You’re not a member until you hear back. In the meantime, ${publicUrl(content.squadChatUrl) ? `the <a href="${escapeHTML(publicUrl(content.squadChatUrl))}" target="_blank" rel="noopener noreferrer">Instagram community</a>` : 'the Instagram community'}, <a href="${has('#casting') ? '' : escapeHTML(pageUrl('index.html'))}#casting">open casting calls</a> and <a href="${has('#guides') ? '' : escapeHTML(pageUrl('index.html'))}#guides">creator resources</a> are open to every specialist.</p>`;
       status.textContent = '';
     } catch (err) { status.textContent = (err instanceof TypeError ? '' : err.message) || 'That didn’t send. Check your connection and try again.'; go.disabled = false; go.textContent = 'Send application'; }
   };
@@ -3708,7 +3708,7 @@ async function sendCast(p, only) {
   const photos = sentItems.filter(x => /^image\//.test(castFileType(x.file))).length, sentWhat = mk === 'video' ? (asks ? plural2(sent, 'clip') : sent === 1 ? 'your video' : plural2(sent, 'video')) : !photos ? plural2(sent, 'video') : photos === sent ? plural2(sent, 'photo') : plural2(sent, 'file');
   const what = [sent ? sentWhat : '', answersSent ? 'your answers' : ''].filter(Boolean).join(' and ');
   if (SIMULATED()) { body.innerHTML = `<div class="cast-done"><h3>Simulated upload</h3><p>${simulatedNote(`This casting upload was simulated. No ${mk === 'video' ? 'video' : m.many} or answers reached Drive.`)}</p></div>`; status.textContent = ''; return; }
-  body.innerHTML = `<div class="cast-done"><h3>${asks ? 'Got it, thank you!' : mk === 'video' && sent > 1 ? 'Your videos are in!' : m.done}</h3><p>Thanks, ${escapeHTML(name.split(/\s+/)[0])}. We have ${escapeHTML(what)} for ${escapeHTML(p.title)}, in the Squad’s Drive. ${p.lead ? escapeHTML(p.lead)+' and the team will' : 'The team will'} reach out if they need anything.</p></div>`;
+  body.innerHTML = `<div class="cast-done"><h3>${asks ? 'Got it, thank you!' : mk === 'video' && sent > 1 ? 'Your videos are in!' : m.done}</h3><p>Thanks, ${escapeHTML(name.split(/\s+/)[0])}. We have ${escapeHTML(what)} for ${escapeHTML(p.title)}, in the Squad’s Drive. ${p.lead ? escapeHTML(p.lead)+' and the team will' : 'The team will'} reach out if they need anything. Not every submission makes the final cut.</p>${LOCKED() && has('#casting') ? '<div class="button-row"><a class="button secondary" href="#casting">See more opportunities</a></div>' : ''}</div>`;
   status.textContent = '';
 }
 
