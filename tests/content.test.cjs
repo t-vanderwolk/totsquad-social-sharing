@@ -602,7 +602,8 @@ console.log('PASS: claimed cards and applicants');
     assert.match(html, /<section class="section" id="casting"[^>]*data-public>/);
     assert.match(html, /<section class="section" id="made" aria-labelledby="gallery-title">/); // Dec 5: members see Made by the Squad (and Share) too
     { const community = html.split('id="community"')[1].split('</section>')[0]; assert.match(html, /<section class="section community" id="community"[^>]*data-public>/);
-      assert.match(community, /<div class="community-squad" id="squad" role="group" aria-labelledby="squad-title">[\s\S]*id="squad-grid"[\s\S]*id="squad-toggle"/); } // Meet the Squad, inside Community
+      assert.doesNotMatch(community, /id="squad"/); // Dec 7: Meet the Squad is its own public section, right after Community
+      assert.match(html, /<section class="section squad-directory" id="squad" aria-labelledby="squad-title" data-public>[\s\S]*?<h2 id="squad-title">Meet the Squad<\/h2>[\s\S]*?id="squad-grid"[\s\S]*?id="squad-toggle"[\s\S]*?<\/section>/); }
     assert.match(html, /<section class="hero"[^>]*data-public>/); assert.match(html, /<ol class="contribution-steps"/); assert.doesNotMatch(html, /permission to use the footage/); assert.match(html, /<li data-mentor><a href="#dash-casting">Opportunities<\/a><\/li>/); }
   { const tab = c.run(`coordCalls({ calls: ${calls} })`); assert.match(tab, /Approve for the public page/); assert.match(tab, /data-coord-call="call-b" data-decision="club"/); assert.match(tab, /data-coord-call="call-c" data-decision="open">Reopen/); }
 }
@@ -713,9 +714,12 @@ console.log('PASS: social templates');
 {
   const html = require('node:fs').readFileSync(root + '/index.html', 'utf8');
   // Hero: two primary actions in the same style; Submit B-roll always opens the existing B-roll form.
-  // (Nov 30, 2026 UX pass) Hero: Creators Club, the tagline, then Explore opportunities and Join the Creators Club.
+  // (Dec 7, 2026) Hero: Creators Club and the tagline, then that every Specialist can take part without membership.
+  // One button, Explore ways to participate; About the Creators Club is a quieter link (membership is not the way in).
   assert.match(html, /<h1 id="title">Creators Club<\/h1>\s*<p class="hero-tagline">Create\. Share\. Contribute\.<\/p>/);
-  assert.match(html, /<a class="button" href="#casting">Explore opportunities<\/a><a class="button secondary" href="#join">Join the Creators Club<\/a>/);
+  assert.match(html, /<p class="hero-lede">A creative space for every Baby Specialist\. Whether you have an idea, a few seconds of footage or simply want to support the Squad, there’s a place for you here\.<\/p>\s*<p class="hero-note">No membership needed to participate\.<\/p>/);
+  assert.match(html, /<div class="button-row hero-actions"><a class="button" href="#participate">Explore ways to participate<\/a><a class="text-button hero-about" href="#community">About the Creators Club<\/a><\/div>/);
+  { const hero = html.split('<section class="hero"')[1].split('</section>')[0]; assert.doesNotMatch(hero, /Join the Creators Club|data-action="apply"|class="button secondary"/); }
   assert.match(html, /<article class="compare-card" id="join">[\s\S]*data-action="apply">Apply to the Creators Club<\/button>/); // Join lands on the application
   // Ways to participate: four public entry points, each with one action that reuses an existing flow.
   const ways = html.split('id="participate"')[1].split('</section>')[0];
@@ -726,27 +730,33 @@ console.log('PASS: social templates');
   // Directions are beside each task, not inside the hero; each has three steps.
   const hero = html.split('<section class="hero"')[1].split('</section>')[0];
   assert.doesNotMatch(hero, /contribution-steps|class="routes"/);
-  for (const id of ['casting', 'wanted']) {
-    const section = html.split('id="' + id + '"')[1].split('</section>')[0];
+  // (Dec 7, 2026) Wanted shots keeps its three steps (they explain the review); each casting card already says who can
+  // join, what to film and how to send it, so Current opportunities has no separate strip.
+  { const section = html.split('id="wanted"')[1].split('</section>')[0];
     assert.equal((section.match(/class="contribution-number"/g) || []).length, 3);
-  }
+    assert.match(section, /<p class="wanted-lead">No casting call needed: a few seconds of everyday footage can help the next Squad Reel\.<\/p>/); }
+  { const section = html.split('id="casting"')[1].split('</section>')[0];
+    assert.doesNotMatch(section, /contribution-steps/); assert.match(section, /Each card says who can join, what to film or photograph, how to send it and any deadline\./); }
   assert.match(html, /If approved, your clip joins the member library/);
   assert.match(html, /Approval doesn’t guarantee a Reel/);
   // Community comparison and the one enrollment statement.
   assert.match(html, /Open to Tot Squad specialists<\/span>/); assert.match(html, /By application<\/span>/);
   assert.match(html, /<strong>1 feed post<\/strong> a month/); assert.match(html, /<strong>1 Instagram story<\/strong> a week/); assert.doesNotMatch(html, /weekly feed post/i);
   assert.equal((html.match(/Membership is by application only\./g) || []).length, 1);
-  // Order (Dec 5, 2026): ways in and the pitch form under them, opportunities (casting, wanted shots), made, the
-  // Scrapbook, community and membership (Meet the Squad inside it), resources, questions.
-  const order = ['id="participate"','id="squad-pitch"','id="casting"','id="wanted"','id="made"','id="scrapbook"','id="community"','id="squad"','id="guides"','id="questions"'].map(x => html.indexOf(x));
-  assert.match(html, /<h2 id="community-title">Community and membership<\/h2><p>The Instagram group is open to every specialist\. The Creators Club is by application, and members also get the private Creator Circle in Disco\.<\/p>/);
+  // Order (Dec 7, 2026): hero, ways in, the Scrapbook right under them, opportunities (casting, wanted shots), made,
+  // community and membership, the Meet the Squad directory, resources, questions. The pitch form is a dialog, not a section.
+  const order = ['class="hero"','id="participate"','id="scrapbook"','id="casting"','id="wanted"','id="made"','id="community"','id="squad"','id="guides"','id="questions"'].map(x => html.indexOf(x));
+  assert.match(html, /<h2 id="community-title">Community and membership<\/h2><p>Every Tot Squad Baby Specialist is already part of the Squad, and everything above is open to you\. The Instagram group is where the Squad talks, open to every specialist\. The Creators Club is an optional, by-application team for ongoing creative collaboration, and members also get the private Creator Circle in Disco\.<\/p>/);
   assert.deepEqual([...order].sort((a,b) => a-b), order); assert.ok(order.every(i => i > 0));
   // Sign in lives in a dialog; the form, its alert line, autocomplete and the apply link are kept.
   assert.match(html, /<dialog id="signin-dialog"[^>]*>[\s\S]*id="mentor-signin"[\s\S]*id="signin-form"[\s\S]*<\/dialog>/);
   assert.match(html, /id="signin-name"[^>]*autocomplete="username"/); assert.match(html, /id="signin-key"[^>]*autocomplete="current-password"/);
   assert.match(html, /id="signin-note" role="alert"/); assert.match(html, /Forgot your password\? Contact Sarah or Taylor\./); assert.match(html, /data-action="apply">Apply to join/);
-  // Pitch stays collapsed until opened; the existing form is inside.
-  assert.match(html, /<details class="pitch-details" id="pitch-details">[\s\S]*<form id="sp-form"/);
+  // (Dec 7, 2026) The pitch form opens in its own dialog, like sign in: one form, the same fields, outside the page flow.
+  assert.match(html, /<dialog id="squad-pitch" class="signin-dialog pitch-dialog" aria-labelledby="sp-title" data-public>\s*<button class="close" type="button" aria-label="Close the pitch form" data-pitch-close>×<\/button>\s*<h2 id="sp-title">Have an idea for a Squad Reel\?<\/h2>[\s\S]*<form id="sp-form" novalidate>[\s\S]*<\/form>\s*<\/dialog>/);
+  assert.equal((html.match(/<form id="sp-form"/g) || []).length, 1); assert.doesNotMatch(html, /pitch-details/);
+  for (const id of ['sp-name', 'sp-contact', 'sp-title-in', 'sp-series', 'sp-idea', 'sp-website', 'sp-go', 'sp-note']) assert.equal((html.match(new RegExp(`id="${id}"`, 'g')) || []).length, 1, id);
+  assert.ok(html.indexOf('<dialog id="squad-pitch"') > html.indexOf('</main>'));
   assert.match(html, /Any Tot Squad Baby Specialist can pitch one; Sarah and Taylor read every idea\./);
   // No color carries eligibility: the access badges share one style.
   const css = require('node:fs').readFileSync(root + '/styles.css', 'utf8');
@@ -1226,7 +1236,8 @@ console.log('PASS: Photo Bucket page: filters, search, paging, no Drive links, 3
 // the four small snapshots the Photo Bucket card already uses, so the homepage never loads the gallery.
 {
   const html = fs.readFileSync(root + '/index.html', 'utf8'), at = id => html.indexOf(`id="${id}"`);
-  assert.ok(at('participate') < at('casting') && at('made') < at('scrapbook') && at('scrapbook') < at('community') && at('scrapbook') < at('guides')); // Dec 5: participation first, the teaser after Made by the Squad
+  assert.ok(at('participate') < at('scrapbook') && at('scrapbook') < at('casting') && at('scrapbook') < at('community') && at('scrapbook') < at('guides')); // Dec 7: right under Ways to participate
+  { const between = html.slice(html.indexOf('</section>', at('participate')) + '</section>'.length, html.indexOf('<section class="section scrapbook"')); assert.equal(between.trim(), ''); } // nothing in between
   const sec = html.slice(html.indexOf('<section class="section scrapbook"'), html.indexOf('</section>', at('scrapbook')));
   assert.match(sec, /data-public>/); assert.match(sec, /<h2 id="scrapbook-title">The Squad Scrapbook <span aria-hidden="true">📸<\/span><\/h2>/);
   assert.match(sec, /From ABC Kids Expo in Vegas to Welcome Hours, scavenger hunts and the faces behind the Squad, we’ve been collecting some pretty great memories\. Come see what everyone’s been up to!/);
@@ -2153,4 +2164,97 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   // The Photo Bucket keeps its own picker, unchanged.
   U.run('openPhotoUpload({})'); assert.doesNotMatch(U.html('#modal-body'), /class="drop"/); assert.match(U.html('#modal-body'), /<input id="up-files" type="file" accept="image\/jpeg,image\/png,image\/heic,image\/heif,image\/webp" multiple required>/);
   console.log('PASS: choosing and sending files: drop area, add/remove/clear, per-file checks, labels, one at a time, retry only what failed, no duplicates, no double submit');
+})().catch(e => { console.error(e); process.exit(1); });
+
+// Specialist landing page (Dec 7, 2026): the signed-out page in its approved order, the pitch form in its own dialog
+// (one form, the old #squad-pitch links and address still open it), Add a memory through the existing photo form, and
+// Meet the Squad credits that follow the public credit standard (first name and last initial, signed out).
+(async () => {
+  const html = fs.readFileSync(root + '/index.html', 'utf8');
+  // The exact order of the public sections; members' sections keep their places between them.
+  const pub = [...html.split('</main>')[0].matchAll(/<section class="([^"]*)"(?: id="([^"]+)")?[^>]*data-public>/g)].map(m => m[2] || m[1]);
+  assert.deepEqual(pub, ['hero', 'participate', 'scrapbook', 'casting', 'wanted', 'community', 'squad', 'guides', 'questions']);
+  const all = id => html.indexOf(`id="${id}"`);
+  assert.ok(all('wanted') < all('made') && all('made') < all('community')); // Made by the Squad (shown to everyone) between them
+  assert.ok(all('participate') < all('dashboard') && all('dashboard') < all('casting')); // members still start at their dashboard
+  // Every way to the pitch form is a #squad-pitch link: the top bar, the menu and the Share an idea card.
+  assert.equal((html.match(/<li data-public><a href="#squad-pitch">Ideas<\/a><\/li>/g) || []).length, 1);
+  assert.match(html, /<a data-public href="#squad-pitch"><span aria-hidden="true">💡<\/span>Ideas<\/a>/);
+  assert.match(html.split('id="participate"')[1].split('</section>')[0], /<h3>Share an idea<\/h3>[\s\S]*?<a class="text-button" href="#squad-pitch">Pitch an idea<\/a>/);
+  // The Scrapbook keeps both buttons and adds one quiet link to the existing photo form (no new uploader).
+  const scrap = html.slice(html.indexOf('<section class="section scrapbook"'), html.indexOf('</section>', all('scrapbook')));
+  assert.match(scrap, />Explore the Photo Bucket<\/a><a class="button secondary"[^>]*>Meet the Squad<\/a><\/div>\s*<p class="scrapbook-add">Have a Squad moment to share\? <button class="text-button" type="button" data-action="upload" data-dest="photos" data-scrapbook-add>Add a memory<\/button><\/p>/);
+  assert.doesNotMatch(scrap, /type="file"/);
+  // Questions: membership isn't needed to take part, and what happens after B-roll or photos.
+  const faq = html.split('id="questions"')[1].split('</section>')[0];
+  assert.deepEqual([...faq.matchAll(/<summary>([^<]+)<\/summary>/g)].map(m => m[1]), ['Do I need to join the Creators Club to take part?', 'Where does everything happen?', 'What happens after I answer a casting call?', 'What happens after I send B-roll or photos?', 'How do I join the Creators Club?']);
+
+  // The pitch dialog, signed out. A small stand-in for the page: the dialog, its fields, links and the address bar.
+  const P = boot({ uploadEndpoint: 'https://script.google.com/macros/s/AKfyc-test_789/exec' }, false, new Map());
+  const docClicks = [], winEvents = {}, focused = [];
+  const node = (props = {}) => ({ isConnected: true, offsetParent: {}, focus() { focused.push(this); }, closest() { return null; }, ...props });
+  const dialogEvents = {}, closeBtn = node();
+  const dlg = { open: false, hidden: false, style: { removeProperty() {} }, offsetHeight: 400,
+    showModal() { this.open = true; }, close() { if (!this.open) return; this.open = false; (dialogEvents.close || []).forEach(f => f()); },
+    querySelector: sel => sel === '[data-pitch-close]' ? closeBtn : null, querySelectorAll: () => [], addEventListener(t, f) { (dialogEvents[t] = dialogEvents[t] || []).push(f); }, getBoundingClientRect: () => ({}) };
+  const nameInput = node(), loc = P.ctx.location; loc.hash = ''; loc.href = 'https://example.test/totsquad/index.html';
+  const history = []; P.ctx.history = { replaceState(s, t, url) { history.push(url); loc.hash = ''; loc.href = url; } };
+  P.ctx.setTimeout = f => f(); P.ctx.addEventListener = (t, f) => { (winEvents[t] = winEvents[t] || []).push(f); };
+  P.ctx.document.addEventListener = (t, f) => { if (t === 'click') docClicks.push(f); };
+  P.ctx.document.getElementById = id => id === 'squad-pitch' ? dlg : id === 'sp-name' ? nameInput : P.el('#' + id);
+  P.run('setupPitchDialog()');
+  const click = target => { let prevented = false; const e = { target, button: 0, preventDefault() { prevented = true; } }; docClicks.forEach(f => f(e)); return prevented; };
+  const link = (href, inMenu) => node({ closest: sel => sel === `a[href="${href}"]` || sel === 'a[href^="#"]' ? link.self : sel === '#nav-menu' ? inMenu || null : null });
+  // 1. The Share an idea card: opens in place (no history step), focus goes to the first field, and back to the card on close.
+  const card = link('#squad-pitch'); link.self = card;
+  assert.equal(click(card), true); assert.equal(dlg.open, true); assert.equal(focused.at(-1), nameInput);
+  closeBtn.onclick(); assert.equal(dlg.open, false); assert.equal(focused.at(-1), card); assert.deepEqual(history, []);
+  // 2. Ideas in the open menu: the menu closes and focus returns to the Menu button.
+  const menuBtn = node({ click() { menu.hidden = true; } }), menu = { hidden: false };
+  P.ctx.document.getElementById = id => id === 'squad-pitch' ? dlg : id === 'sp-name' ? nameInput : id === 'menu-btn' ? menuBtn : P.el('#' + id);
+  const ideas = link('#squad-pitch', menu); link.self = ideas;
+  assert.equal(click(ideas), true); assert.equal(menu.hidden, true); assert.equal(dlg.open, true);
+  dlg.close(); assert.equal(focused.at(-1), menuBtn);
+  // 3. The old address (#squad-pitch, from the Idea Bank and B-roll pages, or Forward): opens; closing clears it from the address.
+  loc.hash = '#squad-pitch'; winEvents.hashchange.forEach(f => f()); assert.equal(dlg.open, true);
+  dlg.close(); assert.deepEqual(history, ['https://example.test/totsquad/index.html']); assert.equal(loc.hash, '');
+  // Back from that address (to one without it) closes the dialog again, without pulling focus anywhere.
+  loc.hash = '#squad-pitch'; winEvents.hashchange.forEach(f => f()); assert.equal(dlg.open, true); const before = focused.length;
+  loc.hash = ''; winEvents.hashchange.forEach(f => f()); assert.equal(dlg.open, false); assert.equal(focused.length, before);
+  // A link inside the dialog (after sending) goes on from here without pulling focus back.
+  dlg.open = false; click(card); const n = focused.length;
+  (dialogEvents.click || []).forEach(f => f({ target: { closest: sel => sel === 'a[href]' ? {} : null } }));
+  assert.equal(dlg.open, false); assert.equal(focused.length, n);
+  // 4. Modifier clicks and signed-in pages leave links alone.
+  assert.equal(click({ ...card, closest: card.closest }), true); dlg.close();
+  { let prevented = false; docClicks.forEach(f => f({ target: card, metaKey: true, button: 0, preventDefault() { prevented = true; } })); assert.equal(prevented, false); assert.equal(dlg.open, false); }
+  { const S = boot(); S.ctx.document.getElementById = id => id === 'squad-pitch' ? dlg : null; S.run('openPitch()'); assert.equal(dlg.open, false); } // members: their own Ideas
+
+  // Sending: the same request, the hidden field, one send at a time, and a thank-you that says nothing is posted yet.
+  const sent = []; let release; P.ctx.__sent = sent; P.ctx.__wait = new Promise(r => { release = r; });
+  P.run("uploadRequest = async req => { __sent.push(req); await __wait; return { ok: true }; }");
+  const form = P.el('#sp-form'); P.ctx.document.getElementById = id => id === 'squad-pitch' ? dlg : P.el('#' + id);
+  for (const [id, v] of [['sp-name', 'Pat Lee'], ['sp-contact', ''], ['sp-title-in', 'Stroller fold-off'], ['sp-series', ''], ['sp-idea', 'Two strollers, one timer.'], ['sp-website', '']]) Object.assign(P.el('#' + id), { value: v });
+  Object.assign(P.el('#sp-series'), { options: [{}], insertAdjacentHTML() {} }); form.querySelector = () => null;
+  P.run('setupSquadPitch()');
+  const one = form.onsubmit({ preventDefault() {} }), two = form.onsubmit({ preventDefault() {} });
+  release(); await one; await two;
+  assert.equal(sent.length, 1); assert.equal(sent[0].action, 'squad-pitch'); assert.equal(sent[0].website, ''); assert.equal(sent[0].pitch.title, 'Stroller fold-off');
+  assert.match(form.innerHTML, /<strong>Thanks, Pat!<\/strong> Your idea is with Sarah and Taylor\. They’ll reach out if it’s a fit\. Pitches aren’t posted anywhere until they add one to the Idea Bank\.<\/p><div class="button-row"><a class="button secondary" href="#casting">See current opportunities<\/a><\/div>/);
+  // Missing fields keep the existing message.
+  const Q = boot({ uploadEndpoint: 'https://script.google.com/macros/s/AKfyc-test_789/exec' }, false, new Map()); Q.ctx.document.getElementById = id => Q.el('#' + id);
+  for (const [id, v] of [['sp-name', ''], ['sp-contact', ''], ['sp-title-in', ''], ['sp-series', ''], ['sp-idea', ''], ['sp-website', '']]) Object.assign(Q.el('#' + id), { value: v, focus() {} });
+  Object.assign(Q.el('#sp-series'), { options: [{}], insertAdjacentHTML() {} }); Q.el('#squad-pitch').querySelector = () => ({}); Q.ctx.addEventListener = () => {}; Q.run('setupSquadPitch()');
+  await Q.el('#sp-form').onsubmit({ preventDefault() {} }); assert.equal(Q.el('#sp-note').textContent, 'Add your name, an idea title and your idea.');
+
+  // Add a memory from the homepage: the existing photo form, no category picked; the Photo Bucket page keeps its chapter.
+  const A = boot(undefined, false, new Map()); const q = A.ctx.document.querySelector;
+  A.ctx.document.querySelector = sel => sel === '#photo-grid' ? null : q(sel);
+  A.run('openPhotoUpload()'); assert.match(A.html('#modal-body'), /<form id="photo-form" novalidate>/); assert.doesNotMatch(A.html('#modal-body'), /<option value="[^"]+" selected>/);
+  A.ctx.document.querySelector = q; A.run('openPhotoUpload()'); assert.match(A.html('#modal-body'), /<option value="meet-the-squad" selected>/);
+
+  // Deadlines name the time zone in words; Share says it brings the caption.
+  const D = boot(); assert.match(D.run("dueRow({ submissionDeadline: '2026-12-13' })"), /Dec 13, 2026 \(Mountain Standard Time\)/); assert.doesNotMatch(D.run("dueRow({ submissionDeadline: '2026-12-13' })"), /America\/Phoenix/);
+  assert.equal((D.html('#project-gallery').match(/data-action="reel-share"[^>]*>Share with caption</g) || []).length, 4);
+  console.log('PASS: specialist landing page: section order, pitch dialog and its old links, Add a memory, deadlines');
 })().catch(e => { console.error(e); process.exit(1); });

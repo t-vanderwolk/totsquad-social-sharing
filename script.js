@@ -291,7 +291,9 @@ const ROUTE_ICON = {
 
 // Everything a specialist needs before sending: who can join, the deadline, the full filming directions and how to send.
 // The card's one-line summary never replaces these; the same facts open the "Film it" step of the cast flow.
-const dueRow = p => dateValid(p.submissionDeadline) ? `<div><dt>Due</dt><dd><time datetime="${p.submissionDeadline}">${dateLabel(p.submissionDeadline)} · ${escapeHTML(content.timeZone)}</time></dd></div>` : '';
+// Casting deadlines name the time zone in words ("Mountain Standard Time"), not its database name (Dec 7, 2026).
+const zoneWords = day => { try { return new Intl.DateTimeFormat('en-US', { timeZone: content.timeZone, timeZoneName: 'long' }).formatToParts(new Date(day + 'T12:00:00Z')).find(x => x.type === 'timeZoneName').value; } catch { return content.timeZone; } };
+const dueRow = p => dateValid(p.submissionDeadline) ? `<div><dt>Due</dt><dd><time datetime="${p.submissionDeadline}">${dateLabel(p.submissionDeadline)} (${escapeHTML(zoneWords(p.submissionDeadline))})</time></dd></div>` : '';
 function castFacts(p) {
   const who = whoLabel(p).replace(/<[^>]+>/g, '');
   return `<dl class="cast-facts"><div><dt>Who can join</dt><dd>${escapeHTML(who)}</dd></div>${dueRow(p)}</dl>`;
@@ -531,7 +533,7 @@ function renderGallery() {
     const tint = linked ? tintFor(linked) : TINTS[i % TINTS.length];
     const label = isPublished(p) ? 'Published' : (p.status && p.status !== 'published' ? STAGES[stageKey(p.status)] : 'Details coming');
     const who = credits(p.participatingSpecialists);
-    return `<article class="project-card tint-${tint}">${poster(p,label)}<h3>${escapeHTML(p.title)}</h3><p>${escapeHTML(p.description || 'Project description to come.')}</p><p class="quiet">${who.length ? 'Featuring '+escapeHTML(who.join(', ')) : 'Contributor credits to come.'}</p><div class="button-row">${isPublished(p) ? externalLink(p.publishedReelUrl,'Watch')+`<button class="button secondary" data-action="reel-share" data-project="${escapeHTML(p.id)}">Share</button>` : ''}${linked ? `<button class="text-button" data-action="idea" data-id="${escapeHTML(linked.id)}">See the format</button>` : ''}</div></article>`;
+    return `<article class="project-card tint-${tint}">${poster(p,label)}<h3>${escapeHTML(p.title)}</h3><p>${escapeHTML(p.description || 'Project description to come.')}</p><p class="quiet">${who.length ? 'Featuring '+escapeHTML(who.join(', ')) : 'Contributor credits to come.'}</p><div class="button-row">${isPublished(p) ? externalLink(p.publishedReelUrl,'Watch')+`<button class="button secondary" data-action="reel-share" data-project="${escapeHTML(p.id)}">Share with caption</button>` : ''}${linked ? `<button class="text-button" data-action="idea" data-id="${escapeHTML(linked.id)}">See the format</button>` : ''}</div></article>`;
   }).join('') : emptyState('Squad projects will appear here.','Finished collaborations show up once their details are ready.');
 }
 
@@ -1487,7 +1489,7 @@ function openPhotoUpload(d = {}) {
   body.innerHTML = `<p>${onBehalf() ? 'Send photos for someone else. They’re credited to the name you type, marked as sent by you, and a coordinator checks every photo before it joins the Photo Bucket.' : 'Share a Squad moment. A coordinator checks every photo before it joins the Photo Bucket.'}</p>
     <form id="photo-form" novalidate>${contributorFieldHTML(uploadMode, savedName, 'Photos')}
       <label for="up-cat">Category</label>
-      <select id="up-cat" required><option value="">Choose a category</option>${PHOTO_CATS.map(c => `<option value="${escapeHTML(c.id)}"${photoFilter === c.id ? ' selected' : ''}>${escapeHTML(c.label)}</option>`).join('')}</select>
+      <select id="up-cat" required><option value="">Choose a category</option>${PHOTO_CATS.map(c => `<option value="${escapeHTML(c.id)}"${has('#photo-grid') && photoFilter === c.id ? ' selected' : ''}>${escapeHTML(c.label)}</option>`).join('')}</select>
       <label for="up-caption">Caption <span class="quiet">(optional)</span></label>
       <textarea id="up-caption" maxlength="300" rows="2" placeholder="What’s happening, and where?"></textarea>
       <label for="up-files">Photos</label>
@@ -1862,7 +1864,7 @@ function watchScreen() {
     let top = Infinity, bottom = -Infinity;
     seen.forEach(r => { if (r && r.height > 0) { top = Math.min(top, r.top); bottom = Math.max(bottom, r.bottom); } });
     onScreen = bottom > top && bottom - top < innerHeight - 40 ? { top, bottom } : null;
-    if (modal.open) placeModal(); const sd = signinDialog(); if (sd && sd.open) placeModal(sd);
+    if (modal.open) placeModal(); const sd = signinDialog(); if (sd && sd.open) placeModal(sd); const pd = pitchDialog(); if (pd && pd.open) placeModal(pd);
     placeToast();
   };
   const build = () => {
@@ -3529,26 +3531,63 @@ if (typeof document !== 'undefined' && document.addEventListener) document.addEv
   openTeamConfirm(t.dataset.id, op, t.dataset.target, t.dataset.name);
 });
 
-/* "Got an idea for a Squad Reel?" on the landing page: open to anyone, goes to Sarah and Taylor's review sheet (not the Idea Bank). */
+/* "Have an idea for a Squad Reel?" on the landing page: open to anyone, goes to Sarah and Taylor's review sheet (not the
+   Idea Bank). Since Dec 7, 2026 the form opens in its own dialog, like Member sign in: from the Ideas link, the Share an
+   idea card or any #squad-pitch link (the address itself opens it too). Same form, same sending. */
+let pitchOpener = null, pitchLeaving = false;
+const pitchDialog = () => document.getElementById ? document.getElementById('squad-pitch') : null;
+function openPitch(from) {
+  const d = pitchDialog(); if (!d || !d.showModal || d.hidden || !LOCKED()) return;
+  if (!d.open) {
+    pitchOpener = from || document.activeElement; pitchLeaving = false;
+    // Placed before opening, as for sign in: in Disco's tall frame a dialog centred in the frame would scroll Disco to it.
+    placeModal(d); if (EMBED && !onScreen && d.style) { d.style.marginTop = '24px'; d.style.marginBottom = 'auto'; }
+    d.showModal(); placeModal(d);
+  }
+  setTimeout(() => (document.getElementById('sp-name') || d.querySelector('a[href],button'))?.focus({ preventScroll: true }), 0);
+}
+function setupPitchDialog() {
+  const d = pitchDialog(); if (!d || !d.showModal) return;
+  d.querySelector('[data-pitch-close]').onclick = () => d.close();
+  trapTab(d); closeOnBackdrop(d);
+  d.addEventListener('click', e => { if (e.target.closest && e.target.closest('a[href]')) { pitchLeaving = true; d.close(); } }); // a link inside (after sending) goes on from here
+  d.addEventListener('close', () => {
+    if (location.hash === '#squad-pitch' && history.replaceState) history.replaceState(null, '', location.href.split('#')[0]); // closed: a reload doesn't reopen it
+    const back = pitchOpener; pitchOpener = null;
+    if (!pitchLeaving && back && back.isConnected && back.offsetParent !== null) back.focus({ preventScroll: true });
+  });
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href="#squad-pitch"]');
+    if (!a || !LOCKED() || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    e.preventDefault(); const menu = a.closest('#nav-menu'); if (menu && !menu.hidden) document.getElementById('menu-btn')?.click();
+    openPitch(menu ? document.getElementById('menu-btn') : a);
+  });
+  addEventListener('hashchange', () => { if (location.hash === '#squad-pitch') openPitch(); else if (d.open) { pitchLeaving = true; d.close(); } }); // Back and Forward close and reopen it
+  if (location.hash === '#squad-pitch') openPitch();
+}
 function setupSquadPitch() {
   const form = document.getElementById ? document.getElementById('sp-form') : null; if (!form) return;
-  const section = document.getElementById('squad-pitch');
+  const section = pitchDialog();
   if (!UPLOAD_ON()) { if (section) section.hidden = true; return; }
+  setupPitchDialog();
   const series = document.getElementById('sp-series');
   if (series && series.options.length < 2) series.insertAdjacentHTML('beforeend', SERIES.map(s => `<option value="${escapeHTML(s.label)}">${escapeHTML(s.label)}</option>`).join(''));
+  let sending = false; // one send at a time: a second Enter or click while it sends does nothing
   form.onsubmit = async ev => {
-    ev.preventDefault();
+    ev.preventDefault(); if (sending) return;
     const val = id => document.getElementById(id).value.trim(), note = document.getElementById('sp-note');
     const pitch = { name: val('sp-name'), contact: val('sp-contact'), title: val('sp-title-in'), series: val('sp-series'), idea: val('sp-idea') };
     const missing = !pitch.name ? 'sp-name' : !pitch.title ? 'sp-title-in' : !pitch.idea ? 'sp-idea' : '';
     if (missing) { note.textContent = 'Add your name, an idea title and your idea.'; return document.getElementById(missing).focus(); }
-    const go = document.getElementById('sp-go'); go.disabled = true; go.textContent = 'Sending…'; note.textContent = '';
+    const go = document.getElementById('sp-go'); sending = true; go.disabled = true; go.textContent = 'Sending…'; note.textContent = '';
     try {
       const res = await uploadRequest({ action:'squad-pitch', pitch, website: val('sp-website') });
       if (!res.ok) throw new Error(res.error || '');
       if (SIMULATED()) { form.innerHTML = `<p class="sp-done">${simulatedNote('This pitch went to the test backend. Nothing reached Sarah or Taylor.')}</p>`; return; }
-      form.innerHTML = `<p class="sp-done"><strong>Thanks, ${escapeHTML(pitch.name.split(/\s+/)[0])}!</strong> Your idea is with Sarah and Taylor. They’ll reach out if it’s a fit.</p>`;
-    } catch (err) { note.textContent = (err instanceof TypeError ? '' : err.message) || 'That didn’t send. Check your connection and try again.'; go.disabled = false; go.textContent = 'Send your idea'; } // a network failure says so plainly
+      form.innerHTML = `<p class="sp-done" tabindex="-1"><strong>Thanks, ${escapeHTML(pitch.name.split(/\s+/)[0])}!</strong> Your idea is with Sarah and Taylor. They’ll reach out if it’s a fit. Pitches aren’t posted anywhere until they add one to the Idea Bank.</p>`
+        + (has('#casting') ? '<div class="button-row"><a class="button secondary" href="#casting">See current opportunities</a></div>' : '');
+      form.querySelector('.sp-done')?.focus({ preventScroll: true });
+    } catch (err) { sending = false; note.textContent = (err instanceof TypeError ? '' : err.message) || 'That didn’t send. Check your connection and try again.'; go.disabled = false; go.textContent = 'Send your idea'; } // a network failure says so plainly
   };
 }
 
@@ -4050,20 +4089,27 @@ function closeSignin(restore = true) {
   if (!restore) signinOpener = null;
   d.close();
 }
-function setupSignin() {
-  const d = signinDialog(); if (!d) return;
-  const nb = document.getElementById('signin-browser'), nl = document.getElementById('signin-browser-link');
-  if (nb && EMBED) { nb.hidden = false; if (nl) nl.href = standaloneSignin(); }
-  d.querySelector('[data-signin-close]').onclick = () => d.close();
-  d.addEventListener('keydown', e => { // Tab stays inside the dialog
+// Landing-page dialogs (Member sign in, Pitch an idea): Tab stays inside, and a click on the backdrop closes it.
+function trapTab(d) {
+  d.addEventListener('keydown', e => {
     if (e.key !== 'Tab') return;
     const f = [...d.querySelectorAll('button,input,a[href],select,textarea')].filter(x => !x.disabled && x.offsetParent !== null && x.tabIndex >= 0);
     if (!f.length) return; const first = f[0], last = f[f.length - 1];
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   });
-  d.addEventListener('close', () => { const back = signinOpener; signinOpener = null; if (back && back.isConnected && back.offsetParent !== null) back.focus({ preventScroll: true }); });
+}
+function closeOnBackdrop(d) {
   d.addEventListener('click', e => { if (e.target === d) { const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(); } });
+}
+function setupSignin() {
+  const d = signinDialog(); if (!d) return;
+  const nb = document.getElementById('signin-browser'), nl = document.getElementById('signin-browser-link');
+  if (nb && EMBED) { nb.hidden = false; if (nl) nl.href = standaloneSignin(); }
+  d.querySelector('[data-signin-close]').onclick = () => d.close();
+  trapTab(d);
+  d.addEventListener('close', () => { const back = signinOpener; signinOpener = null; if (back && back.isConnected && back.offsetParent !== null) back.focus({ preventScroll: true }); });
+  closeOnBackdrop(d);
   document.addEventListener('click', e => {
     const a = e.target.closest && e.target.closest('a[href="#mentor-signin"]');
     if (!a || !LOCKED() || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
@@ -4073,7 +4119,7 @@ function setupSignin() {
   if (LOCKED() && location.hash === '#mentor-signin') openSignin();
 }
 /* Landing page odds and ends: the sticky header's height (it grows with larger text), a brief heading tint where
-   the hero and route links land, and the collapsed pitch form opening when a link points at it. */
+   the hero and route links land. (The pitch form opens in its own dialog: setupPitchDialog.) */
 function setupLanding() {
   const head = document.querySelector?.('.site-header'), root = document.documentElement;
   const fit = () => { // a header taller than a fifth of the screen (very large text) scrolls away instead of sticking
@@ -4081,14 +4127,9 @@ function setupLanding() {
     root.style.setProperty('--header-h', (tall || document.body.classList.contains('embed') ? 0 : head.offsetHeight) + 'px');
   };
   fit(); if (typeof ResizeObserver !== 'undefined' && head) new ResizeObserver(fit).observe(head); addEventListener('resize', fit);
-  const pitch = document.getElementById('pitch-details');
-  const openPitch = () => { if (pitch && !pitch.open) pitch.open = true; };
-  if (location.hash === '#squad-pitch') openPitch();
-  pitch?.addEventListener('toggle', () => { const b = pitch.querySelector('.pitch-open'); if (b) b.textContent = pitch.open ? 'Hide the form' : 'Pitch an idea'; if (pitch.open) setTimeout(() => document.getElementById('sp-name')?.focus({ preventScroll: true }), 0); });
-  addEventListener('hashchange', () => { if (location.hash === '#squad-pitch') openPitch(); });
   document.addEventListener('click', e => {
     const a = e.target.closest && e.target.closest('a[href^="#"]'); if (!a) return;
-    const id = a.getAttribute('href').slice(1); if (id === 'squad-pitch') openPitch();
+    const id = a.getAttribute('href').slice(1);
     if (!a.closest('.hero') || reduceMotion()) return;
     const h = document.getElementById(id)?.querySelector('h2'); if (!h) return;
     clearTimeout(h.arriveTimer); h.classList.remove('arrive');

@@ -679,15 +679,7 @@ html.unlocked [data-public]{display:none!important}
 label .quiet{font-weight:500;font-size:12px}
 
 /* Landing page: "Got an idea for a Squad Reel?" (signed-out visitors) */
-.squad-pitch{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:var(--s8);align-items:start;margin:var(--s8) 0;padding:var(--s8) var(--s10);border-radius:28px;background:var(--linen)}
-.squad-pitch h2{font:800 32px/1.05 var(--serif);letter-spacing:-.02em;color:var(--plum-ink);margin:0 0 var(--s3)}
-.squad-pitch-copy p{margin:0;color:var(--body);max-width:34ch}
-.squad-pitch form label:first-child{margin-top:0}
-.squad-pitch .field-pair label{margin-top:0}
-.squad-pitch textarea{min-height:120px}
 .sp-done{margin:0;padding:var(--s5);border-radius:var(--r-md);background:var(--white);color:var(--body)}
-@media (max-width:720px){.squad-pitch{grid-template-columns:1fr;gap:var(--s5);padding:var(--s6)}}
-.squad-pitch .form-actions{position:static;background:none;border:0;padding:var(--s4) 0 0;margin:0;box-shadow:none}
 
 /* Open casting call: Send your video */
 .cast-steps{margin-bottom:var(--s5)}
@@ -1177,7 +1169,8 @@ body.embed .topbar .brand{display:none}
 .landing .hero{margin:1.5rem 0 var(--sec);padding:3rem;border-radius:1.5rem;gap:2rem 3rem;row-gap:2rem}
 .landing .hero h1{font-size:2.5rem;line-height:1.05;margin:0 0 1rem}
 .landing .hero .hero-lede{font-size:1.125rem;line-height:1.55;max-width:34ch;color:var(--body)}
-.landing .hero .button-row{margin-top:1.5rem;gap:.75rem}
+.landing .hero .button-row{margin-top:1.5rem;gap:.75rem 1.5rem;align-items:center}
+.landing .hero .hero-note{margin:.75rem 0 0;font-weight:700;color:var(--plum-ink)}
 .landing .hero-reels{height:18rem}
 .routes{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;gap:.75rem;list-style:none;margin:0;padding:0}
 .route{background:var(--white);border:1px solid var(--line);border-radius:1rem;padding:1.25rem 1.5rem}
@@ -1211,6 +1204,7 @@ body.embed .topbar .brand{display:none}
 .landing .section-head h2,.landing .faq h2{display:inline-block;font-size:1.75rem;line-height:1.15;border-radius:.25rem}
 .landing .section-head p{font-size:1rem;color:var(--body);max-width:65ch;margin-top:.5rem}
 .landing .section-head .head-badge{margin-top:.75rem}
+.landing .section-head .wanted-lead{font-weight:600;color:var(--plum-ink)}
 @media (max-width:40em){.landing .section-head h2,.landing .faq h2{font-size:1.5rem}}
 .landing [data-public] p{max-width:65ch}
 
@@ -1226,7 +1220,7 @@ body.embed .topbar .brand{display:none}
 .badge,.landing [data-public] .badge.who{display:inline-flex;align-items:center;font-size:.8125rem;font-weight:700;line-height:1.4;padding:.1875rem .625rem;margin:0;border-radius:100px;background:var(--linen);color:var(--plum-ink);border:1px solid var(--line);white-space:normal}
 
 /* Cards: white, 1px soft border, 16px corners, no shadow at rest. */
-.compare-card,.call-card,.shot,.landing .guide-grid .tool,.pitch-details{background:var(--white);border:1px solid var(--line);border-radius:1rem}
+.compare-card,.call-card,.shot,.landing .guide-grid .tool{background:var(--white);border:1px solid var(--line);border-radius:1rem}
 
 /* Find your community */
 .compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(18rem,100%),1fr));gap:1rem}
@@ -1307,18 +1301,6 @@ body.embed .topbar .brand{display:none}
 .squad-more{margin-top:1.5rem}
 
 /* Pitch, collapsed until someone opens it */
-.landing .squad-pitch{display:block;margin:0 0 var(--sec);padding:0;background:none;border:0}
-.pitch-details{padding:0}
-.pitch-details>summary{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem 1.5rem;padding:var(--card-pad);list-style:none;cursor:pointer;border-radius:1rem}
-.pitch-details>summary::-webkit-details-marker{display:none}
-.pitch-details>summary:focus-visible{outline-offset:-3px}
-.squad-pitch-copy{display:flex;flex-direction:column;gap:.375rem;flex:1 1 20rem}
-.pitch-h{font:800 1.75rem/1.15 var(--serif);letter-spacing:-.02em;color:var(--plum-ink)}
-.pitch-sub{color:var(--body);max-width:60ch}
-.pitch-details>summary .pitch-open{pointer-events:none}
-.pitch-details>form{padding:0 var(--card-pad) var(--card-pad);border-top:1px solid var(--line-soft);margin:0}
-.pitch-details>form>label:first-of-type,.pitch-details .field-pair{margin-top:1.25rem}
-@media (max-width:40em){.pitch-h{font-size:1.5rem}.pitch-details .field-pair{grid-template-columns:1fr}}
 
 /* Questions */
 .faq{margin-bottom:var(--sec)}
@@ -1348,6 +1330,15 @@ body.embed .topbar .brand{display:none}
 .signin-dialog .signin-help,.signin-dialog .signin-apply{margin:.75rem 0 0;font-size:.875rem;color:var(--body)}
 .signin-dialog .close{position:absolute;top:1rem;right:1rem;float:none;width:2.75rem;height:2.75rem}
 @media (max-width:35em){.signin-dialog{width:100%;padding:1.25rem 1rem}}
+/* Pitch an idea (Dec 7, 2026): the landing page's pitch form in the sign-in dialog's frame, a little wider for its fields. */
+.signin-dialog.pitch-dialog{width:min(36rem,calc(100% - 2rem))}
+.pitch-dialog .pitch-sub{margin:0 0 .25rem;color:var(--body)}
+.pitch-dialog .field-pair label{margin-top:1rem}
+.pitch-dialog textarea{min-height:8rem;font-size:1rem}
+.pitch-dialog select{min-height:3rem;font-size:1rem}
+.pitch-dialog .sp-done{margin:1rem 0 0;padding:0;background:none}
+.pitch-dialog .sp-done+.button-row{margin-top:1rem}
+@media (max-width:35em){.signin-dialog.pitch-dialog{width:100%}.pitch-dialog .field-pair{grid-template-columns:1fr}}
 
 /* Motion: selective, and off for anyone who prefers less. Nothing animates on its own as the page loads. */
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -1356,7 +1347,7 @@ body.embed .topbar .brand{display:none}
   .landing .button,.topbar .section-nav>ul a{transition:background-color .15s ease,color .15s ease,box-shadow .15s ease}
   .compare-card,.call-card,.shot,.landing .guide-grid .tool,.landing .squad-grid .person{transition:border-color .2s ease,transform .2s ease}
   .call-card:is(:hover,:focus-within),.compare-card:is(:hover,:focus-within),.shot:hover,.landing .guide-grid .tool:is(:hover,:focus-visible){border-color:#c9aec5;transform:translateY(-2px)}
-  .pitch-details[open]>form,.faq details[open]>p{animation:rise .25s ease-out}
+  .faq details[open]>p{animation:rise .25s ease-out}
   .landing .squad-grid:not(.is-preview)>.person{animation:fade-in .25s ease-out}
   .landing dialog[open]{animation:rise .2s ease-out}
   .landing dialog[open]::backdrop{animation:fade-in .2s ease-out}
@@ -1861,6 +1852,8 @@ a.reel-snap:focus-visible{outline:3px solid var(--plum);outline-offset:3px}
   .is-live .reel-snap{width:132px;padding:6px 6px 26px}
 }
 @media (max-width:460px){.scrapbook-copy .button-row .button{flex:1 1 100%}}
+.scrapbook-copy .scrapbook-add{margin:var(--s3) 0 0;font-size:.9375rem}
+.landing .scrapbook-add .text-button{min-height:2.75rem}
 
 /* B-roll Watch (Dec 1, 2026): the clip's own preview still holds the player's place while Drive's player loads. */
 .player{position:relative}
@@ -2575,9 +2568,6 @@ button.reel-snap{border:0;font:inherit;color:inherit;cursor:zoom-in}
 @media (max-width:43.6875em){body:not(.embed) .topbar .section-nav>ul{display:none}} /* outside the Hub the logo needs the room: links from 700 px */
 /* Open the full page: a 44 px target in the Hub. */
 .open-full a{display:inline-flex;align-items:center;min-height:44px;padding:0 .5rem}
-/* Meet the Squad, inside Community and membership. */
-.community-squad{margin-top:var(--sec,3rem);scroll-margin-top:16px}
-.community-squad h3{margin:0;font:800 1.5rem/1.2 var(--serif);color:var(--plum-ink)}
 /* Opportunities: two cards side by side down to 640 px, with a shorter preview picture. */
 .call-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (max-width:56em){.call-art,.call-art:has(.call-art-photo){height:11rem}}
