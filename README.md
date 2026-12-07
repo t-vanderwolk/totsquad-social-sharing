@@ -33,7 +33,7 @@ Choose the simplest reliable way. Don't add a new system, database, spreadsheet 
 **Known limitation (future backend improvement):** the Apps Script library (`apps-script/photos.gs`, `readPhotoLibrary`) still leaves out an approved photo whose category is blank or not one it recognises, until a coordinator gives it a category. It isn't silent: Refresh from Drive tells coordinators how many approved photos need a category. The goal is that every approved photo stays in All photos whatever its category, as the page already does for categories it doesn't recognise. Make that change in its own Apps Script release, not alongside unrelated work.
 
 ## Files
-- `index.html`: Creators Club home: hero with the newest published Reel covers, the four-step “How a Reel comes together” path, Casting now, This week + Toolkit, Made by the Squad, Meet the Squad and a closing call to action. Ideas live only on `ideas.html`.
+- `index.html`: Creators Club home. Signed out, the landing page (see Page sections for its order) and the sign-in and pitch dialogs; signed in, the member dashboard. Ideas live only on `ideas.html`.
 - `b-roll.html`: the B-roll library: one folder per specialist, clips by category with Open in Drive and Copy link, most-wanted shots and upload rules. Signed-in creators see the approved clips live from Drive (see "B-roll library sync" below); signed-out visitors see the public preview stills in `brollClips` and can still send clips. `content.js` holds no Drive links for B-roll.
 - `ideas.html`: the full Idea Bank with series filters, idea details and How we work. Links between the two pages keep `?embed=1`.
 - `styles.css`: one token-based stylesheet (brand tokens, series tints, components, embed mode, responsive rules).
@@ -47,7 +47,7 @@ Choose the simplest reliable way. Don't add a new system, database, spreadsheet 
 - `BRAND-GUIDELINES.md`: website-derived brand and styling rules.
 
 ## Page sections
-**Navigation (Dec 5, 2026):** every visitor sees the same four destinations, Home, Opportunities, Ideas and Resources; permissions decide what opens. Signed out, they go to the landing page, Current opportunities (`#casting`), the pitch form (`#squad-pitch`) and Resources (`#guides`), with Community beside them. Members go to the dashboard, its Opportunities card (`#dash-casting`), the Idea Bank and Resources (`#toolkit`). The menu holds the same four, This week, and members' community and account links (Creator Circle, Squad group chat, guidelines, profile, coordinator tools, sign out). The Resources tiles live on Resources only. Words: Opportunities is everything open to join, and a casting call is one kind; Resources replaces Toolkit and Creator resources on the page (ids and code names stay); Wanted shots is the B-roll list; My commitments holds what members log (Recently logged). Homepage order: hero, Ways to participate, the pitch form, Current opportunities, Wanted shots, Made by the Squad (members see it too), the Scrapbook teaser, Community and membership (with Meet the Squad), Resources, Questions.
+**Navigation (Dec 5, 2026):** every visitor sees the same four destinations, Home, Opportunities, Ideas and Resources; permissions decide what opens. Signed out, they go to the landing page, Current opportunities (`#casting`), the pitch form (`#squad-pitch`, a dialog since Dec 7) and Resources (`#guides`), with Community beside them. Members go to the dashboard, its Opportunities card (`#dash-casting`), the Idea Bank and Resources (`#toolkit`). The menu holds the same four, This week, and members' community and account links (Creator Circle, Squad group chat, guidelines, profile, coordinator tools, sign out). The Resources tiles live on Resources only. Words: Opportunities is everything open to join, and a casting call is one kind; Resources replaces Toolkit and Creator resources on the page (ids and code names stay); Wanted shots is the B-roll list; My commitments holds what members log (Recently logged). Homepage order (Dec 7, 2026): hero, Ways to participate, the Squad Scrapbook, Current opportunities, Wanted shots, Made by the Squad (members see it too), Community and membership, Meet the Squad, Resources, Questions. See "Specialist landing page" below.
 
 | Section | Driven by |
 |---|---|
@@ -127,7 +127,7 @@ For the cover, save a 4:5 image (e.g. 448×560 JPG) in `images/` and set `thumbn
 - **Open casting call (Send your video):** a project with `openCall` in `content.js` gets a guided, no-password Find the toy → Film it → Send it flow on its casting card. The script only accepts videos for titles listed in `OPEN_CASTING` (apps-script/upload.gs; posted calls can ask for photos too, see below), saves them to that project's folder under the sender's name, and never returns a Drive link. To open or close a call, update both.
 - **Casting calls creators post:** any creator signed in with their own password (or a coordinator) can post a casting call from Casting now, My ideas or an idea in the Idea Bank. Calls live on the “Casting calls” tab of the Creators Club program sheet (`call-save`, `call-status`, `?action=casting` in apps-script/upload.gs). *Creators Club only* calls are live right away for signed-in creators and take uploads only with a sign-in. *Public* calls are live for the Club right away and appear on the public page (no-password uploads) only after a coordinator approves them in Coordinator tools → Casting calls; a creator’s edit to the wording sends an approved call back for approval. Posting from your own idea moves it from Idea to Casting. Signed-out visitors get approved public calls only, with the poster’s first name; reading never creates a sheet or tab.
 - **My ideas:** replaces My drafts. Ideas credited to you or led by you, grouped by stage, your casting calls with their status and response counts, and pitches saved on this device. A summary card sits on the dashboard.
-- **Pitch an idea to the Squad:** the landing page's "Got an idea for a Squad Reel?" box (signed-out visitors, no password) adds a row to the "Squad pitches for review" sheet in the Creators Club folder for Sarah and Taylor to review. These don't appear in the Idea Bank until someone adds them (Status: Added to Idea Bank).
+- **Pitch an idea to the Squad:** the landing page's "Have an idea for a Squad Reel?" dialog (signed-out visitors, no password) adds a row to the "Squad pitches for review" sheet in the Creators Club folder for Sarah and Taylor to review. These don't appear in the Idea Bank until someone adds them (Status: Added to Idea Bank).
 - **Apply to the Creators Club:** the landing page's form (no password) adds a row to the "Creators Club applications" sheet. Applicants give an email or Instagram handle so a coordinator can reply; only coordinators can read applications (Coordinator tools > Applications). Set Status to Approved (that adds them to the roster), add them to the Creator Circle in Disco and send them the creator password privately. Applying never grants access by itself.
 - **Sign-in and the creator password:** the landing page is open to everyone. Mark member-only parts of `index.html` with `data-mentor` and signed-out-only parts with `data-public`, but remember hiding is not protection: anything private must come from the Creators Club script after sign-in, never from a file in this repo (the repo and site are public). Members sign in with their full name and their own password. The shared creator password (`MENTOR_PASSCODE` in Script properties) only opens "Set up your password" for new or reset members; it can't sign anyone in or read any data, wrong guesses are capped, and coordinators change it in Coordinator tools > Settings. Never put a password, or a hash of one, in this repo.
 - **Submissions:** `submissionFolderUrl` is the Google Drive folder the Submit form and the resources list link to.
@@ -286,6 +286,46 @@ Signed-in creators see every call on their dashboard and can Watch or Copy link 
 - The list is cached for 3 minutes. A finished upload clears it, and coordinators have "Refresh from Drive" in the videos dialog.
 - To check after deploying, run `checkCastVideos()` in the Apps Script editor. It logs each call, its video count and
   whether its folder is link-viewable.
+
+## Specialist landing page (Dec 2026)
+
+The signed-out page is for every Tot Squad Baby Specialist, member or not. Membership is one option among the ways to
+take part, not the way in. Everything here reuses what was already on the page; no new pages, uploaders, galleries,
+endpoints or dependencies.
+
+- **Order:** hero, Ways to participate, the Squad Scrapbook (directly under it, nothing in between), Current
+  opportunities, Wanted shots, Made by the Squad, Community and membership, Meet the Squad, Resources, Questions.
+  Members' sections (dashboard, In production, Resources, This week) keep their places.
+- **Hero:** "A creative space for every Baby Specialist", "No membership needed to participate". One button,
+  Explore ways to participate (`#participate`); About the Creators Club is a quieter link to `#community`, where the
+  application stays.
+- **Pitch an idea:** the existing form, in its own dialog (`#squad-pitch`, built like Member sign in). The Ideas link,
+  the menu, the Share an idea card, any `#squad-pitch` link (the Idea Bank and B-roll pages use one) and the address
+  itself open it. Opening it adds no history step; closing it returns focus to what opened it and takes `#squad-pitch`
+  out of the address. Same fields, checks, hidden spam field and `squad-pitch` request; one send at a time.
+- **Add a memory:** a quiet link in the Scrapbook that opens the existing Photo Bucket form, with no category picked.
+  Photos still wait for a coordinator.
+- **Meet the Squad:** its own section, for bios and saying hi on Disco; the yearbook in the Scrapbook is for photos and
+  memories. Signed out, names show as first name and last initial ("Aly G."), as for casting and B-roll credits.
+- **Confirmations** say what happens next without implying approval, and give one next step where it helps.
+
+**Known limitation (names):** the page shortens the names it shows, but two public script answers still carry full
+names: `?action=bios` and `?action=claimed` (10 names each on Dec 7, 2026), which feed Meet the Squad and members'
+name pickers. Hiding them needs a small Apps Script release: return first name and last initial unless the request
+carries a valid member key, and have the page send the key when signed in. That release needs its own approval.
+Disco profile links carry only Disco's profile id; the profile itself opens only for Hub members signed in to Disco.
+
+**Known limitation (public files):** GitHub Pages serves every file in this repository, so names in its tests and code
+comments are public too. The test fixtures still use about 170 real surnames (written before this release; the new
+tests use made-up ones), and two Apps Script comments name a Specialist. Smallest fix: one commit that swaps those
+surnames for made-up ones, with the two `apps-script` comments changed in the next Apps Script release.
+
+### Release record (prepared Dec 7, 2026, not deployed)
+
+- **Branch:** `landing-refinement`, from main `1b1542f`. Frontend release `20261207-1`. No Apps Script change: the web
+  app stays on Version 55.
+- **Checks:** 51 page test groups (one new: section order, the pitch dialog and its old links, Add a memory, short
+  public names, deadlines), 12 Apps Script test groups, validate-content, syntax checks and pre-push, all passing.
 
 ## Contributor folders (Dec 2026)
 
