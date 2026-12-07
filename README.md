@@ -313,6 +313,44 @@ flat folder, with credits in its sheet.
     - The public B-roll answer is saved under a new cache key, `broll-library-public-v3`, so no answer saved before the change is served.
 - **Known limitation:** the B-Roll Library and casting call folders are link-viewable. Anyone who has a folder link can see the contributor folder names in Drive. The site gives those links only to signed-in creators.
 
+### Release record (Dec 7, 2026)
+
+Contributor Media Organization is live and now in routine maintenance.
+
+- **Production:**
+    - Commit `97a34e2` (local main = GitHub main) is deployed as Apps Script Version 55.
+    - It uses the same deployment and URL as before. Only `upload.gs` changed.
+    - `CONTRIBUTOR_ALIASES` was added, and `PRIVATE_PROJECTS` stays on.
+- **Rollback:**
+    - Branch `rollback-short-credits` (`e083f64`) is main before this release, plus only the short public credits. It's kept as the privacy-safe rollback.
+    - Never roll back to a version older than Version 54, because older versions predate the private-project protections.
+- **Checks:** 12 Apps Script test groups, 50 page test groups, validate-content and pre-push, all passing.
+- **Production verification (read-only, nothing uploaded):**
+    - Signed out, B-roll and casting credits show only the first name and last initial, with no Drive links or IDs.
+    - Signed in, they show full names.
+    - Private projects still refuse a request with no key.
+- **Drive cleanup:**
+    - 12 contributor folders were renamed to canonical full names, following the private cleanup manifest: 6 in Tot Squad Round Up, 5 in Day in the Life and 1 in Intro - Pass the Toy.
+    - Before each rename, the folder was checked to be open to shared-drive managers only.
+    - Afterwards, every file in the snapshot was checked: the same IDs, folders and names. Nothing was copied, moved or deleted, and no permissions changed.
+    - An empty contributor folder was kept.
+- **On hold:**
+    - The 5 B-Roll Library folder renames, because the library is link-viewable (see the maintenance item below).
+    - The 7 unidentified clips (Intro - Pass the Toy, Tot Squad Round Up) stay untouched, and nobody is assigned to them by uploader account alone.
+    - The manifest and snapshot are kept privately outside this repository.
+
+### Outstanding maintenance: link-viewable media folders
+
+The B-Roll Library and the casting call folders are shared as "anyone with the link can view". A few older clips copied in on Nov 21 are also shared one by one.
+
+Folder links show contributor folder names. That's why the 5 B-Roll Library renames are on hold.
+
+The simplest future fix:
+- Turn off link sharing on those folders.
+- Have the backend give each approved clip its own view-only link as it lists the library. Casting already does something like this for its folders.
+
+Signed-in Watch and Copy link would keep working. This needs its own approved backend release and sharing change, so it's not scheduled yet.
+
 ## Choosing and sending files (Dec 2026)
 
 Casting calls and the B-roll / collaboration upload share one picker (`pickDropHTML`, `wirePicker`, `sendPicks` in `script.js`). The Photo Bucket keeps its own.
