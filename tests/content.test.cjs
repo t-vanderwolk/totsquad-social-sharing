@@ -2253,8 +2253,17 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   A.run('openPhotoUpload()'); assert.match(A.html('#modal-body'), /<form id="photo-form" novalidate>/); assert.doesNotMatch(A.html('#modal-body'), /<option value="[^"]+" selected>/);
   A.ctx.document.querySelector = q; A.run('openPhotoUpload()'); assert.match(A.html('#modal-body'), /<option value="meet-the-squad" selected>/);
 
+  // Meet the Squad credits: first name and last initial signed out, full names signed in.
+  const bios = JSON.stringify([{ name: 'Aly Example', claimed: 'Aly', bio: 'Redmond mom of three.' }]), claims = JSON.stringify([{ claimed: 'Aly', name: 'Aly Example' }, { claimed: 'Constance', name: 'Constance Sample' }, { claimed: 'Sarah', name: 'Sarah Specimen' }]);
+  const O = boot(undefined, false, new Map()); O.run(`liveBios = ${bios}; squadClaims = ${claims}; renderSquad()`);
+  const out = O.html('#squad-grid');
+  for (const n of ['Aly E.', 'Constance S.', 'Sarah S.']) assert.match(out, new RegExp(`<h3>${n.replace('.', '\\.')}</h3>`), n);
+  assert.doesNotMatch(out, /Example|Sample|Specimen/); // fixtures use made-up surnames: this repository is public assert.match(out, /Redmond mom of three\./); assert.match(out, /Message on Disco/);
+  const I = boot(); I.run(`liveBios = ${bios}; squadClaims = ${claims}; renderSquad()`); assert.match(I.html('#squad-grid'), /<h3>Aly Example<\/h3>/); assert.match(I.html('#squad-grid'), /<h3>Constance Sample<\/h3>/);
+  assert.equal(O.run("publicName('Tré Moment')"), 'Tré M.'); assert.equal(O.run("publicName('Jen')"), 'Jen'); assert.equal(O.run("publicName('  Jessica   Harper ')"), 'Jessica H.');
+
   // Deadlines name the time zone in words; Share says it brings the caption.
   const D = boot(); assert.match(D.run("dueRow({ submissionDeadline: '2026-12-13' })"), /Dec 13, 2026 \(Mountain Standard Time\)/); assert.doesNotMatch(D.run("dueRow({ submissionDeadline: '2026-12-13' })"), /America\/Phoenix/);
   assert.equal((D.html('#project-gallery').match(/data-action="reel-share"[^>]*>Share with caption</g) || []).length, 4);
-  console.log('PASS: specialist landing page: section order, pitch dialog and its old links, Add a memory, deadlines');
+  console.log('PASS: specialist landing page: section order, pitch dialog and its old links, Add a memory, short public names, deadlines');
 })().catch(e => { console.error(e); process.exit(1); });

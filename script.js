@@ -539,6 +539,10 @@ function renderGallery() {
 
 const REGIONS = ['East','Central','West'];
 const regionBadge = r => REGIONS.includes(r) ? `<span class="region region-${r.toLowerCase()}">${r}</span>` : '';
+/* Meet the Squad credits (Dec 7, 2026) follow the public credit standard: signed out, first name and last initial
+   ("Aly G."); signed in, the full name. The live claim and bio lists still carry full names: see README, Meet the Squad. */
+const publicName = n => { const w = String(n || '').trim().split(/\s+/).filter(Boolean); return w.length > 1 ? `${w[0]} ${w.at(-1).charAt(0).toUpperCase()}.` : w.join(''); };
+const squadName = p => LOCKED() ? publicName(shownName(p)) : shownName(p);
 function renderSquad() {
   const featured = (content.featuredSpecialists || []).map(p => typeof p === 'string' ? {name:p} : p).filter(p => p && p.name);
   const leader = content.leader && content.leader.name ? [{ ...content.leader, leader:true }] : [];
@@ -549,7 +553,7 @@ function renderSquad() {
   $('#squad-grid').innerHTML = people.length ? people.map((p,i) => {
     const photo = imageUrl(p.photo); const role = p.leader ? p.title : [p.expertise, p.location].filter(Boolean).join(' · ');
     return `<article class="person tint-${TINTS[i % TINTS.length]}${p.leader ? ' person-lead' : ''}">${photo ? `<img class="avatar" src="${escapeHTML(photo)}" alt="" loading="lazy">` : `<span class="avatar" aria-hidden="true">${escapeHTML(initials(p.name))}</span>`}
-      <div class="person-head"><h3>${escapeHTML(shownName(p))}</h3>${regionBadge(p.region)}</div>${role ? `<p class="role">${escapeHTML(role)}</p>` : ''}
+      <div class="person-head"><h3>${escapeHTML(squadName(p))}</h3>${regionBadge(p.region)}</div>${role ? `<p class="role">${escapeHTML(role)}</p>` : ''}
       <div class="person-more">${p.leader ? `<span class="chip">Leader spotlight</span>${p.aka ? `<p class="aka">${escapeHTML(p.aka)}</p>` : ''}` : ''}${p.bio ? `<p class="bio" id="bio-${i}">${escapeHTML(p.bio)}</p>` : ''}${p.leader && p.spotlight ? `<p class="bio">${escapeHTML(p.spotlight)}</p>` : ''}
       <div class="person-links">${externalLink(discoProfile(p),'Message on Disco','text-button')}${instagramLink(p.instagram)}${externalLink(p.link,'Profile','text-button')}${!p.leader && ownsCard(p, me, myClaim()) ? `<button type="button" class="text-button" data-action="profile">${p.bio ? 'Edit my bio' : 'Add my bio'}</button>` : ''}</div></div></article>`;
   }).join('') : emptyState('Specialist spotlights are coming soon.','');
@@ -2784,8 +2788,8 @@ function uploadTargets() {
 // Meet the Squad: a card shows the full name once that person has claimed it.
 const shownName = p => (squadClaims.find(c => sameName(c.claimed, p.name)) || {}).name || p.name;
 function baseSquadNames() { return [...new Set([...(content.featuredSpecialists || []).map(p => p && p.name), content.leader && content.leader.name].filter(Boolean))].sort(); }
-/* Once someone claims their Squad name and adds their last name, name pickers show "Kristin Jenkins" instead of the
-   "Kristin" placeholder (apps-script ?action=claimed). The claim list and the set-up form still use baseSquadNames(). */
+/* Once someone claims their Squad name and adds their last name, name pickers show the full name (first and last) instead of the first-name
+   placeholder (apps-script ?action=claimed). The claim list and the set-up form still use baseSquadNames(). */
 let squadClaims = (() => { try { return JSON.parse(storageGet('totsquad-claims') || '[]'); } catch { return []; } })();
 function squadNames() {
   const full = n => (squadClaims.find(c => sameName(c.claimed, n)) || {}).name || n;
