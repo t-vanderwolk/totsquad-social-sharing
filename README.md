@@ -309,7 +309,7 @@ endpoints or dependencies.
   memories. Signed out, names show as first name and last initial ("Aly G."), as for casting and B-roll credits.
 - **Confirmations** say what happens next without implying approval, and give one next step where it helps.
 
-**Names in the public script answers (prepared Dec 7, 2026; approved Dec 8):** `?action=bios` and `?action=claimed`
+**Names in the public script answers (deployed Dec 8, 2026: page `5214043`, Apps Script Version 56):** `?action=bios` and `?action=claimed`
 answer a signed-out request with first name and last initial (names and multi-word claims); with a member or
 coordinator `key` they keep full names, which signed-in pages need for name pickers, the roster, "Edit my bio" and
 account claiming. Bios and one-word Squad claims ("Kristin") are the same either way. The page sends its key with both
@@ -340,7 +340,7 @@ Hub members signed in to Disco.
 **Public files (Dec 7, 2026):** GitHub Pages serves every file in this repository, tests included. Test fixtures and
 code comments use made-up surnames now (first names stay, because the tests match them to the Squad list in
 `content.js`); a test that guards the Squad Cup data against real surnames keeps them only as hashes. Two Apps Script
-comments change with the next Apps Script release. Earlier versions of these files are still in the Git history:
+comments changed with Apps Script Version 56 (Dec 8). Earlier versions of these files are still in the Git history:
 removing them there would mean rewriting history, which needs its own approval. Keep real names out of new tests.
 
 ### Release record (Dec 7, 2026)
@@ -364,8 +364,29 @@ further.
   private and opening for its owner), My profile, and no public sections or pitch dialog. Coordinator tools weren't
   opened (no coordinator sign-in that session); `club.js` is unchanged and its tests pass.
 - **Rollback:** `git revert --no-edit 1b1542f..ab3ea92 && git push`. No backend change to undo.
-- **Outstanding privacy maintenance:** the public script answers and the test-file names (below); the B-roll link
-  sharing and the five held B-Roll Library renames (Contributor folders, below).
+- **Outstanding privacy maintenance:** done Dec 8 for the public script answers and the test-file names (see the
+  Dec 8 record below). Still held: the B-roll link sharing and the five B-Roll Library renames (Contributor folders,
+  below).
+
+### Release record (Dec 8, 2026): public names
+
+- **Production:** GitHub main `5214043` (from `1ca5622` README close-out, `9cd4753` made-up test surnames, `c6329e9`
+  short names in `?action=bios` and `?action=claimed`, `5214043` roster match for short names and sign-out), frontend
+  release `20261207-2`. Apps Script Version 56 (Dec 8, 11:59 am) on the existing deployment: same deployment ID and
+  URL; script properties untouched, so `PRIVATE_PROJECTS` stays on. Before saving, the editor's three files matched
+  `97a34e2` (Version 55) exactly; after, `upload.gs` and `club.gs` match `5214043` and `photos.gs` is unchanged, so the
+  repository and the deployed script are in step.
+- **Checks:** 51 page and 12 Apps Script test groups, validate-content, syntax checks and pre-push. New tests: short
+  names for a signed-out device's key and for keys from before a password change or reset; "Kristin J." filed to the
+  roster member it fits (casting and Photo Bucket); sign-out removes the claim list.
+- **Production verification (read-only, nothing submitted):** all five pages and `script.js` serve `5214043`.
+  Signed out and with a made-up key, the claim and bio answers have 0 full names (10 claims, 10 bios); signed in as a
+  member, all 10 come back in full, the dashboard and ideas load and the member's private projects are still there.
+  Answers are sent `no-store`. Not checked live, to avoid test submissions: a signed-out upload's roster match (covered
+  by the tests). **Coordinator access isn't production-verified yet:** it needs a coordinator sign-in (the tests cover
+  the coordinator password getting full names).
+- **Rollback:** see "Rollback that keeps names private" above. Don't re-select Version 55 except in an emergency, with
+  approval.
 
 ## Contributor folders (Dec 2026)
 
