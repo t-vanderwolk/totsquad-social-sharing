@@ -10,7 +10,7 @@ const FIXTURE_IDEAS = [
   { id: 'fx-reel', title: 'Fixture Reel Idea', series: 'reels', credit: ['Kristin'], date: '', summary: 'A made-up Reel idea for tests.' },
   { id: 'fx-hub', title: 'Fixture Hub Idea', series: 'hub', credit: ['Lora'], date: '2026-09-25', summary: 'A made-up hub idea for tests.' }
 ];
-function boot(config, storageFailure = false, stored = new Map([['totsquad-mentor-key','acct.testaccount1.testsecretsecretsecretsecret'],['totsquad-account-name','Taylor Vanderwolk'],['totsquad-account-claim','Taylor']]), hash = '') {
+function boot(config, storageFailure = false, stored = new Map([['totsquad-mentor-key','acct.testaccount1.testsecretsecretsecretsecret'],['totsquad-account-name','Taylor Vanbrook'],['totsquad-account-claim','Taylor']]), hash = '') {
   const elements = new Map();
   const el = id => { if (!elements.has(id)) elements.set(id, { innerHTML: '', textContent: '', hidden: false, addEventListener() {}, classList: { toggle() {} }, replaceChildren() {}, showModal() { this.open = true; } }); return elements.get(id); };
   const storage = { getItem(k) { if (storageFailure) throw Error('blocked'); return stored.get(k) ?? null; }, setItem(k, v) { if (storageFailure) throw Error('blocked'); stored.set(k, String(v)); }, removeItem(k) { if (storageFailure) throw Error('blocked'); stored.delete(k); } };
@@ -247,7 +247,7 @@ assert.match(t.html('#casting-projects'), /data-action="cast" data-project="meet
 t.run("openPanel('upload',{dest:'collab',project:'meet-the-squad-part-2'})");
 const up = t.html('#modal-body');
 assert.match(up, /<option value="Meet the Squad, Part 2: Pass the Toy" selected>/); assert.match(up, /Daddy’s Home/);
-assert.match(up, /<p class="upload-as">Uploading as <strong>Taylor Vanderwolk<\/strong><\/p>/); assert.doesNotMatch(up, /Choose a name|<option>Taylor<\/option>/); assert.match(up, /type="file" accept="video\/\*,image\/\*" multiple/); assert.doesNotMatch(up, /Squad passcode/); // signed-in creators skip the upload passcode
+assert.match(up, /<p class="upload-as">Uploading as <strong>Taylor Vanbrook<\/strong><\/p>/); assert.doesNotMatch(up, /Choose a name|<option>Taylor<\/option>/); assert.match(up, /type="file" accept="video\/\*,image\/\*" multiple/); assert.doesNotMatch(up, /Squad passcode/); // signed-in creators skip the upload passcode
 t.run("openPanel('upload',{dest:'broll'})"); assert.match(t.html('#modal-body'), /<option value="broll" selected>B-roll library/);
 t.run("openPanel('tracker')"); assert.match(t.html('#modal-body'), /data-action="upload" data-dest="collab" data-project="Daddy’s Home"/);
 assert.ok(validate({ ...load(), uploadEndpoint: 'https://example.com/x' }).some(e => /Apps Script/.test(e)));
@@ -483,14 +483,14 @@ console.log('PASS: Creators Club dashboard and coordinator tools');
   const coordDevice = boot(null, false, new Map([['totsquad-mentor-key', 'Coord-123'], ['totsquad-coordinator-code', 'Coord-123']]));
   assert.equal(coordDevice.run('mentorKey()'), 'Coord-123'); // coordinators keep their sign-in
   const me = boot(); // signed in as Taylor (see boot)
-  assert.equal(me.run('isAccount()'), true); assert.equal(me.run('myName()'), 'Taylor Vanderwolk');
-  me.run(`liveBios = [{ name:'taylor vanderwolk', claimed:'Taylor', bio:'Gear nerd <b>' }, { name:'Kristin Smith', claimed:'Kristin', bio:'' }, { name:'Ana Lopez', bio:'New in Phoenix.' }, { name:'Bo Peep', bio:'' }]; renderSquad();`);
+  assert.equal(me.run('isAccount()'), true); assert.equal(me.run('myName()'), 'Taylor Vanbrook');
+  me.run(`liveBios = [{ name:'taylor vanbrook', claimed:'Taylor', bio:'Gear nerd <b>' }, { name:'Kristin Smith', claimed:'Kristin', bio:'' }, { name:'Ana Lopez', bio:'New in Phoenix.' }, { name:'Bo Peep', bio:'' }]; renderSquad();`);
   const sq = me.html('#squad-grid');
   assert.match(sq, /Gear nerd &lt;b&gt;/); assert.doesNotMatch(sq, /Scottsdale-based baby gear expert/); // Taylor's own bio wins
   assert.doesNotMatch(sq, /Holly Springs/); // Kristin deleted hers
   assert.match(sq, /Ana Lopez/); assert.doesNotMatch(sq, />Bo Peep</); assert.equal(me.run(`isFullName('Kristin')`), false); assert.equal(me.run(`isFullName('Ana Lopez')`), true); // a new creator with a bio gets a card; an empty one doesn't
   assert.equal((sq.match(/data-action="profile"/g) || []).length, 1); assert.match(sq, /Edit my bio/); // only on your own card
-  const out = boot(null, false, new Map()); out.run(`liveBios = [{ name:'Taylor Vanderwolk', claimed:'Taylor', bio:'Gear nerd' }]; renderSquad();`);
+  const out = boot(null, false, new Map()); out.run(`liveBios = [{ name:'Taylor Vanbrook', claimed:'Taylor', bio:'Gear nerd' }]; renderSquad();`);
   assert.match(out.html('#squad-grid'), /Gear nerd/); assert.doesNotMatch(out.html('#squad-grid'), /data-action="profile"/); // public sees bios, no edit
 }
 {
@@ -517,8 +517,8 @@ console.log('PASS: Creators Club guidelines');
 
 // Idea Bank: Edit and Delete show on ideas credited to you, and on every idea for coordinators.
 {
-  const me = boot(); // signed in as Taylor Vanderwolk
-  me.run(`liveIdeas = [{ id:'a', title:'Mine', credit:['Taylor'] }, { id:'b', title:'Hers', credit:['Kristin'] }, { id:'c', title:'Ours', credit:['Kristin','Taylor Vanderwolk'] }];`);
+  const me = boot(); // signed in as Taylor Vanbrook
+  me.run(`liveIdeas = [{ id:'a', title:'Mine', credit:['Taylor'] }, { id:'b', title:'Hers', credit:['Kristin'] }, { id:'c', title:'Ours', credit:['Kristin','Taylor Vanbrook'] }];`);
   assert.equal(me.run(`canEditIdea(ideas().find(i => i.id === 'a'))`), true); // first-name credit counts
   assert.equal(me.run(`canEditIdea(ideas().find(i => i.id === 'b'))`), false);
   assert.equal(me.run(`canEditIdea(ideas().find(i => i.id === 'c'))`), true);
@@ -549,33 +549,33 @@ console.log('PASS: round up casting call');
 // Claimed names replace the first-name placeholders in name pickers.
 {
   const n = boot(); n.run(require('node:fs').readFileSync(root + '/club.js', 'utf8'));
-  n.run(`squadClaims = [{ claimed:'Taylor', name:'Taylor Vanderwolk' }, { claimed:'Kristin', name:'Kristin Jenkins' }, { claimed:'Jessica', name:'Jessica Crim' }]; club = { roster:['Jen','Kristin Jenkins','Jessica Crim','Taylor Vanderwolk','Lora'] };`);
+  n.run(`squadClaims = [{ claimed:'Taylor', name:'Taylor Vanbrook' }, { claimed:'Kristin', name:'Kristin Jessop' }, { claimed:'Jessica', name:'Jessica Cobbett' }]; club = { roster:['Jen','Kristin Jessop','Jessica Cobbett','Taylor Vanbrook','Lora'] };`);
   const names = n.run('clubNames()');
-  for (const x of ['Taylor Vanderwolk', 'Kristin Jenkins', 'Jessica Crim', 'Aly', 'Lora']) assert.ok(names.includes(x), x);
+  for (const x of ['Taylor Vanbrook', 'Kristin Jessop', 'Jessica Cobbett', 'Aly', 'Lora']) assert.ok(names.includes(x), x);
   for (const x of ['Taylor', 'Kristin', 'Jessica']) assert.ok(!names.includes(x), x);
   assert.ok(n.run('baseSquadNames()').includes('Kristin')); // the claim list still shows the Squad by first name
-  assert.ok(n.run('squadNames()').includes('Kristin Jenkins') && !n.run('squadNames()').includes('Kristin'));
+  assert.ok(n.run('squadNames()').includes('Kristin Jessop') && !n.run('squadNames()').includes('Kristin'));
 }
 console.log('PASS: claimed names replace placeholders');
 
 // Meet the Squad shows the full name on a claimed card; the coordinator checklist includes approved applicants.
 {
-  const q = boot(); q.run(`squadClaims = [{ claimed:'Kristin', name:'Kristin Jenkins' }]; renderSquad();`);
-  assert.match(q.html('#squad-grid'), /<h3>Kristin Jenkins<\/h3>/); assert.match(q.html('#squad-grid'), /<h3>Aly<\/h3>/);
+  const q = boot(); q.run(`squadClaims = [{ claimed:'Kristin', name:'Kristin Jessop' }]; renderSquad();`);
+  assert.match(q.html('#squad-grid'), /<h3>Kristin Jessop<\/h3>/); assert.match(q.html('#squad-grid'), /<h3>Aly<\/h3>/);
   q.run(require('node:fs').readFileSync(root + '/club.js', 'utf8'));
-  const html = q.run(`coordClaims({ accounts:[{ name:'Kristin Jenkins', claimed:'Kristin', hasPassword:true }], members:[{ name:'Kristin Jenkins', status:'Active' }, { name:'Dana Park', status:'Active' }, { name:'Old Timer', status:'Alumni' }] })`);
-  assert.match(html, /Dana Park/); assert.doesNotMatch(html, /Old Timer/); assert.equal((html.match(/Kristin Jenkins/g) || []).length, 1);
+  const html = q.run(`coordClaims({ accounts:[{ name:'Kristin Jessop', claimed:'Kristin', hasPassword:true }], members:[{ name:'Kristin Jessop', status:'Active' }, { name:'Dana Park', status:'Active' }, { name:'Old Timer', status:'Alumni' }] })`);
+  assert.match(html, /Dana Park/); assert.doesNotMatch(html, /Old Timer/); assert.equal((html.match(/Kristin Jessop/g) || []).length, 1);
 }
 console.log('PASS: claimed cards and applicants');
 
 // Casting calls creators post: who each is for, the poster can edit, the cast steps work, and the post form.
 {
-  const c = boot(), calls = `[{ id:'call-a', title:'Stroller Fold Race', audience:'network', description:'Fastest fold wins.', instructions:'Film one fold.', steps:['Hold the phone upright'], questions:['Which stroller?'], deadline:'', lead:'Kristin Jenkins', open:true, status:'open', review:'', mine:false, responses:2 },
-    { id:'call-b', title:'Car Seat Myths', audience:'public', description:'One myth, busted.', instructions:'Say the myth, then the truth.', steps:[], questions:[], deadline:'', lead:'Taylor Vanderwolk', open:true, status:'open', review:'waiting', mine:true, responses:0 },
-    { id:'call-c', title:'Closed One', audience:'network', description:'x', instructions:'y', steps:[], questions:[], deadline:'', lead:'Taylor Vanderwolk', open:false, status:'closed', review:'', mine:true, responses:1 }]`;
+  const c = boot(), calls = `[{ id:'call-a', title:'Stroller Fold Race', audience:'network', description:'Fastest fold wins.', instructions:'Film one fold.', steps:['Hold the phone upright'], questions:['Which stroller?'], deadline:'', lead:'Kristin Jessop', open:true, status:'open', review:'', mine:false, responses:2 },
+    { id:'call-b', title:'Car Seat Myths', audience:'public', description:'One myth, busted.', instructions:'Say the myth, then the truth.', steps:[], questions:[], deadline:'', lead:'Taylor Vanbrook', open:true, status:'open', review:'waiting', mine:true, responses:0 },
+    { id:'call-c', title:'Closed One', audience:'network', description:'x', instructions:'y', steps:[], questions:[], deadline:'', lead:'Taylor Vanbrook', open:false, status:'closed', review:'', mine:true, responses:1 }]`;
   c.run(`liveCalls = ${calls}; renderCasting();`);
   const h = c.html('#casting-projects');
-  assert.match(h, /Stroller Fold Race/); assert.match(h, /Posted by<\/dt><dd>Kristin Jenkins/); assert.match(h, /<span>Film:<\/span> Film one fold\./); assert.match(h, /Creators Club only/);
+  assert.match(h, /Stroller Fold Race/); assert.match(h, /Posted by<\/dt><dd>Kristin Jessop/); assert.match(h, /<span>Film:<\/span> Film one fold\./); assert.match(h, /Creators Club only/);
   assert.match(h, /Creators Club for now · public once approved/); assert.doesNotMatch(h, /Closed One/);
   assert.match(h, /data-action="call-edit" data-call="call-b"/); assert.doesNotMatch(h, /data-call="call-a"/); // only your own calls
   assert.match(h, /data-action="cast" data-project="call-a">Film &amp; answer/);
@@ -613,9 +613,9 @@ console.log('PASS: creator casting calls, My ideas');
 // on the page (and again by the script), calls without a type stay video, and the gallery names what was actually sent.
 (async () => {
   const c = boot(), calls = JSON.stringify([
-    { id:'call-h', title:'Let me pick your stroller based solely on vibes.', audience:'network', media:'photo', description:'Your vibe, your stroller.', instructions:'I just need headshots!', steps:[], questions:['Song on repeat, favorite childhood movie, go to coffee order'], deadline:'', lead:'Kristin Jenkins', open:true, status:'open', review:'', mine:false, responses:0 },
-    { id:'call-m', title:'Say Hi', audience:'network', media:'both', description:'A hello.', instructions:'A photo or a 5-second hello.', steps:[], questions:[], deadline:'', lead:'Taylor Vanderwolk', open:true, status:'open', review:'', mine:true, responses:0 },
-    { id:'call-v', title:'Squad Cup Signal', audience:'network', description:'Choose your side.', instructions:'5 to 10 second video.', steps:[], questions:[], deadline:'', lead:'Victoria Mattson', open:true, status:'open', review:'', mine:false, responses:0 }]);
+    { id:'call-h', title:'Let me pick your stroller based solely on vibes.', audience:'network', media:'photo', description:'Your vibe, your stroller.', instructions:'I just need headshots!', steps:[], questions:['Song on repeat, favorite childhood movie, go to coffee order'], deadline:'', lead:'Kristin Jessop', open:true, status:'open', review:'', mine:false, responses:0 },
+    { id:'call-m', title:'Say Hi', audience:'network', media:'both', description:'A hello.', instructions:'A photo or a 5-second hello.', steps:[], questions:[], deadline:'', lead:'Taylor Vanbrook', open:true, status:'open', review:'', mine:true, responses:0 },
+    { id:'call-v', title:'Squad Cup Signal', audience:'network', description:'Choose your side.', instructions:'5 to 10 second video.', steps:[], questions:[], deadline:'', lead:'Victoria Marlow', open:true, status:'open', review:'', mine:false, responses:0 }]);
   c.run(`liveCalls = ${calls}; castVideos = { ok:true, calls:[] }; castVideosState = 'done'; renderCasting();`);
   let h = c.html('#casting-projects');
   assert.match(h, /data-project="call-h">Send your photos<\/button>/); assert.match(h, /<span>Photograph:<\/span> I just need headshots!/); assert.match(h, /No photos sent in yet\./);
@@ -658,7 +658,7 @@ console.log('PASS: creator casting calls, My ideas');
   c.run(`castVideos = { ok:true, calls:[{ title:'Say Hi', media:'both', count:2, videos:[
     { id:'1photoAbcdefghijklmnopqrstuv', kind:'photo', from:'Pat Lee', title:'IMG 2', sent:'2026-12-03T10:00:00Z', url:'https://drive.google.com/file/d/1photoAbcdefghijklmnopqrstuv/view', thumbnail:'https://lh3.googleusercontent.com/ph=s400', length:'' },
     { id:'1videoAbcdefghijklmnopqrstuv', from:'Pat Lee', title:'Hello', sent:'2026-12-03T09:00:00Z', url:'https://drive.google.com/file/d/1videoAbcdefghijklmnopqrstuv/view', thumbnail:'https://lh3.googleusercontent.com/vi=s400', length:'0:05' }] },
-    { title:'Let me pick your stroller based solely on vibes.', media:'photo', count:1, videos:[{ id:'1headAbcdefghijklmnopqrstuvw', kind:'photo', from:'Kristin Jenkins', title:'Headshot', sent:'2026-12-03T08:00:00Z', url:'https://drive.google.com/file/d/1headAbcdefghijklmnopqrstuvw/view', thumbnail:'' }] }] }; castVideosState = 'done'; renderCasting();`);
+    { title:'Let me pick your stroller based solely on vibes.', media:'photo', count:1, videos:[{ id:'1headAbcdefghijklmnopqrstuvw', kind:'photo', from:'Kristin Jessop', title:'Headshot', sent:'2026-12-03T08:00:00Z', url:'https://drive.google.com/file/d/1headAbcdefghijklmnopqrstuvw/view', thumbnail:'' }] }] }; castVideosState = 'done'; renderCasting();`);
   h = c.html('#casting-projects');
   assert.match(h, /data-project="call-m">View 2 submissions sent in<\/button>/); assert.match(h, /data-project="call-h">View 1 photo sent in<\/button>/);
   c.run("openCastVideos('call-m')"); b = c.html('#modal-body');
@@ -680,7 +680,7 @@ console.log('PASS: creator casting calls, My ideas');
   assert.match(b, /<legend>What should people submit\?<\/legend>/); assert.match(b, /value="video" checked><span><strong>Videos only<\/strong>/); assert.match(b, /value="photo"><span><strong>Photos only<\/strong>/); assert.match(b, /value="both"><span><strong>Photos or videos<\/strong>/);
   assert.match(b, /id="cf-what-l">What should people film\?<\/label>/);
   c.run("openPanel('call-edit',{call:'call-m'})"); b = c.html('#modal-body'); assert.match(b, /value="both" checked/); assert.match(b, /id="cf-what-l">What should people send\?<\/label>/);
-  c.run(`liveCalls.push({ id:'call-old', title:'Old Call', audience:'network', description:'x', instructions:'y', steps:[], questions:[], deadline:'', lead:'Taylor Vanderwolk', open:true, status:'open', mine:true }); openPanel('call-edit',{call:'call-old'})`);
+  c.run(`liveCalls.push({ id:'call-old', title:'Old Call', audience:'network', description:'x', instructions:'y', steps:[], questions:[], deadline:'', lead:'Taylor Vanbrook', open:true, status:'open', mine:true }); openPanel('call-edit',{call:'call-old'})`);
   assert.match(c.html('#modal-body'), /value="video" checked/);
   // Dashboard (club.js): the casting card, My active projects and the coordinators' view use the same words.
   c.run(require('node:fs').readFileSync(root + '/club.js', 'utf8'));
@@ -898,15 +898,15 @@ console.log('PASS: casting call videos: previews for everyone, links for creator
 // Idea detail: 💡 original concept, 🎬 production, ✍️ working concept, 💬 threaded discussion.
 {
   const idea = { id:'games', title:'The Baby Specialist Games', series:'reels', stage:'idea', summary:'Everyone films the three-finger salute.', concept:'A two-part games series.', howItWorks:['Salute','Pass it on'],
-    credit:['Victoria Mattson'], date:'2026-11-20', lead:'Taylor Vanderwolk', buildOns:[{ name:'Kristin', note:'Start with car seats.', date:'2026-11-20T18:00:00Z' }] };
-  const me = boot(); // signed in as Taylor Vanderwolk (claimed "Taylor")
+    credit:['Victoria Marlow'], date:'2026-11-20', lead:'Taylor Vanbrook', buildOns:[{ name:'Kristin', note:'Start with car seats.', date:'2026-11-20T18:00:00Z' }] };
+  const me = boot(); // signed in as Taylor Vanbrook (claimed "Taylor")
   me.run(`liveIdeas = [${JSON.stringify(idea)}]; discCounts = { games: 4 }; liveCalls = []; renderIdeas()`);
   assert.match(me.html('#idea-grid'), /💬 4 contributions/); // live discussion counts win over the older build-ons
   me.run("openIdea('games')"); let d = me.html('#modal-body');
   // Four parts, in order, with the original concept credited to Victoria.
   const at = s => d.indexOf(s); assert.ok(at('Original concept') < at('🎬</span> Production') && at('🎬</span> Production') < at('Working concept') && at('Working concept') < at('💬</span> Creative discussion'));
-  assert.match(d, /Original concept · Suggested by Victoria Mattson · Nov 20/); assert.match(d, /<dt>Original concept<\/dt><dd>Victoria Mattson<\/dd>/);
-  assert.match(d, /<dt>Lead<\/dt><dd>Taylor Vanderwolk<\/dd>/); assert.match(d, /<li aria-current="step">Idea<\/li>/);
+  assert.match(d, /Original concept · Suggested by Victoria Marlow · Nov 20/); assert.match(d, /<dt>Original concept<\/dt><dd>Victoria Marlow<\/dd>/);
+  assert.match(d, /<dt>Lead<\/dt><dd>Taylor Vanbrook<\/dd>/); assert.match(d, /<li aria-current="step">Idea<\/li>/);
   assert.match(d, /Still in the writers’ room! Help us develop this idea in the discussion below\./);
   assert.match(d, /data-disc-jump>4 contributions<\/a>/);
   assert.doesNotMatch(d, /<strong>Production discussion<\/strong>|View filming instructions|Watch on Instagram/); // no dead links before production
@@ -934,14 +934,14 @@ console.log('PASS: casting call videos: previews for everyone, links for creator
   // The starter message links back to the idea and the casting call, outside the embed.
   me.run("liveCalls[0].open = true; location.origin = 'https://t-vanderwolk.github.io'; location.pathname = '/totsquad-social-sharing/ideas.html'");
   const msg = me.run("starterMessage(ideas()[0])");
-  assert.match(msg, /^🎬 PRODUCTION: The Baby Specialist Games\n\nLead: Taylor Vanderwolk\nStatus: Published\n\n💡 Original idea: https:\/\/t-vanderwolk\.github\.io\/totsquad-social-sharing\/ideas\.html#idea=games\n🎥 Casting call: https:\/\/t-vanderwolk\.github\.io\/totsquad-social-sharing\/index\.html#call=call-1\n/);
+  assert.match(msg, /^🎬 PRODUCTION: The Baby Specialist Games\n\nLead: Taylor Vanbrook\nStatus: Published\n\n💡 Original idea: https:\/\/t-vanderwolk\.github\.io\/totsquad-social-sharing\/ideas\.html#idea=games\n🎥 Casting call: https:\/\/t-vanderwolk\.github\.io\/totsquad-social-sharing\/index\.html#call=call-1\n/);
   assert.match(msg, /CURRENT PLAN:\nA two-part games series\.\n\nWHAT WE NEED:\n• Salute\n• Pass it on\n\nNEXT STEPS:\nVideos are due/); assert.match(msg, /Let’s bring this one to life! ❤️$/); assert.doesNotMatch(msg, /embed=1/);
   // Threads: replies nest under their parent, threads newest first, removed parents keep their replies, own vs others' actions.
   me.run(`disc.games = { state:'done', total:4, next:20, moderator:false, comments:[
-    { id:'c1', parentId:'', name:'Victoria Mattson', body:'What if everyone filmed the salute?', created:'2026-11-25T10:00:00Z' },
-    { id:'c2', parentId:'c1', name:'Taylor Vanderwolk', body:'I LOVE this! Two parts?', created:'2026-11-25T11:00:00Z', mine:true, edited:'2026-11-25T11:05:00Z' },
+    { id:'c1', parentId:'', name:'Victoria Marlow', body:'What if everyone filmed the salute?', created:'2026-11-25T10:00:00Z' },
+    { id:'c2', parentId:'c1', name:'Taylor Vanbrook', body:'I LOVE this! Two parts?', created:'2026-11-25T11:00:00Z', mine:true, edited:'2026-11-25T11:05:00Z' },
     { id:'c3', parentId:'c2', name:'Sarah', body:'Same dramatic opening <b>for both</b>!', created:'2026-11-25T12:00:00Z' },
-    { id:'c4', parentId:'c1', name:'Kristin Jenkins', body:'I’d love to help edit the finale!', created:'2026-11-25T13:00:00Z' },
+    { id:'c4', parentId:'c1', name:'Kristin Jessop', body:'I’d love to help edit the finale!', created:'2026-11-25T13:00:00Z' },
     { id:'bo-x', parentId:'', name:'Kristin', body:'Start with car seats.', created:'2026-11-20T18:00:00Z', earlier:true },
     { id:'c5', parentId:'bo-x', name:'', body:'', created:'2026-11-21T18:00:00Z', deleted:true },
     { id:'c6', parentId:'c5', name:'Lora', body:'Agreed.', created:'2026-11-22T18:00:00Z' }] }`);
@@ -951,7 +951,7 @@ console.log('PASS: casting call videos: previews for everyone, links for creator
   assert.deepEqual([...order].sort((a, b) => a - b), order); assert.ok(order.every(x => x > 0));
   assert.match(h, /aria-controls="replies-c1">Hide replies<\/button>\s*<ol class="cmt-replies" id="replies-c1">/); // c1's replies nest under it
   assert.match(h, /Same dramatic opening &lt;b&gt;for both&lt;\/b&gt;!/); // escaped
-  assert.match(h, /data-depth="2"[\s\S]*?<span class="cmt-to">↳ Taylor Vanderwolk<\/span>/); assert.match(h, /just now|Nov|ago/);
+  assert.match(h, /data-depth="2"[\s\S]*?<span class="cmt-to">↳ Taylor Vanbrook<\/span>/); assert.match(h, /just now|Nov|ago/);
   assert.match(h, /<span class="cmt-tag">Built on earlier<\/span>/); assert.match(h, /· edited<\/time>/);
   assert.match(h, /data-disc-edit="c2"/); assert.doesNotMatch(h, /data-disc-edit="c1"|data-disc-delete="c1"/); // only your own
   assert.match(h, /<span class="cmt-name removed">Removed comment<\/span>/); assert.doesNotMatch(h, /data-disc-reply="c5"/); assert.match(h, /data-disc-reply="c6"/);
@@ -1002,10 +1002,10 @@ console.log('PASS: idea detail, production panel and threaded discussion');
   assert.match(pl, />Open in Drive ↗<\/a>|data-mentor>Open in Drive<\/a>/); assert.equal(me.el('#modal-title').textContent, 'IMG 3353');
   me.run("openPlayer('bad id <script>', 'x')"); assert.match(me.html('#modal-body'), /1kX2vbg7lZjkb65qQd6RMqxcW6tpfg6im\/preview/); // invalid IDs are ignored
   // Casting videos: Watch plays in the app too, with a way back to the list.
-  me.run(`castVideos = { ok: true, calls: [{ title: 'Meet the Squad, Part 2: Pass the Toy', count: 1, videos: [{ id: '1wT6fYD8SGVcoC4KKwaoqNxFOAx9F5IFc', from: 'Kaylee Koll', url: 'https://drive.google.com/file/d/1wT6fYD8SGVcoC4KKwaoqNxFOAx9F5IFc/view' }] }] }; castVideosState = 'done'`);
+  me.run(`castVideos = { ok: true, calls: [{ title: 'Meet the Squad, Part 2: Pass the Toy', count: 1, videos: [{ id: '1wT6fYD8SGVcoC4KKwaoqNxFOAx9F5IFc', from: 'Kaylee Kestrel', url: 'https://drive.google.com/file/d/1wT6fYD8SGVcoC4KKwaoqNxFOAx9F5IFc/view' }] }] }; castVideosState = 'done'`);
   const pt = me.run("castingProjects().find(p => /pass the toy/i.test(p.title)).id"); me.run(`openCastVideos(${JSON.stringify(pt)})`);
-  assert.match(me.html('#modal-body'), new RegExp(`data-watch="1wT6fYD8SGVcoC4KKwaoqNxFOAx9F5IFc" data-watch-title="Kaylee Koll" data-watch-url="[^"]+" data-watch-back="${pt}">Watch</button>`));
-  me.run(`openPlayer('1wT6fYD8SGVcoC4KKwaoqNxFOAx9F5IFc', 'Kaylee Koll', '', ${JSON.stringify(pt)})`); assert.match(me.html('#modal-body'), /data-action="cast-videos" data-project="[^"]+">Back to all videos<\/button>/);
+  assert.match(me.html('#modal-body'), new RegExp(`data-watch="1wT6fYD8SGVcoC4KKwaoqNxFOAx9F5IFc" data-watch-title="Kaylee Kestrel" data-watch-url="[^"]+" data-watch-back="${pt}">Watch</button>`));
+  me.run(`openPlayer('1wT6fYD8SGVcoC4KKwaoqNxFOAx9F5IFc', 'Kaylee Kestrel', '', ${JSON.stringify(pt)})`); assert.match(me.html('#modal-body'), /data-action="cast-videos" data-project="[^"]+">Back to all videos<\/button>/);
 }
 console.log('PASS: B-roll previews for everyone; creators watch in the app');
 
@@ -1029,15 +1029,15 @@ console.log('PASS: Pass the Toy example clip for every specialist');
 // UX pass (Nov 30, 2026): My active projects, opportunity format, B-roll entry points, nav labels.
 {
   const fs = require('node:fs');
-  const t = boot(); t.run(fs.readFileSync(root + '/club.js', 'utf8')); // signed in as Taylor Vanderwolk (claimed "Taylor")
+  const t = boot(); t.run(fs.readFileSync(root + '/club.js', 'utf8')); // signed in as Taylor Vanbrook (claimed "Taylor")
   t.run(`liveIdeas = null`); assert.match(t.run('activeProjectsCard()'), /Loading your projects…/); // never "nothing" while ideas load
   t.run(`liveIdeas = [
-    { id:'a', title:'Games <b>', stage:'filming', credit:['Victoria Mattson'], lead:'Taylor Vanderwolk', discussionUrl:'https://tot-squad-hub.disco.co/thread/VGhyZWFkOjQ0MTU2' },
+    { id:'a', title:'Games <b>', stage:'filming', credit:['Victoria Marlow'], lead:'Taylor Vanbrook', discussionUrl:'https://tot-squad-hub.disco.co/thread/VGhyZWFkOjQ0MTU2' },
     { id:'b', title:'My pitch', stage:'idea', credit:['Taylor'], lead:'' },
     { id:'c', title:'Lead at idea', stage:'idea', credit:['Kristin'], lead:'Taylor' },
     { id:'d', title:'Done one', stage:'published', credit:['Taylor'], lead:'Taylor' },
     { id:'e', title:'Not mine', stage:'editing', credit:['Kristin'], lead:'Kristin' }];
-    liveCalls = [{ id:'call-a', title:'Games call', ideaId:'a', open:true, deadline:'2099-01-10', mine:false, steps:[], questions:[] }, { id:'call-m', title:'My own call', open:true, mine:true, lead:'Taylor Vanderwolk', deadline:'', steps:[], questions:[] }];
+    liveCalls = [{ id:'call-a', title:'Games call', ideaId:'a', open:true, deadline:'2099-01-10', mine:false, steps:[], questions:[] }, { id:'call-m', title:'My own call', open:true, mine:true, lead:'Taylor Vanbrook', deadline:'', steps:[], questions:[] }];
     castVideos = { ok:true, calls:[{ title:'Games call', count:2, videos:[{ from:'Kristin' }, { from:'Lora' }] }, { title:'My own call', count:0, videos:[] }, { title:'Meet the Squad, Part 2: Pass the Toy', count:1, videos:[{ from:'Taylor' }] }] }; castVideosState = 'done'`);
   const rows = t.run('JSON.stringify(activeProjects().map(r => [r.title, r.stage, r.role]))');
   assert.deepEqual(JSON.parse(rows), [['Games <b>', 'filming', 'You lead'], ['Lead at idea', 'idea', 'You lead'], ['My own call', 'casting', 'Your casting call'], ['Meet the Squad, Part 2: Pass the Toy', 'casting', 'You sent footage']]);
@@ -1051,7 +1051,7 @@ console.log('PASS: Pass the Toy example clip for every specialist');
   assert.match(card, /data-action="call-edit" data-call="call-m">Edit the call/); assert.doesNotMatch(card, /Not mine|Done one|My pitch/);
   assert.doesNotMatch(card, /%|progress/i); // no invented progress numbers
   // A coordinator can edit every call (mine: true), but only calls they posted are "Your casting call".
-  t.run(`liveCalls = [{ id:'call-v', title:'Squad Cup', open:true, mine:true, lead:'Victoria Mattson', steps:[], questions:[] }, { id:'call-t', title:'Taylor call', open:true, mine:true, lead:'Taylor Vanderwolk', steps:[], questions:[] }]; castVideos = { ok:true, calls:[] }`);
+  t.run(`liveCalls = [{ id:'call-v', title:'Squad Cup', open:true, mine:true, lead:'Victoria Marlow', steps:[], questions:[] }, { id:'call-t', title:'Taylor call', open:true, mine:true, lead:'Taylor Vanbrook', steps:[], questions:[] }]; castVideos = { ok:true, calls:[] }`);
   assert.deepEqual(JSON.parse(t.run("JSON.stringify(activeProjects().filter(r => r.role === 'Your casting call').map(r => r.title))")), ['Taylor call']);
   assert.match(require('node:fs').readFileSync(root + '/index.html', 'utf8'), /club\.js\?v=\d{8}-\d+"/); // club.js carries a dated cache version like the other scripts
   t.run(`liveIdeas = []; liveCalls = []; castVideos = { ok:true, calls:[] }`);
@@ -1274,7 +1274,12 @@ console.log('PASS: Squad Scrapbook: landing entry to the Photo Bucket and Meet t
   assert.deepEqual(cup.cover.map(x => x[1]).sort(), ['central', 'eastern', 'western']); // one from each team
   const ids = [...new Set([...cup.cover.map(x => x[0]), ...inside])]; // the chapter's reading order: cover, diaries, hunt, strip
   assert.deepEqual(cup.teams.map(t => [t.name, t.icon]), [['Eastern Explorers', '🧭'], ['Central Crawlers', '🐢'], ['Western Wanderers', '🌵']]);
-  assert.doesNotMatch(JSON.stringify(cup), /Proctor|Longmuir|Serrano|Kenerson|Carlisle|Hochmuth|Phenicie|Castaneda|Samantha Ashley|Tré Moment|https?:|disco\.co|\.jpg/); // no full names, links or files
+  { // no full names, links or files. The names it guards against are stored as hashes: this file is public.
+    const hash = w => require('node:crypto').createHash('sha256').update(w.toLowerCase()).digest('hex').slice(0, 16), text = JSON.stringify(cup);
+    const PRIVATE = new Set(['fcdb285b0b3457f6', 'e3f1217d9321720c', '91f9b76fa0a570cb', '3c10b7d8394f500b', '92e72c139a152133', 'd5dd67cc4b4e7934', '1eb4cddbab451846', 'd3e91f6aacb8b27c', '872362d6ad261d94', '5d986a059ecd7475']);
+    const words = text.match(/\p{L}+/gu) || [], pairs = words.slice(1).map((w, i) => words[i] + ' ' + w);
+    assert.ok(![...words, ...pairs].some(w => PRIVATE.has(hash(w))), 'a Specialist surname is in the Squad Cup data');
+    assert.doesNotMatch(text, /https?:|disco\.co|\.jpg/); }
   assert.ok(cup.moments.every(m => /^2026-11-\d\d$/.test(m.date)));
   // The hunts as posted: Nov 19, 20, 21; clues 1-15 in order, plus the shelf-sign and SensorSafe bonuses; the clues' own words.
   assert.deepEqual(cup.hunts.map(h => [h.n, h.posted]), [[1, '2026-11-19'], [2, '2026-11-20'], [3, '2026-11-21']]);
@@ -1406,7 +1411,13 @@ console.log('PASS: Squad Scrapbook Chapter 2: approved photos only, verified quo
   // Memory Lane (Dec 4: editorial only) is published press: links and Jen's public name belong there, never a Hub, Drive
   // or photo link. The Huddle's community memories keep the strict rule.
   assert.doesNotMatch(JSON.stringify(c.memoryLane), /disco\.co|drive\.google|docs\.google|\bdr-|\bsc-/);
-  for (const s of [joys, abc, c.huddle]) assert.doesNotMatch(JSON.stringify(s), /https?:|disco\.co|drive\.google|\.jpe?g|\.png|Jenkins|Huddle file|atiba|Ashley|Saxton|Proctor|Fong|Mitchell|Vanderwolk/i); // Photo IDs and "First L." bylines only: no links (Drive or Hub), file names or full names
+  { // Photo IDs and "First L." bylines only: no links (Drive or Hub), file names or full names. The surnames it guards
+    // against are stored as hashes, because this file is public (GitHub Pages serves it).
+    const hash = w => require('node:crypto').createHash('sha256').update(w.toLowerCase()).digest('hex').slice(0, 16);
+    const PRIVATE = new Set(['424e9661130eeeb0', 'c64975ba3cf3f9cd', 'fcdb285b0b3457f6', '4c2c99819a510dbb', '8529ab6899015263', '8bbc290e3ef9cfea']);
+    for (const s of [joys, abc, c.huddle]) { const text = JSON.stringify(s);
+      assert.doesNotMatch(text, /https?:|disco\.co|drive\.google|\.jpe?g|\.png|Huddle file|atiba|Saxton/i);
+      assert.ok(!(text.match(/\p{L}+/gu) || []).some(w => PRIVATE.has(hash(w))), 'a Specialist surname in the public chapter data'); } }
   assert.doesNotMatch(JSON.stringify(abc), /caption|by:/); // nothing made up: no captions or names came with these files
   // Links: every chapter, section and #chapter-<n> is a route; no section id is used twice.
   const routes = JSON.parse(B.run('JSON.stringify(SB_ROUTES)')), secs = book.flatMap(x => x.sections);
@@ -1739,7 +1750,7 @@ console.log('PASS: Squad Scrapbook signed in and out: full names only from the s
   assert.ok(copies.every(a => /aria-hidden="true" tabindex="-1"/.test(a) && !/aria-label/.test(a))); // copies: clickable, never announced or tabbed to
   assert.equal((h.match(/ alt=""/g) || []).length, 28); // the link's name says it once; no second announcement from the picture
   assert.match(shown[3], /aria-label="Meet the Squad: open in the Photo Bucket"/); assert.match(h, /<small>Meet the Squad<\/small><\/a>/);
-  assert.doesNotMatch(h, /\bby\b|Taylor|Vanderwolk/); // no names on the public landing page: categories only
+  assert.doesNotMatch(h, /\bby\b|Taylor|Vanbrook/); // no names on the public landing page: categories only
   // Previews that fail, or too few, leave the still Polaroids; bad data is never used.
   for (const f of [async () => { throw new Error('offline'); }, async () => ({ json: async () => ({ ok: true, thumbs: { 'sc-d575a4a1cdeb': IMG, 'sc-211e1eff97eb': 'javascript:alert(1)' } }) })]) {
     const F = boot(undefined, false, new Map()); F.ctx.fetch = f; await F.run('loadScrapbook()');
@@ -1825,7 +1836,7 @@ console.log('PASS: Squad Scrapbook signed in and out: full names only from the s
 // fields, and signing in on the full page from inside Disco.
 (async () => {
   const EP2 = 'https://script.google.com/macros/s/AKfyc-test_123/exec', sent = [];
-  const roster = ['Atiba', 'Kristin Jenkins', 'Summer Roger', 'Taylor Vanderwolk', 'Victoria Mattson'];
+  const roster = ['Atiba', 'Kristin Jessop', 'Summer Rowell', 'Taylor Vanbrook', 'Victoria Marlow'];
   const wire = P => { P.ctx.fetch = async (url, opts) => {
     if (/action=club/.test(String(url))) return { json: async () => ({ ok: true, roster }) };
     if (opts && opts.body) sent.push(JSON.parse(opts.body));
@@ -1839,9 +1850,9 @@ console.log('PASS: Squad Scrapbook signed in and out: full names only from the s
   // A signed-in member: credited to their account, no list to get stuck on, and someone else's clips still possible.
   const M = boot({ uploadEndpoint: EP2 }); wire(M);
   M.run("openPanel('upload',{dest:'broll'})"); let up = M.html('#modal-body');
-  assert.match(up, /<p class="upload-as">Uploading as <strong>Taylor Vanderwolk<\/strong><\/p>\s*<input id="up-name" type="hidden" value="Taylor Vanderwolk">/);
+  assert.match(up, /<p class="upload-as">Uploading as <strong>Taylor Vanbrook<\/strong><\/p>\s*<input id="up-name" type="hidden" value="Taylor Vanbrook">/);
   assert.doesNotMatch(up, /<select id="up-name"|Choose a name|Someone else/); assert.match(up, /data-upload-other>Uploading for someone else\?<\/button>/);
-  let r = await send(M, P => { P.el('#up-name').value = 'Taylor Vanderwolk'; P.el('#up-dest').value = 'broll'; });
+  let r = await send(M, P => { P.el('#up-name').value = 'Taylor Vanbrook'; P.el('#up-dest').value = 'broll'; });
   assert.equal(r.action, 'start'); assert.equal(r.key, 'acct.testaccount1.testsecretsecretsecretsecret'); // the script credits the account from the key
   M.run("openUpload({ dest: 'broll', open: true })"); up = M.html('#modal-body'); // "Uploading for someone else?"
   assert.match(up, /Send B-roll for someone else/); assert.match(up, /<label for="up-name">Their name, as it appears in Disco<\/label>\s*<input id="up-name" type="text" autocomplete="off" maxlength="80" value="" required>/);
@@ -1852,10 +1863,10 @@ console.log('PASS: Squad Scrapbook signed in and out: full names only from the s
   const C = boot({ uploadEndpoint: EP2 }, false, new Map([['totsquad-mentor-key', 'Coord-123'], ['totsquad-coordinator-code', 'Coord-123']])); wire(C);
   C.run("openPanel('upload',{dest:'broll'})"); up = C.html('#modal-body');
   assert.match(up, /<label for="up-name">Whose clips are these\?<\/label>/); assert.match(up, /<option value="-">Someone else<\/option><\/select>/);
-  assert.doesNotMatch(up, /Victoria Mattson/); // before the roster arrives: the Meet the Squad names stand in
+  assert.doesNotMatch(up, /Victoria Marlow/); // before the roster arrives: the Meet the Squad names stand in
   await C.run('loadUploadRoster()'); C.run("openPanel('upload',{dest:'broll'})"); up = C.html('#modal-body');
-  assert.match(up, /<option value="">Choose a name<\/option><option>Atiba<\/option><option>Kristin Jenkins<\/option><option>Summer Roger<\/option><option>Taylor Vanderwolk<\/option><option>Victoria Mattson<\/option><option value="-">Someone else<\/option>/);
-  r = await send(C, P => { P.el('#up-name').value = 'Victoria Mattson'; P.el('#up-dest').value = 'broll'; }); assert.equal(r.action, 'start'); assert.equal(r.name, 'Victoria Mattson');
+  assert.match(up, /<option value="">Choose a name<\/option><option>Atiba<\/option><option>Kristin Jessop<\/option><option>Summer Rowell<\/option><option>Taylor Vanbrook<\/option><option>Victoria Marlow<\/option><option value="-">Someone else<\/option>/);
+  r = await send(C, P => { P.el('#up-name').value = 'Victoria Marlow'; P.el('#up-dest').value = 'broll'; }); assert.equal(r.action, 'start'); assert.equal(r.name, 'Victoria Marlow');
   r = await send(C, P => { P.el('#up-name').value = '-'; P.el('#up-other').value = '  Dana Cruz '; }); assert.equal(r.name, 'Dana Cruz'); // someone not on the roster
   assert.equal(await send(C, P => { P.el('#up-name').value = '-'; P.el('#up-other').value = ''; P.el('#up-other').focus = () => {}; }), undefined); assert.equal(C.el('#status').textContent, 'Add their name first.');
   assert.equal(await send(C, P => { P.el('#up-name').value = ''; P.el('#up-name').focus = () => {}; }), undefined); assert.equal(C.el('#status').textContent, 'Choose a name first.');
@@ -1863,21 +1874,21 @@ console.log('PASS: Squad Scrapbook signed in and out: full names only from the s
   const O = boot({ uploadEndpoint: EP2 }, false, new Map()); wire(O);
   O.run("openPanel('upload',{dest:'broll'})"); up = O.html('#modal-body');
   assert.match(up, /<label for="up-name">Your name, as it appears in Disco<\/label>\s*<input id="up-name" type="text" autocomplete="name"/); assert.doesNotMatch(up, /Uploading as/);
-  r = await send(O, P => { P.el('#up-name').value = 'kristin jenkins'; P.el('#up-dest').value = 'broll'; });
-  assert.equal(r.action, 'broll-start'); assert.equal(r.name, 'kristin jenkins'); assert.equal(r.agreed, true); assert.equal(r.onBehalf, undefined); // their own clips
+  r = await send(O, P => { P.el('#up-name').value = 'kristin jessop'; P.el('#up-dest').value = 'broll'; });
+  assert.equal(r.action, 'broll-start'); assert.equal(r.name, 'kristin jessop'); assert.equal(r.agreed, true); assert.equal(r.onBehalf, undefined); // their own clips
   // Password managers: sign-in fields say username / current-password; set-up saves the new password under the full name.
   const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8');
   assert.match(html, /<input id="signin-name" class="signin-name" name="username" type="text" autocomplete="username"/);
   assert.match(html, /<input id="signin-key" name="password" type="password" autocomplete="current-password" required>/);
   const S = boot({ uploadEndpoint: EP2 }, false, new Map()); wire(S);
   ['#acct-claim', '#acct-last', '#acct-pw'].forEach(id => { S.el(id).focus = () => {}; });
-  S.run("openAccountSetup('shared', 'Victoria Mattson')"); const setup = S.html('#modal-body');
+  S.run("openAccountSetup('shared', 'Victoria Marlow')"); const setup = S.html('#modal-body');
   assert.ok(setup.indexOf('id="acct-username"') < setup.indexOf('id="acct-pw"')); // the name comes before the password
-  assert.match(setup, /<input id="acct-username" class="pm-username" name="username" type="text" autocomplete="username" tabindex="-1" aria-hidden="true" value="Victoria Mattson">/);
+  assert.match(setup, /<input id="acct-username" class="pm-username" name="username" type="text" autocomplete="username" tabindex="-1" aria-hidden="true" value="Victoria Marlow">/);
   assert.match(setup, /<input id="acct-pw" name="new-password" type="password" autocomplete="new-password" minlength="8" required>/);
   assert.match(setup, /<input id="acct-pw2" name="confirm-password" type="password" autocomplete="new-password" required>/);
-  S.el('#acct-claim').value = '-'; S.el('#acct-first').value = 'Summer'; S.el('#acct-last').value = 'Roger'; S.el('#acct-last').oninput();
-  assert.equal(S.el('#acct-username').value, 'Summer Roger'); // follows what they type
+  S.el('#acct-claim').value = '-'; S.el('#acct-first').value = 'Summer'; S.el('#acct-last').value = 'Rowell'; S.el('#acct-last').oninput();
+  assert.equal(S.el('#acct-username').value, 'Summer Rowell'); // follows what they type
   S.el('#acct-last').value = ''; S.el('#acct-last').oninput(); assert.equal(S.el('#acct-username').value, ''); // never a half name
   // Inside Disco (these tests run as ?embed=1): set-up offers the full page first, and the link goes to the real site.
   assert.ok(setup.indexOf('Set up in your browser') < setup.indexOf('id="acct-form"'));
@@ -1892,7 +1903,7 @@ console.log('PASS: Squad Scrapbook signed in and out: full names only from the s
 // Photo Bucket contributors (Dec 2, 2026): the same three ways as B-roll, from the same roster and account logic.
 (async () => {
   const EP3 = 'https://script.google.com/macros/s/AKfyc-test_123/exec', sent = [];
-  const roster = ['Kristin Jenkins', 'Summer Roger', 'Taylor Vanderwolk', 'Victoria Mattson'];
+  const roster = ['Kristin Jessop', 'Summer Rowell', 'Taylor Vanbrook', 'Victoria Marlow'];
   const wire = P => { P.ctx.fetch = async (url, opts) => {
     if (/action=club/.test(String(url))) return { json: async () => ({ ok: true, roster }) };
     if (opts && opts.body) sent.push(JSON.parse(opts.body));
@@ -1906,10 +1917,10 @@ console.log('PASS: Squad Scrapbook signed in and out: full names only from the s
   // Signed-in member: "Uploading as", credited by the key, and "someone else" is self-reported.
   const M = boot({ uploadEndpoint: EP3 }); wire(M);
   M.run("openPanel('upload',{dest:'photos'})"); let f = M.html('#modal-body');
-  assert.match(f, /<p class="upload-as">Uploading as <strong>Taylor Vanderwolk<\/strong><\/p>/); assert.match(f, /Photos are credited to your account\. <button class="text-button" type="button" data-upload-other>Uploading for someone else\?<\/button>/);
+  assert.match(f, /<p class="upload-as">Uploading as <strong>Taylor Vanbrook<\/strong><\/p>/); assert.match(f, /Photos are credited to your account\. <button class="text-button" type="button" data-upload-other>Uploading for someone else\?<\/button>/);
   assert.doesNotMatch(f, /Who’s sharing|<select id="up-name"|<option>Taylor<\/option>/);
   assert.match(f, /id="up-cat"[\s\S]*Meet the Squad[\s\S]*Behind the Scenes/); assert.match(f, /id="up-agree"/); assert.match(f, /id="up-consent"/); // categories and permissions as before
-  let r = await send(M, P => { P.el('#up-name').value = 'Taylor Vanderwolk'; });
+  let r = await send(M, P => { P.el('#up-name').value = 'Taylor Vanbrook'; });
   assert.equal(r.action, 'photo-start'); assert.equal(r.key, 'acct.testaccount1.testsecretsecretsecretsecret'); assert.equal(r.onBehalf, undefined);
   M.run('openPhotoUpload({ open: true })'); f = M.html('#modal-body');
   assert.match(f, /Send photos for someone else\. They’re credited to the name you type, marked as sent by you/); assert.match(f, /Their name, as it appears in Disco/);
@@ -1919,15 +1930,15 @@ console.log('PASS: Squad Scrapbook signed in and out: full names only from the s
   const C = boot({ uploadEndpoint: EP3 }, false, new Map([['totsquad-mentor-key', 'Coord-123'], ['totsquad-coordinator-code', 'Coord-123']])); wire(C);
   await C.run('loadUploadRoster()'); C.run("openPanel('upload',{dest:'photos'})"); f = C.html('#modal-body');
   assert.match(f, /<label for="up-name">Whose photos are these\?<\/label>/);
-  assert.match(f, /<option>Summer Roger<\/option><option>Taylor Vanderwolk<\/option><option>Victoria Mattson<\/option><option value="-">Someone else<\/option>/);
-  r = await send(C, P => { P.el('#up-name').value = 'Summer Roger'; }); assert.equal(r.name, 'Summer Roger'); assert.equal(r.onBehalf, undefined);
+  assert.match(f, /<option>Summer Rowell<\/option><option>Taylor Vanbrook<\/option><option>Victoria Marlow<\/option><option value="-">Someone else<\/option>/);
+  r = await send(C, P => { P.el('#up-name').value = 'Summer Rowell'; }); assert.equal(r.name, 'Summer Rowell'); assert.equal(r.onBehalf, undefined);
   r = await send(C, P => { P.el('#up-name').value = '-'; P.el('#up-other').value = 'Dana Cruz'; }); assert.equal(r.name, 'Dana Cruz');
   assert.equal(await send(C, P => { P.el('#up-name').value = '-'; P.el('#up-other').value = ' '; P.el('#up-other').focus = () => {}; }), undefined); assert.equal(C.el('#status').textContent, 'Add their name first.');
   // Signed out: typed, sent as typed (the script matches it to the roster), remembered for next time.
   const O = boot({ uploadEndpoint: EP3 }, false, new Map()); wire(O);
   O.run("openPanel('upload',{dest:'photos'})"); f = O.html('#modal-body');
   assert.match(f, /<label for="up-name">Your name, as it appears in Disco<\/label>\s*<input id="up-name" type="text" autocomplete="name"/); assert.doesNotMatch(f, /Uploading as/);
-  r = await send(O, P => { P.el('#up-name').value = 'kristin jenkins'; }); assert.equal(r.name, 'kristin jenkins'); assert.equal(r.onBehalf, undefined);
+  r = await send(O, P => { P.el('#up-name').value = 'kristin jessop'; }); assert.equal(r.name, 'kristin jessop'); assert.equal(r.onBehalf, undefined);
   assert.equal(O.run('storageGet(UPLOAD_NAME_KEY)'), null); // the fake upload stopped before the photo went: not remembered yet
   console.log('PASS: Photo Bucket contributors: account name signed in, live roster for coordinators, someone else self-reported, signed out as before');
 })().catch(err => { console.error(err); process.exit(1); });
@@ -2068,8 +2079,8 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   const U = boot({ uploadEndpoint: 'https://script.google.com/macros/s/AKfyc-test_456/exec' });
   U.ctx.document.getElementById = id => U.el('#' + id); U.ctx.setTimeout = () => {};
   U.run(`liveCalls = ${JSON.stringify([
-    { id:'call-h', title:'Headshots', audience:'network', media:'photo', description:'Headshots.', instructions:'Headshots.', steps:[], questions:['Coffee order?'], deadline:'', lead:'Kristin Jenkins', open:true, status:'open', review:'', mine:false, responses:0 },
-    { id:'call-m', title:'Say Hi', audience:'network', media:'both', description:'A hello.', instructions:'A photo or a 5-second hello.', steps:[], questions:[], deadline:'', lead:'Taylor Vanderwolk', open:true, status:'open', review:'', mine:true, responses:0 }])}; castVideos = { ok:true, calls:[] }; castVideosState = 'done'; renderCasting();`);
+    { id:'call-h', title:'Headshots', audience:'network', media:'photo', description:'Headshots.', instructions:'Headshots.', steps:[], questions:['Coffee order?'], deadline:'', lead:'Kristin Jessop', open:true, status:'open', review:'', mine:false, responses:0 },
+    { id:'call-m', title:'Say Hi', audience:'network', media:'both', description:'A hello.', instructions:'A photo or a 5-second hello.', steps:[], questions:[], deadline:'', lead:'Taylor Vanbrook', open:true, status:'open', review:'', mine:true, responses:0 }])}; castVideos = { ok:true, calls:[] }; castVideosState = 'done'; renderCasting();`);
   const f = (name, type, size = 3e6, lastModified = 1) => ({ name, type, size, lastModified });
   // The drop area wraps the real file input (so mobile, keyboard and screen readers keep the browser's picker).
   U.run("openUpload({ dest: 'broll' })"); let h = U.html('#modal-body');
@@ -2155,7 +2166,7 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   U.ctx.__release(); await first; assert.match(U.html('#modal-body'), /Your submission is in!/);
   // B-roll: the same picker; the start request keeps its attribution and destination; a new destination starts fresh.
   log.length = 0; U.run("putFile = async (url, file) => { __log.push(['put', file.name]); return 'id'; }");
-  U.run("openUpload({ dest: 'broll' })"); U.el('#up-name').value = 'Taylor Vanderwolk'; U.el('#up-dest').value = 'broll'; U.el('#up-agree').checked = true;
+  U.run("openUpload({ dest: 'broll' })"); U.el('#up-name').value = 'Taylor Vanbrook'; U.el('#up-dest').value = 'broll'; U.el('#up-agree').checked = true;
   U.el('#up-files').files = [f('a.mov', 'video/quicktime'), f('b.jpg', 'image/jpeg')]; U.el('#up-files').onchange();
   assert.equal(U.el('#up-go').textContent, 'Submit 2 files');
   await U.run('runUpload()');
@@ -2260,7 +2271,7 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   for (const n of ['Aly E.', 'Constance S.', 'Sarah S.']) assert.match(out, new RegExp(`<h3>${n.replace('.', '\\.')}</h3>`), n);
   assert.doesNotMatch(out, /Example|Sample|Specimen/); // fixtures use made-up surnames: this repository is public assert.match(out, /Redmond mom of three\./); assert.match(out, /Message on Disco/);
   const I = boot(); I.run(`liveBios = ${bios}; squadClaims = ${claims}; renderSquad()`); assert.match(I.html('#squad-grid'), /<h3>Aly Example<\/h3>/); assert.match(I.html('#squad-grid'), /<h3>Constance Sample<\/h3>/);
-  assert.equal(O.run("publicName('Tré Moment')"), 'Tré M.'); assert.equal(O.run("publicName('Jen')"), 'Jen'); assert.equal(O.run("publicName('  Jessica   Harper ')"), 'Jessica H.');
+  assert.equal(O.run("publicName('Tré Mossley')"), 'Tré M.'); assert.equal(O.run("publicName('Jen')"), 'Jen'); assert.equal(O.run("publicName('  Jessica   Hartwell ')"), 'Jessica H.');
 
   // Deadlines name the time zone in words; Share says it brings the caption.
   const D = boot(); assert.match(D.run("dueRow({ submissionDeadline: '2026-12-13' })"), /Dec 13, 2026 \(Mountain Standard Time\)/); assert.doesNotMatch(D.run("dueRow({ submissionDeadline: '2026-12-13' })"), /America\/Phoenix/);

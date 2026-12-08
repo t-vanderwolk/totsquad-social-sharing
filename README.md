@@ -315,10 +315,11 @@ name pickers. Hiding them needs a small Apps Script release: return first name a
 carries a valid member key, and have the page send the key when signed in. That release needs its own approval.
 Disco profile links carry only Disco's profile id; the profile itself opens only for Hub members signed in to Disco.
 
-**Known limitation (public files):** GitHub Pages serves every file in this repository, so names in its tests and code
-comments are public too. The test fixtures still use about 170 real surnames (written before this release; the new
-tests use made-up ones), and two Apps Script comments name a Specialist. Smallest fix: one commit that swaps those
-surnames for made-up ones, with the two `apps-script` comments changed in the next Apps Script release.
+**Public files (Dec 7, 2026):** GitHub Pages serves every file in this repository, tests included. Test fixtures and
+code comments use made-up surnames now (first names stay, because the tests match them to the Squad list in
+`content.js`); a test that guards the Squad Cup data against real surnames keeps them only as hashes. Two Apps Script
+comments change with the next Apps Script release. Earlier versions of these files are still in the Git history:
+removing them there would mean rewriting history, which needs its own approval. Keep real names out of new tests.
 
 ### Release record (Dec 7, 2026)
 

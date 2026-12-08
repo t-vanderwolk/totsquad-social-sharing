@@ -358,11 +358,11 @@ assert.match(t6.post({ action: 'account-login', name: 'Kristin Smith', password:
   r = setup('Ana Lopez', ''); assert.equal(r.ok, true); assert.equal(r.claimed, '');
   assert.deepEqual(t8.get({ action: 'claimed' }).claimed.sort(), ['Kristin', 'Melissa']);
   // Accounts made before claiming existed: a coordinator links them, or they're linked on their next sign-in.
-  vm.runInContext(`(() => { const sh = accountsSheet(); ['Taylor Vanderwolk', 'Lora Bell'].forEach((n, i) => { const salt = 'salt' + i; writeRow(sh, ACCOUNT_COLS, { id: 'aold000000000' + i, name: n, salt: salt, hash: pwHash('old-pass-12' + i, salt), tokens: '' }, 0); }); })()`, t8.ctx);
+  vm.runInContext(`(() => { const sh = accountsSheet(); ['Taylor Vanbrook', 'Lora Bell'].forEach((n, i) => { const salt = 'salt' + i; writeRow(sh, ACCOUNT_COLS, { id: 'aold000000000' + i, name: n, salt: salt, hash: pwHash('old-pass-12' + i, salt), tokens: '' }, 0); }); })()`, t8.ctx);
   t8.post({ action: 'admin-seed', ...ck, members: [{ name: 'Taylor' }] });
-  assert.match(t8.post({ action: 'admin-account', ...ck, name: 'Taylor Vanderwolk', op: 'claim', claim: 'Kristin' }).error, /doesn’t start with Kristin/);
-  r = t8.post({ action: 'admin-account', ...ck, name: 'Taylor Vanderwolk', op: 'claim', claim: 'Taylor' }); assert.equal(r.ok, true);
-  assert.equal(r.accounts.find(a => a.name === 'Taylor Vanderwolk').claimed, 'Taylor'); assert.ok(r.members.some(m => m.name === 'Taylor Vanderwolk')); assert.equal(r.members.some(m => m.name === 'Taylor'), false);
+  assert.match(t8.post({ action: 'admin-account', ...ck, name: 'Taylor Vanbrook', op: 'claim', claim: 'Kristin' }).error, /doesn’t start with Kristin/);
+  r = t8.post({ action: 'admin-account', ...ck, name: 'Taylor Vanbrook', op: 'claim', claim: 'Taylor' }); assert.equal(r.ok, true);
+  assert.equal(r.accounts.find(a => a.name === 'Taylor Vanbrook').claimed, 'Taylor'); assert.ok(r.members.some(m => m.name === 'Taylor Vanbrook')); assert.equal(r.members.some(m => m.name === 'Taylor'), false);
   r = t8.post({ action: 'account-login', name: 'Lora Bell', password: 'old-pass-121' }); assert.equal(r.ok, true); assert.equal(r.claimed, 'Lora'); // Lora is on the roster, so she's linked
   assert.ok(t8.post({ action: 'admin-data', ...ck }).members.some(m => m.name === 'Lora Bell'));
   // Approved applicants: on the roster by their full name, they claim it the same way with the creator password.
@@ -493,7 +493,7 @@ console.log('PASS: Creators Club 2.0 backend workflows');
   vm.runInContext('brollRefresh()', t.ctx); asked.length = 0;
   // Signed in: Taylor's and Sarah's approved folders, Sarah's two videos (not her text file), no review folders.
   t.post({ action: 'admin-seed', key, coordKey: 'Coord-123', coordName: 'Sarah', members: [{ name: 'Sarah' }] });
-  const sk = t.post({ action: 'account-setup', agreed: true, key: 'shared-test-pass', name: 'Sarah Stewart', claim: 'Sarah', password: 'stroller-fold-9' }).key;
+  const sk = t.post({ action: 'account-setup', agreed: true, key: 'shared-test-pass', name: 'Sarah Stanhope', claim: 'Sarah', password: 'stroller-fold-9' }).key;
   let r = t.get({ action: 'broll-library', key: sk });
   assert.equal(r.ok, true); assert.deepEqual(r.folders.map(f => f.name), ['Sarah', 'Taylor']);
   assert.ok(!JSON.stringify(r).includes('pending')); assert.ok(!asked.includes(REVIEW) && !asked.includes('stray-review'));
@@ -689,13 +689,13 @@ console.log('PASS: casting calls for photos, videos or both');
   const t = boot(), ck = { key: 'Coord-123', coordKey: 'Coord-123', coordName: 'Taylor' };
   t.post({ action: 'admin-seed', ...ck, members: [{ name: 'Victoria' }, { name: 'Kristin' }, { name: 'Sarah' }] });
   const acct = (name, claim) => t.post({ action: 'account-setup', agreed: true, key: 'shared-test-pass', name, claim, password: 'squad-pass-1' }).key;
-  const vic = acct('Victoria Mattson', 'Victoria'), kris = acct('Kristin Jenkins', 'Kristin'), sar = acct('Sarah Stewart', 'Sarah'), pat = acct('Pat Other', '');
+  const vic = acct('Victoria Marlow', 'Victoria'), kris = acct('Kristin Jessop', 'Kristin'), sar = acct('Sarah Stanhope', 'Sarah'), pat = acct('Pat Other', '');
   const props = () => t.ctx.PropertiesService.getScriptProperties();
   const D = (action, who, extra) => t.post({ action, ...(typeof who === 'string' ? { key: who } : who), ...extra });
   const list = (ideaId, who = kris, cursor) => D('discussion-list', who, { ideaId, cursor });
   // Victoria's idea, with two older "Built on by the Squad" notes and Kristin as lead (as stored before this change).
   let r = t.post({ action: 'idea-save', key: vic, idea: { title: 'The Baby Specialist Games', summary: 'Everyone films the three-finger salute.', concept: 'A games-style opener.' } });
-  const gid = r.idea.id; assert.deepEqual(r.idea.credit, ['Victoria Mattson']);
+  const gid = r.idea.id; assert.deepEqual(r.idea.credit, ['Victoria Marlow']);
   const builds = [{ name: 'Kristin', note: 'Start with car seats.', date: '2026-11-20T18:00:00.000Z', lead: true }, { name: 'Taylor', note: 'Make it a two-parter.', date: '2026-11-21T18:00:00.000Z', lead: false }];
   vm.runInContext(`(() => { const f = ideaRowAt(${JSON.stringify(gid)}), i = readIdeas().find(x => x.id === ${JSON.stringify(gid)}); i.buildOns = ${JSON.stringify(builds)}; i.lead = 'Kristin'; f.sheet.getRange(f.at + 1, 1, 1, IDEA_COLUMNS.length).setValues([ideaRow(i, 'Imported')]); })()`, t.ctx);
   const idea = () => t.get({ action: 'ideas', key: kris }).ideas.find(i => i.id === gid);
@@ -710,7 +710,7 @@ console.log('PASS: casting calls for photos, videos or both');
   assert.equal(t.get({ action: 'ideas', key: kris }).counts[gid], 2);
   // Victoria starts a discussion. The author comes from the sign-in, never from a sent name.
   r = D('discussion-add', vic, { ideaId: gid, body: 'What if everyone filmed themselves doing the Hunger Games three-finger salute?', name: 'Somebody Else', requestId: 'req-v1' });
-  assert.equal(r.ok, true); const v1 = r.comment.id; assert.equal(r.comment.name, 'Victoria Mattson'); assert.equal(r.comment.mine, true); assert.match(v1, /^c-/);
+  assert.equal(r.ok, true); const v1 = r.comment.id; assert.equal(r.comment.name, 'Victoria Marlow'); assert.equal(r.comment.mine, true); assert.match(v1, /^c-/);
   // The first write copied the build-ons into the new sheet, once.
   const sheetId = props().getProperty('DISCUSSIONS_SHEET_ID'); assert.ok(sheetId);
   const rows = () => t.g.books.get(sheetId).getSheets()[0].rows.slice(1).filter(x => x[0]);
@@ -723,7 +723,7 @@ console.log('PASS: casting calls for photos, videos or both');
   r = D('discussion-add', kris, { ideaId: gid, parentId: v1, body: 'I’d love to help edit the finale!', requestId: 'req-k1' }); const k1 = r.comment.id;
   r = D('discussion-add', sar, { ideaId: gid, parentId: kristinOld, body: 'Car seats first, yes.', requestId: 'req-s2' }); assert.equal(r.ok, true); const s2 = r.comment.id;
   r = list(gid);
-  assert.deepEqual(r.comments.map(c => [c.name, c.parentId]), [['Victoria Mattson', ''], ['Taylor', v1], ['Sarah Stewart', t1], ['Kristin Jenkins', v1], ['Taylor', ''], ['Kristin', ''], ['Sarah Stewart', kristinOld]]); // threads newest first, replies in order
+  assert.deepEqual(r.comments.map(c => [c.name, c.parentId]), [['Victoria Marlow', ''], ['Taylor', v1], ['Sarah Stanhope', t1], ['Kristin Jessop', v1], ['Taylor', ''], ['Kristin', ''], ['Sarah Stanhope', kristinOld]]); // threads newest first, replies in order
   assert.equal(r.total, 7); assert.equal(r.threads, 3); assert.equal(r.next, null); assert.equal(r.moderator, false); assert.equal(list(gid, ck).moderator, true);
   assert.ok(!JSON.stringify(r).includes('acct:')); // account references stay in the sheet
   // A double tap (same request) posts once; two different posts both land with their own IDs.
@@ -756,7 +756,7 @@ console.log('PASS: casting calls for photos, videos or both');
   assert.match(D('discussion-delete', kris, { id: b }).error, /wasn’t found/);
   assert.ok(rows().some(x => x[0] === v1 && x[5])); // the text is kept in the sheet (soft delete) for coordinators
   // The idea itself: build-ons untouched, lead untouched by comments, credit still Victoria. Older pages' idea-build posts a comment only.
-  assert.deepEqual(idea().buildOns, builds); assert.equal(idea().lead, 'Kristin'); assert.deepEqual(idea().credit, ['Victoria Mattson']);
+  assert.deepEqual(idea().buildOns, builds); assert.equal(idea().lead, 'Kristin'); assert.deepEqual(idea().credit, ['Victoria Marlow']);
   assert.equal(t.post({ action: 'idea-build', key: pat, id: gid, note: 'From an older page', lead: true }).ok, true);
   assert.equal(idea().lead, 'Kristin'); assert.ok(list(gid).comments.some(c => c.name === 'Pat Other' && c.body === 'From an older page'));
   assert.equal(t.get({ action: 'ideas', key: kris }).counts[gid], list(gid).total);
@@ -766,8 +766,8 @@ console.log('PASS: casting calls for photos, videos or both');
   r = list(other, kris, 20); assert.deepEqual(r.comments.map(c => c.body), ['Thought 3', 'Thought 2', 'Thought 1', 'Thought 0']); assert.equal(r.next, null);
   // Leading is on purpose (idea-lead): a co-lead joins, credit stays.
   assert.match(t.post({ action: 'idea-lead', ...ck, id: gid }).error, /own name/); // the coordinator code alone isn't a person
-  r = t.post({ action: 'idea-lead', key: sar, id: gid }); assert.equal(r.idea.lead, 'Kristin & Sarah Stewart'); assert.deepEqual(r.idea.credit, ['Victoria Mattson']);
-  assert.equal(t.post({ action: 'idea-lead', key: sar, id: gid }).idea.lead, 'Kristin & Sarah Stewart');
+  r = t.post({ action: 'idea-lead', key: sar, id: gid }); assert.equal(r.idea.lead, 'Kristin & Sarah Stanhope'); assert.deepEqual(r.idea.credit, ['Victoria Marlow']);
+  assert.equal(t.post({ action: 'idea-lead', key: sar, id: gid }).idea.lead, 'Kristin & Sarah Stanhope');
   // Production Discussion link: leads and credited creators set it; it must be a Tot Squad Disco link; the original concept stays.
   const thread = 'https://tot-squad-hub.disco.co/channel/Q2hhdENoYW5uZWw6MjM0ODYw?streamMsgId=d89d6b38-2e77-4168-a108-bb1dfdfdc809-cMgYmo_3';
   r = t.post({ action: 'idea-save', key: sar, idea: { id: gid, discussionUrl: thread, summary: 'Rewritten by the lead', concept: 'Two-part games series.' } });
@@ -783,8 +783,8 @@ console.log('PASS: casting calls for photos, videos or both');
   assert.equal(r.ok, true); assert.equal(idea().stage, 'casting'); assert.equal(idea().discussionUrl, thread);
   assert.equal(t.post({ action: 'idea-save', ...ck, idea: { id: gid, stage: 'filming' } }).ok, true); assert.equal(idea().discussionUrl, thread);
   assert.equal(t.post({ action: 'idea-save', key: sar, idea: { id: gid, stage: 'published', reelUrl: 'https://www.instagram.com/reel/DfOPl81NP3Q/' } }).ok, true);
-  assert.deepEqual([idea().stage, idea().reelUrl, idea().discussionUrl, idea().lead], ['published', 'https://www.instagram.com/reel/DfOPl81NP3Q/', thread, 'Kristin & Sarah Stewart']);
-  assert.equal(list(gid).total > 0, true); assert.deepEqual(idea().credit, ['Victoria Mattson']); // history and credit kept after publishing
+  assert.deepEqual([idea().stage, idea().reelUrl, idea().discussionUrl, idea().lead], ['published', 'https://www.instagram.com/reel/DfOPl81NP3Q/', thread, 'Kristin & Sarah Stanhope']);
+  assert.equal(list(gid).total > 0, true); assert.deepEqual(idea().credit, ['Victoria Marlow']); // history and credit kept after publishing
   assert.equal(t.post({ action: 'idea-save', key: sar, idea: { id: gid, discussionUrl: '' } }).ok, true); assert.equal(idea().discussionUrl, ''); // clearing is allowed
   // Public casting stays open to non-members: a public call still takes a video with no sign-in once approved.
   const callId = t.get({ action: 'casting', key: sar }).calls.find(c => c.ideaId === gid).id;
@@ -840,13 +840,13 @@ function photoDrive(t) {
   const P = setup.folder, book = t.g.SpreadsheetApp.openById(setup.sheet);
   assert.deepEqual(book.getSheets().map(s => s.getName()), ['Photos', 'Manifest staging']);
   const sha = c => c.repeat(64);
-  d.add('fA', '001-Sydney-Proctor.jpg', P, { size: 500, sha: sha('a') });
-  d.add('fB', '005-Sydney-Proctor.jpg', P, { size: 600, sha: sha('b') });
+  d.add('fA', '001-Sydney-Prewitt.jpg', P, { size: 500, sha: sha('a') });
+  d.add('fB', '005-Sydney-Prewitt.jpg', P, { size: 600, sha: sha('b') });
   d.add('sq', 'squad-cup', P, { folder: true }); // a subfolder inside Photo Bucket is read too
-  d.add('fC', '004-Kaylee-Koll.jpg', 'sq', { size: 700, sha: sha('c') });
-  d.add('fD', '075-Sydney-Proctor.jpg', 'sq', { size: 500, sha: sha('a') }); // same bytes as 001: a duplicate in the archive
-  d.add('fF', '066-Karina Serrano copy.jpg', P, { size: 800, sha: sha('f') }); // renamed in Drive: found by its fingerprint
-  d.add('fG', '090-Tré-Moment.jpg'.normalize('NFD'), P, { size: 900, sha: sha('9') }); // Mac-style name, different bytes from the manifest
+  d.add('fC', '004-Kaylee-Kestrel.jpg', 'sq', { size: 700, sha: sha('c') });
+  d.add('fD', '075-Sydney-Prewitt.jpg', 'sq', { size: 500, sha: sha('a') }); // same bytes as 001: a duplicate in the archive
+  d.add('fF', '066-Karina Sorrell copy.jpg', P, { size: 800, sha: sha('f') }); // renamed in Drive: found by its fingerprint
+  d.add('fG', '090-Tré-Mossley.jpg'.normalize('NFD'), P, { size: 900, sha: sha('9') }); // Mac-style name, different bytes from the manifest
   d.add('fN', 'notes.pdf', P, { mime: 'application/pdf' }); // not an image: ignored
   // A member opens the gallery before the manifest is in: images are indexed as Pending rows. Nothing is shown.
   assert.deepEqual(t.get({ action: 'photo-library', key: lora }).photos, []);
@@ -859,21 +859,21 @@ function photoDrive(t) {
   const cols = ['photoId', 'fileName', 'uploader', 'caption', 'captionOriginal', 'sourceChannel', 'sourceUrl', 'postId', 'postedDate', 'region', 'category', 'confidence', 'categoryReason', 'categoryHint', 'sha256', 'bytes', 'width', 'height', 'duplicateOf', 'reviewStatus', 'reviewFlags', 'excludeReason'];
   const mrow = o => cols.map(c => o[c] ?? '');
   const staged = [
-    { photoId: 'sc-aaaaaaaaaaaa', fileName: '001-Sydney-Proctor.jpg', uploader: 'Sydney Proctor', caption: '=Things in my purse', postedDate: new Date('2026-11-28T12:00:00Z'), region: 'Western Wanderers', category: 'Welcome Hours', confidence: 'high', sha256: sha('a'), bytes: 500, reviewStatus: 'ready-for-review' },
-    { photoId: 'sc-bbbbbbbbbbbb', fileName: '005-Sydney-Proctor.jpg', uploader: 'Sydney Proctor', confidence: 'none', categoryHint: 'Scavenger Hunts', sha256: sha('b'), bytes: 600, reviewStatus: 'needs-review', reviewFlags: 'people-visible' },
-    { photoId: 'sc-cccccccccccc', fileName: '004-Kaylee-Koll.jpg', uploader: 'Kaylee Koll', sha256: sha('c'), bytes: 700, reviewStatus: 'excluded', excludeReason: 'Product listing image (Babylist)' },
-    { photoId: 'sc-dddddddddddd', fileName: '075-Sydney-Proctor.jpg', uploader: 'Sydney Proctor', sha256: sha('a'), bytes: 500, reviewStatus: 'duplicate', duplicateOf: '005-Sydney-Proctor.jpg' },
+    { photoId: 'sc-aaaaaaaaaaaa', fileName: '001-Sydney-Prewitt.jpg', uploader: 'Sydney Prewitt', caption: '=Things in my purse', postedDate: new Date('2026-11-28T12:00:00Z'), region: 'Western Wanderers', category: 'Welcome Hours', confidence: 'high', sha256: sha('a'), bytes: 500, reviewStatus: 'ready-for-review' },
+    { photoId: 'sc-bbbbbbbbbbbb', fileName: '005-Sydney-Prewitt.jpg', uploader: 'Sydney Prewitt', confidence: 'none', categoryHint: 'Scavenger Hunts', sha256: sha('b'), bytes: 600, reviewStatus: 'needs-review', reviewFlags: 'people-visible' },
+    { photoId: 'sc-cccccccccccc', fileName: '004-Kaylee-Kestrel.jpg', uploader: 'Kaylee Kestrel', sha256: sha('c'), bytes: 700, reviewStatus: 'excluded', excludeReason: 'Product listing image (Babylist)' },
+    { photoId: 'sc-dddddddddddd', fileName: '075-Sydney-Prewitt.jpg', uploader: 'Sydney Prewitt', sha256: sha('a'), bytes: 500, reviewStatus: 'duplicate', duplicateOf: '005-Sydney-Prewitt.jpg' },
     { photoId: '', fileName: '', uploader: 'Kathryn Thomas', reviewStatus: 'missing' },
-    { photoId: 'sc-ffffffffffff', fileName: '066-Karina-Serrano.jpg', uploader: 'Karina Serrano', category: 'Squad Cup', confidence: 'medium', sha256: sha('f'), bytes: 800, reviewStatus: 'needs-review' },
-    { photoId: 'sc-999999999999', fileName: '090-Tré-Moment.jpg', uploader: 'Tré Moment', category: 'Scavenger Hunts', confidence: 'high', sha256: sha('e'), bytes: 900, reviewStatus: 'ready-for-review' },
-    { photoId: 'sc-121212121212', fileName: '012-Karina-Serrano.jpg', uploader: 'Karina Serrano', sha256: sha('1'), bytes: 1, reviewStatus: 'needs-review' }];
+    { photoId: 'sc-ffffffffffff', fileName: '066-Karina-Sorrell.jpg', uploader: 'Karina Sorrell', category: 'Squad Cup', confidence: 'medium', sha256: sha('f'), bytes: 800, reviewStatus: 'needs-review' },
+    { photoId: 'sc-999999999999', fileName: '090-Tré-Mossley.jpg', uploader: 'Tré Mossley', category: 'Scavenger Hunts', confidence: 'high', sha256: sha('e'), bytes: 900, reviewStatus: 'ready-for-review' },
+    { photoId: 'sc-121212121212', fileName: '012-Karina-Sorrell.jpg', uploader: 'Karina Sorrell', sha256: sha('1'), bytes: 1, reviewStatus: 'needs-review' }];
   const staging = book.getSheetByName('Manifest staging'); [cols, ...staged.map(mrow)].forEach(r => staging.appendRow(r));
   let r = run('importPhotoManifest()');
-  assert.deepEqual([r.added, r.kept, r.tookOverDriveRows, r.mergedIntoEditedRows, r.notInDrive, r.hashMismatch], [7, 0, 4, 1, 2, ['090-Tré-Moment.jpg']]);
+  assert.deepEqual([r.added, r.kept, r.tookOverDriveRows, r.mergedIntoEditedRows, r.notInDrive, r.hashMismatch], [7, 0, 4, 1, 2, ['090-Tré-Mossley.jpg']]);
   assert.deepEqual(d.log.writes, []); assert.equal(d.log.uploads.length, 0); // an import never moves, uploads or copies a file
   // Drive rows became their manifest rows (same file, same row); the edited one kept its note and gained the manifest's details.
   assert.deepEqual(['fA', 'fB', 'fC', 'fD', 'fF'].map(f => byFile(f).photoId), ['sc-aaaaaaaaaaaa', 'sc-bbbbbbbbbbbb', 'sc-cccccccccccc', 'sc-dddddddddddd', 'sc-ffffffffffff']);
-  assert.deepEqual([row('sc-bbbbbbbbbbbb').reviewNote, row('sc-bbbbbbbbbbbb').flags, row('sc-bbbbbbbbbbbb').uploader, row('sc-bbbbbbbbbbbb').source], ['Check faces', 'people-visible', 'Sydney Proctor', 'Squad Cup archive']);
+  assert.deepEqual([row('sc-bbbbbbbbbbbb').reviewNote, row('sc-bbbbbbbbbbbb').flags, row('sc-bbbbbbbbbbbb').uploader, row('sc-bbbbbbbbbbbb').source], ['Check faces', 'people-visible', 'Sydney Prewitt', 'Squad Cup archive']);
   assert.equal(rows().length, 8); // 6 images + 2 manifest photos not in Drive yet
   assert.match(byFile('fG').photoId, /^dr-/); assert.equal(row('sc-999999999999').driveFileId, ''); // same name, different bytes: never linked by name alone
   const ids = rows().map(x => x.driveFileId).filter(Boolean); assert.equal(new Set(ids).size, ids.length);
@@ -885,12 +885,12 @@ function photoDrive(t) {
   put('sc-aaaaaaaaaaaa', 'caption', 'Things in my purse for Welcome Hours'); const n = rows().length;
   r = run('importPhotoManifest()'); assert.deepEqual([r.added, r.kept], [0, 7]); assert.equal(row('sc-bbbbbbbbbbbb').reviewNote, 'Check faces'); assert.equal(rows().length, n); assert.equal(row('sc-aaaaaaaaaaaa').caption, 'Things in my purse for Welcome Hours');
   // The missing file arrives later: indexed to its manifest row automatically, no new row.
-  d.add('fM', '012-Karina-Serrano.jpg', 'sq', { size: 1, sha: sha('1') }); run('photoRefresh()'); t.get({ action: 'photo-library', key: lora });
+  d.add('fM', '012-Karina-Sorrell.jpg', 'sq', { size: 1, sha: sha('1') }); run('photoRefresh()'); t.get({ action: 'photo-library', key: lora });
   assert.equal(row('sc-121212121212').driveFileId, 'fM'); assert.equal(rows().length, n);
   // Visibility is the sheet's Gallery column alone. Approved without a category isn't shown.
   put('sc-aaaaaaaaaaaa', 'gallery', 'Approved'); put('sc-ffffffffffff', 'gallery', 'Approved'); run('photoRefresh()');
   let lib = t.get({ action: 'photo-library', key: lora });
-  assert.deepEqual(lib.photos, [{ id: 'sc-aaaaaaaaaaaa', category: 'welcome-hours', caption: 'Things in my purse for Welcome Hours', by: 'Sydney Proctor', region: 'Western Wanderers', date: '2026-11-28', usage: 'community-archive', w: 0, h: 0 }]);
+  assert.deepEqual(lib.photos, [{ id: 'sc-aaaaaaaaaaaa', category: 'welcome-hours', caption: 'Things in my purse for Welcome Hours', by: 'Sydney Prewitt', region: 'Western Wanderers', date: '2026-11-28', usage: 'community-archive', w: 0, h: 0 }]);
   for (const leak of ['fA', 'drive.google', 'googleapis', '001-Sydney', 'people-visible', 'Rights', P]) assert.ok(!JSON.stringify(lib).includes(leak), leak);
   assert.equal(t.post({ action: 'admin-photos', key: lora, coordKey: 'nope' }).coordLocked, true);
   r = t.post({ action: 'admin-photos', ...coordK }); assert.deepEqual([r.ok, r.approved, r.needsCategory], [true, 2, 1]);
@@ -898,7 +898,7 @@ function photoDrive(t) {
   for (const k of [undefined, '', 'shared-test-pass', 'acct.fake.key']) {
     const pub = t.get({ action: 'photo-library', key: k }); assert.equal(pub.public, true, String(k));
     assert.deepEqual(pub.photos.map(p => [p.id, p.by, p.usage]), [['sc-aaaaaaaaaaaa', 'Sydney P.', 'community-archive']]);
-    for (const leak of ['fA', 'drive.google', 'Sydney Proctor', '001-Sydney', 'people-visible']) assert.ok(!JSON.stringify(pub).includes(leak), leak);
+    for (const leak of ['fA', 'drive.google', 'Sydney Prewitt', '001-Sydney', 'people-visible']) assert.ok(!JSON.stringify(pub).includes(leak), leak);
   }
   assert.equal(lib.public, undefined); // members get full names
   assert.deepEqual(Object.keys(t.get({ action: 'photo-thumbs', ids: 'sc-aaaaaaaaaaaa,sc-cccccccccccc' }).thumbs), ['sc-aaaaaaaaaaaa']); // still approved only
@@ -925,7 +925,7 @@ function photoDrive(t) {
   put('sc-aaaaaaaaaaaa', 'gallery', 'Declined'); run('photoRefresh()'); assert.equal(t.get({ action: 'photo-library', key: lora }).total, 0);
   put('sc-aaaaaaaaaaaa', 'gallery', 'Approved'); run('photoRefresh()'); assert.equal(t.get({ action: 'photo-library', key: lora }).total, 1);
   d.files.delete('fA'); run('photoRefresh()'); assert.equal(t.get({ action: 'photo-library', key: lora }).total, 0); // file gone from the folder: not shown
-  d.add('fA', '001-Sydney-Proctor.jpg', P, { size: 500, sha: sha('a') }); run('photoRefresh()');
+  d.add('fA', '001-Sydney-Prewitt.jpg', P, { size: 500, sha: sha('a') }); run('photoRefresh()');
   // Submissions: any specialist, no password, both permission boxes, five categories only, photos only, 25 MB.
   const sub = { action: 'photo-start', name: 'Pat Rivera', agreed: true, consent: true, category: 'behind-the-scenes', caption: 'Our new display', fileName: 'IMG_1.jpg', type: 'image/jpeg', size: 2e6 };
   assert.match(t.post({ ...sub, consent: false }).error, /both permission boxes/); assert.match(t.post({ ...sub, agreed: undefined }).error, /both permission boxes/);
@@ -948,7 +948,7 @@ function photoDrive(t) {
   assert.deepEqual(['sc-bbbbbbbbbbbb', 'sc-121212121212'].map(id => [row(id).gallery, row(id).category, row(id).usage, row(id).reviewNote, row(id).flags]),
     [['Approved', 'Uncategorized', 'Community archive only', 'Squad Cup archive: approved for the gallery at launch, Dec 1, 2026', 'people-visible'], ['Approved', 'Uncategorized', 'Community archive only', 'Squad Cup archive: approved for the gallery at launch, Dec 1, 2026', '']]);
   assert.deepEqual(['sc-cccccccccccc', 'sc-dddddddddddd', 'sc-999999999999', 'sc-ffffffffffff'].map(id => row(id).gallery), ['Excluded', 'Duplicate', 'Declined', 'Approved']);
-  assert.equal(row('sc-bbbbbbbbbbbb').uploader, 'Sydney Proctor'); assert.equal(row('sc-bbbbbbbbbbbb').source, 'Squad Cup archive'); // contributor and source kept
+  assert.equal(row('sc-bbbbbbbbbbbb').uploader, 'Sydney Prewitt'); assert.equal(row('sc-bbbbbbbbbbbb').source, 'Squad Cup archive'); // contributor and source kept
   assert.deepEqual(rows().filter(x => !/^sc-/.test(x.photoId)).map(x => x.gallery + x.category), others); // submissions and other files untouched
   lib = t.get({ action: 'photo-library', key: lora });
   assert.deepEqual(lib.photos.map(p => [p.id, p.category, p.usage]).sort(), [['sc-121212121212', 'uncategorized', 'community-archive'], ['sc-aaaaaaaaaaaa', 'welcome-hours', 'community-archive'], ['sc-bbbbbbbbbbbb', 'uncategorized', 'community-archive'], [pid, 'behind-the-scenes', 'community-archive']].sort());
@@ -995,7 +995,7 @@ function photoDrive(t) {
   assert.deepEqual([1, 2, 0, 3].map(i => pubBy(was[i])), ['Sarah Gard.', 'Sarah Garz.', 'Kesha J.', 'Sarah G.']); // the photo Sarah Gale shared keeps "Sarah G."
   assert.ok(!JSON.stringify(t.get({ action: 'photo-library' })).match(/Gardner|Garza|Jones|Gale/)); // never a whole last name
   assert.deepEqual([1, 2, 0].map(i => t.get({ action: 'photo-library', key: lora }).photos.find(p => p.id === was[i]).by), ['Sarah Gardner', 'Sarah De La Garza', 'Kesha Jones']); // members: full names
-  assert.deepEqual(run(`[portraitShortNames([{ portrait: true, by: 'Amy McDowell' }, { portrait: true, by: 'Amy Miner-Fletcher' }, { portrait: true, by: 'Amy Mitchell-Walsh' }, { portrait: true, by: 'Jo Lee' }, { portrait: true, by: 'Jo Lee' }])]`)[0], { 'Amy McDowell': 'Amy McD.', 'Amy Miner-Fletcher': 'Amy Min.', 'Amy Mitchell-Walsh': 'Amy Mit.' }); // same full name twice: both stay "Jo L."
+  assert.deepEqual(run(`[portraitShortNames([{ portrait: true, by: 'Amy McDonagh' }, { portrait: true, by: 'Amy Miner-Fletcher' }, { portrait: true, by: 'Amy Mitchell-Walsh' }, { portrait: true, by: 'Jo Lee' }, { portrait: true, by: 'Jo Lee' }])]`)[0], { 'Amy McDonagh': 'Amy McD.', 'Amy Miner-Fletcher': 'Amy Min.', 'Amy Mitchell-Walsh': 'Amy Mit.' }); // same full name twice: both stay "Jo L."
   // Submissions still can't pick Uncategorized: the five categories only.
   assert.match(t.post({ ...sub, category: 'uncategorized' }).error, /category/);
   assert.deepEqual(d.log.writes, []); // nothing in this whole flow changed a Drive file
@@ -1010,41 +1010,41 @@ console.log('PASS: Photo Bucket: one folder, sheet-controlled, open to the Squad
 {
   const t = boot(), shared = 'shared-test-pass', sent = [];
   t.ctx.UrlFetchApp = { fetch: (url, opts) => { const p = JSON.parse(opts.payload); sent.push(p); t.g.made.push(p.parents[0]); return { getHeaders: () => ({ Location: 'https://upload.example/x' }), getResponseCode: () => 200 }; } };
-  t.post({ action: 'admin-seed', ...coord, members: [{ name: 'Kristin Jenkins' }, { name: 'Victoria Mattson' }, { name: 'Summer Roger' }, { name: 'Sarah Stewart' }, { name: 'Sarah Lee' }, { name: 'Atiba' }] });
-  const victoria = t.post({ action: 'account-setup', agreed: true, key: shared, name: 'Victoria Mattson', password: 'tulip-stroller-4' }); assert.equal(victoria.ok, true);
+  t.post({ action: 'admin-seed', ...coord, members: [{ name: 'Kristin Jessop' }, { name: 'Victoria Marlow' }, { name: 'Summer Rowell' }, { name: 'Sarah Stanhope' }, { name: 'Sarah Lee' }, { name: 'Atiba' }] });
+  const victoria = t.post({ action: 'account-setup', agreed: true, key: shared, name: 'Victoria Marlow', password: 'tulip-stroller-4' }); assert.equal(victoria.ok, true);
   const send = (body, who) => { const r = t.post({ type: 'video/mp4', size: 10, fileName: 'clip.mov', ...body, ...(who ? { key: who } : {}) }); assert.equal(r.ok, true, JSON.stringify(r)); const p = sent.at(-1); return { folder: t.g.made.at(-1).split('/').pop(), desc: p.description, props: p.appProperties }; };
   const out = n => send({ action: 'broll-start', agreed: true, name: n });
   // Signed out: a clear roster match uses the roster's spelling; the file says what was typed.
-  let u = out('  kristin   JENKINS '); assert.equal(u.folder, 'Kristin Jenkins'); assert.match(u.desc, /^B-roll from Kristin Jenkins \(typed as “kristin JENKINS”\)/);
-  assert.deepEqual({ ...u.props }, { contributor: 'Kristin Jenkins', contributorId: '', attribution: 'self-reported' });
-  u = out('Summer'); assert.equal(u.folder, 'Summer Roger'); // the only Summer on the roster
+  let u = out('  kristin   JESSOP '); assert.equal(u.folder, 'Kristin Jessop'); assert.match(u.desc, /^B-roll from Kristin Jessop \(typed as “kristin JESSOP”\)/);
+  assert.deepEqual({ ...u.props }, { contributor: 'Kristin Jessop', contributorId: '', attribution: 'self-reported' });
+  u = out('Summer'); assert.equal(u.folder, 'Summer Rowell'); // the only Summer on the roster
   u = out('Sarah'); assert.equal(u.folder, 'Sarah'); // two Sarahs: no guess
   u = out('atiba'); assert.equal(u.folder, 'Atiba'); // a first-name roster entry
-  u = out('Victoria Mattson'); assert.equal(u.props.contributorId, victoria.key.split('.')[1]); // a match with an account carries its ID
+  u = out('Victoria Marlow'); assert.equal(u.props.contributorId, victoria.key.split('.')[1]); // a match with an account carries its ID
   // Someone not on the roster keeps their name, and a different spelling reuses their folder instead of making a new one.
   const before = t.g.made.length; u = out('Pat Quinn'); assert.equal(u.folder, 'Pat Quinn');
   u = out('pat  quinn'); assert.equal(u.folder, 'Pat Quinn'); assert.equal(t.g.made.slice(before).filter(x => /Pat Quinn$/i.test(x)).length, 3); // created once (+2 uploads), not twice
   // An existing folder keeps its own name (nothing is renamed or merged).
-  const review = t.ctx.brollReviewFolder(); review.createFolder('kristin jenkins (old)'); review.createFolder('summer roger');
-  assert.equal(out('Summer Roger').folder, 'Summer Roger'); // exact folder wins over the loose one
-  const fresh = boot(); fresh.ctx.UrlFetchApp = t.ctx.UrlFetchApp; fresh.ctx.brollReviewFolder().createFolder('victoria mattson');
-  fresh.post({ action: 'admin-seed', ...coord, members: [{ name: 'Victoria Mattson' }] });
-  assert.equal(fresh.post({ action: 'broll-start', agreed: true, name: 'Victoria Mattson', type: 'video/mp4', size: 10, fileName: 'c.mov' }).ok, true);
-  assert.equal(t.g.made.at(-1), fresh.ctx.brollReviewFolder().getId() + '/victoria mattson'); // reused as it is
+  const review = t.ctx.brollReviewFolder(); review.createFolder('kristin jessop (old)'); review.createFolder('summer rowell');
+  assert.equal(out('Summer Rowell').folder, 'Summer Rowell'); // exact folder wins over the loose one
+  const fresh = boot(); fresh.ctx.UrlFetchApp = t.ctx.UrlFetchApp; fresh.ctx.brollReviewFolder().createFolder('victoria marlow');
+  fresh.post({ action: 'admin-seed', ...coord, members: [{ name: 'Victoria Marlow' }] });
+  assert.equal(fresh.post({ action: 'broll-start', agreed: true, name: 'Victoria Marlow', type: 'video/mp4', size: 10, fileName: 'c.mov' }).ok, true);
+  assert.equal(t.g.made.at(-1), fresh.ctx.brollReviewFolder().getId() + '/victoria marlow'); // reused as it is
   // Signed in: always the account, whatever name the page sent.
-  u = send({ action: 'start', dest: 'broll', name: 'Kristin Jenkins' }, victoria.key);
-  assert.equal(u.folder, 'Victoria Mattson'); assert.deepEqual({ ...u.props }, { contributor: 'Victoria Mattson', contributorId: victoria.key.split('.')[1], attribution: 'account' });
+  u = send({ action: 'start', dest: 'broll', name: 'Kristin Jessop' }, victoria.key);
+  assert.equal(u.folder, 'Victoria Marlow'); assert.deepEqual({ ...u.props }, { contributor: 'Victoria Marlow', contributorId: victoria.key.split('.')[1], attribution: 'account' });
   // Signed in, sending someone else's clips: whose they are and who sent them stay separate, and it's still self-reported.
   u = send({ action: 'broll-start', agreed: true, name: 'dana cruz', onBehalf: true }, victoria.key);
   assert.equal(u.folder, 'dana cruz'); // their folder, not the sender's
-  assert.match(u.desc, /^B-roll from dana cruz\. Sent by Victoria Mattson for dana cruz \(self-reported\) \(sent from the B-roll library page, not yet reviewed\)$/);
-  assert.deepEqual({ ...u.props }, { contributor: 'dana cruz', contributorId: '', attribution: 'self-reported', sentBy: 'Victoria Mattson' });
-  u = send({ action: 'broll-start', agreed: true, name: 'Summer', onBehalf: true }, victoria.key); assert.equal(u.folder, 'Summer Roger'); assert.match(u.desc, /Sent by Victoria Mattson for Summer Roger \(self-reported\)/);
+  assert.match(u.desc, /^B-roll from dana cruz\. Sent by Victoria Marlow for dana cruz \(self-reported\) \(sent from the B-roll library page, not yet reviewed\)$/);
+  assert.deepEqual({ ...u.props }, { contributor: 'dana cruz', contributorId: '', attribution: 'self-reported', sentBy: 'Victoria Marlow' });
+  u = send({ action: 'broll-start', agreed: true, name: 'Summer', onBehalf: true }, victoria.key); assert.equal(u.folder, 'Summer Rowell'); assert.match(u.desc, /Sent by Victoria Marlow for Summer Rowell \(self-reported\)/);
   assert.equal(t.post({ action: 'broll-start', name: 'Dana Cruz', onBehalf: true, type: 'video/mp4', size: 10, fileName: 'x.mov', key: victoria.key }).ok, false); // still needs the permission box
   u = send({ action: 'broll-start', agreed: true, name: 'Dana Cruz', onBehalf: true }); assert.equal(u.props.sentBy, undefined); assert.doesNotMatch(u.desc, /Sent by/); // no sign-in: nobody to name
   u = send({ action: 'broll-start', agreed: true, name: 'Dana Cruz', onBehalf: true }, 'acct.fakefakefake.notarealsecretnotarealsecret'); assert.equal(u.props.sentBy, undefined); // a made-up key names nobody
   // A coordinator uploads for someone: their pick is matched to the roster too.
-  u = send({ action: 'start', dest: 'broll', name: 'summer roger' }, key); assert.equal(u.folder, 'Summer Roger'); assert.equal(u.props.attribution, 'coordinator');
+  u = send({ action: 'start', dest: 'broll', name: 'summer rowell' }, key); assert.equal(u.folder, 'Summer Rowell'); assert.equal(u.props.attribution, 'coordinator');
   u = send({ action: 'start', dest: 'broll', name: 'New Person' }, key); assert.equal(u.folder, 'New Person');
 }
 console.log('PASS: Contributors: signed-in uploads are the account, typed names match the roster when clear, folders reused, nothing merged');
@@ -1053,47 +1053,47 @@ console.log('PASS: Contributors: signed-in uploads are the account, typed names 
 // One folder per person per call, named with the canonical full name; confirmed variations (CONTRIBUTOR_ALIASES, a
 // script property) resolve to it; folder lookup is locked; the file carries who it's from; public credits are short.
 {
-  const aliases = JSON.stringify({ 'Aly Gilles': 'Alyson Gilles', 'Taylor V.': 'Taylor Vanderwolk', 'Kristin DITL': 'Kristin Jenkins' });
+  const aliases = JSON.stringify({ 'Aly Gilmont': 'Alyson Gilmont', 'Taylor V.': 'Taylor Vanbrook', 'Kristin DITL': 'Kristin Jessop' });
   const t = boot({ MENTOR_PASSCODE: 'shared-test-pass', COORDINATOR_PASSCODE: 'Coord-123', CONTRIBUTOR_ALIASES: aliases }), shared = 'shared-test-pass', sent = [], locks = [];
   t.ctx.UrlFetchApp = { fetch: (url, opts) => { const p = JSON.parse(opts.payload); sent.push(p); t.g.made.push(p.parents[0]); return { getHeaders: () => ({ Location: 'https://upload.example/x' }), getResponseCode: () => 200 }; } };
-  t.post({ action: 'admin-seed', ...coord, members: [{ name: 'Kristin Jenkins' }, { name: 'Aly Gilles' }, { name: 'Sarah Stewart' }, { name: 'Sarah Lee' }, { name: 'Lindsay Betros' }] });
-  const aly = t.post({ action: 'account-setup', agreed: true, key: shared, name: 'Aly Gilles', password: 'rocking-chair-7' }); assert.equal(aly.ok, true);
-  const kristin = t.post({ action: 'account-setup', agreed: true, key: shared, name: 'Kristin Jenkins', password: 'sun-toy-catch-3' }); assert.equal(kristin.ok, true);
+  t.post({ action: 'admin-seed', ...coord, members: [{ name: 'Kristin Jessop' }, { name: 'Aly Gilmont' }, { name: 'Sarah Stanhope' }, { name: 'Sarah Lee' }, { name: 'Lindsay Bellamy' }] });
+  const aly = t.post({ action: 'account-setup', agreed: true, key: shared, name: 'Aly Gilmont', password: 'rocking-chair-7' }); assert.equal(aly.ok, true);
+  const kristin = t.post({ action: 'account-setup', agreed: true, key: shared, name: 'Kristin Jessop', password: 'sun-toy-catch-3' }); assert.equal(kristin.ok, true);
   const CALL = 'Tot Squad Round Up: Point & Answer', root = t.ctx.DriveApp.getFolderById('0ADqEscN50JTEUk9PVA');
   const kids = name => [...root.getFoldersByName(name).next().kids.keys()];
   const cast = (body, who) => { const r = t.post({ action: 'cast-start', project: CALL, agreed: true, type: 'video/mp4', size: 10, fileName: 'clip.mov', ...body, ...(who ? { key: who } : {}) }); assert.equal(r.ok, true, JSON.stringify(r)); const p = sent.at(-1); return { folder: t.g.made.at(-1).split('/').pop(), desc: p.description, props: p.appProperties }; };
   // Signed in: always the verified account, whatever name the page sent, with its account ID.
   let u = cast({ name: 'Somebody Else' }, kristin.key);
-  assert.equal(u.folder, 'Kristin Jenkins'); assert.deepEqual({ ...u.props }, { contributor: 'Kristin Jenkins', contributorId: kristin.key.split('.')[1], attribution: 'account' });
-  assert.equal(u.desc, 'Sent by Kristin Jenkins for ' + CALL + ' (casting call)');
+  assert.equal(u.folder, 'Kristin Jessop'); assert.deepEqual({ ...u.props }, { contributor: 'Kristin Jessop', contributorId: kristin.key.split('.')[1], attribution: 'account' });
+  assert.equal(u.desc, 'Sent by Kristin Jessop for ' + CALL + ' (casting call)');
   // A roster name that differs from the confirmed full name resolves to the canonical folder; the account and its ID don't change.
-  u = cast({ name: 'Aly Gilles' }, aly.key);
-  assert.equal(u.folder, 'Alyson Gilles'); assert.deepEqual({ ...u.props }, { contributor: 'Alyson Gilles', contributorId: aly.key.split('.')[1], attribution: 'account' });
-  assert.equal(t.post({ action: 'account-me', key: aly.key }).name, 'Aly Gilles'); // the account is untouched
+  u = cast({ name: 'Aly Gilmont' }, aly.key);
+  assert.equal(u.folder, 'Alyson Gilmont'); assert.deepEqual({ ...u.props }, { contributor: 'Alyson Gilmont', contributorId: aly.key.split('.')[1], attribution: 'account' });
+  assert.equal(t.post({ action: 'account-me', key: aly.key }).name, 'Aly Gilmont'); // the account is untouched
   // Signed out: the typed name, matched to the roster only when clear, and self-reported.
-  u = cast({ name: '  kristin   JENKINS ', contact: '@kj' }); assert.equal(u.folder, 'Kristin Jenkins');
-  assert.deepEqual({ ...u.props }, { contributor: 'Kristin Jenkins', contributorId: kristin.key.split('.')[1], attribution: 'self-reported' });
-  assert.equal(u.desc, 'Sent by Kristin Jenkins for ' + CALL + ' (casting call). Reach them at: \'@kj'); // the existing description, kept (text() guards a leading @)
-  u = cast({ name: 'aly' }); assert.equal(u.folder, 'Alyson Gilles'); // the only Aly on the roster, then her confirmed name
-  u = cast({ name: 'Taylor V.' }); assert.equal(u.folder, 'Taylor Vanderwolk'); assert.equal(u.props.contributor, 'Taylor Vanderwolk'); // a confirmed variation
+  u = cast({ name: '  kristin   JESSOP ', contact: '@kj' }); assert.equal(u.folder, 'Kristin Jessop');
+  assert.deepEqual({ ...u.props }, { contributor: 'Kristin Jessop', contributorId: kristin.key.split('.')[1], attribution: 'self-reported' });
+  assert.equal(u.desc, 'Sent by Kristin Jessop for ' + CALL + ' (casting call). Reach them at: \'@kj'); // the existing description, kept (text() guards a leading @)
+  u = cast({ name: 'aly' }); assert.equal(u.folder, 'Alyson Gilmont'); // the only Aly on the roster, then her confirmed name
+  u = cast({ name: 'Taylor V.' }); assert.equal(u.folder, 'Taylor Vanbrook'); assert.equal(u.props.contributor, 'Taylor Vanbrook'); // a confirmed variation
   u = cast({ name: 'Sarah' }); assert.equal(u.folder, 'Sarah'); // two Sarahs on the roster: no guess
   u = cast({ name: 'Aly Gill' }); assert.equal(u.folder, 'Aly Gill'); // similar is not the same: never combined
-  u = cast({ name: 'Alyson Gillespie' }); assert.equal(u.folder, 'Alyson Gillespie');
+  u = cast({ name: 'Alyson Gilmontez' }); assert.equal(u.folder, 'Alyson Gilmontez');
   // A coordinator sending for someone: matched the same way, marked as the coordinator's.
-  u = cast({ name: 'lindsay betros' }, 'Coord-123'); assert.equal(u.folder, 'Lindsay Betros'); assert.equal(u.props.attribution, 'coordinator');
+  u = cast({ name: 'lindsay bellamy' }, 'Coord-123'); assert.equal(u.folder, 'Lindsay Bellamy'); assert.equal(u.props.attribution, 'coordinator');
   // Every later submission, and every file of a multi-file send, reuses the person's one folder.
   const before = kids(CALL).length;
-  for (let i = 0; i < 3; i++) cast({ name: 'Kristin Jenkins', fileName: 'take-' + i + '.mov' });
-  cast({ name: 'KRISTIN jenkins' }, kristin.key); cast({ name: 'Kristin DITL' });
+  for (let i = 0; i < 3; i++) cast({ name: 'Kristin Jessop', fileName: 'take-' + i + '.mov' });
+  cast({ name: 'KRISTIN jessop' }, kristin.key); cast({ name: 'Kristin DITL' });
   assert.equal(kids(CALL).length, before); assert.equal(kids(CALL).filter(n => /kristin/i.test(n)).length, 1);
-  assert.deepEqual(kids(CALL).sort(), ['Aly Gill', 'Alyson Gilles', 'Alyson Gillespie', 'Kristin Jenkins', 'Lindsay Betros', 'Sarah', 'Taylor Vanderwolk']);
+  assert.deepEqual(kids(CALL).sort(), ['Aly Gill', 'Alyson Gilmont', 'Alyson Gilmontez', 'Kristin Jessop', 'Lindsay Bellamy', 'Sarah', 'Taylor Vanbrook']);
   // An existing folder whose name differs only by capitals or spacing is reused as it is, not renamed or doubled.
   const vibes = 'Let me pick your stroller based solely on vibes.';
   assert.equal(t.post({ action: 'call-save', key: kristin.key, call: { title: vibes, description: 'Pick a stroller.', instructions: 'Send photos or videos.', deadline: new Date(Date.now() + 9 * 864e5).toISOString().slice(0, 10), audience: 'network', media: 'both' } }).ok, true);
-  root.createFolder(vibes).createFolder('sarah  stewart');
-  const pics = ['a.jpg', 'b.heic', 'c.png'].map(f => cast({ name: 'Sarah Stewart', project: vibes, type: f.endsWith('heic') ? 'image/heic' : 'image/' + (f.endsWith('png') ? 'png' : 'jpeg'), fileName: f }, 'Coord-123'));
-  pics.push(cast({ name: 'Sarah Stewart', project: vibes, fileName: 'd.mov', type: 'video/quicktime' }, 'Coord-123')); // mixed media: same folder (a Creators Club call: a coordinator sends)
-  assert.ok(pics.every(x => x.folder === 'sarah  stewart'), JSON.stringify(pics.map(x => x.folder))); assert.deepEqual(kids(vibes), ['sarah  stewart']);
+  root.createFolder(vibes).createFolder('sarah  stanhope');
+  const pics = ['a.jpg', 'b.heic', 'c.png'].map(f => cast({ name: 'Sarah Stanhope', project: vibes, type: f.endsWith('heic') ? 'image/heic' : 'image/' + (f.endsWith('png') ? 'png' : 'jpeg'), fileName: f }, 'Coord-123'));
+  pics.push(cast({ name: 'Sarah Stanhope', project: vibes, fileName: 'd.mov', type: 'video/quicktime' }, 'Coord-123')); // mixed media: same folder (a Creators Club call: a coordinator sends)
+  assert.ok(pics.every(x => x.folder === 'sarah  stanhope'), JSON.stringify(pics.map(x => x.folder))); assert.deepEqual(kids(vibes), ['sarah  stanhope']);
   // Simultaneous sends: the find-or-make step runs under the script lock and always lets go, even when Drive fails.
   t.ctx.LockService = { getScriptLock: () => ({ waitLock: ms => locks.push('wait ' + ms), releaseLock: () => locks.push('release') }) };
   cast({ name: 'Pat Quinn' }); assert.deepEqual(locks, ['wait 15000', 'release']);
@@ -1101,10 +1101,10 @@ console.log('PASS: Contributors: signed-in uploads are the account, typed names 
   assert.equal(t.post({ action: 'cast-start', project: CALL, agreed: true, type: 'video/mp4', size: 10, fileName: 'x.mov', name: 'Pat Quinn' }).ok, false);
   assert.deepEqual(locks.slice(-2), ['wait 15000', 'release']); t.ctx.DriveApp.getFolderById = realRoot;
   // The same rules for B-roll (review folder) and collaboration uploads; the Photo Bucket keeps its own credits.
-  assert.equal(t.post({ action: 'broll-start', agreed: true, name: 'Taylor V.', type: 'video/mp4', size: 10, fileName: 'b.mov' }).ok, true); assert.equal(t.g.made.at(-1).split('/').pop(), 'Taylor Vanderwolk');
-  assert.equal(t.post({ action: 'start', dest: 'broll', key: aly.key, name: 'x', type: 'video/mp4', size: 10, fileName: 'b.mov' }).ok, true); assert.equal(t.g.made.at(-1).split('/').pop(), 'Alyson Gilles');
-  assert.equal(t.post({ action: 'start', dest: 'collab', project: 'Day in the Life', key: aly.key, name: 'x', type: 'image/jpeg', size: 10, fileName: 'p.jpg' }).ok, true); assert.match(t.g.made.at(-1), /\/Day in the Life\/Alyson Gilles$/);
-  assert.equal(sent.at(-1).appProperties.contributor, 'Alyson Gilles');
+  assert.equal(t.post({ action: 'broll-start', agreed: true, name: 'Taylor V.', type: 'video/mp4', size: 10, fileName: 'b.mov' }).ok, true); assert.equal(t.g.made.at(-1).split('/').pop(), 'Taylor Vanbrook');
+  assert.equal(t.post({ action: 'start', dest: 'broll', key: aly.key, name: 'x', type: 'video/mp4', size: 10, fileName: 'b.mov' }).ok, true); assert.equal(t.g.made.at(-1).split('/').pop(), 'Alyson Gilmont');
+  assert.equal(t.post({ action: 'start', dest: 'collab', project: 'Day in the Life', key: aly.key, name: 'x', type: 'image/jpeg', size: 10, fileName: 'p.jpg' }).ok, true); assert.match(t.g.made.at(-1), /\/Day in the Life\/Alyson Gilmont$/);
+  assert.equal(sent.at(-1).appProperties.contributor, 'Alyson Gilmont');
   // Bad alias settings are ignored, never fatal.
   const t2 = boot({ MENTOR_PASSCODE: 'shared-test-pass', COORDINATOR_PASSCODE: 'Coord-123', CONTRIBUTOR_ALIASES: '{not json' });
   t2.ctx.UrlFetchApp = t.ctx.UrlFetchApp;
@@ -1120,18 +1120,18 @@ console.log('PASS: Contributor folders: casting matches B-roll, verified account
 {
   const LIB_OLD = '1Nl5OGfhaRJ1ltRYNNrJGiAFTia-lnYHS', LIB = '1Q6fuKOaiTbkB2vTT7koOgHbDQcNTSx5c', F = 'application/vnd.google-apps.folder';
   const t = boot({ MENTOR_PASSCODE: 'shared-test-pass', COORDINATOR_PASSCODE: 'Coord-123', ['C_' + LIB_OLD]: LIB });
-  const names = ['Alyson Gilles', 'Tré Moment', 'Hannah Prasad', 'Vi Payulert', 'Sarah Stewart', 'Atiba'];
+  const names = ['Alyson Gilmont', 'Tré Mossley', 'Hannah Pemberton', 'Vi Paxley', 'Sarah Stanhope', 'Atiba'];
   const drive = new Map([[LIB, names.map((n, i) => ({ id: 'folder' + i + 'xxxxxxxxxx', name: n, mimeType: F }))]].concat(names.map((n, i) => ['folder' + i + 'xxxxxxxxxx', [{ id: 'clip' + i, name: 'Clip ' + i + '.mov', mimeType: 'video/quicktime', thumbnailLink: 'https://lh3.googleusercontent.com/c' + i + '=s220' }]])));
   t.ctx.UrlFetchApp = { fetch: url => { const q = new URL(url).searchParams.get('q'), parents = [...q.matchAll(/'([^']+)' in parents/g)].map(m => m[1]);
     const items = parents.flatMap(p => (drive.get(p) || []).map(f => ({ ...f, parents: [p] }))).filter(f => /mimeType = 'application\/vnd.google-apps.folder'/.test(q) ? f.mimeType === F : true);
     return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ files: items }) }; } };
-  t.g.cache.set('broll-library-public-v2', JSON.stringify({ ok: true, public: true, folders: [{ name: 'Hannah Prasad', count: 1, clips: [] }] })); // saved before the change
+  t.g.cache.set('broll-library-public-v2', JSON.stringify({ ok: true, public: true, folders: [{ name: 'Hannah Pemberton', count: 1, clips: [] }] })); // saved before the change
   const pub = t.get({ action: 'broll-library' });
   assert.deepEqual(pub.folders.map(f => f.name), ['Alyson G.', 'Tré M.', 'Hannah P.', 'Vi P.', 'Sarah S.', 'Atiba']);
-  const text = JSON.stringify(pub); for (const leak of ['Gilles', 'Moment', 'Prasad', 'Payulert', 'Stewart', 'drive.google.com', 'folder0']) assert.ok(!text.includes(leak), leak);
+  const text = JSON.stringify(pub); for (const leak of ['Gilmont', 'Mossley', 'Pemberton', 'Paxley', 'Stanhope', 'drive.google.com', 'folder0']) assert.ok(!text.includes(leak), leak);
   assert.equal(JSON.stringify(t.get({ action: 'broll-library' })), text); // the saved public answer is the short one too
-  t.post({ action: 'admin-seed', ...coord, members: [{ name: 'Sarah Stewart' }] });
-  const sk = t.post({ action: 'account-setup', agreed: true, key: 'shared-test-pass', name: 'Sarah Stewart', password: 'stroller-fold-9' }).key;
+  t.post({ action: 'admin-seed', ...coord, members: [{ name: 'Sarah Stanhope' }] });
+  const sk = t.post({ action: 'account-setup', agreed: true, key: 'shared-test-pass', name: 'Sarah Stanhope', password: 'stroller-fold-9' }).key;
   assert.deepEqual(t.get({ action: 'broll-library', key: sk }).folders.map(f => f.name), names); // signed in: full canonical names
 }
 console.log('PASS: Public contributor credits: first name and last initial signed out, from the backend and its cache; full names signed in');
@@ -1142,8 +1142,8 @@ console.log('PASS: Public contributor credits: first name and last initial signe
 {
   const t = boot(), d = photoDrive(t), coordK = { key: 'Coord-123', coordKey: 'Coord-123', coordName: 'Taylor' };
   const run = s => { const v = vm.runInContext(s, t.ctx); return v === undefined ? v : JSON.parse(JSON.stringify(v)); };
-  t.post({ action: 'admin-seed', ...coordK, members: [{ name: 'Kristin Jenkins' }, { name: 'Victoria Mattson' }, { name: 'Summer Roger' }, { name: 'Sarah Stewart' }, { name: 'Sarah Lee' }] });
-  const vic = t.post({ action: 'account-setup', agreed: true, key: 'shared-test-pass', name: 'Victoria Mattson', password: 'tulip-stroller-4' }); assert.equal(vic.ok, true);
+  t.post({ action: 'admin-seed', ...coordK, members: [{ name: 'Kristin Jessop' }, { name: 'Victoria Marlow' }, { name: 'Summer Rowell' }, { name: 'Sarah Stanhope' }, { name: 'Sarah Lee' }] });
+  const vic = t.post({ action: 'account-setup', agreed: true, key: 'shared-test-pass', name: 'Victoria Marlow', password: 'tulip-stroller-4' }); assert.equal(vic.ok, true);
   t.g.DriveApp.getFolderById(run('ROOTS.collab')).createFolder('Photo Bucket'); run('setupPhotoBucket()');
   const rows = () => run('photoRows()');
   const send = (body, key) => {
@@ -1153,24 +1153,24 @@ console.log('PASS: Public contributor credits: first name and last initial signe
   };
   const vid = vic.key.split('.')[1];
   // Signed in: credited to the account, whatever name the page sent.
-  let s = send({ name: 'Kristin Jenkins' }, vic.key);
-  assert.equal(s.row.uploader, 'Victoria Mattson'); assert.match(s.row.rights, /^Confirmed by Victoria Mattson \(signed in\) on /);
-  assert.deepEqual({ ...s.up.appProperties }, { contributor: 'Victoria Mattson', contributorId: vid, attribution: 'account' });
+  let s = send({ name: 'Kristin Jessop' }, vic.key);
+  assert.equal(s.row.uploader, 'Victoria Marlow'); assert.match(s.row.rights, /^Confirmed by Victoria Marlow \(signed in\) on /);
+  assert.deepEqual({ ...s.up.appProperties }, { contributor: 'Victoria Marlow', contributorId: vid, attribution: 'account' });
   // Signed in, sending someone else's: the typed name (matched to the roster), self-reported, and who sent it.
   s = send({ name: 'summer', onBehalf: true }, vic.key);
-  assert.equal(s.row.uploader, 'Summer Roger'); assert.match(s.row.rights, /^Sent by Victoria Mattson for Summer Roger \(self-reported, Victoria Mattson confirmed\) on /);
-  assert.match(s.up.description, /from Summer Roger, sent by Victoria Mattson\. Private until reviewed\./);
-  assert.deepEqual({ ...s.up.appProperties }, { contributor: 'Summer Roger', contributorId: '', attribution: 'self-reported', sentBy: 'Victoria Mattson' });
+  assert.equal(s.row.uploader, 'Summer Rowell'); assert.match(s.row.rights, /^Sent by Victoria Marlow for Summer Rowell \(self-reported, Victoria Marlow confirmed\) on /);
+  assert.match(s.up.description, /from Summer Rowell, sent by Victoria Marlow\. Private until reviewed\./);
+  assert.deepEqual({ ...s.up.appProperties }, { contributor: 'Summer Rowell', contributorId: '', attribution: 'self-reported', sentBy: 'Victoria Marlow' });
   s = send({ name: 'Dana Cruz', onBehalf: true }, vic.key); assert.equal(s.row.uploader, 'Dana Cruz'); // not on the roster: as typed
   // A coordinator: their pick, matched to the roster.
-  s = send({ name: 'victoria  mattson' }, 'Coord-123');
-  assert.equal(s.row.uploader, 'Victoria Mattson'); assert.match(s.row.rights, /^Sent by a coordinator for Victoria Mattson \(coordinator confirmed\) on /);
-  assert.deepEqual({ ...s.up.appProperties }, { contributor: 'Victoria Mattson', contributorId: vid, attribution: 'coordinator' });
+  s = send({ name: 'victoria  marlow' }, 'Coord-123');
+  assert.equal(s.row.uploader, 'Victoria Marlow'); assert.match(s.row.rights, /^Sent by a coordinator for Victoria Marlow \(coordinator confirmed\) on /);
+  assert.deepEqual({ ...s.up.appProperties }, { contributor: 'Victoria Marlow', contributorId: vid, attribution: 'coordinator' });
   // Signed out: the typed name, self-reported, matched only when clear.
-  s = send({ name: 'kristin jenkins' }); assert.equal(s.row.uploader, 'Kristin Jenkins'); assert.match(s.row.rights, /^Confirmed by Kristin Jenkins \(self-reported\) on /);
+  s = send({ name: 'kristin jessop' }); assert.equal(s.row.uploader, 'Kristin Jessop'); assert.match(s.row.rights, /^Confirmed by Kristin Jessop \(self-reported\) on /);
   assert.equal(s.up.appProperties.attribution, 'self-reported');
   s = send({ name: 'Sarah' }); assert.equal(s.row.uploader, 'Sarah'); // two Sarahs on the roster: no guess
-  s = send({ name: 'Victoria Mattson', onBehalf: true }); assert.equal(s.up.appProperties.sentBy, undefined); // onBehalf without a sign-in proves nothing
+  s = send({ name: 'Victoria Marlow', onBehalf: true }); assert.equal(s.up.appProperties.sentBy, undefined); // onBehalf without a sign-in proves nothing
   assert.ok(!rows().some(r => /^pb-/.test(r.photoId) && r.gallery !== 'Pending')); // nobody skips review
 }
 console.log('PASS: Photo Bucket contributors: signed-in account, roster for coordinators, self-reported on someone’s behalf, always Pending');
@@ -1179,9 +1179,9 @@ console.log('PASS: Photo Bucket contributors: signed-in account, roster for coor
 // accounts only (fake Google); nothing here touches production.
 {
   const t = boot({ MENTOR_PASSCODE: 'shared-test-pass', COORDINATOR_PASSCODE: 'Coord-123', PRIVATE_PROJECTS: 'on' }), coord = { key: 'Coord-123', coordKey: 'Coord-123', coordName: 'Sarah' };
-  t.post({ action: 'admin-seed', ...coord, members: [{ name: 'Kristin Jenkins' }, { name: 'Lora Park' }, { name: 'Ana Lopez' }, { name: 'Dee Alum' }, { name: 'Ned Noacct' }] });
+  t.post({ action: 'admin-seed', ...coord, members: [{ name: 'Kristin Jessop' }, { name: 'Lora Park' }, { name: 'Ana Lopez' }, { name: 'Dee Alum' }, { name: 'Ned Noacct' }] });
   const acct = (name, password) => { const r = t.post({ action: 'account-setup', agreed: true, key: 'shared-test-pass', name, password }); assert.equal(r.ok, true, JSON.stringify(r)); return r.key; };
-  const kris = acct('Kristin Jenkins', 'kris-pass-1'), lora = acct('Lora Park', 'lora-pass-1'), ana = acct('Ana Lopez', 'ana-pass-1');
+  const kris = acct('Kristin Jessop', 'kris-pass-1'), lora = acct('Lora Park', 'lora-pass-1'), ana = acct('Ana Lopez', 'ana-pass-1');
   const ids = k => t.get({ action: 'ideas', private: '1', key: k }).ideas.map(i => i.id);
   const save = (key, idea, extra) => t.post({ action: 'idea-save', key, idea, ...(extra || {}) });
   const team = (key, body) => t.post({ key, ...body });
@@ -1190,7 +1190,7 @@ console.log('PASS: Photo Bucket contributors: signed-in account, roster for coor
   // 1. Create private: the owner is the signed-in account, never a typed name; team and stage are the server's.
   let r = save(kris, { title: 'Secret car seat swap', summary: 'Private pitch', visibility: 'private', requestId: 'rq1', lead: 'Lora Park', team: { owner: { id: 'x', name: 'Lora' } }, stage: 'published' }, { name: 'Lora Park' });
   assert.equal(r.ok, true); const p = r.idea; assert.equal(p.visibility, 'private'); assert.equal(p.role, 'owner'); assert.equal(p.stage, 'idea'); assert.equal(p.lead, '');
-  assert.equal(p.team.owner.name, 'Kristin Jenkins'); assert.deepEqual(p.team.members, []);
+  assert.equal(p.team.owner.name, 'Kristin Jessop'); assert.deepEqual(p.team.members, []);
   // 2. A double tap or retry never makes two.
   r = save(kris, { title: 'Secret car seat swap', visibility: 'private', requestId: 'rq1' }); assert.equal(r.duplicate, true); assert.equal(r.idea.id, p.id);
   assert.equal(t.get({ action: 'ideas', private: '1', key: kris }).ideas.filter(i => i.visibility === 'private').length, 1);
@@ -1216,11 +1216,11 @@ console.log('PASS: Photo Bucket contributors: signed-in account, roster for coor
   }
   // 5. idea-save never changes team or visibility, even for the owner.
   r = save(kris, { id: p.id, title: 'Secret car seat swap', visibility: 'shared', team: { owner: { id: 'zz', name: 'Ana' }, members: [{ id: 'zz', name: 'Ana' }] } });
-  assert.equal(r.ok, true); assert.equal(r.idea.visibility, 'private'); assert.equal(r.idea.team.owner.name, 'Kristin Jenkins'); assert.equal(r.idea.team.members.length, 0);
+  assert.equal(r.ok, true); assert.equal(r.idea.visibility, 'private'); assert.equal(r.idea.team.owner.name, 'Kristin Jessop'); assert.equal(r.idea.team.members.length, 0);
   // Making a shared idea private via idea-save doesn't work either.
   r = save(kris, { id: shared.id, title: 'Stroller fold race', visibility: 'private' }); assert.equal(r.idea.visibility, undefined); assert.ok(ids(lora).includes(shared.id));
   // 6. Invitations: eligible accounts only; never yourself, twice, or Alumni / no account.
-  r = team(kris, { action: 'team-invite', id: p.id, to: ['Kristin Jenkins'] }); assert.equal(r.ok, false); assert.match(r.error, /owner/);
+  r = team(kris, { action: 'team-invite', id: p.id, to: ['Kristin Jessop'] }); assert.equal(r.ok, false); assert.match(r.error, /owner/);
   r = team(kris, { action: 'team-invite', id: p.id, to: ['Ned Noacct'] }); assert.equal(r.ok, false); assert.match(r.error, /account/);
   r = team(kris, { action: 'team-invite', id: p.id, to: ['Somebody Else'] }); assert.equal(r.ok, false);
   r = team(lora, { action: 'team-invite', id: p.id, to: ['Ana Lopez'] }); assert.equal(r.ok, false); assert.match(r.error, /wasn’t found/); // a non-member can't
@@ -1233,7 +1233,7 @@ console.log('PASS: Photo Bucket contributors: signed-in account, roster for coor
   assert.deepEqual(Object.keys(pool[0]).sort(), ['id', 'name']); assert.equal(t.get({ action: 'ideas', private: '1', key: 'Coord-123' }).invitable.length, 0);
   // 7. The invitee sees only what they need to decide: no project in the list, no discussion, a short summary.
   let L = t.get({ action: 'ideas', private: '1', key: lora }); assert.ok(!L.ideas.some(i => i.id === p.id)); assert.equal(L.invites.length, 1);
-  const inv = L.invites[0]; assert.equal(inv.title, 'Secret car seat swap'); assert.equal(inv.from, 'Kristin Jenkins'); assert.equal(inv.note, 'Want to film this with me?');
+  const inv = L.invites[0]; assert.equal(inv.title, 'Secret car seat swap'); assert.equal(inv.from, 'Kristin Jessop'); assert.equal(inv.note, 'Want to film this with me?');
   assert.deepEqual(Object.keys(inv).sort(), ['basedOn', 'from', 'id', 'ideaId', 'note', 'owner', 'pitch', 'sent', 'series', 'stage', 'title']);
   assert.equal(t.post({ action: 'discussion-list', key: lora, ideaId: p.id }).ok, false);
   assert.equal(t.get({ action: 'ideas', private: '1', key: ana }).invites.length, 0); // nobody else sees it

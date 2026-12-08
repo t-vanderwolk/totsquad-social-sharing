@@ -31,7 +31,7 @@ async function loadClub() {
   clubBusy = false; renderDashboard();
   if (typeof focusDashboard === 'function') focusDashboard(); // just signed in: focus moves to the dashboard heading
 }
-// Roster names win: a placeholder first name ("Taylor") drops out once the roster has someone's full name ("Taylor Vanderwolk").
+// Roster names win: a placeholder first name ("Taylor") drops out once the roster has that person's full name (first and last).
 function clubNames() {
   const roster = (club && club.roster) || [], first = n => String(n).trim().split(/\s+/)[0];
   const placeholder = n => !/\s/.test(String(n).trim()) && roster.some(r => /\s/.test(String(r).trim()) && sameName(first(r), n) && squadClaims.some(c => sameName(c.claimed, n)));
