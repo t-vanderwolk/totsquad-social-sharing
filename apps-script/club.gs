@@ -571,7 +571,7 @@ function accountOut(a, key) {
 const claimOf = a => String(a && a.claimed || '').trim();
 function claimedNames() { return allAccountRows().filter(a => a.hash && claimOf(a)).map(claimOf); }
 function claimedPairs() { return allAccountRows().filter(a => a.hash && claimOf(a)).map(a => ({ claimed: claimOf(a), name: String(a.name) })); }
-// A claim is a Squad first name ("Kristin" -> "Kristin Jenkins") or a full roster name (an approved applicant, "Ana Lopez").
+// A claim is a Squad first name ("Kristin" -> "Kristin Smith") or a full roster name (an approved applicant, "Ana Lopez").
 const claimFits = (name, claim) => sameName(name, claim) || sameName(String(name).trim().split(/\s+/)[0], claim);
 // POST account-claimable { key: the creator password }: roster names nobody has claimed yet, for the set-up form.
 function claimableRoster(req) {

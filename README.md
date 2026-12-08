@@ -309,11 +309,14 @@ endpoints or dependencies.
   memories. Signed out, names show as first name and last initial ("Aly G."), as for casting and B-roll credits.
 - **Confirmations** say what happens next without implying approval, and give one next step where it helps.
 
-**Known limitation (names):** the page shortens the names it shows, but two public script answers still carry full
-names: `?action=bios` and `?action=claimed` (10 names each on Dec 7, 2026), which feed Meet the Squad and members'
-name pickers. Hiding them needs a small Apps Script release: return first name and last initial unless the request
-carries a valid member key, and have the page send the key when signed in. That release needs its own approval.
-Disco profile links carry only Disco's profile id; the profile itself opens only for Hub members signed in to Disco.
+**Names in the public script answers (prepared Dec 7, 2026, not yet deployed):** `?action=bios` and `?action=claimed`
+answer a signed-out request with first name and last initial (names and multi-word claims); with a member or
+coordinator `key` they keep full names, which signed-in pages need for name pickers, the roster, "Edit my bio" and
+account claiming. Bios and one-word Squad claims ("Kristin") are the same either way. The page sends its key with both
+requests when signed in (`signedInKey`), so signed-out browsers only ever store short names. Deploy the page first,
+then the Apps Script version: the other way round, signed-in name pickers would show short names until the page
+updates. Account setup still marks one-word claims as taken in the form; the script itself refuses any name already
+claimed. Disco profile links carry only Disco's profile id; the profile opens only for Hub members signed in to Disco.
 
 **Public files (Dec 7, 2026):** GitHub Pages serves every file in this repository, tests included. Test fixtures and
 code comments use made-up surnames now (first names stay, because the tests match them to the Squad list in

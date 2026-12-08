@@ -946,8 +946,10 @@ const REELS_SHEET_ID = moved('1onXGs-dUEvschflMisc0GW0ozzqsRimchQuYtzxbtfg');
 function doGet(e) {
   RUN = {}; // per-request memo (club.gs)
   const action = e && e.parameter && e.parameter.action;
-  if (action === 'bios') return reply({ ok: true, bios: readBios() }); // public: the bios creators wrote for Meet the Squad
-  if (action === 'claimed') return reply({ ok: true, claimed: claimedNames(), claims: claimedPairs() }); // public: Squad names already claimed, with the full names (club.gs)
+  // Meet the Squad names (Dec 7, 2026): full names only with a sign-in (a member or coordinator key); signed out, first
+  // name and last initial, the public credit standard. Bios and one-word Squad claims ("Kristin") are the same for both.
+  if (action === 'bios') { const all = readBios(); return reply({ ok: true, bios: isMentor(e.parameter.key) ? all : all.map(b => ({ name: shortName(b.name), claimed: shortName(b.claimed), bio: b.bio })) }); } // the bios creators wrote for Meet the Squad
+  if (action === 'claimed') { const full = isMentor(e.parameter.key); return reply({ ok: true, claimed: full ? claimedNames() : claimedNames().map(shortName), claims: full ? claimedPairs() : claimedPairs().map(c => ({ claimed: shortName(c.claimed), name: shortName(c.name) })) }); } // Squad names already claimed (club.gs)
   if (action === 'casting') return castingReply(e.parameter); // public calls for everyone; Creators Club calls only with a sign-in
   if (action === 'broll-library' && !isMentor(e.parameter.key)) return brollLibraryPublic(); // signed out: folders and clip previews, never a link
   if (action === 'cast-videos' && !isMentor(e.parameter.key)) return castVideosPublic(); // signed out: who sent footage for public calls, with a preview, never a link
@@ -1035,7 +1037,7 @@ function childFolder(parent, name) {
   return found.hasNext() ? found.next() : parent.createFolder(name);
 }
 /* Contributors (Dec 2, 2026). Uploads used to file under whatever name came in, matched to Drive folders exactly, so
-   "kristin jenkins" and "Kristin Jenkins" made two folders. Now a name is matched to the Creators Club roster when the
+   "kristin smith" and "Kristin Smith" made two folders. Now a name is matched to the Creators Club roster when the
    match is clear: the same full name ignoring capitals, spacing and punctuation, or a first name that only one roster
    member has. Anything else stays as typed. The person's folder is found the same loose way, so a different spelling
    reuses the folder that's there. Existing folders and files are never merged, moved or renamed. */

@@ -271,10 +271,14 @@ assert.deepEqual(t6.get({ action: 'bios' }).bios, []);
 assert.equal(t6.post({ action: 'bio-save', key: shared, bio: 'Hi' }).locked, true); // the shared password alone can't write a bio
 assert.equal(t6.post({ action: 'bio-save', key: kKey, bio: '   ' }).ok, false);
 r = t6.post({ action: 'bio-save', key: kKey, bio: 'Mom of three in Holly Springs, NC.\nFormer TV producer.' }); assert.equal(r.ok, true); assert.equal(r.bio, 'Mom of three in Holly Springs, NC. Former TV producer.');
-assert.deepEqual(t6.get({ action: 'bios' }).bios, [{ name: 'Kristin Smith', claimed: '', bio: 'Mom of three in Holly Springs, NC. Former TV producer.' }]);
+// Dec 7, 2026: signed out, names follow the public credit standard; a member or coordinator key gets the full name.
+assert.deepEqual(t6.get({ action: 'bios' }).bios, [{ name: 'Kristin S.', claimed: '', bio: 'Mom of three in Holly Springs, NC. Former TV producer.' }]);
+assert.deepEqual(t6.get({ action: 'bios', key: kKey }).bios, [{ name: 'Kristin Smith', claimed: '', bio: 'Mom of three in Holly Springs, NC. Former TV producer.' }]);
+assert.deepEqual(t6.get({ action: 'bios', key: 'not-a-key' }).bios, [{ name: 'Kristin S.', claimed: '', bio: 'Mom of three in Holly Springs, NC. Former TV producer.' }]);
+assert.deepEqual(t6.get({ action: 'bios', key: shared }).bios.map(b => b.name), ['Kristin S.']); // the shared creator password alone is not a sign-in
 r = t6.post({ action: 'account-me', key: kKey2 }); assert.equal(r.bio, 'Mom of three in Holly Springs, NC. Former TV producer.'); assert.equal(r.bioSet, true);
 assert.equal(t6.post({ action: 'bio-save', key: kKey2, bio: 'x'.repeat(900) }).bio.length, 400);
-r = t6.post({ action: 'bio-delete', key: kKey }); assert.equal(r.bio, ''); assert.deepEqual(t6.get({ action: 'bios' }).bios, [{ name: 'Kristin Smith', claimed: '', bio: '' }]);
+r = t6.post({ action: 'bio-delete', key: kKey }); assert.equal(r.bio, ''); assert.deepEqual(t6.get({ action: 'bios', key: kKey }).bios, [{ name: 'Kristin Smith', claimed: '', bio: '' }]); assert.deepEqual(t6.get({ action: 'bios' }).bios, [{ name: 'Kristin S.', claimed: '', bio: '' }]);
 // Change password: the other device is signed out.
 assert.equal(t6.post({ action: 'account-password', key: kKey, current: 'nope-nope', password: 'new-password-2' }).ok, false);
 r = t6.post({ action: 'account-password', key: kKey, current: 'sunshine-toy-9', password: 'new-password-2' }); assert.equal(r.ok, true);
@@ -339,7 +343,9 @@ assert.match(t6.post({ action: 'account-login', name: 'Kristin Smith', password:
   assert.match(setup('Kris Smith', 'Kristin').error, /start with Kristin/);
   r = setup('Kristin Smith', 'Kristin'); assert.equal(r.ok, true); assert.equal(r.claimed, 'Kristin'); const kk = r.key;
   assert.deepEqual(t8.get({ action: 'claimed' }).claimed, ['Kristin']);
-  assert.deepEqual(t8.get({ action: 'claimed' }).claims, [{ claimed: 'Kristin', name: 'Kristin Smith' }]);
+  assert.deepEqual(t8.get({ action: 'claimed' }).claims, [{ claimed: 'Kristin', name: 'Kristin S.' }]); // Dec 7, 2026: signed out, first name and last initial
+  assert.deepEqual(t8.get({ action: 'claimed', key: kk }).claims, [{ claimed: 'Kristin', name: 'Kristin Smith' }]); // signed in: the full name, for name pickers and the roster
+  assert.deepEqual(t8.get({ action: 'claimed', key: 'Coord-123' }).claims, [{ claimed: 'Kristin', name: 'Kristin Smith' }]); // coordinators too
   assert.match(setup('Kristin Jones', 'Kristin').error, /already claimed by Kristin Smith/); // one claim per name
   // The roster row and her logged story moved to her full name; market and status are kept.
   r = t8.post({ action: 'admin-data', ...ck });
@@ -357,6 +363,7 @@ assert.match(t6.post({ action: 'account-login', name: 'Kristin Smith', password:
   // New creators who aren't on the list just use their full name; nothing is claimed.
   r = setup('Ana Lopez', ''); assert.equal(r.ok, true); assert.equal(r.claimed, '');
   assert.deepEqual(t8.get({ action: 'claimed' }).claimed.sort(), ['Kristin', 'Melissa']);
+  assert.equal(JSON.stringify(t8.get({ action: 'claimed' })).match(/Smith|Grant|Lopez/), null); // no surname reaches a signed-out visitor
   // Accounts made before claiming existed: a coordinator links them, or they're linked on their next sign-in.
   vm.runInContext(`(() => { const sh = accountsSheet(); ['Taylor Vanbrook', 'Lora Bell'].forEach((n, i) => { const salt = 'salt' + i; writeRow(sh, ACCOUNT_COLS, { id: 'aold000000000' + i, name: n, salt: salt, hash: pwHash('old-pass-12' + i, salt), tokens: '' }, 0); }); })()`, t8.ctx);
   t8.post({ action: 'admin-seed', ...ck, members: [{ name: 'Taylor' }] });

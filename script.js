@@ -2790,6 +2790,8 @@ const shownName = p => (squadClaims.find(c => sameName(c.claimed, p.name)) || {}
 function baseSquadNames() { return [...new Set([...(content.featuredSpecialists || []).map(p => p && p.name), content.leader && content.leader.name].filter(Boolean))].sort(); }
 /* Once someone claims their Squad name and adds their last name, name pickers show the full name (first and last) instead of the first-name
    placeholder (apps-script ?action=claimed). The claim list and the set-up form still use baseSquadNames(). */
+// Signed in, the claim and bio lists come with full names; signed out, the script sends first name and last initial.
+const signedInKey = () => !LOCKED() && mentorKey() ? `&key=${encodeURIComponent(mentorKey())}` : '';
 let squadClaims = (() => { try { return JSON.parse(storageGet('totsquad-claims') || '[]'); } catch { return []; } })();
 function squadNames() {
   const full = n => (squadClaims.find(c => sameName(c.claimed, n)) || {}).name || n;
@@ -2798,7 +2800,7 @@ function squadNames() {
 async function loadClaims() {
   if (!UPLOAD_ON() || typeof fetch !== 'function') return;
   try {
-    const d = await (await fetch(`${publicUrl(content.uploadEndpoint)}?action=claimed`)).json();
+    const d = await (await fetch(`${publicUrl(content.uploadEndpoint)}?action=claimed${signedInKey()}`)).json(); // full names only with a sign-in
     if (!d || !Array.isArray(d.claims)) return;
     const changed = JSON.stringify(d.claims) !== JSON.stringify(squadClaims);
     squadClaims = d.claims; storageSet('totsquad-claims', JSON.stringify(d.claims));
@@ -3981,7 +3983,7 @@ const bioFor = p => { const b = (liveBios || []).find(x => ownsCard(p, x.name, x
 const sameName = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
 async function loadBios() {
   if (!UPLOAD_ON() || typeof fetch !== 'function' || !has('#squad-grid')) return;
-  try { const res = await fetch(`${publicUrl(content.uploadEndpoint)}?action=bios`); const d = await res.json(); if (d && d.ok && Array.isArray(d.bios)) { liveBios = d.bios; renderSquad(); } } catch {}
+  try { const res = await fetch(`${publicUrl(content.uploadEndpoint)}?action=bios${signedInKey()}`); const d = await res.json(); if (d && d.ok && Array.isArray(d.bios)) { liveBios = d.bios; renderSquad(); } } catch {}
   if (isAccount() && !myClaim()) { // signed in before their name was claimed (or linked by a coordinator): pick it up now
     try { const a = await uploadRequest({ action:'account-me' }); if (a && a.ok && a.claimed) { storageSet(ACCOUNT_CLAIM_KEY, a.claimed); renderSquad(); } } catch {}
   }

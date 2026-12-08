@@ -2273,6 +2273,12 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   const I = boot(); I.run(`liveBios = ${bios}; squadClaims = ${claims}; renderSquad()`); assert.match(I.html('#squad-grid'), /<h3>Aly Example<\/h3>/); assert.match(I.html('#squad-grid'), /<h3>Constance Sample<\/h3>/);
   assert.equal(O.run("publicName('Tré Mossley')"), 'Tré M.'); assert.equal(O.run("publicName('Jen')"), 'Jen'); assert.equal(O.run("publicName('  Jessica   Hartwell ')"), 'Jessica H.');
 
+  // The claim and bio lists: the page asks for full names only when signed in (the script answers signed-out requests with short names).
+  assert.equal(O.run('signedInKey()'), ''); assert.match(I.run('signedInKey()'), /^&key=acct\.testaccount1\./);
+  for (const [B, want] of [[O, /action=claimed$/], [I, /action=claimed&key=acct\./]]) {
+    const urls = []; B.ctx.fetch = async u => { urls.push(String(u)); return { json: async () => ({ ok: true, claimed: [], claims: [] }) }; };
+    B.run("content.uploadEndpoint = 'https://script.google.com/macros/s/AKfyc-test_789/exec'"); await B.run('loadClaims()'); assert.match(urls[0], want);
+  }
   // Deadlines name the time zone in words; Share says it brings the caption.
   const D = boot(); assert.match(D.run("dueRow({ submissionDeadline: '2026-12-13' })"), /Dec 13, 2026 \(Mountain Standard Time\)/); assert.doesNotMatch(D.run("dueRow({ submissionDeadline: '2026-12-13' })"), /America\/Phoenix/);
   assert.equal((D.html('#project-gallery').match(/data-action="reel-share"[^>]*>Share with caption</g) || []).length, 4);
