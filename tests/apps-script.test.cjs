@@ -283,6 +283,7 @@ r = t6.post({ action: 'bio-delete', key: kKey }); assert.equal(r.bio, ''); asser
 assert.equal(t6.post({ action: 'account-password', key: kKey, current: 'nope-nope', password: 'new-password-2' }).ok, false);
 r = t6.post({ action: 'account-password', key: kKey, current: 'sunshine-toy-9', password: 'new-password-2' }); assert.equal(r.ok, true);
 assert.equal(t6.get({ action: 'gate', key: kKey2 }).locked, true); assert.equal(t6.get({ action: 'gate', key: kKey }).ok, true);
+assert.deepEqual(t6.get({ action: 'bios', key: kKey2 }).bios.map(b => b.name), ['Kristin S.']); // Dec 8, 2026: the signed-out device's old key gets short names
 assert.equal(t6.post({ action: 'account-login', name: 'Kristin Smith', password: 'sunshine-toy-9' }).ok, false);
 assert.equal(t6.post({ action: 'account-login', name: 'Kristin Smith', password: 'new-password-2' }).ok, true);
 // Club actions use the signed-in name, not whatever name is sent; a first-name-only roster entry still matches.
@@ -294,9 +295,11 @@ const tc = { key: 'Coord-123', coordKey: 'Coord-123', coordName: 'Sarah' };
 r = t6.post({ action: 'admin-data', ...tc }); assert.equal(r.accounts[0].name, 'Kristin Smith'); assert.equal(r.accounts[0].hasPassword, true); assert.equal(r.accounts[0].hash, undefined);
 r = t6.post({ action: 'admin-account', ...tc, name: 'Kristin Smith', op: 'reset' }); assert.equal(r.accounts[0].hasPassword, false);
 assert.equal(t6.get({ action: 'gate', key: kKey }).locked, true);
+assert.deepEqual(t6.get({ action: 'bios', key: kKey }).bios.map(b => b.name), ['Kristin S.']); // Dec 8, 2026: a key from before a reset gets short names
 assert.equal(t6.post({ action: 'account-setup', agreed: true, key: shared, name: 'Kristin Smith', password: 'fresh-start-3' }).ok, true);
 // Sign out forgets this device's key.
 r = t6.post({ action: 'account-login', name: 'Kristin Smith', password: 'fresh-start-3' }); assert.equal(t6.post({ action: 'account-signout', key: r.key }).ok, true); assert.equal(t6.get({ action: 'gate', key: r.key }).locked, true);
+assert.deepEqual(t6.get({ action: 'bios', key: r.key }).bios.map(b => b.name), ['Kristin S.']); assert.equal(JSON.stringify(t6.get({ action: 'claimed', key: r.key })).match(/Smith/), null); // a signed-out key: short names
 // Too many wrong tries are slowed down.
 for (let i = 0; i < 10; i++) t6.post({ action: 'account-login', name: 'Kristin Smith', password: 'guess-' + i });
 assert.match(t6.post({ action: 'account-login', name: 'Kristin Smith', password: 'fresh-start-3' }).error, /Too many/);
@@ -1094,6 +1097,11 @@ console.log('PASS: Contributors: signed-in uploads are the account, typed names 
   cast({ name: 'KRISTIN jessop' }, kristin.key); cast({ name: 'Kristin DITL' });
   assert.equal(kids(CALL).length, before); assert.equal(kids(CALL).filter(n => /kristin/i.test(n)).length, 1);
   assert.deepEqual(kids(CALL).sort(), ['Aly Gill', 'Alyson Gilmont', 'Alyson Gilmontez', 'Kristin Jessop', 'Lindsay Bellamy', 'Sarah', 'Taylor Vanbrook']);
+  // Dec 8, 2026: signed-out name pickers show first name and last initial; it maps back to the one roster member it fits.
+  u = cast({ name: 'Kristin J.' }); assert.equal(u.folder, 'Kristin Jessop'); assert.equal(u.props.contributorId, kristin.key.split('.')[1]);
+  assert.equal(cast({ name: 'sarah s.' }).folder, 'Sarah Stanhope'); assert.equal(cast({ name: 'Sarah L' }).folder, 'Sarah Lee'); // two Sarahs, different initials
+  assert.equal(cast({ name: 'Aly G.' }).folder, 'Alyson Gilmont'); // then the confirmed name, as for "aly"
+  assert.equal(cast({ name: 'Kristin Q.' }).folder, 'Kristin Q.'); // no roster member fits: stays as typed
   // An existing folder whose name differs only by capitals or spacing is reused as it is, not renamed or doubled.
   const vibes = 'Let me pick your stroller based solely on vibes.';
   assert.equal(t.post({ action: 'call-save', key: kristin.key, call: { title: vibes, description: 'Pick a stroller.', instructions: 'Send photos or videos.', deadline: new Date(Date.now() + 9 * 864e5).toISOString().slice(0, 10), audience: 'network', media: 'both' } }).ok, true);
@@ -1177,6 +1185,7 @@ console.log('PASS: Public contributor credits: first name and last initial signe
   s = send({ name: 'kristin jessop' }); assert.equal(s.row.uploader, 'Kristin Jessop'); assert.match(s.row.rights, /^Confirmed by Kristin Jessop \(self-reported\) on /);
   assert.equal(s.up.appProperties.attribution, 'self-reported');
   s = send({ name: 'Sarah' }); assert.equal(s.row.uploader, 'Sarah'); // two Sarahs on the roster: no guess
+  s = send({ name: 'Victoria M.' }); assert.equal(s.row.uploader, 'Victoria Marlow'); // Dec 8, 2026: the short name signed-out pickers show
   s = send({ name: 'Victoria Marlow', onBehalf: true }); assert.equal(s.up.appProperties.sentBy, undefined); // onBehalf without a sign-in proves nothing
   assert.ok(!rows().some(r => /^pb-/.test(r.photoId) && r.gallery !== 'Pending')); // nobody skips review
 }

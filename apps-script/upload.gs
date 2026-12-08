@@ -1038,8 +1038,8 @@ function childFolder(parent, name) {
 }
 /* Contributors (Dec 2, 2026). Uploads used to file under whatever name came in, matched to Drive folders exactly, so
    "kristin smith" and "Kristin Smith" made two folders. Now a name is matched to the Creators Club roster when the
-   match is clear: the same full name ignoring capitals, spacing and punctuation, or a first name that only one roster
-   member has. Anything else stays as typed. The person's folder is found the same loose way, so a different spelling
+   match is clear: the same full name ignoring capitals, spacing and punctuation, or a first name (or, since Dec 8, a
+   first name and last initial) that only one roster member has. Anything else stays as typed. The person's folder is found the same loose way, so a different spelling
    reuses the folder that's there. Existing folders and files are never merged, moved or renamed. */
 const looseName = s => clean(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 function contributorName(typed) {
@@ -1047,7 +1047,10 @@ function contributorName(typed) {
   let roster = []; try { roster = readTable(clubSheet('Members'), CLUB_TABS['Members']).map(m => String(m.name || '').trim()).filter(Boolean); } catch (err) { console.error(err); }
   const exact = roster.filter(n => looseName(n) === key);
   const firsts = key.indexOf(' ') < 0 ? roster.filter(n => looseName(n.split(/\s+/)[0]) === key) : [];
-  const hit = exact.length === 1 ? exact[0] : !exact.length && firsts.length === 1 ? firsts[0] : '';
+  // Dec 8, 2026: signed-out name pickers show "Kristin J." (shortName), so a first name and last initial matches the one
+  // roster member it fits. Two people with the same first name and initial: no guess, it stays as typed.
+  const w = key.split(' '), initials = w.length === 2 && w[1].length === 1 ? roster.filter(n => { const r = looseName(n).split(' '); return r.length > 1 && r[0] === w[0] && r[r.length - 1].charAt(0) === w[1]; }) : [];
+  const hit = exact.length === 1 ? exact[0] : exact.length ? '' : firsts.length === 1 ? firsts[0] : initials.length === 1 ? initials[0] : '';
   const acct = hit ? findAccount(hit) : null;
   return { name: hit || name, id: acct && acct.hash ? String(acct.id) : '' };
 }

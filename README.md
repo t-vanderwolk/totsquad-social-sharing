@@ -309,14 +309,33 @@ endpoints or dependencies.
   memories. Signed out, names show as first name and last initial ("Aly G."), as for casting and B-roll credits.
 - **Confirmations** say what happens next without implying approval, and give one next step where it helps.
 
-**Names in the public script answers (prepared Dec 7, 2026, not yet deployed):** `?action=bios` and `?action=claimed`
+**Names in the public script answers (prepared Dec 7, 2026; approved Dec 8):** `?action=bios` and `?action=claimed`
 answer a signed-out request with first name and last initial (names and multi-word claims); with a member or
 coordinator `key` they keep full names, which signed-in pages need for name pickers, the roster, "Edit my bio" and
 account claiming. Bios and one-word Squad claims ("Kristin") are the same either way. The page sends its key with both
-requests when signed in (`signedInKey`), so signed-out browsers only ever store short names. Deploy the page first,
-then the Apps Script version: the other way round, signed-in name pickers would show short names until the page
-updates. Account setup still marks one-word claims as taken in the form; the script itself refuses any name already
-claimed. Disco profile links carry only Disco's profile id; the profile opens only for Hub members signed in to Disco.
+requests when signed in (`signedInKey`), so signed-out browsers only ever store short names, and signing out removes
+the full-name claim list from the device. Account setup still marks one-word claims as taken in the form; the script
+itself refuses any name already claimed. Disco profile links carry only Disco's profile id; the profile opens only for
+Hub members signed in to Disco.
+
+- **Who gets full names:** a creator's own signed-in key (`acct.…`) or the coordinator password. Short names for no
+  key, a wrong key, the shared creator password (it only opens "Set up your password"), a key from a device that
+  signed out, and every device's key after a password change or a coordinator reset. The script remembers a valid key
+  for up to 10 minutes and forgets it at once on sign-out, password change and reset; a changed coordinator password
+  works within 5 minutes, as before. The cached bio list is stored once and shortened per request, and a signed-out
+  request never carries a key, so a browser can't reuse a signed-in answer for it.
+- **Name pickers when signed out (regression found Dec 8):** the B-roll, Photo Bucket and casting forms offer the
+  claimed names, which are now "Kristin J.". The roster match (`contributorName`) accepts a first name and last
+  initial when exactly one roster member fits, so those uploads still go to the person's folder with their account ID.
+  Two people with the same first name and initial: it stays as typed, as for a shared first name.
+- **Deploy order:** the page first, then the Apps Script version (the existing deployment, edited to the new version:
+  same URL and script properties, `PRIVATE_PROJECTS` stays on). The other way round, signed-in name pickers would
+  show short names until the page updates.
+- **Rollback that keeps names private:** if a page problem appears, revert only the page commit and push; the script
+  stays on the new version (old pages show short names signed in too, and their pickers' short names still match the
+  roster). If a script problem appears, fix it in this repository and deploy it as a new version; don't re-select
+  Version 55, which sends full names to signed-out visitors again. Only for a breakage that can't wait, and only with
+  approval, Version 55 can be re-selected in Manage deployments (same URL) until the fix is out.
 
 **Public files (Dec 7, 2026):** GitHub Pages serves every file in this repository, tests included. Test fixtures and
 code comments use made-up surnames now (first names stay, because the tests match them to the Squad list in

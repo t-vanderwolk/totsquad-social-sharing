@@ -2068,7 +2068,9 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   assert.equal(P.run('liveIdeas'), null); assert.equal(P.run('teamInvites.length'), 0); assert.equal(P.run('invitable.length'), 0);
   P.run(`liveIdeas = ${JSON.stringify([shared, own, joined])}; teamInvites = [{ id:'inv-1' }];`);
   // 8. Sign-out drops everything loaded for the account at once.
+  P.run(`storageSet('totsquad-claims', '[{"claimed":"Aly","name":"Aly Example"}]')`);
   P.ctx.location.href = ''; P.ctx.document.documentElement = { classList: { remove() {} } }; P.run("signOut()");
+  assert.equal(P.run("storageGet('totsquad-claims')"), null); // Dec 8, 2026: the full-name claim list leaves the device too
   assert.equal(P.run('liveIdeas'), null); assert.equal(P.run('teamInvites.length'), 0); assert.equal(P.run('Object.keys(ideaDrafts).length'), 0);
   console.log('PASS: private projects (page): kept out of the Idea Bank, clear choices, one request per project, invitations, roles, sign-out');
 })().catch(e => { console.error(e); process.exit(1); });

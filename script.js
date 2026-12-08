@@ -3823,7 +3823,7 @@ if (storageGet(COORD_CODE_KEY)) document.documentElement?.classList?.add('coordi
 function signOut() {
   if (isAccount() && UPLOAD_ON() && typeof fetch === 'function') { try { fetch(content.uploadEndpoint, { method:'POST', keepalive:true, headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ action:'account-signout', key: mentorKey() }) }).catch(() => {}); } catch (e) {} } // forget this device's key
   mentorMemory = ''; clearPrivateState(); // private work never outlives the sign-in
-  try { localStorage.removeItem(MENTOR_KEY); localStorage.removeItem(COORD_CODE_KEY); localStorage.removeItem(ACCOUNT_NAME_KEY); localStorage.removeItem(ACCOUNT_CLAIM_KEY); localStorage.removeItem('totsquad-coordinator-name'); } catch (e) {}
+  try { localStorage.removeItem(MENTOR_KEY); localStorage.removeItem(COORD_CODE_KEY); localStorage.removeItem(ACCOUNT_NAME_KEY); localStorage.removeItem(ACCOUNT_CLAIM_KEY); localStorage.removeItem('totsquad-coordinator-name'); localStorage.removeItem('totsquad-claims'); } catch (e) {} // Dec 8, 2026: full-name claims don't stay on the device
   document.documentElement.classList.remove('unlocked', 'coordinator');
   location.href = pageUrl('index.html');
 }
