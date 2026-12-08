@@ -320,12 +320,29 @@ comments are public too. The test fixtures still use about 170 real surnames (wr
 tests use made-up ones), and two Apps Script comments name a Specialist. Smallest fix: one commit that swaps those
 surnames for made-up ones, with the two `apps-script` comments changed in the next Apps Script release.
 
-### Release record (prepared Dec 7, 2026, not deployed)
+### Release record (Dec 7, 2026)
 
-- **Branch:** `landing-refinement`, from main `1b1542f`. Frontend release `20261207-1`. No Apps Script change: the web
-  app stays on Version 55.
+Specialist Landing Page Refinement is live and now in routine maintenance; the signed-out page isn't being redesigned
+further.
+
+- **Production:** commit `ab3ea92` (local main = GitHub main), frontend release `20261207-1`, from four commits:
+  `5d1e8b2` order, pitch dialog, hero and wording; `0c54b31` short public names; `81e9379` confirmations; `ab3ea92`
+  README and cache versions. No Apps Script change: the web app stays on Version 55. Drive untouched.
 - **Checks:** 51 page test groups (one new: section order, the pitch dialog and its old links, Add a memory, short
   public names, deadlines), 12 Apps Script test groups, validate-content, syntax checks and pre-push, all passing.
+- **Production verification, signed out (read-only, nothing submitted):** all 10 served page and script files are
+  byte-identical to `ab3ea92`. At about 1440 px, 760 px in the Hub (`?embed=1`) and 390 px: the section order with the
+  Scrapbook directly under Ways to participate; the hero links; the application; the pitch dialog from the card, the top
+  bar, the menu and a `#squad-pitch` address, with focus returning and the address cleared on close; Add a memory
+  opening the existing photo form; casting, B-roll and Share with caption; 14 Meet the Squad cards with bios and short
+  names; Resources and Questions. The Photo Bucket still has its six chapters (565 approved photos).
+- **Production verification, signed in as a member (read-only):** the same four sections as before (dashboard, Made by
+  the Squad, Resources, This week), the same navigation, My active projects with its private project (still marked
+  private and opening for its owner), My profile, and no public sections or pitch dialog. Coordinator tools weren't
+  opened (no coordinator sign-in that session); `club.js` is unchanged and its tests pass.
+- **Rollback:** `git revert --no-edit 1b1542f..ab3ea92 && git push`. No backend change to undo.
+- **Outstanding privacy maintenance:** the public script answers and the test-file names (below); the B-roll link
+  sharing and the five held B-Roll Library renames (Contributor folders, below).
 
 ## Contributor folders (Dec 2026)
 
