@@ -388,6 +388,57 @@ further.
 - **Rollback:** see "Rollback that keeps names private" above. Don't re-select Version 55 except in an emergency, with
   approval.
 
+## Member workspace (Dec 2026)
+
+The signed-in experience organized as one workspace, with no new features, records or backend changes in the first
+release. Decisions are in the Member Workspace Assessment (Dec 8, 2026), which is also where the review, the
+reconciliation table and the full recommendation map live.
+
+- **My work.** The dashboard card (`#dash-projects`) lists what's active: your ideas past the Idea stage, everything you
+  lead, private projects at any stage, your open casting calls and calls you sent media to. Shared ideas still at the
+  Idea stage are counted with a link, not listed. Its footer (`#dash-ideas`) is the whole count and the stage track.
+  The panel (menu "My work", Resources tile "My work", Idea Bank "My work") has All, In progress, Ideas and Done
+  views. Every item appears once per view, with every role it has for you: your idea, you lead, you collaborate,
+  your casting call, media you sent.
+- **Dashboard groups.** My work; Create with the Squad (current brief, Opportunities, the Idea Bank link); My
+  participation (commitments, logging, Recently logged); Community and resources. On a phone they stack in that
+  order. Active members get "Log a post or story" in the quick actions, which opens the existing Log dialog.
+- **One header everywhere.** The Idea Bank, Reels Tracker, B-roll Library and Photo Bucket use Home's header: the
+  same four destinations, the bell and the account menu. Coordinator tools stay on Home's menu. Inside the panel,
+  Home's own header stays behind the dialog, so there's never a second one.
+- **Idea dialog.** For your own ideas, a "Next" line. "Media sent in" opens what was sent to the idea's linked
+  casting call (signed in only). A "Made by the Squad" link appears when a published Reel is linked to the idea.
+  Private projects show their stage and team next step and never casting, media or publication rows.
+- **Content history.** "View all" under Recently logged opens My content history in the existing dialog: All, Feed
+  posts and Stories, grouped by month, with date, brief, status and link. Feed posts are never called Reels. Notes
+  and reviewer names aren't shown. Until the backend change below is live, it shows the most recent 30 and says so.
+- **Purposes, kept separate.** Idea Bank and In production: creative development and current work. Reels Tracker:
+  production and publication tracking. Content calendar: scheduled activity and dates. Made by the Squad: published
+  Squad content. Content history: your own logged posts and stories. Links between them only where a record already
+  links them (an idea's `ideaId` on a call or a published Reel); nothing is matched by title.
+
+### Content history pages (separate backend change, not deployed)
+
+Branch `workspace-history-backend`: `?action=club-history` returns your own logged posts and stories a page at a
+time (30 by default, 50 at most, newest first, `offset` and `next`). The name comes from your account key, never
+from the request; the shared creator password and coordinator password get nothing. Same fields as the dashboard
+minus the note and the reviewer. Read-only. The page doesn't call it yet: after it's deployed, a small page change
+can load the older pages into the existing history dialog and drop the 30 notice.
+
+### Release record (Dec 8, 2026): member workspace, prepared for review
+
+- **Branch** `workspace-organization` from `abbee0b`: `102b70e` (My work, groups, header, idea links, history),
+  `0f6236b` (one label per group, shorter footer), then this README and the `20261208-1` cache version on all five
+  pages. Nothing pushed or deployed.
+- **Checks:** 52 page and 12 Apps Script test groups, validate-content, syntax checks and pre-push. New group: My
+  work views and roles with no duplicates, the dashboard card, private projects kept out of shared views, the idea
+  dialog's links, content history (filters, month groups, the 30 notice, no notes or reviewers), the shared header,
+  and Home's own header unchanged. The signed-out landing page renders pixel-identical before and after at 1440 and
+  390 with the same made-up data.
+- **Deploy:** push `workspace-organization` to main from Terminal (`git push origin workspace-organization:main`);
+  GitHub Pages serves it. No Apps Script change.
+- **Rollback:** `git revert --no-edit abbee0b..<last commit> && git push`. Pages only, nothing to undo in Google.
+
 ## Contributor folders (Dec 2026)
 
 Every upload that names a person files the same way: **one folder per contributor in each casting call, creative project
