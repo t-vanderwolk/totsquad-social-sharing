@@ -397,9 +397,9 @@ reconciliation table and the full recommendation map live.
 - **My work.** The dashboard card (`#dash-projects`) lists what's active: your ideas past the Idea stage, everything you
   lead, private projects at any stage, your open casting calls and calls you sent media to. Shared ideas still at the
   Idea stage are counted with a link, not listed. Its footer (`#dash-ideas`) is the whole count and the stage track.
-  The panel (menu "My work", Resources tile "My work", Idea Bank "My work") has All, In progress, Ideas and Done
-  views. Every item appears once per view, with every role it has for you: your idea, you lead, you collaborate,
-  your casting call, media you sent.
+  The panel (menu "My work", Resources tile "My work", Idea Bank "My work") has All, In progress, Ideas, and
+  Published and closed views. Every item appears once per view, with every role it has for you: your idea, you
+  lead, you collaborate, your casting call, media you sent.
 - **Dashboard groups.** My work; Create with the Squad (current brief, Opportunities, the Idea Bank link); My
   participation (commitments, logging, Recently logged); Community and resources. On a phone they stack in that
   order. Active members get "Log a post or story" in the quick actions, which opens the existing Log dialog.
