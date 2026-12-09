@@ -286,9 +286,12 @@ Signed-in creators see every call on their dashboard and can Watch or Copy link 
 - The list is cached for 3 minutes. A finished upload clears it, and coordinators have "Refresh from Drive" in the videos dialog.
 - To check after deploying, run `checkCastVideos()` in the Apps Script editor. It logs each call, its video count and
   whether its folder is link-viewable.
-- Each file carries `who` (Dec 9, 2026): a one-way fingerprint of the call folder and the sender's folder, 16 hex
-  characters, in both answers. It tells the page which files share a folder and nothing else: no name, account, Drive ID
-  or link can be read back from it, and the same person gets a different key in another call. Loose files have none.
+- Each file carries `who` (Dec 9, 2026): a keyed fingerprint (HMAC-SHA-256) of the call folder and the sender's folder,
+  16 hex characters, in both answers. It tells the page which files share a folder and nothing else: no name, account,
+  Drive ID or link can be read back from it, knowing a folder ID isn't enough to compute or match one, and the same
+  person gets a different key in another call. Loose files have none. The key is random, made by the script the first
+  time and kept only in its own script property `CAST_WHO_KEY`; it is never sent or logged. Deleting that property only
+  makes new keys (folders still group the same way).
 
 ### Contributor folders (Dec 2026), prepared for review
 
