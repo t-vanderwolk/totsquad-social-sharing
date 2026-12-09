@@ -59,7 +59,8 @@ function cleanBrief(html) {
 (async () => {
   const sheet = await get('reels');
   const briefs = {}; // briefs stay private: creators read them live after signing in
-  const reels = sheet.reels.filter(r => !/^idea$/i.test(String(r.status || '').trim())).map(({ row, ...r }) => r); // "Future ideas" stay private too
+  // "Future ideas" stay private too, and so do Drive folder links (Dec 9, 2026): signed-in creators get them live.
+  const reels = sheet.reels.filter(r => !/^idea$/i.test(String(r.status || '').trim())).map(({ row, folderUrl, ...r }) => r);
   // Keep the old timestamp when nothing changed, so the hourly sync doesn't make empty commits.
   let updated = new Date().toISOString();
   try {

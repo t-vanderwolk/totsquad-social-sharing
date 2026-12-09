@@ -2408,3 +2408,12 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   assert.match(fs.readFileSync(root + '/index.html', 'utf8'), /<header class="site-header topbar">\n  <a href="#main" class="brand" aria-label="Tot Squad Creators Club, top of page">/); // Home's own header is unchanged
   console.log('PASS: member workspace: My work views and roles, four dashboard groups, logging up top, idea links, private boundaries, content history with older pages, one header');
 })().catch(err => { console.error(err); process.exit(1); });
+
+// Privacy maintenance (Dec 9, 2026): Drive folder links stay out of the public Reels snapshot; signed-in creators get
+// them from the live answer. The hourly sync drops them the same way, so the next sync can't put them back.
+{
+  const fs = require('node:fs');
+  assert.doesNotMatch(fs.readFileSync(root + '/reels-data.js', 'utf8'), /folderUrl|drive\.google\.com\/drive\/folders/);
+  assert.match(fs.readFileSync(root + '/scripts/sync-from-google.cjs', 'utf8'), /\.map\(\(\{ row, folderUrl, \.\.\.r \}\) => r\)/);
+  console.log('PASS: public Reels snapshot: no Drive folder links, and the sync keeps it that way');
+}

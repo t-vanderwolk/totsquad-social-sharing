@@ -9,8 +9,7 @@ window.HUB_REELS = {
    "prompt": "Intros passing the sunshine toy",
    "briefUrl": "",
    "deadline": "PAST DUE",
-   "status": "POSTED",
-   "folderUrl": "https://drive.google.com/drive/folders/1vDAjuYxPu2mreRracyxlm7Phbp0VKXka"
+   "status": "POSTED"
   },
   {
    "title": "Tot Squad Round Up #1",
@@ -18,8 +17,7 @@ window.HUB_REELS = {
    "prompt": "",
    "briefUrl": "https://docs.google.com/document/d/1eiYurPKEKicMuBICFw52AjagtawhmNP_JL6sGaPT41Q/edit?usp=sharing",
    "deadline": "PAST DUE",
-   "status": "POSTED",
-   "folderUrl": "https://drive.google.com/drive/folders/1vDAjuYxPu2mreRracyxlm7Phbp0VKXka"
+   "status": "POSTED"
   },
   {
    "title": "Day in the Life",
@@ -27,8 +25,7 @@ window.HUB_REELS = {
    "prompt": "Send photos throughout your day",
    "briefUrl": "",
    "deadline": "PAST DUE",
-   "status": "POSTED",
-   "folderUrl": "https://drive.google.com/drive/folders/1vDAjuYxPu2mreRracyxlm7Phbp0VKXka"
+   "status": "POSTED"
   },
   {
    "title": "Tot Squad Round Up #2",
@@ -36,8 +33,7 @@ window.HUB_REELS = {
    "prompt": "",
    "briefUrl": "https://docs.google.com/document/d/1eiYurPKEKicMuBICFw52AjagtawhmNP_JL6sGaPT41Q/edit?usp=sharing",
    "deadline": "Sunday 10/18",
-   "status": "POSTED",
-   "folderUrl": "https://drive.google.com/drive/folders/1vDAjuYxPu2mreRracyxlm7Phbp0VKXka"
+   "status": "POSTED"
   },
   {
    "title": "Daddy's Home",
@@ -45,8 +41,7 @@ window.HUB_REELS = {
    "prompt": "",
    "briefUrl": "https://docs.google.com/document/d/1abzRnKbHdlLk1Himey9XHMZgq-7YdRcRVhVWYo3PF4I/edit?usp=sharing",
    "deadline": "Sunday 10/25",
-   "status": "IN EDIT",
-   "folderUrl": "https://drive.google.com/drive/folders/1vDAjuYxPu2mreRracyxlm7Phbp0VKXka"
+   "status": "IN EDIT"
   },
   {
    "title": "Tot Squad Round Up #3",
@@ -54,8 +49,7 @@ window.HUB_REELS = {
    "prompt": "",
    "briefUrl": "https://docs.google.com/document/d/1eiYurPKEKicMuBICFw52AjagtawhmNP_JL6sGaPT41Q/edit?usp=sharing",
    "deadline": "Sunday 11/8",
-   "status": "",
-   "folderUrl": "https://drive.google.com/drive/folders/1vDAjuYxPu2mreRracyxlm7Phbp0VKXka"
+   "status": ""
   },
   {
    "title": "Pass the Toy - Fall Recruits",
@@ -63,8 +57,7 @@ window.HUB_REELS = {
    "prompt": "Intros passing the sunshine toy",
    "briefUrl": "",
    "deadline": "Friday 11/13",
-   "status": "",
-   "folderUrl": "https://drive.google.com/drive/folders/1vDAjuYxPu2mreRracyxlm7Phbp0VKXka"
+   "status": ""
   }
  ],
  "briefs": {}
