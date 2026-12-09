@@ -596,8 +596,9 @@ console.log('PASS: B-roll library sync');
     const pub = t.get({ action: 'cast-videos', key: k });
     assert.equal(pub.ok, true, String(k)); assert.equal(pub.public, true);
     assert.deepEqual(pub.calls.map(c => [c.title, c.count]), [['Meet the Squad, Part 2: Pass the Toy', 2]]); // the Creators Club-only call stays private
-    assert.deepEqual(pub.calls[0].videos, [{ from: 'Pat R.', sent: '2026-11-25T10:00:00Z', length: '', thumbnail: 'https://lh3.googleusercontent.com/p=s400' }, { from: 'Kristin', sent: '2026-11-20T10:00:00Z', length: '0:12', thumbnail: 'https://lh3.googleusercontent.com/k=s400' }]);
-    const text = JSON.stringify(pub); for (const leak of ['drive.google.com', 'kv1', 'pv1', 'IMG', 'pass the toy take', 'Rivera', 'url', 'Stroller Fold Race']) assert.ok(!text.includes(leak), leak + ' ' + k);
+    const who = id => require('node:crypto').createHash('sha256').update('cast-who|' + PT + '|' + id).digest('hex').slice(0, 16); // Dec 9: each sender folder's opaque key
+    assert.deepEqual(pub.calls[0].videos, [{ from: 'Pat R.', who: who('patFolder000001'), sent: '2026-11-25T10:00:00Z', length: '', thumbnail: 'https://lh3.googleusercontent.com/p=s400' }, { from: 'Kristin', who: who('kristinFolder01'), sent: '2026-11-20T10:00:00Z', length: '0:12', thumbnail: 'https://lh3.googleusercontent.com/k=s400' }]);
+    const text = JSON.stringify(pub); for (const leak of ['drive.google.com', 'kv1', 'pv1', 'IMG', 'pass the toy take', 'Rivera', 'url', 'Stroller Fold Race', 'patFolder000001', 'kristinFolder01', PT]) assert.ok(!text.includes(leak), leak + ' ' + k);
   }
   vm.runInContext('castVideosRefresh()', t.ctx);
   let r = t.get({ action: 'cast-videos', key: kk });
@@ -683,7 +684,8 @@ console.log('PASS: casting call videos for signed-in creators');
   vm.runInContext('castVideosRefresh()', t.ctx);
   const pub = t.get({ action: 'cast-videos' });
   assert.deepEqual(pub.calls.map(c => [c.title, c.media, c.count]), [['Stroller Vibes', 'photo', 1]]);
-  assert.deepEqual(pub.calls[0].videos, [{ kind: 'photo', from: 'Pat L.', sent: '2026-12-03T10:00:00Z' }]);
+  assert.deepEqual(pub.calls[0].videos, [{ kind: 'photo', from: 'Pat L.', who: require('node:crypto').createHash('sha256').update('cast-who|vibesFolder0001|vibesPat0000001').digest('hex').slice(0, 16), sent: '2026-12-03T10:00:00Z' }]);
+  for (const leak of ['vibesFolder0001', 'vibesPat0000001']) assert.ok(!JSON.stringify(pub).includes(leak), leak);
   for (const leak of ['lh3', 'ph1', 'IMG_0101', 'Lee', 'drive.google']) assert.ok(!JSON.stringify(pub).includes(leak), leak);
   // A creator who switches an approved public call to photos sends it back for review.
   const lk = t.post({ action: 'account-setup', agreed: true, key: 'shared-test-pass', name: 'Lora Bell', claim: 'Lora', password: 'squad-pass-1' }).key;
@@ -693,6 +695,58 @@ console.log('PASS: casting call videos for signed-in creators');
   r = t.post({ action: 'call-save', key: lk, call: { id: bath, title: 'Bath Time Tips', description: 'One tip.', instructions: 'Film one tip.', audience: 'public', media: 'photo' } }); assert.equal(r.call.review, 'waiting');
 }
 console.log('PASS: casting calls for photos, videos or both');
+
+// Contributor folders (Dec 9, 2026): `who` keeps each sender's folder apart, signed in and signed out, without saying who
+// they are. Two people with the same "First L.", and even two folders with the same name, never share a key; the same
+// folder keeps its key across refreshes; another call gives another key; loose files have none. Made-up people.
+{
+  const ROOT = '0ADqEscN50JTEUk9PVA', F = 'application/vnd.google-apps.folder', crypto = require('node:crypto');
+  const t = boot(), ck = { key: 'Coord-123', coordKey: 'Coord-123', coordName: 'Sarah' };
+  t.post({ action: 'admin-seed', ...ck, members: [{ name: 'Jessie' }] });
+  const kk = t.post({ action: 'account-setup', agreed: true, key: 'shared-test-pass', name: 'Jessie Carter', claim: 'Jessie', password: 'squad-pass-1' }).key;
+  let r = t.post({ action: 'call-save', ...ck, call: { title: 'Bottle Pass', description: 'Pass it on.', instructions: 'Pass the bottle.', audience: 'public', media: 'both' } }); t.post({ action: 'admin-call', ...ck, id: r.call.id, decision: 'approve' });
+  t.post({ action: 'call-save', ...ck, call: { title: 'Wave Hello', description: 'Say hi.', instructions: 'Wave.', audience: 'public' } });
+  let pic = 0; const v = (id, mime, at) => ({ id, name: id + (mime.startsWith('image') ? '.jpg' : '.mov'), mimeType: mime, createdTime: at, thumbnailLink: 'https://lh3.googleusercontent.com/preview' + (++pic) + '=s220' });
+  const drive = new Map([
+    [ROOT, [{ id: 'bottleCall00001', name: 'Bottle Pass', mimeType: F }, { id: 'waveCall0000001', name: 'Wave Hello', mimeType: F }]],
+    ['bottleCall00001', [{ id: 'jessieCarter001', name: 'Jessie Carter', mimeType: F }, { id: 'jessieHart00001', name: 'Jessie Hart', mimeType: F }, { id: 'jessieHolt00001', name: 'Jessie Holt', mimeType: F },
+      { id: 'jessieCarter002', name: 'Jessie Carter', mimeType: F }, v('looseB1', 'video/mp4', '2026-12-09T09:00:00Z')]],
+    ['jessieCarter001', [v('jc1', 'video/mp4', '2026-12-08T10:00:00Z'), v('jc2', 'image/jpeg', '2026-12-07T10:00:00Z'), v('jc3', 'video/mp4', '2026-12-01T10:00:00Z')]],
+    ['jessieHart00001', [v('jh1', 'video/mp4', '2026-12-06T10:00:00Z')]], ['jessieHolt00001', [v('jo1', 'image/jpeg', '2026-12-05T10:00:00Z')]],
+    ['jessieCarter002', [v('jx1', 'video/mp4', '2026-12-04T10:00:00Z')]],
+    ['waveCall0000001', [{ id: 'jessieCarter003', name: 'Jessie Carter', mimeType: F }]], ['jessieCarter003', [v('jw1', 'video/mp4', '2026-12-02T10:00:00Z')]]
+  ]);
+  t.ctx.UrlFetchApp = { fetch: url => {
+    const u = new URL(url); if (/\/permissions$/.test(u.pathname)) return { getResponseCode: () => 200, getContentText: () => '{}' };
+    const q = u.searchParams.get('q'), parent = q.match(/'([^']+)' in parents/)[1];
+    const items = (drive.get(parent) || []).filter(f => /mimeType = 'application\/vnd.google-apps.folder'/.test(q) ? f.mimeType === F : /image\//.test(q) ? /^(video|image)\//.test(f.mimeType) : /video\//.test(q) ? /^video\//.test(f.mimeType) : true);
+    return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ files: items }) };
+  } };
+  const who = (call, folder) => crypto.createHash('sha256').update('cast-who|' + call + '|' + folder).digest('hex').slice(0, 16);
+  vm.runInContext('castVideosRefresh()', t.ctx);
+  r = t.get({ action: 'cast-videos', key: kk });
+  const bottle = r.calls.find(c => c.title === 'Bottle Pass'), byId = Object.fromEntries(bottle.videos.map(x => [x.id, x.who]));
+  assert.equal(bottle.count, 7);
+  assert.equal(byId.jc1, who('bottleCall00001', 'jessieCarter001')); assert.equal(byId.jc1, byId.jc2); assert.equal(byId.jc1, byId.jc3); // repeat submissions: one folder
+  assert.notEqual(byId.jh1, byId.jo1); // Jessie Hart and Jessie Holt: both "Jessie H." signed out, two folders
+  assert.notEqual(byId.jx1, byId.jc1); // a second folder with the very same name stays its own folder (nothing is guessed)
+  assert.equal(byId.looseB1, ''); // loose in the call folder: nobody is credited
+  for (const k of Object.values(byId).filter(Boolean)) assert.match(k, /^[0-9a-f]{16}$/);
+  const wave = r.calls.find(c => c.title === 'Wave Hello'); assert.notEqual(wave.videos[0].who, byId.jc1); // scoped to the call: the same person elsewhere has another key
+  // Signed out: the same keys, "First L." names, and nothing that identifies anyone or anything in Drive.
+  const pub = t.get({ action: 'cast-videos' }), pb = pub.calls.find(c => c.title === 'Bottle Pass');
+  assert.equal(pub.public, true);
+  const groups = {}; pb.videos.forEach(x => { (groups[x.who] = groups[x.who] || []).push(x.from); });
+  assert.deepEqual(Object.values(groups).map(g => [...new Set(g)].join()).sort(), ['', 'Jessie C.', 'Jessie C.', 'Jessie H.', 'Jessie H.'].sort());
+  const text = JSON.stringify(pub);
+  for (const leak of ['bottleCall00001', 'waveCall0000001', 'jessieCarter001', 'jessieCarter002', 'jessieHart00001', 'jessieHolt00001', 'jc1', 'jh1', 'looseB1', 'Carter', 'Hart', 'Holt', 'drive.google', 'acct.', kk]) assert.ok(!text.includes(leak), leak);
+  // Stable across refreshes; a refresh doesn't need anything stored.
+  const props = JSON.stringify(t.ctx.PropertiesService.getScriptProperties().getProperties ? t.ctx.PropertiesService.getScriptProperties().getProperties() : {});
+  vm.runInContext('castVideosRefresh()', t.ctx); const again = t.get({ action: 'cast-videos', key: kk }).calls.find(c => c.title === 'Bottle Pass');
+  assert.deepEqual(again.videos.map(x => x.who), bottle.videos.map(x => x.who));
+  assert.ok(!/cast-who/.test(props)); // no new stored values
+}
+console.log('PASS: casting contributor keys: one per sender folder, scoped to the call, nothing private');
 
 // Idea Bank: threaded creative discussion, older build-ons kept and replyable, deliberate leads, production links.
 {

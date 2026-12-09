@@ -1230,7 +1230,13 @@ function checkBrollLibrary() {
    Taylor's decision (Nov 27, 2026): every signed-in creator can watch every call's videos, so each call folder is
    shared "anyone with the link can view" (like the B-Roll Library); only signed-in creators get the links.
    The answer is cached for 3 minutes; castVideosRefresh() (or Coordinator tools > admin-cast-videos) clears it. */
-const CAST_CACHE = 'cast-videos-v1', CAST_TTL = 180, CAST_MAX_VIDEOS = 300;
+const CAST_CACHE = 'cast-videos-v2', CAST_TTL = 180, CAST_MAX_VIDEOS = 300; // v2 (Dec 9, 2026): answers carry `who`
+/* Contributor folders (Dec 9, 2026): `who` tells the page which files came from the same sender's folder, so two people
+   with the same "First L." (or the same name) never share a folder. It is a one-way fingerprint of the call folder and
+   the sender's folder, cut to 16 hex characters: the same folder in the same call always gives the same value, another
+   call gives another, and nothing about the person, their account or any Drive ID or link can be read back from it.
+   Files left loose in a call's folder have no sender folder, so their `who` is empty and nobody is credited. */
+const castWho = (callFolderId, personFolderId) => personFolderId ? sha('cast-who|' + callFolderId + '|' + personFolderId).slice(0, 16) : '';
 function castTitles() {
   const titles = OPEN_CASTING.slice();
   callRows().forEach(r => { if (!titles.some(t => sameName(clean(t), clean(r.title)))) titles.push(r.title); });
@@ -1264,7 +1270,7 @@ function readCastVideos() {
       if (total >= CAST_MAX_VIDEOS) return;
       driveList("'" + person.id + "' in parents and trashed = false and " + castFileQuery(media), 'id,name,mimeType,createdTime,webViewLink,thumbnailLink,videoMediaMetadata(durationMillis)', CAST_MAX_VIDEOS - total).forEach(x => {
         total++;
-        const v = { id: x.id, title: brollTitle(x.name), from: clean(person.name), sent: x.createdTime || '', url: x.webViewLink || 'https://drive.google.com/file/d/' + x.id + '/view',
+        const v = { id: x.id, title: brollTitle(x.name), from: clean(person.name), who: castWho(folder.id, person.id === folder.id ? '' : person.id), sent: x.createdTime || '', url: x.webViewLink || 'https://drive.google.com/file/d/' + x.id + '/view',
           thumbnail: x.thumbnailLink ? x.thumbnailLink.replace(/=s\d+$/, '=s400') : '', length: brollLength(x.videoMediaMetadata && x.videoMediaMetadata.durationMillis) };
         if (/^image\//.test(String(x.mimeType))) { v.kind = 'photo'; v.length = ''; } // a video has no kind: answers keep their old shape
         videos.push(v);
@@ -1286,7 +1292,7 @@ function castVideosReply(params) {
   } catch (err) { console.error(err); return reply({ ok: false, error: 'The casting videos couldn’t load from Drive. Try again in a minute.' }); }
 }
 function castVideosRefresh() { const c = CacheService.getScriptCache(); c.remove(CAST_CACHE); c.remove(CAST_PUBLIC_CACHE); }
-const CAST_PUBLIC_CACHE = 'cast-videos-public-v1';
+const CAST_PUBLIC_CACHE = 'cast-videos-public-v2';
 const shortName = n => { const w = String(n || '').trim().split(/\s+/).filter(Boolean); return w.length > 1 ? w[0] + ' ' + w[w.length - 1].charAt(0).toUpperCase() + '.' : (w[0] || ''); };
 function castVideosPublic() {
   try {
@@ -1295,7 +1301,7 @@ function castVideosPublic() {
     const open = OPEN_CASTING.concat(callRows().filter(callPublic).map(r => r.title)); // the same calls the public page shows
     // Photos signed out: who sent them and when, never the picture itself (a preview of a headshot is the headshot).
     const calls = readCastVideos().calls.filter(c => open.some(t => sameName(clean(t), clean(c.title)))).map(c => ({ title: c.title, media: c.media, count: c.count,
-      videos: c.videos.map(v => v.kind === 'photo' ? { kind: 'photo', from: shortName(v.from), sent: v.sent } : { from: shortName(v.from), sent: v.sent, length: v.length, thumbnail: v.thumbnail }) }));
+      videos: c.videos.map(v => v.kind === 'photo' ? { kind: 'photo', from: shortName(v.from), who: v.who, sent: v.sent } : { from: shortName(v.from), who: v.who, sent: v.sent, length: v.length, thumbnail: v.thumbnail }) }));
     const out = JSON.stringify({ ok: true, public: true, updated: new Date().toISOString(), calls: calls });
     if (out.length < 95000) cache.put(CAST_PUBLIC_CACHE, out, CAST_TTL);
     return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
