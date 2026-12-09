@@ -445,6 +445,29 @@ minus the note and the reviewer. Read-only. The dialog shows the dashboard's 30 
   alone: `94162b6..` the last commit). Apps Script: Manage deployments, edit the deployment, pick Version 56; pages
   at `20261208-1` never call `club-history`, so that's safe on its own.
 
+### Workspace Release 2 (Dec 9, 2026), prepared for review
+
+Branch `workspace-release-2` (cache version `20261209-1`). Pages only; no Apps Script, record or permission change.
+
+- **Opportunities preview.** The dashboard card shows the first two calls, the count and "See all N opportunities",
+  which opens the rest in place. The Opportunities navigation (header and menu, `#dash-casting`) arrives with every
+  call showing. Post a casting call, every card, its media rules and its actions are unchanged.
+- **Meet the Squad for members.** Community and resources opens the same directory in the panel: the same cards,
+  bios, full names (signed in) and Disco links, and Edit my bio on your own card. The signed-out section and the
+  Yearbook chapter are unchanged.
+- **Idea Bank.** Cards show their stage past Idea (Casting, Filming, Editing, Published). "In production" lists the
+  shared ideas at Casting, Filming or Editing, by stage. Series filters stay; private projects never appear. The
+  Home production board stays: it also shows Squad projects from `content.js`, which the filter doesn't cover.
+- **Resources** in four groups: Creative guides, Media libraries, Planning, Your tools. Same tiles, same
+  destinations.
+- **Casting calls.** Posting from the dashboard can name the idea it's for (optional): a shared idea at Idea or
+  Casting that you're credited on or lead (any, for coordinators), without an open call. Choosing one fills only
+  the fields still empty, from the idea's working concept. Standalone calls, public approval and the
+  private-project refusal are unchanged.
+- **Cleanup.** The old Reels tracker, Content calendar and brief panels, which nothing linked to, are retired; the
+  Reels page keeps all three views. New applications is no longer a Resources tile: Applications is the first tab of
+  Coordinator tools, and the bell's "See it" opens it there.
+
 ## Contributor folders (Dec 2026)
 
 Every upload that names a person files the same way: **one folder per contributor in each casting call, creative project
