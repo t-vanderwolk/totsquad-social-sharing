@@ -287,6 +287,21 @@ Signed-in creators see every call on their dashboard and can Watch or Copy link 
 - To check after deploying, run `checkCastVideos()` in the Apps Script editor. It logs each call, its video count and
   whether its folder is link-viewable.
 
+### Contributor folders (Dec 2026), prepared for review
+
+Branch `casting-folders` (cache version `20261209-2`). Pages only; no Apps Script, Drive or permission change.
+
+- A call's media opens on its contributor folders, like the B-roll library: one folder per sender, with the same folder
+  tile, peek images and avatar. Each tile counts what that person sent ("3 videos", "1 video · 2 photos"); the top line
+  counts specialists and files apart ("4 specialists · 11 videos sent in").
+- Folders come from the answer's `from`, which is the name of the sender's own Drive folder inside the call's folder:
+  the canonical full name signed in, "First L." signed out. Files from the same folder go together; nothing is matched on
+  a first name alone. Files left loose in the call's folder stay in "Not sorted yet" and are never credited to anyone.
+- Newest activity first, and newest first inside each folder. More footage from the same person lands in their folder.
+- Inside a folder: the same cards, Watch, View, Copy link and lengths as before, for signed-in members only. Watch comes
+  back to that folder. The list offers See the casting call and, signed in, the shared idea it's for.
+- Signed out: "First L." folders with video previews, never links, file names or photos. Nothing in Drive moves or changes.
+
 ## Specialist landing page (Dec 2026)
 
 The signed-out page is for every Tot Squad Baby Specialist, member or not. Membership is one option among the ways to
