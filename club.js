@@ -28,6 +28,7 @@ async function loadClub() {
     const res = await fetch(`${publicUrl(content.uploadEndpoint)}?action=club&key=${encodeURIComponent(mentorKey())}&name=${encodeURIComponent(clubName())}`);
     club = await res.json();
   } catch { club = { ok: false }; }
+  historyOlder = []; historyMore = null; historyTotal = null; historyState = ''; // older pages follow the newest 30 they were loaded after
   clubBusy = false; renderDashboard();
   if (typeof focusDashboard === 'function') focusDashboard(); // just signed in: focus moves to the dashboard heading
 }
@@ -243,13 +244,17 @@ function openClubAction(action, data) {
   if (action === 'coordinator') return openCoordinator();
   if (action === 'club-history') return openClubHistory();
 }
-/* My content history (Dec 8, 2026): every post and story the dashboard already received (club.submissions: the
-   script sends a member's own rows only, the latest 30 until full history is live), in the existing dialog. Feed posts
-   stay "feed posts": a reel, a carousel or a collab. No coordinator names or notes, and no new fields. */
+/* My content history (Dec 8, 2026): the newest 30 the dashboard already has (club.submissions, the member's own rows
+   only), then older ones a page at a time from ?action=club-history (club.gs clubHistory: your own sign-in only, newest
+   first, paged by the id of the oldest log shown so a log added meanwhile can't repeat or skip a row). In the existing
+   dialog. Feed posts stay "feed posts": a reel, a carousel or a collab. No coordinator names or notes, no new fields. */
 const HISTORY_CAP = 30; // apps-script/club.gs clubForCreator: subs.slice(-30)
-let historyView = 'all';
+let historyView = 'all', historyOlder = [], historyMore = null, historyTotal = null, historyState = '';
+function historyRows() { // the dashboard's newest 30, then the older pages, each log once
+  const seen = new Set(); return [...((club && club.submissions) || []), ...historyOlder].filter(s => s && !seen.has(s.id) && seen.add(s.id));
+}
 function historyHTML() {
-  const all = (club && club.submissions) || [], posts = all.filter(s => s.kind !== 'story'), stories = all.filter(s => s.kind === 'story');
+  const all = historyRows(), posts = all.filter(s => s.kind !== 'story'), stories = all.filter(s => s.kind === 'story');
   const list = historyView === 'post' ? posts : historyView === 'story' ? stories : all, part = (club && club.participation) || {};
   const months = []; list.forEach(s => { const ym = String(s.date || s.submitted || '').slice(0, 7); const g = months.find(x => x[0] === ym); if (g) g[1].push(s); else months.push([ym, [s]]); });
   const monthName = ym => /^\d{4}-\d{2}$/.test(ym) ? fmt(ym + '-15', { month: 'long', year: 'numeric' }) : 'Date not given';
@@ -257,17 +262,43 @@ function historyHTML() {
   const met = [part.monthsFinished ? `Feed posts: ${part.monthsMet} of ${plural(part.monthsFinished, 'month')}` : '', part.weeksFinished ? `stories: ${part.weeksMet} of ${plural(part.weeksFinished, 'week')}` : ''].filter(Boolean).join(' · ');
   return `<div class="history">
     <p>${all.length ? `${plural(posts.length, 'feed post')} and ${plural(stories.length, 'story', 'stories')} logged for your membership.` : 'Nothing logged yet.'}${met ? ` ${escapeHTML(met)} since you joined.` : ''}</p>
-    ${all.length >= HISTORY_CAP ? `<p class="flow-note" role="note">Showing your most recent ${HISTORY_CAP}. Older logs are saved, and they’ll show here once your full history is available.</p>` : ''}
+    ${historyTotal > all.length ? `<p class="quiet">Showing your newest ${all.length} of ${historyTotal}.</p>` : ''}
     ${all.length ? `<div class="view-switch" role="group" aria-label="Show">${tab('all', 'All', all.length)}${tab('post', 'Feed posts', posts.length)}${tab('story', 'Stories', stories.length)}</div>` : ''}
     ${months.map(([ym, rows]) => `<h3 class="cal-head">${escapeHTML(monthName(ym))}</h3><ul class="club-subs">${rows.map(subRow).join('')}</ul>`).join('') || (all.length ? '<p class="quiet">None of this kind yet.</p>' : '<p class="quiet">Posts and stories you log for your membership show up here.</p>')}
+    ${historyFoot(all)}
     ${stories.length ? '<p class="quiet">Story links stop working after a day on Instagram; your log still counts.</p>' : ''}
     <p class="quiet">This is what you logged for your membership. Footage you sent to casting calls or the B-roll library is in the casting galleries and the library.</p>
   </div>`;
+}
+function historyFoot(all) {
+  const more = historyMore === null ? ((club && club.submissions) || []).length >= HISTORY_CAP : historyMore;
+  if (historyState === 'loading') return '<p class="quiet club-all" role="status">Loading older logs…</p>';
+  if (historyState === 'account') return '<p class="flow-note" role="note">Sign in with your own password to see your older logs.</p>';
+  if (historyState === 'error') return '<p class="flow-note club-all" role="alert">Older logs didn’t load. <button class="text-button" type="button" data-history-more>Try again</button></p>';
+  return more ? '<p class="club-all"><button class="button secondary" type="button" data-history-more>Show older logs</button></p>' : historyOlder.length ? '<p class="quiet club-all" role="status">That’s everything you’ve logged.</p>' : '';
+}
+async function loadOlderHistory(fresh) {
+  if (historyState === 'loading' || typeof fetch !== 'function') return;
+  const all = historyRows(), last = fresh ? null : all[all.length - 1];
+  historyState = 'loading'; redrawHistory();
+  try {
+    const r = await (await fetch(`${publicUrl(content.uploadEndpoint)}?action=club-history&key=${encodeURIComponent(mentorKey())}${last ? `&after=${encodeURIComponent(last.id)}` : ''}`)).json();
+    if (r && r.ok) { historyOlder = historyOlder.concat(r.submissions || []); historyMore = !!r.more; historyTotal = r.total; historyState = ''; }
+    else if (r && r.restart && !fresh) { historyState = ''; historyOlder = []; return loadOlderHistory(true); } // the log it followed was removed: start over from the newest
+    else historyState = r && r.account === false ? 'account' : 'error';
+  } catch { historyState = 'error'; }
+  redrawHistory(true);
+}
+function redrawHistory(loaded) {
+  if (!title || title.textContent !== 'My content history') return;
+  body.innerHTML = historyHTML();
+  const next = loaded && body.querySelector && (body.querySelector('[data-history-more]') || body.querySelector('[data-history-view][aria-pressed="true"]')); if (next && next.focus) next.focus();
 }
 function openClubHistory() {
   historyView = 'all'; title.textContent = 'My content history'; body.innerHTML = historyHTML(); showModal();
 }
 if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', e => {
+  if (e.target.closest && e.target.closest('[data-history-more]')) { loadOlderHistory(); return; }
   const b = e.target.closest && e.target.closest('[data-history-view]'); if (!b) return;
   historyView = b.dataset.historyView; body.innerHTML = historyHTML();
   const again = body.querySelector && body.querySelector(`[data-history-view="${historyView}"]`); if (again && again.focus) again.focus();

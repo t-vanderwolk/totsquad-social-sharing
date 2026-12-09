@@ -2301,7 +2301,7 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
 
 // Member Workspace (Dec 8, 2026): My work, the four dashboard groups, the idea dialog's links, content history and one
 // header on every page. Made-up people and records only; nothing here writes anywhere.
-{
+(async () => {
   const fs = require('node:fs');
   const W = boot(); W.run(fs.readFileSync(root + '/club.js', 'utf8')); // signed in as Taylor Vanbrook (claimed "Taylor")
   W.run(`liveIdeas = [
@@ -2358,10 +2358,35 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   W.run("openPanel('club-history')"); assert.equal(W.run('title.textContent'), 'My content history'); h = W.html('#modal-body');
   assert.ok(h.indexOf('December 2026') > 0 && h.indexOf('December 2026') < h.indexOf('November 2026'));
   assert.match(h, /1 feed post and 1 story logged/); assert.match(h, /Feed post · Hook up/); assert.match(h, /Counted/); assert.match(h, /Story links stop working after a day/);
-  assert.doesNotMatch(h, /Coordinator Person|my own note|Showing your most recent/); assert.doesNotMatch(h, /\bReels?\b/); // feed posts stay feed posts
+  assert.doesNotMatch(h, /Coordinator Person|my own note|Showing your|data-history-more/); // under 30: everything is here, nothing more to load assert.doesNotMatch(h, /\bReels?\b/); // feed posts stay feed posts
   W.run("historyView = 'story'; body.innerHTML = historyHTML()"); h = W.html('#modal-body'); assert.doesNotMatch(h, /Hook up/); assert.match(h, /data-history-view="story" aria-pressed="true">Stories · 1/);
   W.run(`club.submissions = Array.from({ length: 30 }, (_, i) => ({ id:'x' + i, date:'2026-11-0' + (1 + i % 9), kind:'post', url:'https://www.instagram.com/p/' + i + '/', status:'Submitted' })); historyView = 'all'; body.innerHTML = historyHTML()`);
-  assert.match(W.html('#modal-body'), /Showing your most recent 30\. Older logs are saved/); // the temporary limit, said plainly
+  // Dec 8, 2026 (older history): the dashboard's 30 come first; Show older loads the rest from ?action=club-history, by the
+  // id of the oldest log shown, until there's no more. Each log once, even if a page repeats one.
+  assert.match(W.html('#modal-body'), /<button class="button secondary" type="button" data-history-more>Show older logs<\/button>/);
+  assert.doesNotMatch(W.html('#modal-body'), /most recent 30|once your full history/); // the temporary notice is gone
+  const asked = [], pages = [{ ok: true, total: 35, more: true, submissions: [{ id: 'x29', date: '2026-11-01', kind: 'post', url: 'https://www.instagram.com/p/x29/', status: 'Counted' }, ...Array.from({ length: 3 }, (_, i) => ({ id: 'o' + i, date: '2026-10-0' + (i + 1), kind: i ? 'post' : 'story', url: 'https://www.instagram.com/p/o' + i + '/', status: 'Counted', briefTitle: 'Older brief' }))] },
+    { ok: true, total: 35, more: false, submissions: [{ id: 'o3', date: '2026-09-20', kind: 'post', url: 'https://www.instagram.com/p/o3/', status: 'Submitted' }, { id: 'o4', date: '2026-09-02', kind: 'story', url: '', status: 'Counted' }] }];
+  W.ctx.fetch = async url => { asked.push(url); return { json: async () => pages.shift() }; };
+  W.run(`title.textContent = 'My content history'`); await W.run('loadOlderHistory()');
+  assert.match(asked[0], /\?action=club-history&key=[^&]+&after=x29$/); assert.doesNotMatch(asked[0], /name=/); // who you are comes from your key, on the server
+  h = W.html('#modal-body'); assert.equal((h.match(/instagram\.com\/p\/29\//g) || []).length, 1); assert.doesNotMatch(h, /\/p\/x29\//); // the repeated log (id x29) shows once
+  assert.match(h, /Showing your newest 33 of 35\./); assert.match(h, /October 2026/); assert.match(h, /Feed post · Older brief/); assert.match(h, /data-history-more>Show older logs/);
+  await W.run('loadOlderHistory()'); assert.match(asked[1], /&after=o2$/);
+  h = W.html('#modal-body'); assert.match(h, /September 2026/); assert.doesNotMatch(h, /Showing your newest|data-history-more/); assert.match(h, /That’s everything you’ve logged\./);
+  assert.match(h, /data-history-view="story" aria-pressed="false">Stories · 2</); // filters cover the older logs too
+  // The log it followed was removed: it starts over from the newest once, quietly. Not your own sign-in: says so. Offline: Try again.
+  W.run(`historyOlder = []; historyMore = null; historyTotal = null; historyState = ''`);
+  const again = [{ ok: false, restart: true }, { ok: true, total: 31, more: false, submissions: [{ id: 'n1', date: '2026-11-02', kind: 'post', url: 'https://www.instagram.com/p/n1/', status: 'Counted' }] }]; asked.length = 0;
+  W.ctx.fetch = async url => { asked.push(url); return { json: async () => again.shift() }; }; await W.run('loadOlderHistory()');
+  assert.match(asked[0], /&after=x29$/); assert.match(asked[1], /action=club-history&key=[^&]+$/); assert.match(W.html('#modal-body'), /instagram\.com\/p\/n1\//);
+  W.run(`historyOlder = []; historyMore = null; historyState = ''`); W.ctx.fetch = async () => ({ json: async () => ({ ok: false, account: false }) }); await W.run('loadOlderHistory()');
+  assert.match(W.html('#modal-body'), /Sign in with your own password to see your older logs\./);
+  W.run(`historyState = ''`); W.ctx.fetch = async () => { throw new Error('offline'); }; await W.run('loadOlderHistory()');
+  assert.match(W.html('#modal-body'), /Older logs didn’t load\. <button class="text-button" type="button" data-history-more>Try again<\/button>/);
+  // A new dashboard load (after logging, say) starts the older pages again, after its own newest 30.
+  W.ctx.fetch = async () => ({ json: async () => club0 }); const club0 = JSON.parse(JSON.stringify(W.run('club'))); await W.run('loadClub()');
+  assert.equal(W.run('historyOlder.length'), 0); assert.equal(W.run('historyMore'), null);
   // 5. One header on every page: Home's four destinations, the bell and the menu, Home's links made absolute (Hub: ?embed=1).
   const classes = new Set(), hdr = { innerHTML: '', classList: { contains: c => classes.has(c), add: c => classes.add(c) } }, q = W.ctx.document.querySelector;
   W.ctx.document.querySelector = s => s === 'header.site-header' ? hdr : q(s);
@@ -2375,5 +2400,5 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   for (const page of ['ideas.html', 'reels.html', 'b-roll.html', 'photos.html']) { const p = fs.readFileSync(root + '/' + page, 'utf8'); assert.doesNotMatch(p, /SPECIALIST HUB|Social &amp; Sharing/, page); assert.match(p, /<header class="site-header">/, page); }
   assert.match(fs.readFileSync(root + '/styles.css', 'utf8'), /body\.panel \.topbar\{display:none!important\}/); // inside the panel, Home's header is behind the dialog
   assert.match(fs.readFileSync(root + '/index.html', 'utf8'), /<header class="site-header topbar">\n  <a href="#main" class="brand" aria-label="Tot Squad Creators Club, top of page">/); // Home's own header is unchanged
-}
-console.log('PASS: member workspace: My work views and roles, four dashboard groups, logging up top, idea links, private boundaries, content history, one header');
+  console.log('PASS: member workspace: My work views and roles, four dashboard groups, logging up top, idea links, private boundaries, content history with older pages, one header');
+})().catch(err => { console.error(err); process.exit(1); });

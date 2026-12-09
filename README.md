@@ -411,19 +411,21 @@ reconciliation table and the full recommendation map live.
   Private projects show their stage and team next step and never casting, media or publication rows.
 - **Content history.** "View all" under Recently logged opens My content history in the existing dialog: All, Feed
   posts and Stories, grouped by month, with date, brief, status and link. Feed posts are never called Reels. Notes
-  and reviewer names aren't shown. Until the backend change below is live, it shows the most recent 30 and says so.
+  and reviewer names aren't shown. It starts with the dashboard's newest 30; "Show older logs" loads the rest.
 - **Purposes, kept separate.** Idea Bank and In production: creative development and current work. Reels Tracker:
   production and publication tracking. Content calendar: scheduled activity and dates. Made by the Squad: published
   Squad content. Content history: your own logged posts and stories. Links between them only where a record already
   links them (an idea's `ideaId` on a call or a published Reel); nothing is matched by title.
 
-### Content history pages (separate backend change, not deployed)
+### Content history pages (Dec 2026)
 
-Branch `workspace-history-backend`: `?action=club-history` returns your own logged posts and stories a page at a
-time (30 by default, 50 at most, newest first, `offset` and `next`). The name comes from your account key, never
-from the request; the shared creator password and coordinator password get nothing. Same fields as the dashboard
-minus the note and the reviewer. Read-only. The page doesn't call it yet: after it's deployed, a small page change
-can load the older pages into the existing history dialog and drop the 30 notice.
+`?action=club-history` (club.gs `clubHistory`) returns your own logged posts and stories, newest first, 30 a page
+by default and 50 at most. Your name comes from your account key on the server, never from the request: the shared
+creator password, the coordinator password, a signed-out key and a made-up key get nothing. `after` is the id of
+the oldest log the dialog already shows, so a log added while it's open can't repeat or skip a row; if that log has
+been removed, the answer says `restart` and the dialog starts over from the newest. Same fields as the dashboard
+minus the note and the reviewer. Read-only. The dialog shows the dashboard's 30 first, then "Show older logs" until
+"That's everything you've logged".
 
 ### Release record (Dec 8, 2026): member workspace, prepared for review
 
