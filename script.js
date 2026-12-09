@@ -427,7 +427,7 @@ function openCastVideos(id, who = '') {
   const idea = member ? ideas().find(i => i.id === ((p.call && p.call.ideaId) || p.ideaId)) : null;
   const nav = [p.openCall && UPLOAD_ON() ? `<button class="text-button" type="button" data-action="cast" data-project="${escapeHTML(id)}">See the casting call</button>` : '',
     idea ? `<button class="text-button" type="button" data-action="idea" data-id="${escapeHTML(idea.id)}">Open the idea “${escapeHTML(idea.title)}”</button>` : ''].filter(Boolean).join('');
-  const intro = !v.count ? `${m.empty}.` : member ? `${totals} sent in. Open a folder to ${s.k === 'photo' ? 'see' : 'watch'} what each person sent, newest first. They open in Google Drive. Keep the links inside the Creators Club.`
+  const intro = !v.count ? `${m.empty}.` : member ? `${totals} sent in. Open a folder to ${s.k === 'video' ? 'watch' : 'see'} what each person sent, newest first. They open in Google Drive. Keep the links inside the Creators Club.`
     : `${totals} sent in. Creators Club members can ${s.k === 'video' ? 'watch the videos' : `see the ${m.many}`}. <a href="${escapeHTML(pageUrl('index.html'))}#mentor-signin">Sign in</a> to ${s.k === 'video' ? 'watch' : 'see them'}.`;
   body.innerHTML = '<div data-cast-videos-body>' + (castVideosState === 'loading' ? `<p role="status">Loading the latest ${m.many} from Drive…</p>`
     : castVideosState !== 'done' ? `<p role="alert">The ${m.many} couldn’t load from Drive just now. <button type="button" class="text-button" data-cast-videos-retry>Try again</button></p>`

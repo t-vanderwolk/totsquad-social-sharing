@@ -2497,7 +2497,7 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
     ['n:jessie hart', 'Jessie Hart', '1 video · 1 photo', ['Wave', 'Portrait']], ['n:kim', 'Kim', '1 video', ['Hi']], ['loose', '', '1 video', ['IMG 9']]]);
   // The list: contributors and files counted apart, one tile per folder (the B-roll library's tile), and the way back.
   me.run("openCastVideos('call-f')"); let b = me.html('#modal-body');
-  assert.match(b, /4 specialists · 9 submissions sent in\. Open a folder to watch what each person sent, newest first\./);
+  assert.match(b, /4 specialists · 9 submissions sent in\. Open a folder to see what each person sent, newest first\./); // a mix: see, not watch
   assert.equal((b.match(/class="folder-tile"/g) || []).length, 5);
   assert.match(b, /data-action="cast-videos" data-project="call-f" data-who="n:jessie carter" aria-label="Open Jessie Carter’s folder, 2 videos · 1 photo">/);
   assert.match(b, /<span class="folder-peek"><img src="https:\/\/lh3\.googleusercontent\.com\/jc3=s400"[^>]*><img src="https:\/\/lh3\.googleusercontent\.com\/jcp=s400"[^>]*><img src="https:\/\/lh3\.googleusercontent\.com\/jc1=s400"/);
