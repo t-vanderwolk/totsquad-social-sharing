@@ -654,30 +654,30 @@ console.log('PASS: creator casting calls, My ideas');
   assert.match(c.html('#modal-body'), /<h3>Your submission is in!<\/h3><p>Thanks, Pat\. We have 2 files for Say Hi/);
   // The gallery: photos get a camera card and View; videos keep their length and Watch; the count names what's there.
   c.run(`castVideos = { ok:true, calls:[{ title:'Say Hi', media:'both', count:2, videos:[
-    { id:'1photoAbcdefghijklmnopqrstuv', kind:'photo', from:'Pat Lee', title:'IMG 2', sent:'2026-12-03T10:00:00Z', url:'https://drive.google.com/file/d/1photoAbcdefghijklmnopqrstuv/view', thumbnail:'https://lh3.googleusercontent.com/ph=s400', length:'' },
-    { id:'1videoAbcdefghijklmnopqrstuv', from:'Pat Lee', title:'Hello', sent:'2026-12-03T09:00:00Z', url:'https://drive.google.com/file/d/1videoAbcdefghijklmnopqrstuv/view', thumbnail:'https://lh3.googleusercontent.com/vi=s400', length:'0:05' }] },
-    { title:'Let me pick your stroller based solely on vibes.', media:'photo', count:1, videos:[{ id:'1headAbcdefghijklmnopqrstuvw', kind:'photo', from:'Kristin Jessop', title:'Headshot', sent:'2026-12-03T08:00:00Z', url:'https://drive.google.com/file/d/1headAbcdefghijklmnopqrstuvw/view', thumbnail:'' }] }] }; castVideosState = 'done'; renderCasting();`);
+    { id:'1photoAbcdefghijklmnopqrstuv', kind:'photo', from:'Pat Lee', who:'0a1b2c3d4e5f6071', title:'IMG 2', sent:'2026-12-03T10:00:00Z', url:'https://drive.google.com/file/d/1photoAbcdefghijklmnopqrstuv/view', thumbnail:'https://lh3.googleusercontent.com/ph=s400', length:'' },
+    { id:'1videoAbcdefghijklmnopqrstuv', from:'Pat Lee', who:'0a1b2c3d4e5f6071', title:'Hello', sent:'2026-12-03T09:00:00Z', url:'https://drive.google.com/file/d/1videoAbcdefghijklmnopqrstuv/view', thumbnail:'https://lh3.googleusercontent.com/vi=s400', length:'0:05' }] },
+    { title:'Let me pick your stroller based solely on vibes.', media:'photo', count:1, videos:[{ id:'1headAbcdefghijklmnopqrstuvw', kind:'photo', from:'Kristin Jessop', who:'9f8e7d6c5b4a3921', title:'Headshot', sent:'2026-12-03T08:00:00Z', url:'https://drive.google.com/file/d/1headAbcdefghijklmnopqrstuvw/view', thumbnail:'' }] }] }; castVideosState = 'done'; renderCasting();`);
   h = c.html('#casting-projects');
   assert.match(h, /data-project="call-m">View 2 submissions sent in<\/button>/); assert.match(h, /data-project="call-h">View 1 photo sent in<\/button>/);
   c.run("openCastVideos('call-m')"); b = c.html('#modal-body');
   assert.match(b, /1 specialist · 2 submissions sent in\./); // Dec 9: the call opens on its contributor folders
   assert.match(b, /<strong>Pat Lee<\/strong><small>1 video · 1 photo<\/small>/);
-  c.run("openCastVideos('call-m', 'n:pat lee')"); b = c.html('#modal-body'); // the same cards, inside Pat's folder
+  c.run("openCastVideos('call-m', 'w:0a1b2c3d4e5f6071')"); b = c.html('#modal-body'); // the same cards, inside Pat's folder
   assert.match(b, /<h3>Pat Lee’s folder<\/h3><p>1 video · 1 photo, newest first<\/p>/);
   assert.match(b, /<article class="clip-card tint-plum clip-photo"><div class="clip-thumb" data-art="camera"><img src="https:\/\/lh3\.googleusercontent\.com\/ph=s400"[^>]*><\/div>\s*<h3>IMG 2<\/h3><p>Photo · /);
   assert.match(b, /data-watch="1photoAbcdefghijklmnopqrstuv" data-watch-photo [^>]*>View<\/button>/); assert.match(b, /data-done="Photo link copied\."/);
   assert.match(b, /<span class="clip-length">0:05<\/span>/); assert.match(b, /data-watch="1videoAbcdefghijklmnopqrstuv" data-watch-title[^>]*>Watch<\/button>/);
   c.run("openCastVideos('call-h')"); b = c.html('#modal-body'); assert.match(b, /1 specialist · 1 photo sent in\. Open a folder to see what each person sent/);
-  c.run("openCastVideos('call-h', 'n:kristin jessop')"); b = c.html('#modal-body'); assert.match(b, /1 photo, newest first/); assert.match(b, /data-art="camera"><svg/); // no preview yet: the camera drawing
+  c.run("openCastVideos('call-h', 'w:9f8e7d6c5b4a3921')"); b = c.html('#modal-body'); assert.match(b, /1 photo, newest first/); assert.match(b, /data-art="camera"><svg/); // no preview yet: the camera drawing
   c.run("openPlayer.photo = true; openPlayer('1photoAbcdefghijklmnopqrstuv', 'Pat Lee', 'https://drive.google.com/file/d/1photoAbcdefghijklmnopqrstuv/view', 'call-m', false, '')"); b = c.html('#modal-body');
   assert.match(b, /class="player player-photo"/); assert.match(b, /title="Pat Lee, photo"/); assert.match(b, />Back to all submissions<\/button>/);
   // Signed out: who sent photos, never the photos themselves (the script sends none); videos keep their preview.
   const o = boot(undefined, false, new Map());
-  o.run(`liveCalls = [{ id:'call-pub', title:'Headshot Day', audience:'public', media:'photo', description:'x', instructions:'A headshot.', steps:[], questions:[], deadline:'', lead:'Lora' }]; castVideos = { ok:true, public:true, calls:[{ title:'Headshot Day', media:'photo', count:2, videos:[{ kind:'photo', from:'Pat L.', sent:'2026-12-03T10:00:00Z' }, { kind:'photo', from:'Amy M.', sent:'2026-12-02T10:00:00Z' }] }] }; castVideosState = 'done'; renderCasting();`);
+  o.run(`liveCalls = [{ id:'call-pub', title:'Headshot Day', audience:'public', media:'photo', description:'x', instructions:'A headshot.', steps:[], questions:[], deadline:'', lead:'Lora' }]; castVideos = { ok:true, public:true, calls:[{ title:'Headshot Day', media:'photo', count:2, videos:[{ kind:'photo', from:'Pat L.', who:'1111aaaa2222bbbb', sent:'2026-12-03T10:00:00Z' }, { kind:'photo', from:'Amy M.', who:'3333cccc4444dddd', sent:'2026-12-02T10:00:00Z' }] }] }; castVideosState = 'done'; renderCasting();`);
   h = o.html('#casting-projects'); assert.match(h, /See who sent photos \(2\)/); assert.doesNotMatch(h, /call-videos-peek/);
   o.run("openCastVideos('call-pub')"); b = o.html('#modal-body');
   assert.match(b, /2 specialists · 2 photos sent in\. Creators Club members can see the photos\. <a [^>]*>Sign in<\/a> to see them\./); assert.doesNotMatch(b, /<img|data-watch|data-copy/);
-  o.run("openCastVideos('call-pub', 'n:pat l.')"); assert.doesNotMatch(o.html('#modal-body'), /<img|data-watch|data-copy/); // inside a folder too
+  o.run("openCastVideos('call-pub', 'w:1111aaaa2222bbbb')"); assert.doesNotMatch(o.html('#modal-body'), /<img|data-watch|data-copy/); // inside a folder too
   // The post form: "What should people submit?", with the fields named to match; an older call reads as Videos only.
   c.run("openPanel('call-new',{})"); b = c.html('#modal-body');
   assert.match(b, /<legend>What should people submit\?<\/legend>/); assert.match(b, /value="video" checked><span><strong>Videos only<\/strong>/); assert.match(b, /value="photo"><span><strong>Photos only<\/strong>/); assert.match(b, /value="both"><span><strong>Photos or videos<\/strong>/);
@@ -866,7 +866,7 @@ console.log('PASS: creators add ideas; B-roll links only for signed-in creators'
   const fs = require('node:fs');
   const strip = (L, id) => L.run(`castVideoStrip(projectById(${JSON.stringify(id)}))`);
   const out = boot(undefined, false, new Map());
-  out.run("castVideos = { ok: true, public: true, calls: [{ title: 'Meet the Squad, Part 2: Pass the Toy', count: 2, videos: [{ from: 'Kaylee K.', sent: '2026-11-27T10:00:00Z', length: '0:03', thumbnail: 'https://lh3.googleusercontent.com/k=s400' }, { from: 'Amy M.', sent: '2026-11-21T10:00:00Z', length: '0:04', thumbnail: '' }] }] }; castVideosState = 'done'; renderCasting()");
+  out.run("castVideos = { ok: true, public: true, calls: [{ title: 'Meet the Squad, Part 2: Pass the Toy', count: 2, videos: [{ from: 'Kaylee K.', who: '5555eeee6666ffff', sent: '2026-11-27T10:00:00Z', length: '0:03', thumbnail: 'https://lh3.googleusercontent.com/k=s400' }, { from: 'Amy M.', who: '7777aaaa8888bbbb', sent: '2026-11-21T10:00:00Z', length: '0:04', thumbnail: '' }] }] }; castVideosState = 'done'; renderCasting()");
   const pt = out.run("castingProjects().find(p => /pass the toy/i.test(p.title)).id");
   const pubCards = out.html('#casting-projects');
   assert.match(pubCards, /class="call-videos-peek" aria-hidden="true"><img src="https:\/\/lh3\.googleusercontent\.com\/k=s400"/); // previews on the public casting cards
@@ -875,16 +875,16 @@ console.log('PASS: creators add ideas; B-roll links only for signed-in creators'
   assert.match(pd, /<strong>Kaylee K\.<\/strong>/); assert.match(pd, /<strong>Amy M\.<\/strong>/); // Dec 9: one folder each, "First L." signed out
   assert.match(pd, /2 specialists · 2 videos sent in\. Creators Club members can watch the videos\. <a href="[^"]*index\.html[^"]*#mentor-signin">Sign in<\/a> to watch\./);
   assert.doesNotMatch(pd, /Watch ↗|data-copy|drive\.google|Refresh from Drive/);
-  out.run(`openCastVideos(${JSON.stringify(pt)}, 'n:kaylee k.')`); pd = out.html('#modal-body');
+  out.run(`openCastVideos(${JSON.stringify(pt)}, 'w:5555eeee6666ffff')`); pd = out.html('#modal-body');
   assert.match(pd, /<span class="clip-length">0:03<\/span>/); assert.doesNotMatch(pd, /Watch ↗|data-copy|drive\.google|data-watch/);
   // Even if a link somehow arrived, a signed-out page never shows it.
   out.run("castVideos.calls[0].videos[0].url = 'https://drive.google.com/file/d/leak/view'; castVideos.public = false"); out.run(`openCastVideos(${JSON.stringify(pt)})`);
-  assert.doesNotMatch(out.html('#modal-body'), /leak/); out.run(`openCastVideos(${JSON.stringify(pt)}, 'n:kaylee k.')`); assert.doesNotMatch(out.html('#modal-body'), /leak/); assert.doesNotMatch(strip(out, pt), /Watch \d/);
+  assert.doesNotMatch(out.html('#modal-body'), /leak/); out.run(`openCastVideos(${JSON.stringify(pt)}, 'w:5555eeee6666ffff')`); assert.doesNotMatch(out.html('#modal-body'), /leak/); assert.doesNotMatch(strip(out, pt), /Watch \d/);
   const me = boot(); me.run("castVideosState = 'loading'"); assert.match(strip(me, pt), /Loading videos sent in…/); // never "none" while loading
   me.run("castVideosState = 'failed'"); assert.match(strip(me, pt), /data-cast-videos-retry/);
   me.run(`castVideos = { ok: true, calls: [{ title: 'meet the squad, part 2: pass the toy', url: 'https://drive.google.com/drive/folders/pt', count: 2, videos: [
-    { id: 'p', from: 'Pat', title: 'Take 1', sent: '2026-11-25T10:00:00Z', length: '0:12', url: 'https://drive.google.com/file/d/pv1/view', thumbnail: 'https://lh3.googleusercontent.com/p=s400' },
-    { id: 'k', from: 'Kristin', title: 'Take 2', url: 'https://drive.google.com/file/d/kv1/view' }] }] }; castVideosState = 'done'`);
+    { id: 'p', from: 'Pat', who: '9999cccc0000dddd', title: 'Take 1', sent: '2026-11-25T10:00:00Z', length: '0:12', url: 'https://drive.google.com/file/d/pv1/view', thumbnail: 'https://lh3.googleusercontent.com/p=s400' },
+    { id: 'k', from: 'Kristin', who: 'abcdabcdabcdabcd', title: 'Take 2', url: 'https://drive.google.com/file/d/kv1/view' }] }] }; castVideosState = 'done'`);
   assert.match(strip(me, pt), /data-action="cast-videos" data-project="[^"]+">Watch 2 videos sent in<\/button>/);
   assert.match(strip(me, pt), /class="call-videos-peek" aria-hidden="true"><img src="https:\/\/lh3\.googleusercontent\.com\/p=s400" alt="" loading="lazy" referrerpolicy="no-referrer">/);
   const other = me.run("castingProjects().find(p => !/pass the toy/i.test(p.title)).id"); assert.match(strip(me, other), /No videos sent in yet\./);
@@ -893,10 +893,10 @@ console.log('PASS: creators add ideas; B-roll links only for signed-in creators'
   me.run(`openCastVideos(${JSON.stringify(pt)})`); let d = me.html('#modal-body');
   assert.match(d, /2 specialists · 2 videos sent in\. Open a folder to watch what each person sent, newest first\./);
   assert.doesNotMatch(d, /data-cast-videos-refresh/); // coordinators only
-  me.run(`openCastVideos(${JSON.stringify(pt)}, 'n:pat')`); d = me.html('#modal-body'); // in each folder: the same cards, links and lengths
+  me.run(`openCastVideos(${JSON.stringify(pt)}, 'w:9999cccc0000dddd')`); d = me.html('#modal-body'); // in each folder: the same cards, links and lengths
   assert.match(d, /<h3>Take 1<\/h3><p>/); assert.match(d, /<span class="clip-length">0:12<\/span>/);
   assert.match(d, /href="https:\/\/drive\.google\.com\/file\/d\/pv1\/view"[^>]*>Watch ↗<\/a>/);
-  me.run(`openCastVideos(${JSON.stringify(pt)}, 'n:kristin')`); d = me.html('#modal-body'); assert.match(d, /data-copy="https:\/\/drive\.google\.com\/file\/d\/kv1\/view"/);
+  me.run(`openCastVideos(${JSON.stringify(pt)}, 'w:abcdabcdabcdabcd')`); d = me.html('#modal-body'); assert.match(d, /data-copy="https:\/\/drive\.google\.com\/file\/d\/kv1\/view"/);
   // Senders are told who can watch: no more "only the team can see them".
   const js = fs.readFileSync(root + '/script.js', 'utf8');
   assert.doesNotMatch(js, /only the Creators Club team can see them|safe in the Squad’s private Drive/);
@@ -1011,11 +1011,11 @@ console.log('PASS: idea detail, production panel and threaded discussion');
   assert.match(pl, />Open in Drive ↗<\/a>|data-mentor>Open in Drive<\/a>/); assert.equal(me.el('#modal-title').textContent, 'IMG 3353');
   me.run("openPlayer('bad id <script>', 'x')"); assert.match(me.html('#modal-body'), /1kX2vbg7lZjkb65qQd6RMqxcW6tpfg6im\/preview/); // invalid IDs are ignored
   // Casting videos: Watch plays in the app too, with a way back to the list.
-  me.run(`castVideos = { ok: true, calls: [{ title: 'Meet the Squad, Part 2: Pass the Toy', count: 1, videos: [{ id: '1wT6fYD8SGVcoC4KKwaoqNxFOAx9F5IFc', from: 'Kaylee Kestrel', url: 'https://drive.google.com/file/d/1wT6fYD8SGVcoC4KKwaoqNxFOAx9F5IFc/view' }] }] }; castVideosState = 'done'`);
-  const pt = me.run("castingProjects().find(p => /pass the toy/i.test(p.title)).id"); me.run(`openCastVideos(${JSON.stringify(pt)}, 'n:kaylee kestrel')`);
+  me.run(`castVideos = { ok: true, calls: [{ title: 'Meet the Squad, Part 2: Pass the Toy', count: 1, videos: [{ id: '1wT6fYD8SGVcoC4KKwaoqNxFOAx9F5IFc', from: 'Kaylee Kestrel', who: 'feedfacefeedface', url: 'https://drive.google.com/file/d/1wT6fYD8SGVcoC4KKwaoqNxFOAx9F5IFc/view' }] }] }; castVideosState = 'done'`);
+  const pt = me.run("castingProjects().find(p => /pass the toy/i.test(p.title)).id"); me.run(`openCastVideos(${JSON.stringify(pt)}, 'w:feedfacefeedface')`);
   assert.match(me.html('#modal-body'), new RegExp(`data-watch="1wT6fYD8SGVcoC4KKwaoqNxFOAx9F5IFc" data-watch-title="Kaylee Kestrel" data-watch-url="[^"]+" data-watch-back="${pt}">Watch</button>`));
   me.run(`openPlayer('1wT6fYD8SGVcoC4KKwaoqNxFOAx9F5IFc', 'Kaylee Kestrel', '', ${JSON.stringify(pt)})`); // Dec 9: back to the folder it was opened from
-  assert.match(me.html('#modal-body'), new RegExp(`data-action="cast-videos" data-project="${pt}" data-who="n:kaylee kestrel">Back to Kaylee Kestrel’s folder</button>`));
+  assert.match(me.html('#modal-body'), new RegExp(`data-action="cast-videos" data-project="${pt}" data-who="w:feedfacefeedface">Back to Kaylee Kestrel’s folder</button>`));
   me.run("castFolderOpen = ''"); me.run(`openPlayer('1wT6fYD8SGVcoC4KKwaoqNxFOAx9F5IFc', 'Kaylee Kestrel', '', ${JSON.stringify(pt)})`); assert.match(me.html('#modal-body'), /data-action="cast-videos" data-project="[^"]+">Back to all videos<\/button>/);
 }
 console.log('PASS: B-roll previews for everyone; creators watch in the app');
@@ -2478,61 +2478,81 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
 }
 
 // Casting call contributor folders (Dec 9, 2026): a call's media opens as one folder per contributor, like the B-roll
-// library. Made-up people. Files go together only when they come from the same folder (the name the script sends for it).
+// library. Made-up people. Files go together only when the script's opaque folder key (`who`) matches, never by the name
+// shown, signed in or signed out.
 {
   const fs = require('node:fs');
-  const V = (id, from, title, sent, extra = {}) => ({ id: '1' + id.padEnd(27, 'a'), from, title, sent, url: `https://drive.google.com/file/d/1${id.padEnd(27, 'a')}/view`, thumbnail: '', length: '0:05', ...extra });
+  const V = (id, from, who, title, sent, extra = {}) => ({ id: '1' + id.padEnd(27, 'a'), from, who, title, sent, url: `https://drive.google.com/file/d/1${id.padEnd(27, 'a')}/view`, thumbnail: '', length: '0:05', ...extra });
+  const K = { jc: 'c0ffee00c0ffee01', jc2: 'c0ffee00c0ffee02', jh: 'beef0000beef0001', rm: 'f00d0000f00d0001', km: 'ab12ab12ab12ab12' };
   const setup = `liveIdeas = [{ id:'id-a', title:'Toss and Catch', stage:'casting', series:'reels', credit:['Riley Moss'] }, { id:'id-p', title:'Secret Swap', stage:'idea', visibility:'private', role:'owner', team:{ owner:{ name:'Taylor Vanbrook' }, members:[], invites:[] } }];
     liveCalls = [{ id:'call-f', title:'Toss and Catch', ideaId:'id-a', audience:'public', media:'both', description:'x', instructions:'Catch it.', steps:[], questions:[], deadline:'', lead:'Riley', open:true, status:'open' },
-      { id:'call-q', title:'Quiet Call', ideaId:'id-p', audience:'network', media:'video', description:'x', instructions:'y', steps:[], questions:[], deadline:'', lead:'Riley', open:true, status:'open' }];`;
-  const vids = [V('jc3', 'Jessie Carter', 'Take 3', '2026-12-08T10:00:00Z', { thumbnail: 'https://lh3.googleusercontent.com/jc3=s400' }), V('jh1', 'Jessie Hart', 'Wave', '2026-12-07T10:00:00Z'),
-    V('jc1', 'Jessie Carter', 'Take 1', '2026-12-01T10:00:00Z', { thumbnail: 'https://lh3.googleusercontent.com/jc1=s400' }),
-    V('jcp', 'Jessie  Carter ', 'Smile', '2026-12-05T10:00:00Z', { kind: 'photo', length: '', thumbnail: 'https://lh3.googleusercontent.com/jcp=s400' }),
-    V('rm1', 'Riley Moss', 'Toss', '2026-12-09T08:00:00Z'), V('rm2', 'Riley Moss', 'Catch', '2026-12-02T08:00:00Z'), V('lo1', '', 'IMG 9', '2026-12-09T09:00:00Z'),
-    V('jhp', 'Jessie Hart', 'Portrait', '2026-12-03T10:00:00Z', { kind: 'photo', length: '' }), V('km1', 'Kim', 'Hi', '2026-11-30T10:00:00Z')];
-  const me = boot(); me.run(setup + `castVideos = { ok:true, calls:[{ title:'Toss and Catch', media:'both', url:'https://drive.google.com/drive/folders/f', count:9, videos:${JSON.stringify(vids)} }] }; castVideosState = 'done';`);
-  // Folders: newest activity first, files that came in outside a folder last; the same folder name with stray spaces is one folder.
+      { id:'call-q', title:'Quiet Call', ideaId:'id-p', audience:'network', media:'video', description:'x', instructions:'y', steps:[], questions:[], deadline:'', lead:'Riley', open:true, status:'open' },
+      { id:'call-v', title:'Wave Only', audience:'network', media:'video', description:'x', instructions:'Wave.', steps:[], questions:[], deadline:'', lead:'Riley', open:true, status:'open' },
+      { id:'call-p', title:'Headshots Only', audience:'network', media:'photo', description:'x', instructions:'Smile.', steps:[], questions:[], deadline:'', lead:'Riley', open:true, status:'open' }];`;
+  const vids = [V('jc3', 'Jessie Carter', K.jc, 'Take 3', '2026-12-08T10:00:00Z', { thumbnail: 'https://lh3.googleusercontent.com/jc3=s400' }), V('jh1', 'Jessie Hart', K.jh, 'Wave', '2026-12-07T10:00:00Z'),
+    V('jc1', 'Jessie Carter', K.jc, 'Take 1', '2026-12-01T10:00:00Z', { thumbnail: 'https://lh3.googleusercontent.com/jc1=s400' }),
+    V('jcp', 'Jessie Carter', K.jc, 'Smile', '2026-12-05T10:00:00Z', { kind: 'photo', length: '', thumbnail: 'https://lh3.googleusercontent.com/jcp=s400' }),
+    V('jx1', 'Jessie Carter', K.jc2, 'Second folder', '2026-12-04T10:00:00Z'), // another folder with the very same name: its own folder
+    V('rm1', 'Riley Moss', K.rm, 'Toss', '2026-12-09T08:00:00Z'), V('rm2', 'Riley Moss', K.rm, 'Catch', '2026-12-02T08:00:00Z'), V('lo1', '', '', 'IMG 9', '2026-12-09T09:00:00Z'),
+    V('jhp', 'Jessie Hart', K.jh, 'Portrait', '2026-12-03T10:00:00Z', { kind: 'photo', length: '' }), V('km1', 'Kim', K.km, 'Hi', '2026-11-30T10:00:00Z')];
+  const me = boot(); me.run(setup + `castVideos = { ok:true, calls:[{ title:'Toss and Catch', media:'both', url:'https://drive.google.com/drive/folders/f', count:${vids.length}, videos:${JSON.stringify(vids)} },
+    { title:'Wave Only', media:'video', count:2, videos:${JSON.stringify([V('wv1', 'Kim', K.km, 'Wave 2', '2026-12-06T10:00:00Z'), V('wv2', 'Kim', K.km, 'Wave 1', '2026-12-05T10:00:00Z')])} },
+    { title:'Headshots Only', media:'photo', count:2, videos:${JSON.stringify([V('hs1', 'Riley Moss', K.rm, 'Headshot', '2026-12-06T10:00:00Z', { kind: 'photo', length: '' }), V('hs2', 'Kim', K.km, 'Headshot', '2026-12-04T10:00:00Z', { kind: 'photo', length: '' })])} }] }; castVideosState = 'done';`);
+  // Folders by key: newest activity first, loose files last; repeat submissions in one folder; same-named folders apart.
   const folders = JSON.parse(me.run("JSON.stringify(castFolders(callVideos(projectById('call-f')).videos).map(f => [f.key, f.name, kindCount(f.items), f.items.map(x => x.title)]))"));
-  assert.deepEqual(folders, [['n:riley moss', 'Riley Moss', '2 videos', ['Toss', 'Catch']], ['n:jessie carter', 'Jessie Carter', '2 videos · 1 photo', ['Take 3', 'Smile', 'Take 1']],
-    ['n:jessie hart', 'Jessie Hart', '1 video · 1 photo', ['Wave', 'Portrait']], ['n:kim', 'Kim', '1 video', ['Hi']], ['loose', '', '1 video', ['IMG 9']]]);
-  // The list: contributors and files counted apart, one tile per folder (the B-roll library's tile), and the way back.
+  assert.deepEqual(folders, [['w:' + K.rm, 'Riley Moss', '2 videos', ['Toss', 'Catch']], ['w:' + K.jc, 'Jessie Carter', '2 videos · 1 photo', ['Take 3', 'Smile', 'Take 1']],
+    ['w:' + K.jh, 'Jessie Hart', '1 video · 1 photo', ['Wave', 'Portrait']], ['w:' + K.jc2, 'Jessie Carter', '1 video', ['Second folder']], ['w:' + K.km, 'Kim', '1 video', ['Hi']], ['loose', '', '1 video', ['IMG 9']]]);
+  // The list: people and files counted apart (a folder is a person's folder; loose files aren't a person).
   me.run("openCastVideos('call-f')"); let b = me.html('#modal-body');
-  assert.match(b, /4 specialists · 9 submissions sent in\. Open a folder to see what each person sent, newest first\./); // a mix: see, not watch
-  assert.equal((b.match(/class="folder-tile"/g) || []).length, 5);
-  assert.match(b, /data-action="cast-videos" data-project="call-f" data-who="n:jessie carter" aria-label="Open Jessie Carter’s folder, 2 videos · 1 photo">/);
+  assert.match(b, /5 specialists · 10 submissions sent in\. Open a folder to see what each person sent, newest first\./); // a mix: see, not watch
+  assert.equal((b.match(/class="folder-tile"/g) || []).length, 6);
+  assert.match(b, new RegExp(`data-action="cast-videos" data-project="call-f" data-who="w:${K.jc}" aria-label="Open Jessie Carter’s folder, 2 videos · 1 photo">`));
   assert.match(b, /<span class="folder-peek"><img src="https:\/\/lh3\.googleusercontent\.com\/jc3=s400"[^>]*><img src="https:\/\/lh3\.googleusercontent\.com\/jcp=s400"[^>]*><img src="https:\/\/lh3\.googleusercontent\.com\/jc1=s400"/);
   assert.match(b, /data-who="loose" aria-label="Open Not sorted yet, 1 video">[\s\S]*?<span class="folder-avatar" aria-hidden="true">\?<\/span><span><strong>Not sorted yet<\/strong>/);
   assert.match(b, /<button class="text-button" type="button" data-action="cast" data-project="call-f">See the casting call<\/button><button class="text-button" type="button" data-action="idea" data-id="id-a">Open the idea “Toss and Catch”<\/button>/);
   assert.doesNotMatch(b, /data-watch|data-copy/); // links only inside a folder
+  // Video-only and photo-only calls.
+  me.run("openCastVideos('call-v')"); b = me.html('#modal-body'); assert.match(b, /1 specialist · 2 videos sent in\. Open a folder to watch/); assert.match(b, /<strong>Kim<\/strong><small>2 videos<\/small>/);
+  me.run("openCastVideos('call-p')"); b = me.html('#modal-body'); assert.match(b, /2 specialists · 2 photos sent in\. Open a folder to see/); assert.match(b, /<strong>Riley Moss<\/strong><small>1 photo<\/small>/);
+  me.run(`openCastVideos('call-p', 'w:${K.rm}')`); assert.match(me.html('#modal-body'), /data-watch-photo [^>]*>View<\/button>/);
   // A folder: its own files, newest first, with Watch, View and Copy link; back to all folders.
-  me.run("openCastVideos('call-f', 'n:jessie carter')"); b = me.html('#modal-body');
+  me.run(`openCastVideos('call-f', 'w:${K.jc}')`); b = me.html('#modal-body');
   assert.match(b, /<button type="button" class="text-button folder-back-link" data-action="cast-videos" data-project="call-f">← All folders<\/button>/);
   assert.match(b, /<h3>Jessie Carter’s folder<\/h3><p>2 videos · 1 photo, newest first<\/p>/);
   assert.deepEqual([...b.matchAll(/<h3>([^<]+)<\/h3><p>/g)].map(m => m[1]), ['Jessie Carter’s folder', 'Take 3', 'Smile', 'Take 1']);
   assert.match(b, /data-watch="1jcpaaaaaaaaaaaaaaaaaaaaaaaa" data-watch-photo [^>]*>View<\/button>/); assert.match(b, /data-copy="https:\/\/drive\.google\.com\/file\/d\/1jc3a+\/view" data-done="Video link copied\."/);
-  assert.doesNotMatch(b, /Jessie Hart|Wave|Portrait/); // never mixed with another Jessie
+  assert.doesNotMatch(b, /Second folder|Jessie Hart|Wave|Portrait/); // never mixed with the other Jessie Carter folder or another Jessie
   me.run("openCastVideos('call-f', 'loose')"); b = me.html('#modal-body');
   assert.match(b, /<h3>Not sorted yet<\/h3><p>1 video, newest first\. These came in outside a contributor folder, so they aren’t credited to anyone yet\.<\/p>/);
-  me.run("openCastVideos('call-f', 'n:nobody')"); assert.match(me.html('#modal-body'), /class="folder-grid cast-folders"/); // an unknown folder: the list
+  me.run("openCastVideos('call-f', 'w:nobody')"); assert.match(me.html('#modal-body'), /class="folder-grid cast-folders"/); // an unknown folder: the list
   // Watch inside a folder comes back to that folder.
-  me.run("openCastVideos('call-f', 'n:riley moss'); openPlayer('1rm1aaaaaaaaaaaaaaaaaaaaaaaa', 'Riley Moss', '', 'call-f')");
-  assert.match(me.html('#modal-body'), /data-project="call-f" data-who="n:riley moss">Back to Riley Moss’s folder<\/button>/);
+  me.run(`openCastVideos('call-f', 'w:${K.rm}'); openPlayer('1rm1aaaaaaaaaaaaaaaaaaaaaaaa', 'Riley Moss', '', 'call-f')`);
+  assert.match(me.html('#modal-body'), new RegExp(`data-project="call-f" data-who="w:${K.rm}">Back to Riley Moss’s folder</button>`));
   // While Drive is loading, no folder claims to be empty.
-  me.run("castVideosState = 'loading'; openCastVideos('call-f', 'n:kim')"); assert.match(me.html('#modal-body'), /Loading the latest submissions from Drive…/); me.run("castVideosState = 'done'");
+  me.run(`castVideosState = 'loading'; openCastVideos('call-f', 'w:${K.km}')`); assert.match(me.html('#modal-body'), /Loading the latest submissions from Drive…/); me.run("castVideosState = 'done'");
   // A call linked to a private project never offers it.
-  me.run(`castVideos.calls.push({ title:'Quiet Call', media:'video', count:1, videos:[${JSON.stringify(V('qq1', 'Kim', 'Hi', '2026-12-01T10:00:00Z'))}] }); openCastVideos('call-q')`);
+  me.run(`castVideos.calls.push({ title:'Quiet Call', media:'video', count:1, videos:[${JSON.stringify(V('qq1', 'Kim', K.km, 'Hi', '2026-12-01T10:00:00Z'))}] }); openCastVideos('call-q')`);
   assert.doesNotMatch(me.html('#modal-body'), /Secret Swap|data-action="idea"/);
-  // Signed out: "First L." folders from the public answer, kept apart; no links, no idea, no photos.
-  const out = boot(undefined, false, new Map()); out.run(setup + `castVideos = { ok:true, public:true, calls:[{ title:'Toss and Catch', media:'both', count:4, videos:[
-    { from:'Jessie C.', sent:'2026-12-08T10:00:00Z', length:'0:07', thumbnail:'https://lh3.googleusercontent.com/jc3=s400' }, { from:'Jessie H.', sent:'2026-12-07T10:00:00Z', length:'0:04', thumbnail:'' },
-    { kind:'photo', from:'Jessie C.', sent:'2026-12-05T10:00:00Z' }, { from:'Riley M.', sent:'2026-12-09T08:00:00Z', length:'0:09', thumbnail:'' }] }] }; castVideosState = 'done';`);
+  // An answer without keys (an older script): each file on its own, never grouped by its name; loose files stay loose.
+  const old = JSON.parse(me.run("JSON.stringify(castFolders([{ from:'Pat Lee', sent:'2' }, { from:'Pat Lee', sent:'1' }, { from:'', sent:'3' }]).map(f => [f.key, f.name, f.items.length]))"));
+  assert.deepEqual(old, [['u:0', 'Pat Lee', 1], ['u:1', 'Pat Lee', 1], ['loose', '', 1]]);
+  // Signed out: two different people who are both "Jessie H." keep two folders; no links, no idea, no photos.
+  const out = boot(undefined, false, new Map()); out.run(setup + `castVideos = { ok:true, public:true, calls:[{ title:'Toss and Catch', media:'both', count:5, videos:[
+    { from:'Jessie C.', who:'${K.jc}', sent:'2026-12-08T10:00:00Z', length:'0:07', thumbnail:'https://lh3.googleusercontent.com/jc3=s400' }, { from:'Jessie H.', who:'${K.jh}', sent:'2026-12-07T10:00:00Z', length:'0:04', thumbnail:'' },
+    { kind:'photo', from:'Jessie C.', who:'${K.jc}', sent:'2026-12-05T10:00:00Z' }, { from:'Jessie H.', who:'deaddeaddeaddead', sent:'2026-12-06T10:00:00Z', length:'0:03', thumbnail:'' },
+    { from:'Riley M.', who:'${K.rm}', sent:'2026-12-09T08:00:00Z', length:'0:09', thumbnail:'' }] }] }; castVideosState = 'done';`);
   out.run("openCastVideos('call-f')"); b = out.html('#modal-body');
-  assert.match(b, /3 specialists · 4 submissions sent in\. Creators Club members can see the submissions\. <a [^>]*>Sign in<\/a> to see them\./);
-  assert.deepEqual([...b.matchAll(/<strong>([^<]+)<\/strong><small>([^<]+)<\/small>/g)].map(m => m[1] + ': ' + m[2]), ['Riley M.: 1 video', 'Jessie C.: 1 video · 1 photo', 'Jessie H.: 1 video']);
+  assert.match(b, /4 specialists · 5 submissions sent in\. Creators Club members can see the submissions\. <a [^>]*>Sign in<\/a> to see them\./);
+  assert.deepEqual([...b.matchAll(/<strong>([^<]+)<\/strong><small>([^<]+)<\/small>/g)].map(m => m[1] + ': ' + m[2]), ['Riley M.: 1 video', 'Jessie C.: 1 video · 1 photo', 'Jessie H.: 1 video', 'Jessie H.: 1 video']);
+  assert.match(b, /data-who="w:deaddeaddeaddead"/); assert.match(b, new RegExp(`data-who="w:${K.jh}"`));
   assert.match(b, /data-action="cast" data-project="call-f">See the casting call<\/button>/); assert.doesNotMatch(b, /data-action="idea"|data-watch|data-copy|drive\.google/);
-  out.run("openCastVideos('call-f', 'n:jessie c.')"); b = out.html('#modal-body');
+  out.run(`openCastVideos('call-f', 'w:${K.jh}')`); b = out.html('#modal-body');
+  assert.match(b, /<h3>Jessie H\.’s folder<\/h3><p>1 video, newest first<\/p>/); assert.match(b, /<span class="clip-length">0:04<\/span>/); assert.doesNotMatch(b, /0:03/); // only this Jessie H.
+  out.run(`openCastVideos('call-f', 'w:${K.jc}')`); b = out.html('#modal-body');
   assert.match(b, /<h3>Video<\/h3><p>/); assert.match(b, /<h3>Photo<\/h3><p>/); assert.match(b, /<span class="clip-length">0:07<\/span>/);
-  assert.doesNotMatch(b, /data-watch|data-copy|drive\.google|Jessie H\./);
+  assert.doesNotMatch(b, /data-watch|data-copy|drive\.google|Jessie H\./); assert.match(b, /clip-photo"><div class="clip-thumb" data-art="camera"><svg/); // video previews yes, photos never
+  // Members-only calls stay off the signed-out page (the script never sends them; the page shows public calls only).
+  assert.doesNotMatch(out.html('#casting-projects'), /Wave Only|Headshots Only|Quiet Call/);
   // The B-roll library's folder tile is unchanged by the shared helper.
   assert.equal(me.run(`folderTile({ name:'Pat Lee' }, [{ credit:'Pat Lee', thumbnail:'https://lh3.googleusercontent.com/b=s400' }, { credit:'Amy Moe', thumbnail:'' }])`),
     `<button type="button" class="folder-tile" data-broll-folder="Pat Lee" aria-label="Open Pat Lee’s folder, 1 clip">\n    <span class="folder-back"><span class="folder-peek"><img src="https://lh3.googleusercontent.com/b=s400" alt="" loading="lazy" referrerpolicy="no-referrer"></span></span>\n    <span class="folder-front"><span class="folder-avatar" aria-hidden="true">P</span><span><strong>Pat Lee</strong><small>1 clip</small></span></span></button>`);
@@ -2541,5 +2561,5 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   assert.match(js, /openCastVideos\(castVideosOpen, castFolderOpen\); \/\/ only while that dialog is still showing, in the same folder/);
   assert.match(js, /if \(action === 'cast-videos'\) return openCastVideos\(data\.project, data\.who\);/);
   assert.match(fs.readFileSync(root + '/club.js', 'utf8'), /data-action="cast-videos" data-project="\$\{escapeHTML\(call\.id\)\}"/); // My work and the dashboard
-  console.log('PASS: casting call contributor folders: one folder per contributor, newest first, counts kept apart, names by sign-in');
+  console.log('PASS: casting call contributor folders: one folder per contributor key, newest first, counts kept apart, names by sign-in');
 }

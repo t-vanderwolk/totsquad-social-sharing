@@ -391,15 +391,17 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 }
 let castVideosOpen = '', castFolderOpen = '';
 /* Contributor folders (Dec 9, 2026): a call's media opens as one folder per contributor, like the B-roll library.
-   Each file sits in its sender's own Drive folder inside the call's folder, and the answer names that folder (`from`:
-   the canonical full name signed in, "First L." signed out). Files from the same folder go together; nothing is matched
-   on a first name alone, so "Jessica C." and "Jessica H." stay apart. Files left loose in the call's folder have no
-   name: they stay in "Not sorted yet" and are never credited to anyone. Nothing in Drive moves or changes. */
+   Each file sits in its sender's own Drive folder inside the call's folder. The script sends `who`, an opaque key for
+   that folder in that call, and files go together only when their keys match: never by the name shown, so two people
+   with the same "First L." (or the same name) stay apart, signed in and signed out. `from` is only the label (the
+   canonical full name signed in, "First L." signed out). Files left loose in the call's folder have no key: they stay
+   in "Not sorted yet" and are never credited to anyone. An answer without keys (an older script) shows each file on its
+   own rather than guess. Nothing in Drive moves or changes. */
 const folderKey = n => String(n || '').trim().replace(/\s+/g, ' ');
 function castFolders(items) {
   const map = new Map(), when = x => String(x.sent || '');
-  items.forEach(x => { const name = folderKey(x.from), key = name ? 'n:' + name.toLowerCase() : 'loose';
-    if (!map.has(key)) map.set(key, { key, name, items: [] }); map.get(key).items.push(x); });
+  items.forEach((x, i) => { const name = folderKey(x.from), who = String(x.who || ''), key = who ? 'w:' + who : name ? 'u:' + i : 'loose';
+    if (!map.has(key)) map.set(key, { key, name: name || (who ? 'Unnamed folder' : ''), items: [] }); map.get(key).items.push(x); });
   return [...map.values()].map(f => { const items = f.items.slice().sort((a, b) => when(b).localeCompare(when(a))); return { ...f, items, latest: items.length ? when(items[0]) : '' }; })
     .sort((a, b) => (a.key === 'loose') - (b.key === 'loose') || b.latest.localeCompare(a.latest)); // newest activity first; unsorted last
 }
