@@ -427,19 +427,23 @@ been removed, the answer says `restart` and the dialog starts over from the newe
 minus the note and the reviewer. Read-only. The dialog shows the dashboard's 30 first, then "Show older logs" until
 "That's everything you've logged".
 
-### Release record (Dec 8, 2026): member workspace, prepared for review
+### Release record (Dec 8, 2026): member workspace
 
-- **Branch** `workspace-organization` from `abbee0b`: `102b70e` (My work, groups, header, idea links, history),
-  `0f6236b` (one label per group, shorter footer), then this README and the `20261208-1` cache version on all five
-  pages. Nothing pushed or deployed.
-- **Checks:** 52 page and 12 Apps Script test groups, validate-content, syntax checks and pre-push. New group: My
-  work views and roles with no duplicates, the dashboard card, private projects kept out of shared views, the idea
-  dialog's links, content history (filters, month groups, the 30 notice, no notes or reviewers), the shared header,
-  and Home's own header unchanged. The signed-out landing page renders pixel-identical before and after at 1440 and
-  390 with the same made-up data.
-- **Deploy:** push `workspace-organization` to main from Terminal (`git push origin workspace-organization:main`);
-  GitHub Pages serves it. No Apps Script change.
-- **Rollback:** `git revert --no-edit abbee0b..<last commit> && git push`. Pages only, nothing to undo in Google.
+- **Frontend `20261208-1`**, deployed Dec 8 (`abbee0b..94162b6`): My work, the four groups, one header, the idea
+  dialog's links, content history (newest 30). Apps Script stayed on Version 56. Checked in production at desktop,
+  Hub and phone widths: the five pages, My work's views, the idea dialog's media link, the history filters and links,
+  the menu and bell (Escape closes them and focus returns), focus back to the row a dialog opened from, Coordinator
+  tools, and the signed-out landing page in the Hub. The Hub frame (6,350 px) now fits the signed-in dashboard.
+- **Apps Script Version 57**, deployed Dec 8 on the same deployment (same ID and URL, properties unchanged):
+  `?action=club-history` (`acf033f`, `50cbe7a`). Checked in production: no key, a made-up key and a coordinator
+  session get no records; the dashboard and Idea Bank answers are unchanged.
+- **Frontend `20261208-2`** (`95e8284`, then the My work fix and this record): Show older logs, the 30 notice gone,
+  and one row per piece of work in My work (an idea and your call for it; a call of yours you also sent media to),
+  both found in the production check.
+- **Checks:** 52 page and 13 Apps Script test groups, validate-content, syntax checks and pre-push, on every commit.
+- **Rollback:** pages: `git revert --no-edit <first>..<last> && git push` for the commits to undo (`20261208-2`
+  alone: `94162b6..` the last commit). Apps Script: Manage deployments, edit the deployment, pick Version 56; pages
+  at `20261208-1` never call `club-history`, so that's safe on its own.
 
 ## Contributor folders (Dec 2026)
 
