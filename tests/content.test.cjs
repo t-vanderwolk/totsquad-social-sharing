@@ -57,12 +57,12 @@ assert.doesNotMatch(t.html('#idea-grid'), /Fixture Game Show/);
 t.run("ideaFilter='missing';renderIdeas()");
 assert.match(t.html('#idea-grid'), /Fixture Game Show/); // unknown filter falls back to all
 t.run("content.ideas[1].stage='casting'");
-// My ideas: your ideas by stage, your casting calls, drafts on this device.
+// My work (My ideas until Dec 8, 2026): your ideas by stage, your casting calls, drafts on this device.
 t.run("openPanel('my-ideas')"); { const m = t.html('#modal-body');
-  assert.match(m, /Every Idea Bank idea credited to you/); assert.match(m, /Fixture Registry Idea/); assert.doesNotMatch(m, /Fixture Hub Idea/);
+  assert.match(m, /every Idea Bank idea credited to you or led by you/); assert.equal(t.run('title.textContent'), 'My work'); assert.match(m, /Fixture Registry Idea/); assert.doesNotMatch(m, /Fixture Hub Idea/);
   assert.match(m, /<span class="stage stage-casting">Casting<\/span>/); assert.match(m, /You haven’t posted a casting call yet/); assert.match(m, /No unsent drafts/); }
 t.run("persistDraft('pitch',{title:'Half-baked idea'});openPanel('my-ideas')"); assert.match(t.html('#modal-body'), /Half-baked idea/);
-assert.match(t.html('#resource-links'), /My ideas/); assert.doesNotMatch(t.html('#resource-links'), /My drafts/);
+assert.match(t.html('#resource-links'), /data-action="my-ideas"[\s\S]*?My work/); assert.doesNotMatch(t.html('#resource-links'), /My drafts|>My ideas</); // Dec 8, 2026: the tile is My work
 
 // Recurring events land on the right weekday, today or later.
 const next = t.run('nextOccurrence(4)');
@@ -1043,7 +1043,11 @@ console.log('PASS: Pass the Toy example clip for every specialist');
   assert.deepEqual(JSON.parse(rows), [['Games <b>', 'filming', 'You lead'], ['Lead at idea', 'idea', 'You lead'], ['My own call', 'casting', 'Your casting call'], ['Meet the Squad, Part 2: Pass the Toy', 'casting', 'You sent footage']]);
   // In production (credited or leading), ideas you lead, your open calls and calls you sent footage for; not a pitch you only suggested, not published, not others'.
   const card = t.run('activeProjectsCard()');
-  assert.match(card, /<article class="club-card club-projects" id="dash-projects"><p class="club-kicker">My active projects<\/p>/);
+  // Dec 8, 2026: My active projects and the My ideas card are one card, My work (same #dash-projects anchor). In progress lists
+  // the same rows minus shared ideas still at the Idea stage, which are counted once with a way to see them, never listed twice.
+  assert.match(card, /<article class="club-card club-projects" id="dash-projects"><p class="club-kicker">My work<\/p><p class="club-sub quiet">Active now<\/p>/);
+  assert.doesNotMatch(card, /Lead at idea/); assert.match(card, /2 of your Idea Bank ideas are still at the Idea stage\.<\/span> <button class="text-button" type="button" data-action="my-ideas" data-view="ideas">See them in My work/);
+  assert.match(card, /<div class="club-ideas work-all" id="dash-ideas">[\s\S]*All my work: 4 ideas[\s\S]*data-action="my-ideas">Open My work/); // the #dash-ideas anchor and the full list, once
   assert.match(card, /<strong>Games &lt;b&gt;<\/strong><span class="stage stage-filming">Filming<\/span>/); assert.match(card, /You lead · Due Jan 10/);
   assert.match(card, /Next:<\/span> Film your part and send it with the casting call\./);
   assert.match(card, /data-action="idea" data-id="a">Open the idea/); assert.match(card, /thread\/VGhyZWFkOjQ0MTU2"[^>]*>Production thread/);
@@ -1060,16 +1064,17 @@ console.log('PASS: Pass the Toy example clip for every specialist');
   t.run(`castVideos = { ok:true, public:true, calls:[{ title:'Meet the Squad, Part 2: Pass the Toy', count:1, videos:[{ from:'Taylor V.' }] }] }`); assert.doesNotMatch(t.run('activeProjectsCard()'), /You sent footage/);
   // The dashboard leads with it, and its Community card keeps every link.
   // (Dec 5, 2026) then Opportunities, the brief and My ideas; the Community and resources card keeps every link.
-  assert.match(fs.readFileSync(root + '/club.js', 'utf8'), /\$\{activeProjectsCard\(\)\}\s*\$\{castingCard\(\)\}\s*<article class="club-card brief-card">/); assert.match(fs.readFileSync(root + '/club.js', 'utf8'), /<p class="club-kicker">Community and resources<\/p>/);
+  // (Dec 8, 2026) My work first, then Create with the Squad: the brief, then Opportunities.
+  assert.match(fs.readFileSync(root + '/club.js', 'utf8'), /\$\{dashGroup\('My work', 'g-work', invitationsCard\(\) \+ activeProjectsCard\(\)\)\}\s*\$\{dashGroup\('Create with the Squad', 'g-create', brief \+ castingCard\(\), ideaBankLink\(\)\)\}/); assert.match(fs.readFileSync(root + '/club.js', 'utf8'), /<p class="club-kicker">Community and resources<\/p>/);
   // Opportunities say what they make: Instagram Reel by default, any short label later (an article, a product review).
   const L = boot(undefined, false, new Map()); L.run('renderCasting()'); assert.match(L.html('#casting-projects'), /<dt>Format<\/dt><dd>Instagram Reel<\/dd>/);
   L.run(`content.activeCollaborations[0].contentType = 'Website article'; renderCasting()`); assert.match(L.html('#casting-projects'), /<dt>Format<\/dt><dd>Website article<\/dd>/);
   // B-roll page: Contribute, Explore, Learn jump to the existing sections.
   const br = fs.readFileSync(root + '/b-roll.html', 'utf8');
   for (const [label, id] of [['Contribute', 'most-wanted'], ['Explore', 'broll-library'], ['Learn', 'broll-rules']]) { assert.match(br, new RegExp(`<a href="#${id}"><strong>${label}</strong>`)); assert.match(br, new RegExp(`id="${id}"`)); }
-  // Nav: Opportunities for everyone; members also get My active projects in the menu.
+  // Nav: Opportunities for everyone; members also get My work (#dash-projects) in the menu.
   const html = fs.readFileSync(root + '/index.html', 'utf8');
-  assert.match(html, /<li data-public><a href="#casting">Opportunities<\/a><\/li>/); assert.match(html, /<a data-mentor href="#dash-projects">[\s\S]*?My active projects<\/a>/);
+  assert.match(html, /<li data-public><a href="#casting">Opportunities<\/a><\/li>/); assert.match(html, /<a data-mentor href="#dash-projects">[\s\S]*?My work<\/a>/); // My active projects until Dec 8, 2026
   assert.match(html, /<h2 id="casting-title">Current opportunities<\/h2>/);
 }
 console.log('PASS: UX pass: active projects, formats, B-roll paths, nav');
@@ -1971,7 +1976,14 @@ console.log('PASS: Squad Scrapbook signed in and out: full names only from the s
     submissions:[{ id:'s1', submitted:'2026-11-24T10:00:00Z', date:'2026-11-24', kind:'post', url:'https://www.instagram.com/reel/x/', status:'Counted' }],
     participation:{ standing:'Good', weeksMet:2, weeksFinished:3, monthsMet:1, monthsFinished:1, thisWeek:{ stories:0 }, thisMonth:{ posts:1 } } }; renderDashboard()`);
   const d = M.html('#club-dash');
-  assert.ok(d.indexOf('id="dash-projects"') < d.indexOf('id="dash-casting"') && d.indexOf('id="dash-casting"') < d.indexOf('brief-card') && d.indexOf('brief-card') < d.indexOf('id="dash-ideas"'));
+  // Dec 8, 2026: four groups in reading order (the order they stack on a phone and in the Hub): My work (with #dash-projects
+  // and #dash-ideas), Create with the Squad (the brief, then #dash-casting), My participation, Community and resources.
+  const at = x => d.indexOf(x);
+  assert.ok(at('id="g-work"') < at('id="dash-projects"') && at('id="dash-projects"') < at('id="dash-ideas"') && at('id="dash-ideas"') < at('id="g-create"') && at('id="g-create"') < at('brief-card') && at('brief-card') < at('id="dash-casting"') && at('id="dash-casting"') < at('id="g-part"') && at('id="g-part"') < at('club-commit') && at('club-commit') < at('id="g-comm"') && at('id="g-comm"') < at('club-links'));
+  for (const g of ['My work', 'Create with the Squad', 'My participation', 'Community and resources']) assert.match(d, new RegExp(`<h3 id="g-[a-z]+">${g}</h3>`), g);
+  // Logging is one tap from the top: the quick actions open the existing Log dialog, before any card.
+  assert.ok(at('data-action="club-submit" data-kind="post">Log a post or story') > 0 && at('data-action="club-submit" data-kind="post">Log a post or story') < at('id="g-work"'));
+  assert.equal((d.match(/id="dash-(projects|ideas|casting)"/g) || []).length, 3); // each anchor once
   assert.doesNotMatch(d, /My contributions|club-contrib/);
   const commit = d.split('club-commit')[1].split('</article>')[0];
   assert.match(commit, /<h4>Recently logged<\/h4><ul class="club-subs">[\s\S]*Feed post[\s\S]*Counted/); assert.match(commit, /Feed posts: 1 of 1 month · stories: 2 of 3 weeks since you joined\./);
@@ -2037,7 +2049,7 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   // 6. The invitation card and review: just what you need to decide, escaped; Accept and Decline right there.
   P.run(`storageSet(UPLOAD_NAME_KEY, 'Kristin Smith'); club = { ok:true, settings:{}, roster:['Kristin Smith'], member:{ name:'Kristin Smith', status:'Active' }, submissions:[], participation:{} }; renderDashboard();`);
   const d = P.html('#club-dash');
-  assert.ok(d.indexOf('Collaboration invitations') > 0 && d.indexOf('Collaboration invitations') < d.indexOf('My active projects')); // above My active projects
+  assert.ok(d.indexOf('Collaboration invitations') > 0 && d.indexOf('Collaboration invitations') < d.indexOf('<p class="club-kicker">My work</p>')); // above My work (My active projects until Dec 8, 2026)
   assert.match(d, /Stroller &lt;Secrets&gt;/); assert.doesNotMatch(d, /<Secrets>/); assert.match(d, /From Lora Park · Dec 5/);
   assert.match(d, /data-action="team-review" data-invite="inv-1"/); assert.match(d, /data-invite-answer="accept"/); assert.match(d, /data-invite-answer="decline"/);
   // My active projects: private work with its role and the Private label; the next step is about developing it together.
@@ -2286,3 +2298,82 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   assert.equal((D.html('#project-gallery').match(/data-action="reel-share"[^>]*>Share with caption</g) || []).length, 4);
   console.log('PASS: specialist landing page: section order, pitch dialog and its old links, Add a memory, short public names, deadlines');
 })().catch(e => { console.error(e); process.exit(1); });
+
+// Member Workspace (Dec 8, 2026): My work, the four dashboard groups, the idea dialog's links, content history and one
+// header on every page. Made-up people and records only; nothing here writes anywhere.
+{
+  const fs = require('node:fs');
+  const W = boot(); W.run(fs.readFileSync(root + '/club.js', 'utf8')); // signed in as Taylor Vanbrook (claimed "Taylor")
+  W.run(`liveIdeas = [
+    { id:'w1', title:'Casting one', stage:'casting', credit:['Taylor'], lead:'Taylor Vanbrook', series:'reels' },
+    { id:'w2', title:'Idea only', stage:'idea', credit:['Taylor'], lead:'', series:'reels' },
+    { id:'w3', title:'Credited filming', stage:'filming', credit:['Kristin', 'Taylor'], lead:'Kristin', series:'reels' },
+    { id:'w4', title:'Done reel', stage:'published', credit:['Taylor'], lead:'Taylor', series:'reels' },
+    { id:'w5', title:'Not mine', stage:'editing', credit:['Lora'], lead:'Lora', series:'reels' },
+    { id:'p1', title:'Private own', stage:'idea', visibility:'private', role:'owner', team:{ owner:{ name:'Taylor Vanbrook' }, members:[], invites:[] } },
+    { id:'p2', title:'Private collab', stage:'filming', visibility:'private', role:'collaborator', team:{ owner:{ name:'Lora Park' }, members:[], invites:[] } }];
+    liveCalls = [{ id:'c1', title:'Casting one call', ideaId:'w1', open:true, status:'open', mine:true, lead:'Taylor Vanbrook', audience:'network', deadline:'', steps:[], questions:[] },
+      { id:'c2', title:'Old closed call', open:false, status:'closed', mine:true, lead:'Taylor Vanbrook', audience:'network', deadline:'', steps:[], questions:[] }];
+    castVideos = { ok:true, calls:[{ title:'Casting one call', count:2, videos:[{ from:'Kristin' }, { from:'Lora' }] }, { title:'Meet the Squad, Part 2: Pass the Toy', count:1, videos:[{ from:'Taylor' }] }] }; castVideosState = 'done';`);
+  const once = (h, title) => (h.match(new RegExp(`<strong>${title}</strong>`, 'g')) || []).length;
+  // 1. My work views: each item once, in the view it belongs to, with every role it has for you.
+  W.run("openMyIdeas('progress')"); let h = W.html('#modal-body');
+  for (const x of ['Casting one', 'Credited filming', 'Private collab', 'Casting one call', 'Meet the Squad, Part 2: Pass the Toy']) assert.equal(once(h, x), 1, 'progress ' + x);
+  for (const x of ['Idea only', 'Done reel', 'Not mine', 'Old closed call', 'Private own']) assert.equal(once(h, x), 0, 'not in progress ' + x);
+  assert.match(h, /Casting one<\/strong><span>Your idea · You lead/); assert.match(h, /Credited filming<\/strong><span>Your idea · /); assert.doesNotMatch(h, /Credited filming<\/strong><span>[^<]*You lead/);
+  assert.match(h, /Private collab<\/strong><span>Private · You collaborate/); assert.match(h, /data-action="cast-videos" data-project="[^"]+">See what was sent/);
+  W.run("openMyIdeas('ideas')"); h = W.html('#modal-body');
+  assert.equal(once(h, 'Idea only'), 1); assert.match(h, /Private own<\/strong><span>Private · You lead/); assert.equal(once(h, 'Casting one'), 0); assert.equal(once(h, 'Done reel'), 0);
+  W.run("openMyIdeas('done')"); h = W.html('#modal-body');
+  assert.equal(once(h, 'Done reel'), 1); assert.equal(once(h, 'Old closed call'), 1); assert.equal(once(h, 'Casting one'), 0); assert.equal(once(h, 'Idea only'), 0);
+  W.run("openMyIdeas('all')"); h = W.html('#modal-body');
+  for (const x of ['Casting one', 'Idea only', 'Credited filming', 'Done reel', 'Private own', 'Private collab']) assert.equal(once(h, x), 1, 'all ' + x);
+  assert.equal(once(h, 'Not mine'), 0); assert.match(h, /data-mywork-view="all" aria-pressed="true">All · 6</); assert.match(h, /No unsent drafts/);
+  // 2. The dashboard card: active work listed once, shared Idea-stage ideas counted (not listed), private work kept at any stage.
+  const card = W.run('activeProjectsCard()');
+  for (const x of ['Casting one', 'Credited filming', 'Private own', 'Private collab', 'Meet the Squad, Part 2: Pass the Toy']) assert.equal(once(card, x), 1, 'card ' + x);
+  assert.equal(once(card, 'Idea only'), 0); assert.match(card, /1 of your Idea Bank ideas is still at the Idea stage/); assert.doesNotMatch(card, /Not mine|Done reel/);
+  // Private work stays out of shared views.
+  W.run('renderIdeas()'); assert.doesNotMatch(W.html('#idea-grid'), /Private own|Private collab/); W.run('renderProduction()'); assert.doesNotMatch(W.html('#production-board'), /Private collab/);
+  // 3. The idea dialog: Next for your own ideas, what was sent to its call, and the Made by the Squad link when a Reel is linked.
+  W.run("openIdea('w1')"); h = W.html('#modal-body');
+  assert.match(h, /<p class="prod-next"><span>Next:<\/span> Collect what people send to the casting call\.<\/p>/);
+  assert.match(h, /<strong>Media sent in<\/strong><button type="button" class="text-button" data-action="cast-videos" data-project="c1">2 videos sent in<\/button>/);
+  assert.match(h, /data-action="cast" data-project="c1">View filming instructions/); // the existing casting link stays
+  W.run("openIdea('w5')"); assert.doesNotMatch(W.html('#modal-body'), /prod-next/); // not yours: no "Next"
+  W.run(`castVideos = { ok:true, public:true, calls:[{ title:'Casting one call', count:2, videos:[{ from:'K.' }] }] }; openIdea('w1')`); assert.doesNotMatch(W.html('#modal-body'), /Media sent in/); // links only from the signed-in answer
+  W.run(`content.completedCollaborations[0].ideaId = 'w4'; openIdea('w4')`); h = W.html('#modal-body');
+  assert.match(h, /is in <a href="#made">Made by the Squad<\/a> and has a published Reel/); assert.match(h, /See it in Made by the Squad/);
+  W.run(`content.completedCollaborations[0].ideaId = ''`);
+  // Private project: its stage and team next step, and still no casting, media or publication rows.
+  W.run("openPanel('idea',{id:'p2'})"); h = W.html('#modal-body');
+  assert.match(h, /<ol class="prod-track" aria-label="Production stages">[\s\S]*aria-current="step">Filming/); assert.match(h, /Film your part and share progress in the team discussion/);
+  assert.doesNotMatch(h, /Media sent in|Casting call|Published Reel|data-action="cast/);
+  // 4. Content history: what the dashboard already has, filtered, newest first by month, no coordinator names or notes.
+  W.run(`club = { ok:true, settings:{ requiredPosts:1, requiredStories:1 }, roster:['Taylor Vanbrook'], member:{ name:'Taylor Vanbrook', status:'Active' }, participation:{ weeksMet:1, weeksFinished:2 },
+    submissions:[{ id:'s1', date:'2026-12-02', kind:'post', url:'https://www.instagram.com/p/abc/', status:'Counted', briefTitle:'Hook up', reviewedBy:'Coordinator Person', note:'my own note' },
+      { id:'s2', date:'2026-11-24', kind:'story', url:'https://www.instagram.com/stories/x/1/', status:'Submitted' }] }; storageSet(UPLOAD_NAME_KEY, 'Taylor Vanbrook'); renderDashboard()`);
+  const dash = W.html('#club-dash'); assert.match(dash, /data-action="club-history">View all \(2\)<\/button>/);
+  assert.match(dash, /<button class="button secondary" type="button" data-action="club-submit" data-kind="post">Log a post or story<\/button>/);
+  W.run("openPanel('club-history')"); assert.equal(W.run('title.textContent'), 'My content history'); h = W.html('#modal-body');
+  assert.ok(h.indexOf('December 2026') > 0 && h.indexOf('December 2026') < h.indexOf('November 2026'));
+  assert.match(h, /1 feed post and 1 story logged/); assert.match(h, /Feed post · Hook up/); assert.match(h, /Counted/); assert.match(h, /Story links stop working after a day/);
+  assert.doesNotMatch(h, /Coordinator Person|my own note|Showing your most recent/); assert.doesNotMatch(h, /\bReels?\b/); // feed posts stay feed posts
+  W.run("historyView = 'story'; body.innerHTML = historyHTML()"); h = W.html('#modal-body'); assert.doesNotMatch(h, /Hook up/); assert.match(h, /data-history-view="story" aria-pressed="true">Stories · 1/);
+  W.run(`club.submissions = Array.from({ length: 30 }, (_, i) => ({ id:'x' + i, date:'2026-11-0' + (1 + i % 9), kind:'post', url:'https://www.instagram.com/p/' + i + '/', status:'Submitted' })); historyView = 'all'; body.innerHTML = historyHTML()`);
+  assert.match(W.html('#modal-body'), /Showing your most recent 30\. Older logs are saved/); // the temporary limit, said plainly
+  // 5. One header on every page: Home's four destinations, the bell and the menu, Home's links made absolute (Hub: ?embed=1).
+  const classes = new Set(), hdr = { innerHTML: '', classList: { contains: c => classes.has(c), add: c => classes.add(c) } }, q = W.ctx.document.querySelector;
+  W.ctx.document.querySelector = s => s === 'header.site-header' ? hdr : q(s);
+  W.run('sharedHeader()'); const top = hdr.innerHTML; W.ctx.document.querySelector = q;
+  assert.ok(classes.has('topbar'));
+  for (const x of ['href="index.html?embed=1#dashboard">Home', 'href="index.html?embed=1#dash-casting">Opportunities', 'href="ideas.html?embed=1" aria-current="page">Ideas', 'href="index.html?embed=1#toolkit">Resources',
+    'href="index.html?embed=1#main">Home', 'href="index.html?embed=1#casting">Opportunities', 'href="index.html?embed=1#mentor-signin"', 'id="bell-btn"', 'id="activity-list"', 'id="menu-btn"', 'id="nav-menu"', 'id="menu-tools"', 'data-action="profile"', 'data-signout', 'data-action="apply"', '#dash-projects'])
+    assert.ok(top.includes(x), x);
+  assert.doesNotMatch(top, /data-tool-page|data-action="coordinator"|Specialist Hub|Social &amp; Sharing/); // plain links; Coordinator tools stay on Home's menu
+  hdr.innerHTML = 'unchanged'; W.ctx.document.querySelector = s => s === 'header.site-header' ? hdr : q(s); W.run('sharedHeader()'); W.ctx.document.querySelector = q; assert.equal(hdr.innerHTML, 'unchanged'); // once only
+  for (const page of ['ideas.html', 'reels.html', 'b-roll.html', 'photos.html']) { const p = fs.readFileSync(root + '/' + page, 'utf8'); assert.doesNotMatch(p, /SPECIALIST HUB|Social &amp; Sharing/, page); assert.match(p, /<header class="site-header">/, page); }
+  assert.match(fs.readFileSync(root + '/styles.css', 'utf8'), /body\.panel \.topbar\{display:none!important\}/); // inside the panel, Home's header is behind the dialog
+  assert.match(fs.readFileSync(root + '/index.html', 'utf8'), /<header class="site-header topbar">\n  <a href="#main" class="brand" aria-label="Tot Squad Creators Club, top of page">/); // Home's own header is unchanged
+}
+console.log('PASS: member workspace: My work views and roles, four dashboard groups, logging up top, idea links, private boundaries, content history, one header');

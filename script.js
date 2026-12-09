@@ -196,7 +196,7 @@ async function loadCalls() {
 function rerenderCalls() {
   if (has('#casting-projects')) renderCasting();
   if (typeof renderDashboard === 'function' && has('#club-dash')) renderDashboard(); // club.js
-  if (modal.open && title.textContent === 'My ideas') openMyIdeas();
+  if (modal.open && title.textContent === 'My work') openMyIdeas(myWorkView); // keeps the view you picked
 }
 function upsertCall(c) { const at = liveCalls.findIndex(x => x.id === c.id); if (at >= 0) liveCalls[at] = c; else liveCalls.unshift(c); rerenderCalls(); }
 // Who each call is for, in the words a specialist would use.
@@ -1634,7 +1634,7 @@ function toolkitItems() {
     { label:'Photo Bucket', page:'photos.html', desc:'Browse and share Squad moments from across the country.', icon:'frame' },
     ...(UPLOAD_ON() && isCoord() ? [{ label:'New applications', action:'applications', desc:'Meet the creators who want to join', icon:'wave' }] : []), // applicants' details: coordinators only
     ...(content.resources || []).filter(r => r && r.label && (r.page || r.action)),
-    { label:'My ideas', action:'my-ideas', desc:'Your ideas by stage, casting calls and drafts', icon:'draft' }
+    { label:'My work', action:'my-ideas', desc:'Your projects, ideas, casting calls and drafts', icon:'draft' } // My ideas until Dec 8, 2026
   ];
 }
 function toolTile(r) {
@@ -1769,6 +1769,68 @@ function setupMenu() {
   document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('.menu-wrap')) setOpen(false); }, true); // capture: the bell stops its own clicks
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setOpen(false); btn.focus(); } });
 }
+/* One header on every page (Dec 8, 2026). The Idea Bank, Reels, B-roll library and Photo Bucket get Home's top bar: the same
+   four destinations, the bell and the menu, pointing back to Home's sections. The markup below is index.html's header
+   with Home's own links made absolute; Coordinator tools stay on Home's menu (club.js loads only there). Inside the
+   Creators Club panel (?panel=1) the bar is hidden: Home's own header is right behind the dialog. */
+function sharedHeader() {
+  const h = typeof document !== 'undefined' && document.querySelector ? document.querySelector('header.site-header') : null;
+  if (!h || !h.classList || typeof h.classList.contains !== 'function' || h.classList.contains('topbar') || LANDING()) return;
+  const idx = hash => escapeHTML(pageUrl('index.html') + hash), ideasHref = escapeHTML(pageUrl('ideas.html'));
+  const here = has('#idea-grid') ? 'ideas' : 'resources', cur = k => k === here ? ' aria-current="page"' : '';
+  h.classList.add('topbar');
+  h.innerHTML = `  <a href="${idx('')}" class="brand" aria-label="Tot Squad Creators Club home"><img class="official-logo" src="https://cdn.prod.website-files.com/5f4a9ffd91010361e130f380/68407ea76a2d0b8be6420f9e_Tot-Squad-Logo-NEW-REG.png" alt="Tot Squad"><span class="hub-label">Creators Club</span></a>
+  <nav class="section-nav" aria-label="Main">
+    <ul>
+      <li data-public><a href="${idx('#main')}">Home</a></li>
+      <li data-mentor><a href="${idx('#dashboard')}">Home</a></li>
+      <li data-public><a href="${idx('#casting')}">Opportunities</a></li>
+      <li data-mentor><a href="${idx('#dash-casting')}">Opportunities</a></li>
+      <li data-public><a href="${idx('#squad-pitch')}">Ideas</a></li>
+      <li data-mentor><a href="${ideasHref}"${cur('ideas')}>Ideas</a></li>
+      <li data-public><a href="${idx('#guides')}"${cur('resources')}>Resources</a></li>
+      <li data-mentor><a href="${idx('#toolkit')}"${cur('resources')}>Resources</a></li>
+      <li data-public class="nav-community"><a href="${idx('#community')}">Community</a></li>
+    </ul>
+    <a class="button nav-signin" href="${idx('#mentor-signin')}" aria-label="Member sign in" data-public><span class="long">Member sign in</span><span class="short" aria-hidden="true">Sign in</span></a>
+    <div class="bell-wrap" data-mentor>
+      <button class="bell-btn" id="bell-btn" type="button" aria-expanded="false" aria-controls="bell-panel" aria-label="What’s new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="bell-badge" id="nav-new" hidden></span></button>
+      <div class="bell-panel" id="bell-panel" role="region" aria-label="What’s new" hidden>
+        <div class="bell-head"><strong>What’s new</strong><span>Pitches, videos and idea updates from the Squad</span></div>
+        <div id="activity-list"><p class="quiet">Loading…</p></div>
+      </div>
+    </div>
+    <div class="menu-wrap">
+      <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="Menu"><span class="menu-burger" aria-hidden="true"><i></i><i></i><i></i></span><span class="menu-label">Menu</span></button>
+      <div class="nav-menu" id="nav-menu" hidden>
+        <p class="menu-head">Go to</p>
+        <div class="menu-list">
+          <a data-public href="${idx('#main')}"><span aria-hidden="true">🏠</span>Home</a>
+          <a data-mentor href="${idx('#dashboard')}"><span aria-hidden="true">🏠</span>Home</a>
+          <a data-mentor href="${idx('#dash-projects')}"><span aria-hidden="true">🎬</span>My work</a>
+          <a data-public href="${idx('#casting')}"><span aria-hidden="true">📣</span>Opportunities</a>
+          <a data-mentor href="${idx('#dash-casting')}"><span aria-hidden="true">📣</span>Opportunities</a>
+          <a data-public href="${idx('#squad-pitch')}"><span aria-hidden="true">💡</span>Ideas</a>
+          <a data-mentor href="${ideasHref}"><span aria-hidden="true">💡</span>Ideas</a>
+          <a data-public href="${idx('#guides')}"><span aria-hidden="true">📖</span>Resources</a>
+          <a data-mentor href="${idx('#toolkit')}"><span aria-hidden="true">📖</span>Resources</a>
+          <a data-public href="${idx('#community')}"><span aria-hidden="true">👯</span>Community</a>
+          <a data-mentor href="${idx('#week')}"><span aria-hidden="true">🗓️</span>This week</a>
+        </div>
+        <p class="menu-head" data-mentor>Community</p>
+        <div class="menu-list" id="menu-tools" data-mentor></div>
+        <div class="menu-list menu-foot" data-public>
+          <a href="${idx('#mentor-signin')}"><span aria-hidden="true">🔑</span>Member sign in</a>
+          <button type="button" data-action="apply"><span aria-hidden="true">👋</span>Apply to the Creators Club</button>
+        </div>
+        <div class="menu-list menu-foot" data-mentor>
+          <button type="button" data-action="profile"><span aria-hidden="true">🙋</span>My profile</button>
+          <button type="button" data-signout><span aria-hidden="true">🚪</span>Sign out</button>
+        </div>
+      </div>
+    </div>
+  </nav>`;
+}
 // Bell: What's new drops down from the nav. Opening it marks everything as seen; new items keep their dot until it closes.
 function setupBell() {
   const btn = document.getElementById && document.getElementById('bell-btn'), panel = document.getElementById && document.getElementById('bell-panel');
@@ -1789,13 +1851,14 @@ function renderContent() {
   document.body.classList.toggle('panel', PANEL);
   (document.querySelectorAll ? [...document.querySelectorAll('[data-squad-chat]')] : []).forEach(a => { const u = publicUrl(content.squadChatUrl); if (u) a.href = u; else a.hidden = true; }); // Instagram group chat invite
   if (EMBED) document.querySelectorAll('a[href="ideas.html"], a[href="index.html"], a[href="b-roll.html"], a[href="photos.html"], a[href="reels.html"]').forEach(a => a.setAttribute('href', pageUrl(a.getAttribute('href'))));
+  if (EMBED) document.querySelectorAll('a[href^="index.html#"]').forEach(a => { const [page, hash] = a.getAttribute('href').split('#'); a.setAttribute('href', pageUrl(page) + '#' + hash); }); // Dec 8, 2026: Home's sections from other pages
   if (EMBED) document.querySelectorAll('a[href^="photos.html#"]').forEach(a => { const [page, hash] = a.getAttribute('href').split('#'); a.setAttribute('href', pageUrl(page) + '#' + hash); }); // ?embed=1 before the #
   if (has('#welcome')) $('#welcome').hidden = storageGet('totsquad-welcome-dismissed') === '1';
   const sections = [['#hero-reels',renderHero],['#casting-projects',renderCasting],['#idea-grid',renderIdeas],['#production-board',renderProduction],['#project-gallery',renderGallery],['#squad-grid',renderSquad],['#wanted-shots',renderWanted],['#week-events',renderWeek],['#ways',renderWays],['#broll-grid',renderBroll],['#photo-grid',renderPhotos],['#reels-view',loadReels],['#deadlines',renderDeadlines],['#resource-links',renderResources],['#public-guides',renderGuides],['#scrapbook-reel',watchScrapbook],['#nav-menu',renderMenu]];
   for (const [sel,render] of sections) if (has(sel)) render();
   if (has('#broll-grid') && (brollState === 'idle' || (brollState === 'done' && !!(brollLive && brollLive.public) !== LOCKED()))) loadBroll(true); // B-roll page: folders and clips from Drive (links once signed in)
   if (has('#photo-grid') && (photoState === 'idle' || (photoState === 'done' && !!(photoLive && photoLive.public) !== LOCKED()))) { photoThumbs.clear(); photoAsked.clear(); loadPhotos(true); } // Photo Bucket: everyone; full names once signed in
-  if ((has('#club-dash') || has('#casting-projects')) && (castVideosState === 'idle' || (castVideosState === 'done' && !!(castVideos && castVideos.public) !== LOCKED()))) loadCastVideos(true); // casting calls: who sent footage (links once signed in)
+  if ((has('#club-dash') || has('#casting-projects') || (has('#idea-grid') && !LOCKED())) && (castVideosState === 'idle' || (castVideosState === 'done' && !!(castVideos && castVideos.public) !== LOCKED()))) loadCastVideos(true); // casting calls: who sent footage (links once signed in); the Idea Bank too, for an idea's Media sent in (Dec 8, 2026)
   storageSet('totsquad-last-visit', today());
   if (typeof loadClub === 'function' && typeof club !== 'undefined' && !club && !clubBusy) loadClub(); // club.js, after signing in
 }
@@ -1978,29 +2041,58 @@ function callRow(c) {
   return `<li class="my-call"><div><strong>${escapeHTML(c.title)}</strong><span class="quiet">${[c.deadline ? 'Due ' + shortDate(c.deadline) : 'No due date', `${c.responses || 0} ${c.responses === 1 ? 'response' : 'responses'}`].join(' · ')}</span>${c.reviewNote ? `<span class="quiet">${escapeHTML(c.reviewNote)}</span>` : ''}</div>
     <span class="call-state call-${cls}">${label}</span><button type="button" class="text-button" data-action="call-edit" data-call="${escapeHTML(c.id)}">Edit</button></li>`;
 }
-function openMyIdeas() {
-  title.textContent = 'My ideas';
+/* My work (Dec 8, 2026; this panel was My ideas): everything you're on, in four views of the same records. In progress:
+   ideas at Casting, Filming or Editing, your open casting calls and calls you sent media to. Ideas: still at the Idea
+   stage. Published and closed: published ideas and your closed calls. All: by stage, as before, with your calls and
+   this device's drafts. Each item is listed once per view, with every role it has for you. */
+let myWorkView = 'all';
+function openMyIdeas(view) {
+  if (['all', 'progress', 'ideas', 'done'].includes(view)) myWorkView = view; else if (!modal.open) myWorkView = 'all';
+  title.textContent = 'My work';
   const signedIn = myNames().length > 0;
   if (signedIn && !liveIdeas && !myIdeasAsked && UPLOAD_ON()) { myIdeasAsked = true; loadIdeas(); }
   const mine = allIdeas().filter(isMine), calls = myCalls(), drafts = draftCards(), oversee = isCoord() ? allIdeas().filter(i => isPrivateIdea(i) && i.role === 'coordinator') : [];
   const role = i => isPrivateIdea(i) ? ['Private', ROLE_LABEL[i.role]].join(' · ') : [credits(i.credit).some(isMe) ? 'Your idea' : '', leadsOf(i).some(isMe) ? 'You lead' : ''].filter(Boolean).join(' · ');
+  const item = i => `<li><button type="button" class="my-idea tint-${tintFor(i)}" data-action="idea" data-id="${escapeHTML(i.id)}"><strong>${escapeHTML(i.title)}</strong><span>${escapeHTML([role(i), (seriesById(i.series) || {}).label, commentCount(i) ? contributions(commentCount(i)) : ''].filter(Boolean).join(' · '))}</span></button></li>`;
   const stages = STAGE_ORDER.map(st => [st, mine.filter(i => stageKey(i.stage) === st)]);
-  body.innerHTML = `<div class="my-ideas">
-    <p>${signedIn ? 'Every Idea Bank idea credited to you or led by you, and your private projects, by stage.' : 'Sign in with your own name and password to see the ideas credited to you.'}</p>
-    ${signedIn ? `<ol class="stage-track" aria-label="Your ideas by stage">${stages.map(([st, list]) => `<li class="stage-step stage-step-${st}"><b>${list.length}</b><span>${STAGES[st]}</span></li>`).join('')}</ol>
-    ${mine.length ? stages.filter(([, list]) => list.length).map(([st, list]) => `<h3 class="cal-head"><span class="stage stage-${st}">${STAGES[st]}</span></h3>
-      <ul class="my-list">${list.map(i => `<li><button type="button" class="my-idea tint-${tintFor(i)}" data-action="idea" data-id="${escapeHTML(i.id)}"><strong>${escapeHTML(i.title)}</strong><span>${escapeHTML([role(i), (seriesById(i.series) || {}).label, commentCount(i) ? contributions(commentCount(i)) : ''].filter(Boolean).join(' · '))}</span></button></li>`).join('')}</ul>`).join('')
+  const inProd = mine.filter(i => ['casting', 'filming', 'editing'].includes(stageKey(i.stage))), atIdea = mine.filter(i => stageKey(i.stage) === 'idea'), published = mine.filter(i => stageKey(i.stage) === 'published');
+  const openCalls = calls.filter(c => !(c.status === 'closed' || c.open === false)), closedCalls = calls.filter(c => c.status === 'closed' || c.open === false);
+  // Calls you sent media to: only from the signed-in answer, matched to your own names (as My work on the dashboard).
+  const sent = typeof memberVideos === 'function' && memberVideos() ? castingProjects().filter(p => callVideos(p).videos.some(x => isMe(x.from))) : [];
+  const sentList = sent.length ? `<h3>Casting calls you sent media to</h3><ul class="my-calls">${sent.map(p => `<li class="my-call"><div><strong>${escapeHTML(p.title)}</strong><span class="quiet">${escapeHTML(callVideos(p).videos.filter(x => isMe(x.from)).length === 1 ? 'You sent 1' : `You sent ${callVideos(p).videos.filter(x => isMe(x.from)).length}`)}</span></div><button type="button" class="text-button" data-action="cast-videos" data-project="${escapeHTML(p.id)}">See what was sent</button></li>`).join('')}</ul>` : '';
+  const list = (head, arr, empty) => `<h3>${head}</h3>${arr.length ? `<ul class="my-list">${arr.map(item).join('')}</ul>` : `<p class="quiet">${empty}</p>`}`;
+  const callList = (head, arr, empty) => `<h3>${head}</h3>${arr.length ? `<ul class="my-calls">${arr.map(callRow).join('')}</ul>` : `<p class="quiet">${empty}</p>`}`;
+  const tab = (v, label, n) => `<button type="button" data-mywork-view="${v}" aria-pressed="${myWorkView === v}">${label} · ${n}</button>`;
+  const views = signedIn ? `<div class="view-switch" role="group" aria-label="Show">${tab('all', 'All', mine.length)}${tab('progress', 'In progress', inProd.length + openCalls.length + sent.length)}${tab('ideas', 'Ideas', atIdea.length)}${tab('done', 'Published and closed', published.length + closedCalls.length)}</div>` : '';
+  const loading = !liveIdeas ? '<p class="quiet">Loading your ideas…</p>' : '';
+  const byView = {
+    progress: () => loading + list('Ideas in production', inProd, 'None of your ideas is at Casting, Filming or Editing right now.') + callList('Your open casting calls', openCalls, 'You have no casting calls open.') + sentList,
+    ideas: () => loading + list('Still at the Idea stage', atIdea, 'None of your ideas is waiting at the Idea stage.'),
+    done: () => loading + list('Published', published, 'None of your ideas has a published Reel yet.') + callList('Closed casting calls', closedCalls, 'None of your casting calls has closed yet.'),
+    all: () => `${signedIn ? `<ol class="stage-track" aria-label="Your ideas by stage">${stages.map(([st, l]) => `<li class="stage-step stage-step-${st}"><b>${l.length}</b><span>${STAGES[st]}</span></li>`).join('')}</ol>
+    ${mine.length ? stages.filter(([, l]) => l.length).map(([st, l]) => `<h3 class="cal-head"><span class="stage stage-${st}">${STAGES[st]}</span></h3>
+      <ul class="my-list">${l.map(item).join('')}</ul>`).join('')
       : `<p class="quiet">${liveIdeas ? 'No ideas credited to you yet. Pitch one, or take the lead on an idea in the Idea Bank, and it shows up here.' : 'Loading your ideas…'}</p>`}` : ''}
     ${oversee.length ? `<h3>Private projects <span class="quiet">(coordinator view)</span></h3><p class="quiet">Every member’s private project, for oversight. You aren’t on these teams.</p>
       <ul class="my-list">${oversee.map(i => `<li><button type="button" class="my-idea tint-${tintFor(i)}" data-action="idea" data-id="${escapeHTML(i.id)}"><strong>${escapeHTML(i.title)}</strong><span>${escapeHTML(['Private', 'Owner: ' + ((i.team || {}).owner || {}).name, STAGES[stageKey(i.stage)]].join(' · '))}</span></button></li>`).join('')}</ul>` : ''}
     ${signedIn || isCoord() ? `<h3>My casting calls</h3>
     ${calls.length ? `<ul class="my-calls">${calls.map(callRow).join('')}</ul>` : '<p class="quiet">You haven’t posted a casting call yet. Post one to find creators for your idea.</p>'}` : ''}
+    ${sentList}
     <h3>Drafts on this device</h3>
-    ${drafts.length ? `<p class="quiet">Saved in this browser until you send them.</p><div class="draft-grid">${drafts.join('')}</div>` : '<p class="quiet">No unsent drafts on this device.</p>'}
+    ${drafts.length ? `<p class="quiet">Saved in this browser until you send them.</p><div class="draft-grid">${drafts.join('')}</div>` : '<p class="quiet">No unsent drafts on this device.</p>'}`
+  };
+  body.innerHTML = `<div class="my-ideas">
+    <p>${signedIn ? 'Everything you’re working on: every Idea Bank idea credited to you or led by you, your private projects, your casting calls and your drafts.' : 'Sign in with your own name and password to see the ideas credited to you.'}</p>
+    ${views}${signedIn ? (byView[myWorkView] || byView.all)() : byView.all()}
     <div class="button-row">${signedIn || isCoord() ? '<button class="button" type="button" data-action="idea-new">Add an idea</button><button class="button secondary" type="button" data-action="call-new">Post a casting call</button>' : '<button class="button secondary" type="button" data-action="pitch">Pitch an idea</button>'}<a class="button secondary" href="${escapeHTML(pageUrl('ideas.html'))}">Open the Idea Bank</a></div>
   </div>`;
   showModal();
 }
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-mywork-view]'); if (!b) return;
+  openMyIdeas(b.dataset.myworkView);
+  const again = body.querySelector && body.querySelector(`[data-mywork-view="${b.dataset.myworkView}"]`); if (again && again.focus) again.focus();
+});
 
 /* ---------- Post or edit a casting call ---------- */
 function openCallForm(id = '', ideaId = '') {
@@ -2154,6 +2246,10 @@ function starterMessage(i) {
 function productionPanel(i, stage) {
   const leads = leadsOf(i), url = productionUrl(i), call = ideaCall(i), project = ideaProject(i), reel = ideaReel(i), n = commentCount(i), canEdit = canEditIdea(i);
   const castable = call ? (call.open !== false ? call.id : '') : project && project.openCall && openProjects().some(p => p.id === project.id) ? project.id : '';
+  // Dec 8, 2026: what was sent to this idea's call, from the signed-in casting answer (the same gallery as My work).
+  const castOf = call || (project && project.openCall ? project : null), vids = castOf && typeof memberVideos === 'function' && memberVideos() ? callVideos({ title: castOf.title }) : { count: 0, videos: [] };
+  const made = project && isPublished(project) ? `<a class="text-button" href="${escapeHTML(has('#made') ? '#made' : pageUrl('index.html') + '#made')}">See it in Made by the Squad</a>` : '';
+  const next = isMine(i) && NEXT_STEP[stage] ? `<p class="prod-next"><span>Next:</span> ${escapeHTML(NEXT_STEP[stage])}</p>` : '';
   const track = STAGE_ORDER.map(k => `<li${k === stage ? ' aria-current="step"' : ''}>${STAGES[k]}</li>`).join('');
   const links = [
     `<li><span class="prod-ico" aria-hidden="true">💬</span><div><strong>Creative discussion</strong><a href="#idea-discussion" data-disc-jump>${contributions(n)}</a></div></li>`,
@@ -2161,7 +2257,8 @@ function productionPanel(i, stage) {
       : stage !== 'idea' ? `<li><span class="prod-ico" aria-hidden="true">🔒</span><div><strong>Production discussion</strong><small>No Creator Circle thread linked yet.${canEdit ? ' Add it with Edit idea.' : ''}</small></div></li>` : '',
     castable ? `<li><span class="prod-ico" aria-hidden="true">🎥</span><div><strong>Casting call</strong><button type="button" class="text-button" data-action="cast" data-project="${escapeHTML(castable)}">View filming instructions and send footage</button></div></li>`
       : call ? `<li><span class="prod-ico" aria-hidden="true">🎥</span><div><strong>Casting call</strong><small>“${escapeHTML(call.title)}” is closed.</small></div></li>` : '',
-    reel ? `<li><span class="prod-ico" aria-hidden="true">🎉</span><div><strong>Published Reel</strong>${externalLink(reel, 'Watch on Instagram', 'text-button')}</div></li>` : ''].filter(Boolean).join('');
+    vids.count ? `<li><span class="prod-ico" aria-hidden="true">📥</span><div><strong>Media sent in</strong><button type="button" class="text-button" data-action="cast-videos" data-project="${escapeHTML(castOf.id)}">${escapeHTML(sentNoun(castOf, vids.videos).n(vids.count))} sent in</button></div></li>` : '',
+    reel ? `<li><span class="prod-ico" aria-hidden="true">🎉</span><div><strong>Published Reel</strong>${externalLink(reel, 'Watch on Instagram', 'text-button')}${made}</div></li>` : ''].filter(Boolean).join('');
   const room = stage === 'idea' && !url ? `<p class="prod-room">Still in the writers’ room! Help us develop this idea in the discussion below.</p>` : '';
   const leadBtn = isAccount() && liveIdeas && !iLead(i) ? `<button type="button" class="text-button" data-idea-lead="${escapeHTML(i.id)}">${leads.length ? 'Co-lead this idea' : 'Lead this idea'}</button>` : '';
   const tools = canEdit || iLead(i) ? `<details class="prod-tools"><summary>Set up the production thread</summary>
@@ -2172,7 +2269,7 @@ function productionPanel(i, stage) {
       <button type="button" class="text-button" data-copy="${escapeHTML(ideaLink(i))}" data-done="Idea link copied.">Copy link to this idea</button></details>` : '';
   return `<section class="production" aria-labelledby="prod-title"><h3 id="prod-title"><span aria-hidden="true">🎬</span> Production</h3>
     <dl class="prod-facts"><div><dt>Original concept</dt><dd>${escapeHTML(credits(i.credit).join(' & ') || 'The Squad')}</dd></div><div><dt>Lead</dt><dd>${escapeHTML(leads.join(' & ') || 'No lead yet')}${leadBtn ? ' ' + leadBtn : ''}</dd></div><div><dt>Status</dt><dd>${STAGES[stage]}</dd></div></dl>
-    <ol class="prod-track" aria-label="Production stages">${track}</ol>${room}<ul class="prod-links">${links}</ul>${tools}</section>`;
+    <ol class="prod-track" aria-label="Production stages">${track}</ol>${next}${room}<ul class="prod-links">${links}</ul>${tools}</section>`;
 }
 function workingConcept(i) {
   const list = (arr, tag = 'ul') => `<${tag}>${arr.map(x => `<li>${escapeHTML(x)}</li>`).join('')}</${tag}>`, has = arr => Array.isArray(arr) && arr.length;
@@ -2200,7 +2297,7 @@ function openIdea(id) {
     </section>
     ${productionPanel(i, stage)}
     ${workingConcept(i)}
-    ${project ? `<p class="quiet">${escapeHTML(project.title)} is in Made by the Squad${isPublished(project) ? ' and has a published Reel' : '; details are coming'}.</p>` : ''}
+    ${project ? `<p class="quiet">${escapeHTML(project.title)} is in <a href="${escapeHTML(has('#made') ? '#made' : pageUrl('index.html') + '#made')}">Made by the Squad</a>${isPublished(project) ? ' and has a published Reel' : '; details are coming'}.</p>` : ''}
     <section class="discussion" id="idea-discussion" aria-labelledby="disc-title" tabindex="-1">
       <h3 id="disc-title"><span aria-hidden="true">💬</span> Creative discussion <span class="quiet" id="disc-count"></span></h3>
       <div id="disc-area"></div>
@@ -3087,7 +3184,7 @@ function openReelShare(id) {
 }
 function openPanel(action,data={}) {
   stash(); activeFlow = null; status.textContent = ''; body.replaceChildren(); castProject = ''; closeTool();
-  if (action === 'drafts' || action === 'my-ideas') return openMyIdeas();
+  if (action === 'drafts' || action === 'my-ideas') return openMyIdeas(data.view); // data-view: all, progress, ideas or done
   if (action === 'call-new') return openCallForm('', data.idea || '');
   if (action === 'call-edit') return openCallForm(data.call);
   if (action === 'calendar') return openCalendar();
@@ -3248,8 +3345,8 @@ function openApply() {
 /* ---------- Live ideas + editing (apps-script/upload.gs: ?action=ideas, idea-save) ---------- */
 function rerenderIdeas() {
   if (has('#idea-grid')) renderIdeas(); if (has('#production-board')) renderProduction();
-  if (typeof renderDashboard === 'function' && has('#club-dash')) renderDashboard(); // club.js: My ideas card
-  if (modal.open && title.textContent === 'My ideas') openMyIdeas();
+  if (typeof renderDashboard === 'function' && has('#club-dash')) renderDashboard(); // club.js: My work
+  if (modal.open && title.textContent === 'My work') openMyIdeas(myWorkView); // keeps the view you picked
 }
 async function loadIdeas() {
   if (!UPLOAD_ON() || !mentorKey() || typeof fetch !== 'function') return;
@@ -3395,6 +3492,12 @@ function openIdeaDelete(id) {
    never on the device, so a shared computer keeps no private work after sign-out or reload. */
 const ideaDrafts = {};
 const ROLE_LABEL = { owner: 'You lead', collaborator: 'You collaborate', coordinator: 'Coordinator view' };
+/* What to do next on your own work (moved here from club.js on Dec 8, 2026, so the idea dialog can use it on every page).
+   My work and the Production panel say the same thing. */
+const NEXT_STEP = { idea: 'Develop the working concept, then post a casting call.', casting: 'Collect what people send to the casting call.', filming: 'Film your part and send it with the casting call.', editing: 'The Reel is being edited. Follow along in the production thread.' };
+// Private projects: they start in the writers' room, so "Next" is about developing it together, not casting.
+const PRIVATE_NEXT = { idea: 'Develop the concept together in the team discussion.', casting: 'Line up who films what in the team discussion.', filming: 'Film your part and share progress in the team discussion.', editing: 'The Reel is being edited. Follow along in the team discussion.' };
+
 const PRIVATE_NOTE = 'Private collaboration: This project is visible only to you, your accepted collaborators and authorized Creators Club coordinators.';
 // Everything loaded for one account goes when another signs in or anyone signs out (the server decides access; this keeps the screen honest).
 function clearPrivateState() {
@@ -3430,6 +3533,10 @@ function openProject(i) {
   body.innerHTML = `<div class="detail project tint-${tintFor(i)}" data-disc-idea="${escapeHTML(i.id)}">
     <div class="detail-meta"><span class="chip private">Private</span>${s ? `<span class="chip series">${escapeHTML(s.label)}</span>` : ''}<span class="stage stage-${stage}">${STAGES[stage]}</span>${ROLE_LABEL[i.role] ? `<span class="chip lead">${ROLE_LABEL[i.role]}</span>` : ''}</div>
     <p class="private-note">${PRIVATE_NOTE}</p>
+    <section class="production" aria-labelledby="prod-title"><h3 id="prod-title"><span aria-hidden="true">🎬</span> Production</h3>
+      <ol class="prod-track" aria-label="Production stages">${STAGE_ORDER.map(k => `<li${k === stage ? ' aria-current="step"' : ''}>${STAGES[k]}</li>`).join('')}</ol>
+      ${['owner', 'collaborator'].includes(i.role) && PRIVATE_NEXT[stage] ? `<p class="prod-next"><span>Next:</span> ${escapeHTML(PRIVATE_NEXT[stage])}</p>` : ''}
+      ${productionUrl(i) ? `<p>${externalLink(productionUrl(i), isThreadLink(productionUrl(i)) ? 'Open the production thread' : 'Open the Creator Circle', 'text-button')}</p>` : ''}</section>
     ${o ? `<p class="quiet">Builds on ${base ? `<button class="text-button" type="button" data-action="idea" data-id="${escapeHTML(base.id)}">“${escapeHTML(base.title)}”</button>` : `“${escapeHTML(o.title)}”`} from the Idea Bank${credits(o.credit).length ? `, an idea by ${escapeHTML(credits(o.credit).join(' & '))}` : ''}.</p>` : ''}
     <section class="concept-base" aria-labelledby="orig-title"><h3 id="orig-title" class="concept-label"><span aria-hidden="true">💡</span> Concept${byline(i) ? ` · ${escapeHTML(byline(i))}` : ''}</h3>
       <p class="lede">${escapeHTML(i.summary || (i.role === 'owner' ? 'Add the concept with Edit project.' : 'Details to come.'))}</p></section>
@@ -4180,6 +4287,7 @@ document.addEventListener('click', e => {
   const brollUpload = a && a.dataset.action === 'upload' && (a.dataset.dest === 'broll' || a.dataset.dest === 'photos'); // anyone can send B-roll or photos
   if (a && !brollUpload && !['reel-share','apply','cast','cast-videos',...PUBLIC_GUIDES].includes(a.dataset.action)) { e.preventDefault(); e.stopImmediatePropagation(); askSignin(); }
 }, true);
+sharedHeader();
 setupMenu();
 setupBell();
 watchScreen();

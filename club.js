@@ -54,18 +54,15 @@ function drawDashboard() {
   if (!club) { box.innerHTML = `<p class="quiet">${clubBusy ? 'Loading your Creators Club…' : ''}</p>`; return; }
   if (!club.ok) { box.innerHTML = '<p class="quiet">Your Creators Club dashboard couldn’t load right now. Try again in a minute.</p>'; return; }
   const name = clubName(), m = club.member, b = club.brief;
-  const quick = `<div class="club-quick" role="group" aria-label="Quick actions"><button class="button" type="button" data-action="idea-new">Add an idea</button><button class="button secondary" type="button" data-action="call-new">Post a casting call</button>${UPLOAD_ON() ? '<button class="button secondary" type="button" data-action="upload" data-dest="collab">Upload clips</button>' : ''}</div>`;
+  const logs = !!m && isMember(m) && m.status !== 'Paused'; // Dec 8, 2026: logging sits with the quick actions, not 4,000 px down on a phone
+  const quick = `<div class="club-quick" role="group" aria-label="Quick actions"><button class="button" type="button" data-action="idea-new">Add an idea</button><button class="button secondary" type="button" data-action="call-new">Post a casting call</button>${UPLOAD_ON() ? '<button class="button secondary" type="button" data-action="upload" data-dest="collab">Upload clips</button>' : ''}${logs ? '<button class="button secondary" type="button" data-action="club-submit" data-kind="post">Log a post or story</button>' : ''}</div>`;
   const head = `<div class="club-head"><div><h2 id="dash-title">${name ? `Hi, ${escapeHTML(firstName(name))}!` : 'Your Creators Club'}</h2><p>${m ? escapeHTML(memberLine(m)) : 'Your brief, casting calls, ideas and standing, all in one place.'}</p></div>${namePickerHTML('club-name', name ? 'Not you?' : 'Who are you?')}</div>${name ? quick : ''}`;
   if (!name) { box.innerHTML = head + `<p class="quiet">Choose your name to see the current brief and your commitments.</p>`; return; }
-  if (!m || ['Inactive', 'Alumni'].includes(m.status)) { box.innerHTML = head + outsiderCard(m) + `<div class="club-stack">${invitationsCard()}${activeProjectsCard()}${castingCard()}${myIdeasCard()}</div>`; return; }
+  if (!m || ['Inactive', 'Alumni'].includes(m.status)) { box.innerHTML = head + outsiderCard(m) + `<div class="club-stack">${dashGroup('My work', 'g-work', invitationsCard() + activeProjectsCard())}${dashGroup('Create with the Squad', 'g-create', castingCard(), ideaBankLink())}</div>`; return; }
   const part = club.participation || {}, week = part.thisWeek || { stories: 0 }, month = part.thisMonth || { posts: 0 };
   const req = club.settings || {}, need = n => Math.max(0, Number(n) || 0);
   const paused = m.status === 'Paused';
-  box.innerHTML = head + `<div class="club-grid"><div class="club-main">
-    ${invitationsCard()}
-    ${activeProjectsCard()}
-    ${castingCard()}
-    <article class="club-card brief-card">${b ? `
+  const brief = `<article class="club-card brief-card">${b ? `
       <p class="club-kicker">Current brief${weekRange(b) ? ` · ${escapeHTML(weekRange(b))}` : ''}</p>
       <h3>${escapeHTML(b.title || b.theme)}</h3>
       ${b.theme && b.title && b.theme !== b.title ? `<p class="brief-theme">${escapeHTML(b.theme)}</p>` : ''}
@@ -73,10 +70,8 @@ function drawDashboard() {
       ${b.direction ? `<p class="brief-direction">${escapeHTML(b.direction.length > 220 ? b.direction.slice(0, 220).trim() + '…' : b.direction)}</p>` : ''}
       <div class="button-row"><button class="button" type="button" data-action="club-brief">Read the full brief</button></div>`
       : `<p class="club-kicker">Brief</p><h3>Coming soon</h3><p>A new brief with trending audios, hooks and ideas lands here every other week. Meanwhile, pick an idea from the Idea Bank or join a casting call.</p>`}
-    </article>
-    ${myIdeasCard()}
-    </div><div class="club-side">
-    <article class="club-card club-commit">
+    </article>`;
+  const commit = `<article class="club-card club-commit">
       <p class="club-kicker">My commitments</p>
       ${paused ? `<p class="standing standing-paused">Paused${m.requestUntil ? ` until ${escapeHTML(shortDate(m.requestUntil))}` : ''}</p><p>Your history is saved. Come back whenever you’re ready.</p><div class="button-row"><button class="button secondary" type="button" data-action="club-request" data-type="resume">I’m back</button></div>` : `
       <ul class="club-progress">
@@ -87,26 +82,38 @@ function drawDashboard() {
       <div class="button-row"><button class="button" type="button" data-action="club-submit" data-kind="post">Log a feed post</button><button class="button secondary" type="button" data-action="club-submit" data-kind="story">Log a story</button></div>`}
       ${m.request ? `<p class="quiet">Your “${escapeHTML(m.request.toLowerCase())}” request is with the coordinators.</p>` : paused ? '' : `<p class="quiet club-pause"><button class="text-button" type="button" data-action="club-request" data-type="pause">Need a break? Request a pause</button></p>`}
       ${recentlyLogged(part)}
-    </article>
-    <article class="club-card club-links">
+    </article>`;
+  const links = `<article class="club-card club-links">
       <p class="club-kicker">Community and resources</p>
-      <a href="${escapeHTML(pageUrl('ideas.html'))}" data-tool-page="ideas.html" data-label="Idea Bank"><span aria-hidden="true">💡</span><span><strong>Idea Bank</strong>Every Squad idea, ready to lead or build on</span></a>
-      <a href="#toolkit"><span aria-hidden="true">📖</span><span><strong>Resources</strong>Guides, templates and libraries</span></a>
       ${clubCircle() ? `<a href="${escapeHTML(clubCircle())}" target="_top"><span aria-hidden="true">🔒</span><span><strong>Creator Circle</strong>Our private channel in Disco</span></a>` : ''}
       ${publicUrl(content.squadChatUrl) ? `<a href="${escapeHTML(publicUrl(content.squadChatUrl))}" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">💬</span><span><strong>Squad group chat</strong>Our open Instagram chat</span></a>` : ''}
+      <a href="#made"><span aria-hidden="true">🎬</span><span><strong>Made by the Squad</strong>Published Squad Reels to watch and share</span></a>
+      <a href="#toolkit"><span aria-hidden="true">📖</span><span><strong>Resources</strong>Guides, libraries and planning tools</span></a>
+      <a href="#week"><span aria-hidden="true">🗓️</span><span><strong>This week</strong>Huddles and events</span></a>
       <button type="button" data-action="profile"><span aria-hidden="true">🙋</span><span><strong>Edit my bio</strong>How the Squad sees you</span></button>
-    </article>
+    </article>`;
+  /* Dec 8, 2026: four groups, built from the same cards. My work and Create with the Squad on the left; My participation
+     and Community and resources on the right. On narrow screens they stack in that order. */
+  box.innerHTML = head + `<div class="club-grid"><div class="club-main">
+    ${dashGroup('My work', 'g-work', invitationsCard() + activeProjectsCard())}
+    ${dashGroup('Create with the Squad', 'g-create', brief + castingCard(), ideaBankLink())}
+    </div><div class="club-side">
+    ${dashGroup('My participation', 'g-part', commit)}
+    ${dashGroup('Community and resources', 'g-comm', links)}
   </div></div>${(club.upcoming || []).length ? `<p class="quiet club-next">Coming up: ${club.upcoming.map(u => `${escapeHTML(u.title || u.theme)} (${escapeHTML(weekRange(u))})`).join(' · ')}</p>` : ''}`;
 }
+// One labelled group of dashboard cards (Dec 8, 2026). The heading names the group; the cards inside are unchanged.
+function dashGroup(label, id, inner, extra = '') {
+  return `<section class="dash-group" aria-labelledby="${id}"><div class="dash-group-head"><h3 id="${id}">${escapeHTML(label)}</h3>${extra}</div>${inner}</section>`;
+}
+const ideaBankLink = () => `<a class="text-button" href="${escapeHTML(pageUrl('ideas.html'))}" data-tool-page="ideas.html" data-label="Idea Bank">Open the Idea Bank</a>`;
 /* My active projects: what you're working on and what to do next, built only from what the hub already knows:
    ideas you're credited on or lead that are in production, casting calls you posted, and calls you sent footage for.
    Nothing here is a new record or a progress estimate; every row links to the existing idea, call or videos. */
-const NEXT_STEP = { idea: 'Develop the working concept, then post a casting call.', casting: 'Collect what people send to the casting call.', filming: 'Film your part and send it with the casting call.', editing: 'The Reel is being edited. Follow along in the production thread.' };
+// NEXT_STEP and PRIVATE_NEXT live in script.js (Dec 8, 2026): the idea dialog uses them on every page.
 // "3 videos", "1 photo", "2 submissions": named by what was actually sent (script.js sentNoun), or what the call asks for.
 const sentCount = (p, v) => typeof sentNoun === 'function' ? sentNoun(p, v.videos || []).n(v.count) : (v.count === 1 ? '1 video' : v.count + ' videos');
 const sentKind = (p, v) => typeof sentNoun === 'function' ? MEDIA[sentNoun(p, v.videos || []).k] : { watch: 'Watch', one: 'video', many: 'videos' };
-// Private projects: they start in the writers' room, so "Next" is about developing it together, not casting.
-const PRIVATE_NEXT = { idea: 'Develop the concept together in the team discussion.', casting: 'Line up who films what in the team discussion.', filming: 'Film your part and share progress in the team discussion.', editing: 'The Reel is being edited. Follow along in the team discussion.' };
 // Collaboration invitations: only when one is waiting. Review shows what you need to decide; nothing more.
 function invitationsCard() {
   const list = typeof teamInvites !== 'undefined' ? teamInvites : []; if (!list.length) return '';
@@ -148,14 +155,21 @@ function activeProjects() {
   });
   return rows;
 }
+/* My work (Dec 8, 2026): one card in place of My active projects and the My ideas card, which showed the same ideas
+   twice. In progress: the same rows as before (activeProjects), with every role kept; private projects stay at any
+   stage because a team is working on them. Shared ideas still at the Idea stage are counted, not listed again, with a
+   way to see them in My work (the existing My ideas panel). The summary underneath keeps the #dash-ideas anchor. */
 function activeProjectsCard() {
   const rows = activeProjects();
-  const body = rows === null ? '<p class="quiet" role="status">Loading your projects…</p>'
-    : rows.length ? `<ul class="proj-list">${rows.map(r => `<li class="proj-row"><div class="proj-top"><strong>${escapeHTML(r.title)}</strong>${r.private ? `<span class="proj-tags"><span class="chip private">Private</span><span class="stage stage-${r.stage}">${STAGES[r.stage]}</span></span>` : `<span class="stage stage-${r.stage}">${STAGES[r.stage]}</span>`}</div>
+  const shown = rows === null ? null : rows.filter(r => r.stage !== 'idea' || r.private);
+  const ideaCount = typeof isMine === 'function' && liveIdeas ? (typeof allIdeas === 'function' ? allIdeas() : ideas()).filter(i => isMine(i) && !isPrivateIdea(i) && stageKey(i.stage) === 'idea').length : 0;
+  const fold = ideaCount ? `<p class="work-fold"><span>${ideaCount === 1 ? '1 of your Idea Bank ideas is' : `${ideaCount} of your Idea Bank ideas are`} still at the Idea stage.</span> <button class="text-button" type="button" data-action="my-ideas" data-view="ideas">See them in My work</button></p>` : '';
+  const body = shown === null ? '<p class="quiet" role="status">Loading your projects…</p>'
+    : shown.length ? `<p class="club-sub quiet">Active now</p><ul class="proj-list">${shown.map(r => `<li class="proj-row"><div class="proj-top"><strong>${escapeHTML(r.title)}</strong>${r.private ? `<span class="proj-tags"><span class="chip private">Private</span><span class="stage stage-${r.stage}">${STAGES[r.stage]}</span></span>` : `<span class="stage stage-${r.stage}">${STAGES[r.stage]}</span>`}</div>
         <span class="quiet">${escapeHTML([r.role, r.due ? 'Due ' + shortDate(r.due) : ''].filter(Boolean).join(' · '))}</span>
-        <p class="proj-next"><span>Next:</span> ${escapeHTML(r.next)}</p><div class="proj-links">${r.links.filter(Boolean).join('')}</div></li>`).join('')}</ul>`
-    : `<p class="quiet">Nothing in progress yet. Pick an opportunity below, or lead an idea from the Idea Bank.</p><div class="button-row"><a class="button secondary" href="#dash-casting">Browse opportunities</a><a class="text-button" href="${escapeHTML(pageUrl('ideas.html'))}" data-tool-page="ideas.html" data-label="Idea Bank">Open the Idea Bank</a></div>`;
-  return `<article class="club-card club-projects" id="dash-projects"><p class="club-kicker">My active projects</p>${body}</article>`;
+        <p class="proj-next"><span>Next:</span> ${escapeHTML(r.next)}</p><div class="proj-links">${r.links.filter(Boolean).join('')}</div></li>`).join('')}</ul>${fold}`
+    : `<p class="quiet">Nothing in progress yet. Pick an opportunity below, or lead an idea from the Idea Bank.</p>${fold}<div class="button-row"><a class="button secondary" href="#dash-casting">Browse opportunities</a><a class="text-button" href="${escapeHTML(pageUrl('ideas.html'))}" data-tool-page="ideas.html" data-label="Idea Bank">Open the Idea Bank</a></div>`;
+  return `<article class="club-card club-projects" id="dash-projects"><p class="club-kicker">My work</p>${body}${myIdeasCard()}</article>`;
 }
 // Casting calls for you: every open call (the Squad's and those creators posted), with its action right here.
 function castingCard() {
@@ -170,25 +184,27 @@ function castingCard() {
     ${list.length ? `<p class="quiet club-sub">Casting calls open now</p><ul class="cast-list">${list.map(row).join('')}</ul>` : '<p class="quiet">No casting calls are open right now. Post one to find creators for your idea.</p>'}
   </article>`;
 }
-// My ideas on the dashboard: your ideas by stage and your casting calls, with the full list one tap away (script.js).
+// All my work (Dec 8, 2026: the summary at the foot of My work, formerly the My ideas card): every idea credited to
+// you, led by you or private with you, by stage, and your casting calls, with the full list one tap away (script.js).
 function myIdeasCard() {
   if (typeof isMine !== 'function') return '';
   const mine = (typeof allIdeas === 'function' ? allIdeas() : ideas()).filter(isMine), calls = myCalls().filter(c => c.status !== 'closed' && c.open !== false);
   const waiting = calls.filter(c => c.audience === 'public' && c.review === 'waiting').length, responses = calls.reduce((n, c) => n + (c.responses || 0), 0);
-  return `<article class="club-card club-ideas" id="dash-ideas">
-    <div class="club-ideas-head"><div><p class="club-kicker">My ideas</p><h3>${mine.length ? plural(mine.length, 'idea') : 'Your ideas live here'}</h3>
-      <p>${mine.length ? 'Credited to you, led by you, or private projects you’re on, from first spark to published Reel.' : liveIdeas ? 'Add an idea, or take the lead on one in the Idea Bank, and it shows up here.' : 'Loading your ideas…'}</p></div>
-      <div class="button-row"><button class="button secondary" type="button" data-action="my-ideas">Open My ideas</button></div></div>
+  return `<div class="club-ideas work-all" id="dash-ideas">
+    <div class="club-ideas-head"><div><p class="club-sub">All my work: ${mine.length ? plural(mine.length, 'idea') : liveIdeas ? 'no ideas yet' : 'loading…'}</p>
+      <p class="quiet">${mine.length ? 'Credited to you, led by you, or private projects you’re on, from first spark to published Reel.' : liveIdeas ? 'Add an idea, or take the lead on one in the Idea Bank, and it shows up here.' : 'Loading your ideas…'}</p></div>
+      <div class="button-row"><button class="button secondary" type="button" data-action="my-ideas">Open My work</button></div></div>
     <ol class="stage-track" aria-label="Your ideas by stage">${STAGE_ORDER.map(st => `<li class="stage-step stage-step-${st}"><b>${mine.filter(i => stageKey(i.stage) === st).length}</b><span>${STAGES[st]}</span></li>`).join('')}</ol>
     <p class="quiet">${calls.length ? `You have ${plural(calls.length, 'casting call')} open${waiting ? `, ${waiting} waiting for public approval` : ''} · ${plural(responses, 'response')} so far.` : 'You have no casting calls open. Post one to find creators for your idea.'}</p>
-  </article>`;
+  </div>`;
 }
 // Recently logged (Dec 5, 2026): the posts and stories you log for your membership, with your history. Footage and
 // ideas you contribute to Squad Reels show under My active projects and My ideas, not here: a creative contribution
 // never becomes a membership obligation.
 function recentlyLogged(part) {
   const subs = (club.submissions || []).slice(0, 5), hist = part.weeksFinished || part.monthsFinished ? `<p class="quiet">${[part.monthsFinished ? `Feed posts: ${part.monthsMet} of ${plural(part.monthsFinished, 'month')}` : '', part.weeksFinished ? `stories: ${part.weeksMet} of ${plural(part.weeksFinished, 'week')}` : ''].filter(Boolean).join(' · ')} since you joined.</p>` : '';
-  return `<div class="club-logged"><h4>Recently logged</h4>${subs.length ? `<ul class="club-subs">${subs.map(subRow).join('')}</ul>` : '<p class="quiet">Nothing yet. Posts and stories you log for your membership show up here.</p>'}${hist}
+  const total = (club.submissions || []).length, all = total ? `<p class="quiet club-all"><button class="text-button" type="button" data-action="club-history">View all (${total})</button></p>` : ''; // Dec 8, 2026: the full history
+  return `<div class="club-logged"><h4>Recently logged</h4>${subs.length ? `<ul class="club-subs">${subs.map(subRow).join('')}</ul>` : '<p class="quiet">Nothing yet. Posts and stories you log for your membership show up here.</p>'}${all}${hist}
     <p class="quiet"><button class="text-button" type="button" data-action="guidelines">Read the Creators Club guidelines</button></p></div>`;
 }
 function memberLine(m) {
@@ -227,7 +243,37 @@ function openClubAction(action, data) {
   if (action === 'club-submit') return openClubSubmit(data.kind, !!data.brief);
   if (action === 'club-request') return openClubRequest(data.type);
   if (action === 'coordinator') return openCoordinator();
+  if (action === 'club-history') return openClubHistory();
 }
+/* My content history (Dec 8, 2026): every post and story the dashboard already received (club.submissions: the
+   script sends a member's own rows only, the latest 30 until full history is live), in the existing dialog. Feed posts
+   stay "feed posts": a reel, a carousel or a collab. No coordinator names or notes, and no new fields. */
+const HISTORY_CAP = 30; // apps-script/club.gs clubForCreator: subs.slice(-30)
+let historyView = 'all';
+function historyHTML() {
+  const all = (club && club.submissions) || [], posts = all.filter(s => s.kind !== 'story'), stories = all.filter(s => s.kind === 'story');
+  const list = historyView === 'post' ? posts : historyView === 'story' ? stories : all, part = (club && club.participation) || {};
+  const months = []; list.forEach(s => { const ym = String(s.date || s.submitted || '').slice(0, 7); const g = months.find(x => x[0] === ym); if (g) g[1].push(s); else months.push([ym, [s]]); });
+  const monthName = ym => /^\d{4}-\d{2}$/.test(ym) ? fmt(ym + '-15', { month: 'long', year: 'numeric' }) : 'Date not given';
+  const tab = (v, label, n) => `<button type="button" data-history-view="${v}" aria-pressed="${historyView === v}">${label} · ${n}</button>`;
+  const met = [part.monthsFinished ? `Feed posts: ${part.monthsMet} of ${plural(part.monthsFinished, 'month')}` : '', part.weeksFinished ? `stories: ${part.weeksMet} of ${plural(part.weeksFinished, 'week')}` : ''].filter(Boolean).join(' · ');
+  return `<div class="history">
+    <p>${all.length ? `${plural(posts.length, 'feed post')} and ${plural(stories.length, 'story', 'stories')} logged for your membership.` : 'Nothing logged yet.'}${met ? ` ${escapeHTML(met)} since you joined.` : ''}</p>
+    ${all.length >= HISTORY_CAP ? `<p class="flow-note" role="note">Showing your most recent ${HISTORY_CAP}. Older logs are saved, and they’ll show here once your full history is available.</p>` : ''}
+    ${all.length ? `<div class="view-switch" role="group" aria-label="Show">${tab('all', 'All', all.length)}${tab('post', 'Feed posts', posts.length)}${tab('story', 'Stories', stories.length)}</div>` : ''}
+    ${months.map(([ym, rows]) => `<h3 class="cal-head">${escapeHTML(monthName(ym))}</h3><ul class="club-subs">${rows.map(subRow).join('')}</ul>`).join('') || (all.length ? '<p class="quiet">None of this kind yet.</p>' : '<p class="quiet">Posts and stories you log for your membership show up here.</p>')}
+    ${stories.length ? '<p class="quiet">Story links stop working after a day on Instagram; your log still counts.</p>' : ''}
+    <p class="quiet">This is what you logged for your membership. Footage you sent to casting calls or the B-roll library is in the casting galleries and the library.</p>
+  </div>`;
+}
+function openClubHistory() {
+  historyView = 'all'; title.textContent = 'My content history'; body.innerHTML = historyHTML(); showModal();
+}
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-history-view]'); if (!b) return;
+  historyView = b.dataset.historyView; body.innerHTML = historyHTML();
+  const again = body.querySelector && body.querySelector(`[data-history-view="${historyView}"]`); if (again && again.focus) again.focus();
+});
 /* The Weekly Brief reader uses the existing sheet fields; no new fields or schema changes. */
 function renderBriefHooks(value) {
   const text = String(value || '');
