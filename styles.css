@@ -360,7 +360,7 @@ textarea{min-height:110px;resize:vertical}
 .folder-open-head .button.secondary{background:var(--white)}
 @media (prefers-reduced-motion:reduce){.folder-peek img{transition:none}}
 /* A casting call's contributor folders, in the casting dialog (Dec 9, 2026): the B-roll library's folders, a little smaller. */
-.cast-folders{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-top:var(--s4)}
+.cast-folders{grid-template-columns:repeat(auto-fill,minmax(176px,1fr));margin-top:var(--s4)} /* one column on phones, so a long name never breaks mid-word */
 .cast-folder{margin-bottom:var(--s4)}
 .cast-folder-nav{margin-top:var(--s5)}
 .clip-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--s5) var(--s4)}
