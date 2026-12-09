@@ -286,17 +286,22 @@ Signed-in creators see every call on their dashboard and can Watch or Copy link 
 - The list is cached for 3 minutes. A finished upload clears it, and coordinators have "Refresh from Drive" in the videos dialog.
 - To check after deploying, run `checkCastVideos()` in the Apps Script editor. It logs each call, its video count and
   whether its folder is link-viewable.
+- Each file carries `who` (Dec 9, 2026): a one-way fingerprint of the call folder and the sender's folder, 16 hex
+  characters, in both answers. It tells the page which files share a folder and nothing else: no name, account, Drive ID
+  or link can be read back from it, and the same person gets a different key in another call. Loose files have none.
 
 ### Contributor folders (Dec 2026), prepared for review
 
-Branch `casting-folders` (cache version `20261209-2`). Pages only; no Apps Script, Drive or permission change.
+Branch `casting-folders` (cache version `20261209-2`). One Apps Script change (the `who` key above, its own commit,
+deployed before the pages); no Drive, permission or record change.
 
 - A call's media opens on its contributor folders, like the B-roll library: one folder per sender, with the same folder
   tile, peek images and avatar. Each tile counts what that person sent ("3 videos", "1 video · 2 photos"); the top line
   counts specialists and files apart ("4 specialists · 11 videos sent in").
-- Folders come from the answer's `from`, which is the name of the sender's own Drive folder inside the call's folder:
-  the canonical full name signed in, "First L." signed out. Files from the same folder go together; nothing is matched on
-  a first name alone. Files left loose in the call's folder stay in "Not sorted yet" and are never credited to anyone.
+- Folders come from `who`, never from the name shown: two people who are both "Jessie H." signed out, or two folders
+  with the same name, stay apart. `from` is only the label (the canonical full name signed in, "First L." signed out).
+  Files left loose in the call's folder stay in "Not sorted yet" and are never credited to anyone. An answer without
+  keys shows each file on its own rather than guess.
 - Newest activity first, and newest first inside each folder. More footage from the same person lands in their folder.
 - Inside a folder: the same cards, Watch, View, Copy link and lengths as before, for signed-in members only. Watch comes
   back to that folder. The list offers See the casting call and, signed in, the shared idea it's for.
