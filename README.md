@@ -293,10 +293,11 @@ Signed-in creators see every call on their dashboard and can Watch or Copy link 
   time and kept only in its own script property `CAST_WHO_KEY`; it is never sent or logged. Deleting that property only
   makes new keys (folders still group the same way).
 
-### Contributor folders (Dec 2026), prepared for review
+### Contributor folders (Dec 2026)
 
-Branch `casting-folders` (cache version `20261209-2`). One Apps Script change (the `who` key above, its own commit,
-deployed before the pages); no Drive, permission or record change.
+Deployed Dec 9, 2026, backend first: Apps Script Version 58 (the `who` key above, same deployment, ID and URL; properties
+unchanged apart from the script's own `CAST_WHO_KEY`), then the pages (`0482a85..028ca7c`, cache version `20261209-2`), then
+`20261209-3` (one column of folders on phones). No Drive, permission or record change.
 
 - A call's media opens on its contributor folders, like the B-roll library: one folder per sender, with the same folder
   tile, peek images and avatar. Each tile counts what that person sent ("3 videos", "1 video · 2 photos"); the top line
@@ -309,6 +310,29 @@ deployed before the pages); no Drive, permission or record change.
 - Inside a folder: the same cards, Watch, View, Copy link and lengths as before, for signed-in members only. Watch comes
   back to that folder. The list offers See the casting call and, signed in, the shared idea it's for.
 - Signed out: "First L." folders with video previews, never links, file names or photos. Nothing in Drive moves or changes.
+
+#### Release record (Dec 9, 2026): contributor folders
+
+- **Version 58, checked against the Release 2 pages before the page release:** every casting file in both answers has a
+  16-character key, one per contributor folder and the same in both answers; the signed-out answer has only `from`,
+  `who`, `sent`, `length` and `thumbnail` per file and no members-only calls. Names signed out, content history (locked
+  without a sign-in) and private projects for coordinators unchanged.
+- **Checked in production** (`20261209-2`) at desktop, Hub (959 px) and phone (390 px) widths, signed in (coordinator
+  session) and signed out (the Hub), read-only with existing records:
+  - Folders match the keys in every live call (7, 3, 2 and 3 contributors; the 13 files of one person in one folder);
+    the top line counts people and files apart ("3 specialists · 11 videos sent in").
+  - Video calls (Watch), the mixed call with photos (View), and Copy link inside folders; Watch comes back to its folder.
+  - Focus goes to "← All folders" in a folder and back to the folder you left; "See the casting call" and the linked
+    idea; the dashboard, casting cards and idea dialog open the same panel.
+  - Signed out in the Hub: "First L." folders with video previews, no links or buttons, no idea link.
+  - The Hub page height is unchanged (4,821 px signed in). On a phone a long name broke mid-word in two columns, so
+    `20261209-3` shows one column of folders on phones (three in the Hub and on desktop, as before).
+- **Not exercised in production:** a photo-only call with submissions, two people with the same "First L." in one call
+  and loose files (none exist today); the fixture tests cover them. No production test content was created.
+- **Checks:** 55 page and 14 Apps Script test groups, validate-content, syntax checks and pre-push, on every commit.
+- **Rollback:** pages first, `git revert --no-edit 0482a85..<last commit> && git push`; then, if needed, Apps Script
+  Manage deployments → Version 57. Neither version exposes anything private; with Version 57 behind the new pages, files
+  show one by one instead of in folders.
 
 ## Specialist landing page (Dec 2026)
 
@@ -515,8 +539,8 @@ record or permission changed.
 
 ### Routine maintenance (from Dec 9, 2026)
 
-Member Workspace Organization & Simplification is complete and in routine maintenance. Frontend `20261209-1` and
-Apps Script Version 57 are the baseline. Open items, tracked separately:
+Member Workspace Organization & Simplification and the casting contributor folders are complete and in routine
+maintenance. Frontend `20261209-3` and Apps Script Version 58 are the baseline. Open items, tracked separately:
 
 - **Records:** four Squad Reels questions are with coordinators. No casting call, deadline, status, title or
   publication record changes until they're answered.
@@ -524,6 +548,8 @@ Apps Script Version 57 are the baseline. Open items, tracked separately:
   public repo.
 - **Checks:** your own account's labels on a private project you're invited to, Show older logs on a long history,
   and a real invitation once one is sent.
+- **Watch only:** a sign-in that ends between pages or in the Hub; look into it only if it happens again in normal
+  use with a personal account.
 
 ## Contributor folders (Dec 2026)
 
