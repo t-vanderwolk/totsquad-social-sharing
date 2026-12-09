@@ -83,8 +83,7 @@ function drawDashboard() {
       ${m.request ? `<p class="quiet">Your “${escapeHTML(m.request.toLowerCase())}” request is with the coordinators.</p>` : paused ? '' : `<p class="quiet club-pause"><button class="text-button" type="button" data-action="club-request" data-type="pause">Need a break? Request a pause</button></p>`}
       ${recentlyLogged(part)}
     </article>`;
-  const links = `<article class="club-card club-links">
-      <p class="club-kicker">Community and resources</p>
+  const links = `<article class="club-card club-links" aria-labelledby="g-comm">
       ${clubCircle() ? `<a href="${escapeHTML(clubCircle())}" target="_top"><span aria-hidden="true">🔒</span><span><strong>Creator Circle</strong>Our private channel in Disco</span></a>` : ''}
       ${publicUrl(content.squadChatUrl) ? `<a href="${escapeHTML(publicUrl(content.squadChatUrl))}" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">💬</span><span><strong>Squad group chat</strong>Our open Instagram chat</span></a>` : ''}
       <a href="#made"><span aria-hidden="true">🎬</span><span><strong>Made by the Squad</strong>Published Squad Reels to watch and share</span></a>
@@ -165,11 +164,11 @@ function activeProjectsCard() {
   const ideaCount = typeof isMine === 'function' && liveIdeas ? (typeof allIdeas === 'function' ? allIdeas() : ideas()).filter(i => isMine(i) && !isPrivateIdea(i) && stageKey(i.stage) === 'idea').length : 0;
   const fold = ideaCount ? `<p class="work-fold"><span>${ideaCount === 1 ? '1 of your Idea Bank ideas is' : `${ideaCount} of your Idea Bank ideas are`} still at the Idea stage.</span> <button class="text-button" type="button" data-action="my-ideas" data-view="ideas">See them in My work</button></p>` : '';
   const body = shown === null ? '<p class="quiet" role="status">Loading your projects…</p>'
-    : shown.length ? `<p class="club-sub quiet">Active now</p><ul class="proj-list">${shown.map(r => `<li class="proj-row"><div class="proj-top"><strong>${escapeHTML(r.title)}</strong>${r.private ? `<span class="proj-tags"><span class="chip private">Private</span><span class="stage stage-${r.stage}">${STAGES[r.stage]}</span></span>` : `<span class="stage stage-${r.stage}">${STAGES[r.stage]}</span>`}</div>
+    : shown.length ? `<ul class="proj-list">${shown.map(r => `<li class="proj-row"><div class="proj-top"><strong>${escapeHTML(r.title)}</strong>${r.private ? `<span class="proj-tags"><span class="chip private">Private</span><span class="stage stage-${r.stage}">${STAGES[r.stage]}</span></span>` : `<span class="stage stage-${r.stage}">${STAGES[r.stage]}</span>`}</div>
         <span class="quiet">${escapeHTML([r.role, r.due ? 'Due ' + shortDate(r.due) : ''].filter(Boolean).join(' · '))}</span>
         <p class="proj-next"><span>Next:</span> ${escapeHTML(r.next)}</p><div class="proj-links">${r.links.filter(Boolean).join('')}</div></li>`).join('')}</ul>${fold}`
     : `<p class="quiet">Nothing in progress yet. Pick an opportunity below, or lead an idea from the Idea Bank.</p>${fold}<div class="button-row"><a class="button secondary" href="#dash-casting">Browse opportunities</a><a class="text-button" href="${escapeHTML(pageUrl('ideas.html'))}" data-tool-page="ideas.html" data-label="Idea Bank">Open the Idea Bank</a></div>`;
-  return `<article class="club-card club-projects" id="dash-projects"><p class="club-kicker">My work</p>${body}${myIdeasCard()}</article>`;
+  return `<article class="club-card club-projects" id="dash-projects"><p class="club-kicker">Active now</p>${body}${myIdeasCard()}</article>`;
 }
 // Casting calls for you: every open call (the Squad's and those creators posted), with its action right here.
 function castingCard() {
@@ -191,9 +190,8 @@ function myIdeasCard() {
   const mine = (typeof allIdeas === 'function' ? allIdeas() : ideas()).filter(isMine), calls = myCalls().filter(c => c.status !== 'closed' && c.open !== false);
   const waiting = calls.filter(c => c.audience === 'public' && c.review === 'waiting').length, responses = calls.reduce((n, c) => n + (c.responses || 0), 0);
   return `<div class="club-ideas work-all" id="dash-ideas">
-    <div class="club-ideas-head"><div><p class="club-sub">All my work: ${mine.length ? plural(mine.length, 'idea') : liveIdeas ? 'no ideas yet' : 'loading…'}</p>
-      <p class="quiet">${mine.length ? 'Credited to you, led by you, or private projects you’re on, from first spark to published Reel.' : liveIdeas ? 'Add an idea, or take the lead on one in the Idea Bank, and it shows up here.' : 'Loading your ideas…'}</p></div>
-      <div class="button-row"><button class="button secondary" type="button" data-action="my-ideas">Open My work</button></div></div>
+    <div class="club-ideas-head"><p class="club-sub">All my work: ${mine.length ? plural(mine.length, 'idea') : liveIdeas ? 'no ideas yet' : 'loading…'} <button class="text-button" type="button" data-action="my-ideas">Open My work</button></p>
+      ${mine.length ? '' : `<p class="quiet">${liveIdeas ? 'Add an idea, or take the lead on one in the Idea Bank, and it shows up here.' : 'Loading your ideas…'}</p>`}</div>
     <ol class="stage-track" aria-label="Your ideas by stage">${STAGE_ORDER.map(st => `<li class="stage-step stage-step-${st}"><b>${mine.filter(i => stageKey(i.stage) === st).length}</b><span>${STAGES[st]}</span></li>`).join('')}</ol>
     <p class="quiet">${calls.length ? `You have ${plural(calls.length, 'casting call')} open${waiting ? `, ${waiting} waiting for public approval` : ''} · ${plural(responses, 'response')} so far.` : 'You have no casting calls open. Post one to find creators for your idea.'}</p>
   </div>`;

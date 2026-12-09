@@ -1045,7 +1045,7 @@ console.log('PASS: Pass the Toy example clip for every specialist');
   const card = t.run('activeProjectsCard()');
   // Dec 8, 2026: My active projects and the My ideas card are one card, My work (same #dash-projects anchor). In progress lists
   // the same rows minus shared ideas still at the Idea stage, which are counted once with a way to see them, never listed twice.
-  assert.match(card, /<article class="club-card club-projects" id="dash-projects"><p class="club-kicker">My work<\/p><p class="club-sub quiet">Active now<\/p>/);
+  assert.match(card, /<article class="club-card club-projects" id="dash-projects"><p class="club-kicker">Active now<\/p><ul class="proj-list">/); // Dec 8, 2026: the group heading says "My work"; the card says what it lists
   assert.doesNotMatch(card, /Lead at idea/); assert.match(card, /2 of your Idea Bank ideas are still at the Idea stage\.<\/span> <button class="text-button" type="button" data-action="my-ideas" data-view="ideas">See them in My work/);
   assert.match(card, /<div class="club-ideas work-all" id="dash-ideas">[\s\S]*All my work: 4 ideas[\s\S]*data-action="my-ideas">Open My work/); // the #dash-ideas anchor and the full list, once
   assert.match(card, /<strong>Games &lt;b&gt;<\/strong><span class="stage stage-filming">Filming<\/span>/); assert.match(card, /You lead · Due Jan 10/);
@@ -1065,7 +1065,7 @@ console.log('PASS: Pass the Toy example clip for every specialist');
   // The dashboard leads with it, and its Community card keeps every link.
   // (Dec 5, 2026) then Opportunities, the brief and My ideas; the Community and resources card keeps every link.
   // (Dec 8, 2026) My work first, then Create with the Squad: the brief, then Opportunities.
-  assert.match(fs.readFileSync(root + '/club.js', 'utf8'), /\$\{dashGroup\('My work', 'g-work', invitationsCard\(\) \+ activeProjectsCard\(\)\)\}\s*\$\{dashGroup\('Create with the Squad', 'g-create', brief \+ castingCard\(\), ideaBankLink\(\)\)\}/); assert.match(fs.readFileSync(root + '/club.js', 'utf8'), /<p class="club-kicker">Community and resources<\/p>/);
+  assert.match(fs.readFileSync(root + '/club.js', 'utf8'), /\$\{dashGroup\('My work', 'g-work', invitationsCard\(\) \+ activeProjectsCard\(\)\)\}\s*\$\{dashGroup\('Create with the Squad', 'g-create', brief \+ castingCard\(\), ideaBankLink\(\)\)\}/); assert.match(fs.readFileSync(root + '/club.js', 'utf8'), /\$\{dashGroup\('Community and resources', 'g-comm', links\)\}/); assert.match(fs.readFileSync(root + '/club.js', 'utf8'), /<article class="club-card club-links" aria-labelledby="g-comm">/); // Dec 8, 2026: the group heading names the card
   // Opportunities say what they make: Instagram Reel by default, any short label later (an article, a product review).
   const L = boot(undefined, false, new Map()); L.run('renderCasting()'); assert.match(L.html('#casting-projects'), /<dt>Format<\/dt><dd>Instagram Reel<\/dd>/);
   L.run(`content.activeCollaborations[0].contentType = 'Website article'; renderCasting()`); assert.match(L.html('#casting-projects'), /<dt>Format<\/dt><dd>Website article<\/dd>/);
@@ -2049,7 +2049,7 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   // 6. The invitation card and review: just what you need to decide, escaped; Accept and Decline right there.
   P.run(`storageSet(UPLOAD_NAME_KEY, 'Kristin Smith'); club = { ok:true, settings:{}, roster:['Kristin Smith'], member:{ name:'Kristin Smith', status:'Active' }, submissions:[], participation:{} }; renderDashboard();`);
   const d = P.html('#club-dash');
-  assert.ok(d.indexOf('Collaboration invitations') > 0 && d.indexOf('Collaboration invitations') < d.indexOf('<p class="club-kicker">My work</p>')); // above My work (My active projects until Dec 8, 2026)
+  assert.ok(d.indexOf('Collaboration invitations') > 0 && d.indexOf('Collaboration invitations') < d.indexOf('id="dash-projects"')); // above My work's card (My active projects until Dec 8, 2026)
   assert.match(d, /Stroller &lt;Secrets&gt;/); assert.doesNotMatch(d, /<Secrets>/); assert.match(d, /From Lora Park · Dec 5/);
   assert.match(d, /data-action="team-review" data-invite="inv-1"/); assert.match(d, /data-invite-answer="accept"/); assert.match(d, /data-invite-answer="decline"/);
   // My active projects: private work with its role and the Private label; the next step is about developing it together.
