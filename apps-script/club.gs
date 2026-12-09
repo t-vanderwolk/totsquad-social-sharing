@@ -238,9 +238,15 @@ function clubHistory(p) {
   const me = accountName(p.key);
   if (!me) return { ok: false, account: false, error: 'Sign in with your own password to see all of your history.' };
   const name = rosterName(me), mine = allSubmissions().filter(s => sameName(s.name, name)).reverse();
-  const limit = Math.min(HISTORY_MAX, Math.max(1, parseInt(p.limit, 10) || HISTORY_PAGE)), offset = Math.min(mine.length, Math.max(0, parseInt(p.offset, 10) || 0));
+  const limit = Math.min(HISTORY_MAX, Math.max(1, parseInt(p.limit, 10) || HISTORY_PAGE));
+  let offset = Math.min(mine.length, Math.max(0, parseInt(p.offset, 10) || 0));
+  // after = the id of the oldest log the page already shows. Paging by id, not position, means a log added while the
+  // dialog is open can't push a row onto the next page twice or skip one. If that log is gone (a coordinator removed
+  // it), the page starts over rather than guessing.
+  if (p.after) { const i = mine.findIndex(s => String(s.id) === String(p.after)); if (i < 0) return { ok: false, restart: true, error: 'Your history changed while it was open. Close it and open it again.' }; offset = i + 1; }
   const page = mine.slice(offset, offset + limit).map(s => ({ id: s.id, submitted: s.submitted, date: s.date, kind: s.kind, url: s.url, briefId: s.briefId, briefTitle: s.briefTitle, status: s.status }));
-  return { ok: true, total: mine.length, offset: offset, limit: limit, next: offset + limit < mine.length ? offset + limit : null, submissions: page };
+  const end = offset + page.length;
+  return { ok: true, total: mine.length, offset: offset, limit: limit, next: end < mine.length ? end : null, more: end < mine.length, submissions: page };
 }
 function applicationFor(name) {
   const rows = readTable(applySheet(), APPLY_COLUMNS).filter(r => sameName(r.name, name));

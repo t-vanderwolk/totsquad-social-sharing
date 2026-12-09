@@ -1366,6 +1366,22 @@ console.log('PASS: Private projects: owner/collaborator/coordinator access on ev
   const all = []; let off = 0;
   while (off !== null) { const pg = th.get({ action: 'club-history', key: a, offset: String(off) }); all.push(...pg.submissions); off = pg.next; }
   assert.equal(all.length, 72); assert.equal(new Set(all.map(s => s.id)).size, 72);
+  // Paging by the oldest id shown (what the page sends): every log once, in order, from the dashboard's 30 to the first.
+  const dash = th.get({ action: 'club', key: a }).submissions, byId = [...dash]; let after = dash.at(-1).id, pg;
+  do { pg = th.get({ action: 'club-history', key: a, after }); assert.equal(pg.ok, true); byId.push(...pg.submissions); if (pg.submissions.length) after = pg.submissions.at(-1).id; } while (pg.more);
+  assert.equal(byId.length, 72); assert.equal(new Set(byId.map(s => s.id)).size, 72); assert.deepEqual(byId.map(s => s.id), all.map(s => s.id));
+  assert.equal(snap(), before); // all that paging read the sheets and changed nothing
+  // A log added between two page requests: the next page still follows the oldest one shown, so nothing repeats or is skipped.
+  const p1 = th.get({ action: 'club-history', key: a });
+  assert.equal(th.post({ action: 'club-submit', key: a, kind: 'post', url: 'https://www.instagram.com/p/m-new/', date: day(0) }).ok, true);
+  const p2 = th.get({ action: 'club-history', key: a, after: p1.submissions.at(-1).id });
+  assert.equal(p2.total, 73); assert.equal(p2.submissions[0].id, all[30].id); assert.ok(!p1.submissions.concat(p2.submissions).some(s => /m-new/.test(s.url)));
+  assert.equal(th.get({ action: 'club-history', key: a }).submissions[0].url, 'https://www.instagram.com/p/m-new/'); // and it's first next time
+  // The log a page followed is gone (or never was): no guess, the page starts over.
+  h = th.get({ action: 'club-history', key: a, after: 'sub-not-there' }); assert.equal(h.ok, false); assert.equal(h.restart, true); assert.equal(h.submissions, undefined);
+  h = th.get({ action: 'club-history', key: b, after: p1.submissions[0].id }); assert.equal(h.ok, false); assert.equal(h.submissions, undefined); // someone else's id from Noor's key: nothing of Mia's
+  // Dates, briefs, links and statuses come back as logged; a coordinator's review shows only as its status.
+  const briefed = th.get({ action: 'club', key: a }).submissions.find(s => s.briefTitle) || null; if (briefed) assert.ok(th.get({ action: 'club-history', key: a }).submissions.some(s => s.id === briefed.id && s.briefTitle === briefed.briefTitle));
   assert.equal(th.get({ action: 'club-history', key: a, limit: '500' }).submissions.length, 50); // bounded
   assert.equal(th.get({ action: 'club-history', key: a, limit: '-4', offset: '-9' }).offset, 0);
   assert.deepEqual(th.get({ action: 'club-history', key: a, offset: '999' }).submissions, []);
@@ -1375,7 +1391,11 @@ console.log('PASS: Private projects: owner/collaborator/coordinator access on ev
   assert.equal(th.get({ action: 'club-history', key: shared, name: 'Mia Torres' }).locked, true);
   h = th.get({ action: 'club-history', key: 'Coord-123', name: 'Mia Torres' }); assert.equal(h.ok, false); assert.equal(h.submissions, undefined);
   assert.equal(th.get({ action: 'club-history', key: 'acct.abcdefgh.' + 'x'.repeat(30) }).ok, false); // a made-up key
-  // Read-only: nothing in the sheets changed.
-  assert.equal(snap(), before);
+  // Expired sessions: signing out ends that key; a coordinator's password reset ends every key the account had.
+  const a2 = th.post({ action: 'account-login', name: 'Mia Torres', password: 'history-pass-1' }).key; assert.equal(th.get({ action: 'club-history', key: a2 }).ok, true);
+  assert.equal(th.post({ action: 'account-signout', key: a2 }).ok, true); h = th.get({ action: 'club-history', key: a2 }); assert.equal(h.ok, false); assert.equal(h.submissions, undefined);
+  assert.equal(th.get({ action: 'club-history', key: a }).ok, true); // signing out one device leaves the other signed in
+  // Read-only, after the writes above too: paging, bounds and refusals change nothing.
+  const later = snap(); th.get({ action: 'club-history', key: a }); th.get({ action: 'club-history', key: a, after: 'nope' }); th.get({ action: 'club-history', key: shared }); assert.equal(snap(), later);
 }
 console.log('PASS: content history pages: own sign-in only, name from the account, newest first, bounded pages, no notes or reviewers, read-only');
