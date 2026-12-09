@@ -445,9 +445,10 @@ minus the note and the reviewer. Read-only. The dialog shows the dashboard's 30 
   alone: `94162b6..` the last commit). Apps Script: Manage deployments, edit the deployment, pick Version 56; pages
   at `20261208-1` never call `club-history`, so that's safe on its own.
 
-### Workspace Release 2 (Dec 9, 2026), prepared for review
+### Workspace Release 2 (Dec 9, 2026)
 
-Branch `workspace-release-2` (cache version `20261209-1`). Pages only; no Apps Script, record or permission change.
+Cache version `20261209-1`, deployed Dec 9 (`95befe0..da7beb4`). Pages only; Apps Script stays on Version 57, and no
+record or permission changed.
 
 - **Opportunities preview.** The dashboard card shows the first two calls, the count and "See all N opportunities",
   which opens the rest in place. The Opportunities navigation (header and menu, `#dash-casting`) arrives with every
@@ -467,6 +468,39 @@ Branch `workspace-release-2` (cache version `20261209-1`). Pages only; no Apps S
 - **Cleanup.** The old Reels tracker, Content calendar and brief panels, which nothing linked to, are retired; the
   Reels page keeps all three views. New applications is no longer a Resources tile: Applications is the first tab of
   Coordinator tools, and the bell's "See it" opens it there.
+
+### Release record (Dec 9, 2026): Workspace Release 2
+
+- **Checked in production** at desktop, Hub (959 px) and phone (390 px) widths, signed in and signed out:
+  - Opportunities: the card shows 2 of 4 calls; See all and Show fewer work; the header link and a fresh
+    `#dash-casting` link show all 4. Post a casting call, every call's actions and your own call's Edit are unchanged.
+  - Posting a call: the idea picker lists shared ideas only, never a private project; "Not for an Idea Bank idea"
+    comes first; picking an idea fills the empty fields. The form was closed without posting.
+  - Meet the Squad opens the directory, with full names and Disco links signed in and focus back on the button.
+    Signed out, every name is first name and last initial, and no member section shows.
+  - My work's four views (All, In progress, Ideas, Published and closed): your call rides on its idea's row with
+    Edit, and private projects show Private and You lead. Content history opens with its filters.
+  - Idea Bank: All, In production (by stage) and the three series filters; private projects stay out.
+  - Resources: four groups, 12 tiles, no Applications tile. Coordinator tools open on Applications, with all
+    eight tabs. Nothing was approved or changed.
+  - The Hub page (4,821 px signed in at 959 px) fits the 6,350 px frame; nothing scrolls sideways at 390 px.
+    The signed-out landing page keeps its sections and order.
+- **Not exercised in production:** Show older logs (needs more than 30 logs) and a real invitation; tests cover both.
+  No production test content was created.
+- **Checks:** 54 page and 13 Apps Script test groups, validate-content, syntax checks and pre-push, on every commit.
+- **Rollback:** `git revert --no-edit 95befe0..da7beb4 && git push`. Apps Script needs nothing.
+
+### Routine maintenance (from Dec 9, 2026)
+
+Member Workspace Organization & Simplification is complete and in routine maintenance. Frontend `20261209-1` and
+Apps Script Version 57 are the baseline. Open items, tracked separately:
+
+- **Records:** four Squad Reels questions are with coordinators. No casting call, deadline, status, title or
+  publication record changes until they're answered.
+- **Google sharing:** a few older resources' sharing is being tightened by their owners; details are kept out of this
+  public repo.
+- **Checks:** your own account's labels on a private project you're invited to, Show older logs on a long history,
+  and a real invitation once one is sent.
 
 ## Contributor folders (Dec 2026)
 
