@@ -1344,3 +1344,38 @@ console.log('PASS: Photo Bucket contributors: signed-in account, roster for coor
 }
 console.log('PASS: Private projects: off until PRIVATE_PROJECTS=on, older pages get nothing private, 20 people including the owner');
 console.log('PASS: Private projects: owner/collaborator/coordinator access on every read and write, invitations, leave and remove, linked projects, no private activity or links');
+
+// Content history pages (Dec 8, 2026): your own logs only, newest first, a page at a time; read-only.
+{
+  const th = boot(), shared = 'shared-test-pass', tc = { key: 'Coord-123', coordKey: 'Coord-123', coordName: 'Sarah' };
+  const a = th.post({ action: 'account-setup', agreed: true, key: shared, name: 'Mia Torres', password: 'history-pass-1' }).key;
+  const b = th.post({ action: 'account-setup', agreed: true, key: shared, name: 'Noor Hale', password: 'history-pass-2' }).key;
+  th.post({ action: 'admin-seed', ...tc, members: [{ name: 'Mia Torres' }, { name: 'Noor Hale' }] });
+  for (let i = 0; i < 72; i++) assert.equal(th.post({ action: 'club-submit', key: a, name: 'Noor Hale', kind: i % 3 ? 'post' : 'story', url: 'https://www.instagram.com/p/m' + i + '/', note: 'private note ' + i, date: day(-(i % 40)) }).ok, true);
+  for (let i = 0; i < 3; i++) th.post({ action: 'club-submit', key: b, kind: 'post', url: 'https://www.instagram.com/p/n' + i + '/' });
+  const snap = () => JSON.stringify([...th.g.books.values()].map(bk => bk.sheets.map(sh => [sh.name, sh.rows]))), before = snap();
+  assert.ok(before.includes('private note 71')); // the snapshot really covers the Submissions tab
+  // The dashboard still gets the newest 30; history pages go further back.
+  assert.equal(th.get({ action: 'club', key: a }).submissions.length, 30);
+  let h = th.get({ action: 'club-history', key: a, name: 'Noor Hale' }); // the name sent is ignored
+  assert.equal(h.ok, true); assert.equal(h.total, 72); assert.equal(h.submissions.length, 30); assert.equal(h.next, 30);
+  assert.equal(h.submissions[0].url, 'https://www.instagram.com/p/m71/'); // newest first, like the dashboard
+  assert.ok(h.submissions.every(s => /\/p\/m\d+\/$/.test(s.url))); // only Mia's (the "Noor Hale" sent above was ignored too)
+  for (const s of h.submissions) { assert.equal(s.note, undefined); assert.equal(s.reviewedBy, undefined); assert.equal(s.name, undefined); }
+  assert.deepEqual(Object.keys(h.submissions[0]).sort(), ['briefId', 'briefTitle', 'date', 'id', 'kind', 'status', 'submitted', 'url']);
+  const all = []; let off = 0;
+  while (off !== null) { const pg = th.get({ action: 'club-history', key: a, offset: String(off) }); all.push(...pg.submissions); off = pg.next; }
+  assert.equal(all.length, 72); assert.equal(new Set(all.map(s => s.id)).size, 72);
+  assert.equal(th.get({ action: 'club-history', key: a, limit: '500' }).submissions.length, 50); // bounded
+  assert.equal(th.get({ action: 'club-history', key: a, limit: '-4', offset: '-9' }).offset, 0);
+  assert.deepEqual(th.get({ action: 'club-history', key: a, offset: '999' }).submissions, []);
+  h = th.get({ action: 'club-history', key: b }); assert.equal(h.total, 3); assert.ok(h.submissions.every(s => /\/p\/n\d+\/$/.test(s.url)));
+  // No own sign-in, no history: signed out, the shared creator password and the coordinator password (no account name) all get nothing.
+  assert.equal(th.get({ action: 'club-history', name: 'Mia Torres' }).locked, true);
+  assert.equal(th.get({ action: 'club-history', key: shared, name: 'Mia Torres' }).locked, true);
+  h = th.get({ action: 'club-history', key: 'Coord-123', name: 'Mia Torres' }); assert.equal(h.ok, false); assert.equal(h.submissions, undefined);
+  assert.equal(th.get({ action: 'club-history', key: 'acct.abcdefgh.' + 'x'.repeat(30) }).ok, false); // a made-up key
+  // Read-only: nothing in the sheets changed.
+  assert.equal(snap(), before);
+}
+console.log('PASS: content history pages: own sign-in only, name from the account, newest first, bounded pages, no notes or reviewers, read-only');

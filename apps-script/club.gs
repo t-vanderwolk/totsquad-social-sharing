@@ -229,6 +229,19 @@ function clubForCreator(name) {
     roster: allMembers(false).filter(m => m.status !== 'Alumni').map(m => m.name)
   };
 }
+// Content history (Dec 8, 2026): all of your own logged feed posts and stories, a page at a time, newest first, in the
+// order the dashboard's last 30 already use. Only with your own sign-in: the name comes from the account key, never from
+// the request, so nobody can page through someone else's history. Read-only, and the fields the dashboard already
+// shows: no note (written for coordinators) and no reviewer.
+const HISTORY_PAGE = 30, HISTORY_MAX = 50;
+function clubHistory(p) {
+  const me = accountName(p.key);
+  if (!me) return { ok: false, account: false, error: 'Sign in with your own password to see all of your history.' };
+  const name = rosterName(me), mine = allSubmissions().filter(s => sameName(s.name, name)).reverse();
+  const limit = Math.min(HISTORY_MAX, Math.max(1, parseInt(p.limit, 10) || HISTORY_PAGE)), offset = Math.min(mine.length, Math.max(0, parseInt(p.offset, 10) || 0));
+  const page = mine.slice(offset, offset + limit).map(s => ({ id: s.id, submitted: s.submitted, date: s.date, kind: s.kind, url: s.url, briefId: s.briefId, briefTitle: s.briefTitle, status: s.status }));
+  return { ok: true, total: mine.length, offset: offset, limit: limit, next: offset + limit < mine.length ? offset + limit : null, submissions: page };
+}
 function applicationFor(name) {
   const rows = readTable(applySheet(), APPLY_COLUMNS).filter(r => sameName(r.name, name));
   const a = rows[rows.length - 1]; if (!a) return null;

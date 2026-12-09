@@ -961,6 +961,7 @@ function doGet(e) {
   if (action === 'broll-library') return brollLibraryReply(e.parameter); // creators only: approved B-roll, synced from Drive
   if (action === 'cast-videos') return castVideosReply(e.parameter); // creators only: videos sent in for each casting call
   if (action === 'club') { const me = accountName(e.parameter.key); return reply(clubForCreator(me ? rosterName(me) : clean(e.parameter.name))); }
+  if (action === 'club-history') return reply(clubHistory(e.parameter)); // your own logged posts and stories, a page at a time (club.gs)
   if (action === 'gate') return reply({ ok: true });
   if (action === 'activity') return reply({ ok: true, activity: readActivity() });
   if (action === 'applications') { if (!isCoordinator(e.parameter.coord)) return locked(); return reply({ ok: true, applications: readApplications() }); } // applicants' details: coordinators only
