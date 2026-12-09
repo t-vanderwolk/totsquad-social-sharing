@@ -337,7 +337,7 @@ async function loadCastVideos(force) {
 function rerenderCastVideos() {
   if (has('#casting-projects')) renderCasting(); // the public casting cards
   if (typeof renderDashboard === 'function' && has('#club-dash')) renderDashboard(); // club.js: the casting calls card
-  if (modal.open && castVideosOpen && body.querySelector('[data-cast-videos-body]')) openCastVideos(castVideosOpen); // only while that dialog is still showing
+  if (modal.open && castVideosOpen && body.querySelector('[data-cast-videos-body]')) openCastVideos(castVideosOpen, castFolderOpen); // only while that dialog is still showing, in the same folder
 }
 const sameTitle = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
 const callVideos = p => ((castVideos && castVideos.calls) || []).find(c => sameTitle(c.title, p.title)) || { count: 0, videos: [] };
@@ -378,8 +378,9 @@ function openPlayer(id, name, url, back, open, poster) {
   title.textContent = name || 'Clip';
   const still = imageUrl(poster);
   const photo = openPlayer.photo, backTo = back && projectById(back) ? sentNoun(projectById(back), callVideos(projectById(back)).videos).k : 'video'; openPlayer.photo = false;
+  const fromFolder = back && castFolderOpen && castVideosOpen === back && projectById(back) ? castFolders(callVideos(projectById(back)).videos).find(f => f.key === castFolderOpen) : null; // Back: to that contributor's folder
   body.innerHTML = `<div class="player${photo ? ' player-photo' : ''}">${still ? `<img class="player-poster" src="${escapeHTML(still)}" alt="" referrerpolicy="no-referrer">` : ''}<iframe${still ? ' class="player-waiting"' : ''} src="https://drive.google.com/file/d/${encodeURIComponent(id)}/preview" title="${escapeHTML((name || 'Clip') + (photo ? ', photo' : ', video'))}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>
-    <div class="button-row player-actions">${back ? `<button class="button secondary" type="button" data-action="cast-videos" data-project="${escapeHTML(back)}">Back to all ${MEDIA[backTo].many}</button>` : ''}${externalLink(url || `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`, 'Open in Drive', 'text-button')}<button class="text-button" type="button" data-copy="${escapeHTML(url || `https://drive.google.com/file/d/${id}/view`)}" data-done="${photo ? 'Photo' : 'Clip'} link copied.">Copy link</button></div>`;
+    <div class="button-row player-actions">${back ? `<button class="button secondary" type="button" data-action="cast-videos" data-project="${escapeHTML(back)}"${fromFolder ? ` data-who="${escapeHTML(fromFolder.key)}">Back to ${escapeHTML(castFolderTitle(fromFolder))}` : `>Back to all ${MEDIA[backTo].many}`}</button>` : ''}${externalLink(url || `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`, 'Open in Drive', 'text-button')}<button class="text-button" type="button" data-copy="${escapeHTML(url || `https://drive.google.com/file/d/${id}/view`)}" data-done="${photo ? 'Photo' : 'Clip'} link copied.">Copy link</button></div>`;
   showModal();
   const frame = still && body.querySelector ? body.querySelector('.player iframe') : null;
   if (frame) { const show = () => frame.classList.remove('player-waiting'); frame.addEventListener('load', show); setTimeout(show, 8000); }
@@ -388,22 +389,56 @@ if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener('click', e => { const w = e.target.closest && e.target.closest('[data-watch]'); if (w) { e.preventDefault(); if (!modal.open) opener = w; openPlayer.photo = w.hasAttribute('data-watch-photo'); openPlayer(w.dataset.watch, w.dataset.watchTitle, w.dataset.watchUrl, w.dataset.watchBack, w.hasAttribute('data-watch-open'), w.dataset.watchPoster); } });
   ['pointerover', 'focusin', 'touchstart'].forEach(t => document.addEventListener(t, e => { if (e.target && e.target.closest && e.target.closest('[data-watch]')) warmPlayer(); }, { passive: true }));
 }
-let castVideosOpen = '';
-function openCastVideos(id) {
+let castVideosOpen = '', castFolderOpen = '';
+/* Contributor folders (Dec 9, 2026): a call's media opens as one folder per contributor, like the B-roll library.
+   Each file sits in its sender's own Drive folder inside the call's folder, and the answer names that folder (`from`:
+   the canonical full name signed in, "First L." signed out). Files from the same folder go together; nothing is matched
+   on a first name alone, so "Jessica C." and "Jessica H." stay apart. Files left loose in the call's folder have no
+   name: they stay in "Not sorted yet" and are never credited to anyone. Nothing in Drive moves or changes. */
+const folderKey = n => String(n || '').trim().replace(/\s+/g, ' ');
+function castFolders(items) {
+  const map = new Map(), when = x => String(x.sent || '');
+  items.forEach(x => { const name = folderKey(x.from), key = name ? 'n:' + name.toLowerCase() : 'loose';
+    if (!map.has(key)) map.set(key, { key, name, items: [] }); map.get(key).items.push(x); });
+  return [...map.values()].map(f => { const items = f.items.slice().sort((a, b) => when(b).localeCompare(when(a))); return { ...f, items, latest: items.length ? when(items[0]) : '' }; })
+    .sort((a, b) => (a.key === 'loose') - (b.key === 'loose') || b.latest.localeCompare(a.latest)); // newest activity first; unsorted last
+}
+const castFolderTitle = f => f.key === 'loose' ? 'Not sorted yet' : `${f.name}’s folder`;
+// What a folder holds, counted by kind: "3 videos", "2 photos" or "1 video · 2 photos".
+function kindCount(items) { const ph = items.filter(isPhoto).length, vi = items.length - ph;
+  return [vi ? (vi === 1 ? '1 video' : `${vi} videos`) : '', ph ? (ph === 1 ? '1 photo' : `${ph} photos`) : ''].filter(Boolean).join(' · '); }
+const peopleCount = n => n === 1 ? '1 specialist' : `${n} specialists`;
+function openCastVideos(id, who = '') {
   const p = projectById(id); if (!p) return;
+  const was = castVideosOpen === id ? castFolderOpen : '';
   castVideosOpen = id; const v = callVideos(p), member = memberVideos(), coordTools = member && isCoord() && castVideosState === 'done';
   title.textContent = p.title;
-  const s = sentNoun(p, v.videos), m = MEDIA[s.k];
-  const cards = v.videos.map(x => { const thumb = imageUrl(x.thumbnail), url = member ? publicUrl(x.url) : '', when = x.sent ? timeAgo(x.sent) : '', photo = isPhoto(x), act = photo ? 'View' : 'Watch';
+  const s = sentNoun(p, v.videos), m = MEDIA[s.k], folders = castFolders(v.videos);
+  const open = castVideosState === 'done' ? folders.find(f => f.key === who) || null : null; castFolderOpen = open ? open.key : '';
+  const people = folders.filter(f => f.key !== 'loose').length, totals = `${peopleCount(people)} · ${s.n(v.count)}`;
+  const card = x => { const thumb = imageUrl(x.thumbnail), url = member ? publicUrl(x.url) : '', when = x.sent ? timeAgo(x.sent) : '', photo = isPhoto(x), act = photo ? 'View' : 'Watch';
     return `<article class="clip-card tint-${TINTS[0]}${photo ? ' clip-photo' : ''}"><div class="clip-thumb" data-art="${photo ? 'camera' : 'phone'}">${thumb ? `<img src="${escapeHTML(thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : SVG(photo ? ART.camera : ART.phone)}${!photo && x.length ? `<span class="clip-length">${escapeHTML(x.length)}</span>` : ''}</div>
-      <h3>${escapeHTML(x.from || 'Sent in')}</h3><p>${escapeHTML([photo ? 'Photo' : '', x.title, when].filter(Boolean).join(' · '))}</p>
-      ${url ? `<div class="button-row">${DRIVE_ID.test(String(x.id || '')) ? `<button class="button secondary" type="button" data-watch="${escapeHTML(x.id)}"${photo ? ' data-watch-photo' : ''} data-watch-title="${escapeHTML(x.from || p.title)}" data-watch-url="${escapeHTML(url)}" data-watch-back="${escapeHTML(id)}"${photo && thumb ? ` data-watch-poster="${escapeHTML(x.thumbnail)}"` : ''}>${act}</button>` : externalLink(url, act, 'button secondary')}<button class="text-button" type="button" data-copy="${escapeHTML(url)}" data-done="${photo ? 'Photo' : 'Video'} link copied.">Copy link</button></div>` : ''}</article>`; }).join('');
+      <h3>${escapeHTML(x.title || (photo ? 'Photo' : 'Video'))}</h3><p>${escapeHTML([x.title && photo ? 'Photo' : '', when].filter(Boolean).join(' · '))}</p>
+      ${url ? `<div class="button-row">${DRIVE_ID.test(String(x.id || '')) ? `<button class="button secondary" type="button" data-watch="${escapeHTML(x.id)}"${photo ? ' data-watch-photo' : ''} data-watch-title="${escapeHTML(x.from || p.title)}" data-watch-url="${escapeHTML(url)}" data-watch-back="${escapeHTML(id)}"${photo && thumb ? ` data-watch-poster="${escapeHTML(x.thumbnail)}"` : ''}>${act}</button>` : externalLink(url, act, 'button secondary')}<button class="text-button" type="button" data-copy="${escapeHTML(url)}" data-done="${photo ? 'Photo' : 'Video'} link copied.">Copy link</button></div>` : ''}</article>`; };
+  const avatar = f => f.key === 'loose' ? '<span class="folder-avatar" aria-hidden="true">?</span>' : folderAvatar(f.name);
+  const tile = f => folderButton(`data-action="cast-videos" data-project="${escapeHTML(id)}" data-who="${escapeHTML(f.key)}"`, f.key === 'loose' ? 'Not sorted yet' : f.name,
+    f.items.map(x => imageUrl(x.thumbnail)).filter(Boolean).slice(0, 3), kindCount(f.items), castFolderTitle(f), avatar(f));
+  // Back to where the media belongs: the call itself (its instructions and send form) and, signed in, the idea it's for.
+  const idea = member ? ideas().find(i => i.id === ((p.call && p.call.ideaId) || p.ideaId)) : null;
+  const nav = [p.openCall && UPLOAD_ON() ? `<button class="text-button" type="button" data-action="cast" data-project="${escapeHTML(id)}">See the casting call</button>` : '',
+    idea ? `<button class="text-button" type="button" data-action="idea" data-id="${escapeHTML(idea.id)}">Open the idea “${escapeHTML(idea.title)}”</button>` : ''].filter(Boolean).join('');
+  const intro = !v.count ? `${m.empty}.` : member ? `${totals} sent in. Open a folder to ${s.k === 'photo' ? 'see' : 'watch'} what each person sent, newest first. They open in Google Drive. Keep the links inside the Creators Club.`
+    : `${totals} sent in. Creators Club members can ${s.k === 'video' ? 'watch the videos' : `see the ${m.many}`}. <a href="${escapeHTML(pageUrl('index.html'))}#mentor-signin">Sign in</a> to ${s.k === 'video' ? 'watch' : 'see them'}.`;
   body.innerHTML = '<div data-cast-videos-body>' + (castVideosState === 'loading' ? `<p role="status">Loading the latest ${m.many} from Drive…</p>`
     : castVideosState !== 'done' ? `<p role="alert">The ${m.many} couldn’t load from Drive just now. <button type="button" class="text-button" data-cast-videos-retry>Try again</button></p>`
-    : `<p class="cast-videos-intro">${!v.count ? `${m.empty}.` : member ? `${s.n(v.count)} sent in, newest first. They open in Google Drive. Keep the links inside the Creators Club.`
-        : `${v.count === 1 ? '1 specialist has' : `${v.count} specialists have`} sent ${s.k === 'video' ? 'footage' : m.many}, newest first. Creators Club members can ${s.k === 'video' ? 'watch the videos' : `see the ${m.many}`}. <a href="${escapeHTML(pageUrl('index.html'))}#mentor-signin">Sign in</a> to ${s.k === 'video' ? 'watch' : 'see them'}.`}${coordTools ? ` <button type="button" class="text-button" data-cast-videos-refresh>Refresh from Drive</button>${v.url ? ' ' + externalLink(v.url, 'Open folder in Drive', 'text-button') : ''}` : ''}</p>
-       ${v.count ? `<div class="clip-grid cast-videos-grid">${cards}</div>` : ''}`) + '</div>';
+    : open ? `<div class="folder-open cast-folder"><button type="button" class="text-button folder-back-link" data-action="cast-videos" data-project="${escapeHTML(id)}">← All folders</button>
+        <div class="folder-open-head">${avatar(open)}<div><h3>${escapeHTML(castFolderTitle(open))}</h3><p>${escapeHTML(kindCount(open.items))}, newest first${open.key === 'loose' ? '. These came in outside a contributor folder, so they aren’t credited to anyone yet.' : ''}</p></div></div></div>
+       <div class="clip-grid cast-videos-grid">${open.items.map(card).join('')}</div>`
+    : `<p class="cast-videos-intro">${intro}${coordTools ? ` <button type="button" class="text-button" data-cast-videos-refresh>Refresh from Drive</button>${v.url ? ' ' + externalLink(v.url, 'Open folder in Drive', 'text-button') : ''}` : ''}</p>
+       ${v.count ? `<div class="folder-grid cast-folders">${folders.map(tile).join('')}</div>` : ''}${nav ? `<div class="call-links cast-folder-nav">${nav}</div>` : ''}`) + '</div>';
   showModal();
+  // Moving between the folders and a folder keeps the keyboard in place: into a folder, its way back; back out, the folder you left.
+  try { const focus = open ? body.querySelector('.folder-back-link') : was ? [...body.querySelectorAll('[data-who]')].find(b => b.dataset.who === was) : null; if (focus) focus.focus(); } catch {}
 }
 
 // What an opportunity makes. Today every call is a Reel; contentType lets future ones be a story, an article or a product review.
@@ -640,9 +675,13 @@ function folderTile(f, clips, label) {
   const mine = clips.filter(x => x.credit === f.name);
   const peek = mine.map(x => imageUrl(x.thumbnail)).filter(Boolean).slice(0,3);
   const note = label || clipCount(mine.length); // while loading, a folder never claims to be empty
-  return `<button type="button" class="folder-tile" data-broll-folder="${escapeHTML(f.name)}" aria-label="${escapeHTML(`Open ${f.name}’s folder, ${note}`)}">
+  return folderButton(`data-broll-folder="${escapeHTML(f.name)}"`, f.name, peek, note);
+}
+// One folder tile for the B-roll library and a casting call's contributor folders (Dec 9, 2026), so both read the same.
+function folderButton(attrs, name, peek, note, label = `${name}’s folder`, avatar = folderAvatar(name)) {
+  return `<button type="button" class="folder-tile" ${attrs} aria-label="${escapeHTML(`Open ${label}, ${note}`)}">
     <span class="folder-back"><span class="folder-peek">${peek.map(src => `<img src="${escapeHTML(src)}" alt="" loading="lazy" referrerpolicy="no-referrer">`).join('')}</span></span>
-    <span class="folder-front">${folderAvatar(f.name)}<span><strong>${escapeHTML(f.name)}</strong><small>${escapeHTML(note)}</small></span></span></button>`;
+    <span class="folder-front">${avatar}<span><strong>${escapeHTML(name)}</strong><small>${escapeHTML(note)}</small></span></span></button>`;
 }
 function renderBroll() {
   const member = memberBroll(), live = UPLOAD_ON() && brollState === 'done', waiting = UPLOAD_ON() && !LOCKED() && !live; // signed out and Drive unreachable: the content.js previews
@@ -3192,7 +3231,7 @@ function openPanel(action,data={}) {
   if (action === 'upload') return data.dest === 'photos' ? openPhotoUpload() : openUpload(data);
   if (action === 'apply') return openApply();
   if (action === 'cast') return openCast(data.project);
-  if (action === 'cast-videos') return openCastVideos(data.project);
+  if (action === 'cast-videos') return openCastVideos(data.project, data.who);
   if (action === 'idea') return openIdea(data.id);
   if (action === 'idea-edit') return openIdeaEdit(data.id);
   if (action === 'idea-new') return openIdeaEdit('');

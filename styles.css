@@ -354,11 +354,15 @@ textarea{min-height:110px;resize:vertical}
 .folder-back-link{justify-self:start}
 .folder-open-head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s4);padding:var(--s5);border-radius:var(--r-md);background:var(--lavender)}
 .folder-open-head>div{flex:1;min-width:160px}
-.folder-open-head h2{font:600 24px/1.2 var(--serif);color:var(--plum-ink);margin:0}
+.folder-open-head h2,.folder-open-head h3{font:600 24px/1.2 var(--serif);color:var(--plum-ink);margin:0}
 .folder-open-head p{margin:2px 0 0;font-size:14px;color:var(--plum-text)}
 .folder-open-head .folder-avatar{width:56px;height:56px}
 .folder-open-head .button.secondary{background:var(--white)}
 @media (prefers-reduced-motion:reduce){.folder-peek img{transition:none}}
+/* A casting call's contributor folders, in the casting dialog (Dec 9, 2026): the B-roll library's folders, a little smaller. */
+.cast-folders{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-top:var(--s4)}
+.cast-folder{margin-bottom:var(--s4)}
+.cast-folder-nav{margin-top:var(--s5)}
 .clip-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--s5) var(--s4)}
 .clip-grid>.empty-state{grid-column:1/-1}
 .clip-card{display:flex;flex-direction:column;gap:2px;min-width:0}
