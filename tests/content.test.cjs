@@ -158,18 +158,13 @@ assert.equal((t.html('#squad-grid').match(/>Jen</g) || []).length, 1); // Jen on
 t = boot({ leader: null });
 assert.doesNotMatch(t.html('#squad-grid'), /Leader spotlight/);
 
-// Reels tracker link and content calendar.
+// Reels tracker link and content calendar: Resources opens them on the Reels page (its board and calendar views,
+// tested below). Release 2 (Dec 9, 2026) retired the old tracker, calendar and brief panels nothing linked to any more.
 t = boot();
-assert.match(t.html('#resource-links'), /reels\.html\?view=calendar/); // calendar and tracker live on the Reels page
-t.run("openPanel('tracker')");
-const trk = t.html('#modal-body');
-assert.match(trk, /In progress/); assert.match(trk, /Daddy’s Home/);
-assert.match(trk, /Intros passing the sunshine toy/); assert.match(trk, /Upload your clips/);
-assert.match(trk, /data-action="calendar"/); assert.doesNotMatch(trk, /Edit in Google Sheets|docs\.google|drive\.google/); // Tot Squad's Drive is private
-t.run("openPanel('calendar')");
-const cal = t.html('#modal-body');
-assert.ok(cal.indexOf('Up next') < cal.indexOf('Posted')); assert.doesNotMatch(cal, /Future ideas/); // the public copy has no future ideas: they load live after sign-in
-assert.match(cal, /Daddy’s Home/); assert.match(cal, /In edit/); assert.match(cal, /data-action="tracker">Open the Reels tracker/);
+assert.match(t.html('#resource-links'), /reels\.html\?view=calendar/); assert.match(t.html('#resource-links'), /reels\.html\?view=board/);
+for (const gone of ['openTracker', 'openCalendar', 'openBrief', 'trackerRow', 'calendarRow']) assert.equal(t.run(`typeof ${gone}`), 'undefined', gone);
+t.run("title.textContent = 'before'; openPanel('tracker'); openPanel('calendar'); openPanel('brief', { doc: 'x', project: 'y' })"); assert.equal(t.run('title.textContent'), 'before'); // the old actions open nothing
+assert.doesNotMatch(require('node:fs').readFileSync(root + '/script.js', 'utf8'), /data-action="(tracker|calendar|brief)"/); // and nothing links to them
 assert.ok(validate({ ...load(), contentCalendar: [{ title: 'X', status: 'someday' }] }).some(e => /must be posted/.test(e)));
 
 // Hub links: open inside Disco when embedded (tests boot with ?embed=1), new tab otherwise.
@@ -249,7 +244,6 @@ const up = t.html('#modal-body');
 assert.match(up, /<option value="Meet the Squad, Part 2: Pass the Toy" selected>/); assert.match(up, /Daddy’s Home/);
 assert.match(up, /<p class="upload-as">Uploading as <strong>Taylor Vanbrook<\/strong><\/p>/); assert.doesNotMatch(up, /Choose a name|<option>Taylor<\/option>/); assert.match(up, /type="file" accept="video\/\*,image\/\*" multiple/); assert.doesNotMatch(up, /Squad passcode/); // signed-in creators skip the upload passcode
 t.run("openPanel('upload',{dest:'broll'})"); assert.match(t.html('#modal-body'), /<option value="broll" selected>B-roll library/);
-t.run("openPanel('tracker')"); assert.match(t.html('#modal-body'), /data-action="upload" data-dest="collab" data-project="Daddy’s Home"/);
 assert.ok(validate({ ...load(), uploadEndpoint: 'https://example.com/x' }).some(e => /Apps Script/.test(e)));
 assert.ok(!validate({ ...load(), uploadEndpoint: EP }).length);
 // Pitches: Send pitch when the endpoint is set; Disco copy-and-paste otherwise.
@@ -284,7 +278,7 @@ t.run("reelsView='calendar'; reelsMonth = new Date(2026,9,1); renderReels()");
 assert.match(t.html('#reels-view'), /October 2026/); assert.match(t.html('#reels-view'), /data-reel="r1"/);
 assert.match(t.html('#reels-view'), /No date yet/); // Brand new Reel has no deadline
 t.run("openPanel('reel',{reel:'r1'})");
-assert.match(t.html('#modal-body'), /In edit/); assert.match(t.html('#modal-body'), /Upload your clips/);
+assert.match(t.html('#modal-body'), /In edit/); assert.match(t.html('#modal-body'), /data-action="upload" data-dest="collab" data-project="[^"]+">Upload your clips/); // each Reel's uploads, on the Reels page (the retired tracker panel had them too)
 assert.match(t.html('#modal-body'), /id="brief-body" data-doc="1-EXu39nUOtxi7YvTaoneQRu6n4L-LgeGpCxvcWUAYAM"/); assert.doesNotMatch(t.html("#modal-body"), /Open in Google Docs|Open the folder/); // brief shows in the app
 assert.equal(t.run("briefDocId('https://docs.google.com/document/d/19PoztAtuAcvGucJom_4FdvsOs8IAD7axp9e1LTLZgHA/edit?usp=sharing')"), '19PoztAtuAcvGucJom_4FdvsOs8IAD7axp9e1LTLZgHA');
 assert.equal(t.run("briefDocId('https://example.com/x')"), '');
@@ -419,7 +413,7 @@ console.log('PASS: toolkit panel keeps your place');
 {
   assert.doesNotMatch(boot().html('#resource-links'), /data-action="applications"/); // creators don't see applicants
   const t11 = boot(undefined, false, new Map([['totsquad-mentor-key', 'Coord-123'], ['totsquad-coordinator-code', 'Coord-123']]));
-  assert.match(t11.html('#resource-links'), /data-action="applications"/);
+  assert.doesNotMatch(t11.html('#resource-links'), /data-action="applications"|New applications/); // Release 2 (Dec 9, 2026): Applications is in Coordinator tools, not a Resources tile
   const card = t11.run(`applicationCard({ submitted:'2026-11-22T18:00:00Z', name:'Ana <b>', region:'West', instagram:'@ana.babygear', roles:'Be on camera, Film B-roll', camera:'Yes', why:'I love helping families.', example:'javascript:alert(1)', status:'Approved' })`);
   assert.match(card, /Ana &lt;b&gt;/); assert.match(card, /Welcome aboard/); assert.match(card, /instagram\.com\/ana\.babygear/);
   assert.doesNotMatch(card, /javascript:/);
@@ -595,8 +589,12 @@ console.log('PASS: claimed cards and applicants');
   c.run(require('node:fs').readFileSync(root + '/club.js', 'utf8'));
   { const card = c.run('myIdeasCard()'); assert.match(card, /2 ideas/); assert.match(card, /1 casting call open, 1 waiting for public approval/); assert.match(card, /data-action="my-ideas"/); }
   // Casting calls live on the dashboard once signed in: every open call, with its action and Edit for your own.
-  { const cc = c.run('castingCard()'); assert.match(cc, /id="dash-casting"/); assert.match(cc, /Stroller Fold Race/); assert.match(cc, /Car Seat Myths/); assert.doesNotMatch(cc, /Closed One/);
-    assert.match(cc, /Meet the Squad, Part 2/); assert.match(cc, /data-action="call-edit" data-call="call-b"/); assert.match(cc, /data-action="call-new"/); }
+  // Release 2 (Dec 9, 2026): the card previews two calls with the count and See all; expanded (See all, or arriving from the
+  // Opportunities navigation) it shows every open call, with its action and Edit for your own, as before.
+  { c.run('castAll = false'); const pv = c.run('castingCard()'); assert.match(pv, /id="dash-casting"/); assert.equal((pv.match(/<li class="cast-row">/g) || []).length, 2);
+    assert.match(pv, /4 casting calls are open now/); assert.match(pv, /<button class="button secondary" type="button" data-cast-all aria-controls="cast-list" aria-expanded="false">See all 4 opportunities<\/button>/); assert.match(pv, /data-action="call-new"/); assert.doesNotMatch(pv, /Closed One/);
+    c.run('castAll = true'); const cc = c.run('castingCard()'); assert.equal((cc.match(/<li class="cast-row">/g) || []).length, 4); assert.match(cc, /Stroller Fold Race/); assert.match(cc, /Car Seat Myths/); assert.doesNotMatch(cc, /Closed One/);
+    assert.match(cc, /Meet the Squad, Part 2/); assert.match(cc, /data-action="call-edit" data-call="call-b"/); assert.match(cc, /data-action="call-new"/); assert.match(cc, /aria-expanded="true">Show fewer/); c.run('castAll = false'); }
   // Signed in, the public sections (casting, published Reels, Meet the Squad, the path) are hidden.
   { const html = require('node:fs').readFileSync(root + '/index.html', 'utf8');
     assert.match(html, /<section class="section" id="casting"[^>]*data-public>/);
@@ -684,6 +682,7 @@ console.log('PASS: creator casting calls, My ideas');
   assert.match(c.html('#modal-body'), /value="video" checked/);
   // Dashboard (club.js): the casting card, My active projects and the coordinators' view use the same words.
   c.run(require('node:fs').readFileSync(root + '/club.js', 'utf8'));
+  c.run('castAll = true'); // every call showing (Release 2: the dashboard previews two until See all)
   const cc = c.run('castingCard()'); assert.match(cc, /data-project="call-h">Send your photos<\/button>/); assert.match(cc, /data-project="call-m">Send your submission<\/button>/); assert.match(cc, /data-project="call-v">Send your video<\/button>/);
   c.run('liveIdeas = []'); const rows = JSON.parse(c.run('JSON.stringify(activeProjects())')); const mine = rows.find(r => r.title === 'Say Hi');
   assert.match(mine.links[0], />View 2 submissions<\/button>/); assert.equal(mine.next, 'See what’s come in so far.');
@@ -2416,4 +2415,52 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   assert.doesNotMatch(fs.readFileSync(root + '/reels-data.js', 'utf8'), /folderUrl|drive\.google\.com\/drive\/folders/);
   assert.match(fs.readFileSync(root + '/scripts/sync-from-google.cjs', 'utf8'), /\.map\(\(\{ row, folderUrl, \.\.\.r \}\) => r\)/);
   console.log('PASS: public Reels snapshot: no Drive folder links, and the sync keeps it that way');
+}
+
+// Workspace Release 2 (Dec 9, 2026): a compact Opportunities preview, Meet the Squad for members, stages and In production
+// in the Idea Bank, Resources in four groups, an optional idea on new casting calls, Applications in Coordinator tools.
+// Made-up people and records only.
+{
+  const fs = require('node:fs');
+  const R = boot(); R.run(fs.readFileSync(root + '/club.js', 'utf8'));
+  // A. The Opportunities navigation arrives with every call showing; See all and Show fewer switch in place.
+  R.run('castAll = false'); const before = R.run('castAll');
+  R.run('showAllCasting(true)'); assert.equal(before, false); assert.equal(R.run('castAll'), true); R.run('showAllCasting(false)'); assert.equal(R.run('castAll'), false);
+  assert.match(fs.readFileSync(root + '/club.js', 'utf8'), /closest\('a\[href\$="#dash-casting"\]'\)/); // every Opportunities link (menu and header) expands it
+  assert.match(fs.readFileSync(root + '/index.html', 'utf8'), /<a data-mentor href="#dash-casting">/); // and those links still point at the card
+  // B. Meet the Squad, signed in: the same cards with full names, Disco links and Edit my bio; ids not repeated; the Yearbook named.
+  R.run(`liveBios = [{ name: 'Taylor Vanbrook', bio: 'Registry nerd.' }, { name: 'Riley Moss', bio: 'Stroller whisperer.' }]; storageSet(ACCOUNT_CLAIM_KEY, ''); openPanel('squad')`);
+  let h = R.html('#modal-body'); assert.equal(R.run('title.textContent'), 'Meet the Squad');
+  assert.match(h, /<h3>Riley Moss<\/h3>/); assert.match(h, /Message on Disco/); assert.match(h, /Yearbook in the Squad Scrapbook/); assert.doesNotMatch(h, / id="bio-\d+"/);
+  assert.match(fs.readFileSync(root + '/club.js', 'utf8'), /data-action="squad"><span aria-hidden="true">👯<\/span><span><strong>Meet the Squad<\/strong>/);
+  assert.match(fs.readFileSync(root + '/index.html', 'utf8'), /<section class="section squad-directory" id="squad" aria-labelledby="squad-title" data-public>/); // the signed-out section is unchanged
+  // C. Idea Bank: the stage past Idea on each card; In production groups shared ideas by stage; private projects never.
+  R.run(`liveIdeas = [{ id:'a', title:'Alpha', stage:'casting', series:'reels', credit:['Riley'] }, { id:'b', title:'Bravo', stage:'filming', series:'game-shows', credit:['Casey'] },
+    { id:'c', title:'Charlie', stage:'idea', series:'reels', credit:['Taylor'] }, { id:'p', title:'Private pick', stage:'filming', visibility:'private', role:'owner', team:{ owner:{ name:'Taylor Vanbrook' }, members:[], invites:[] } }];
+    ideaFilter = 'all'; renderIdeas()`);
+  h = R.html('#idea-grid'); assert.match(h, /Alpha<\/strong>[\s\S]*?<span class="stage stage-casting">Casting<\/span>/); assert.doesNotMatch(h, /Charlie<\/strong>[^]*?class="stage stage-idea"/); assert.doesNotMatch(h, /Private pick/);
+  assert.match(R.html('#idea-filters'), /data-filter="production" aria-pressed="false">In production <span class="count">2<\/span>/);
+  R.run(`ideaFilter = 'production'; renderIdeas()`); h = R.html('#idea-grid');
+  assert.ok(h.indexOf('aria-label="Casting"') < h.indexOf('aria-label="Filming"')); assert.match(h, /Alpha/); assert.match(h, /Bravo/); assert.doesNotMatch(h, /Charlie|Private pick/);
+  assert.match(R.html('#idea-filters'), /data-filter="reels"/); R.run(`ideaFilter = 'all'`); // the series filters stay
+  // D. Resources: four groups, the same tiles going to the same places (minus the coordinators' Applications tile).
+  h = R.html('#resource-links');
+  assert.deepEqual([...h.matchAll(/<h3 id="tg-[a-z]+">([^<]+)<\/h3>/g)].map(m => m[1]), ['Creative guides', 'Media libraries', 'Planning', 'Your tools']);
+  const dest = x => [...x.matchAll(/(?:data-action|data-tool-page)="([^"]+)"/g)].map(m => m[1]).sort();
+  assert.deepEqual(dest(h), JSON.parse(R.run('JSON.stringify(toolkitItems().map(r => r.page || r.action))')).sort());
+  for (const d of ['brand', 'guide', 'checklist', 'guidelines', 'b-roll.html', 'photos.html', 'ideas.html', 'reels.html?view=board', 'reels.html?view=calendar', 'my-ideas']) assert.ok(dest(h).includes(d), d);
+  assert.ok(h.indexOf('tg-media') < h.indexOf('b-roll.html') && h.indexOf('b-roll.html') < h.indexOf('tg-planning')); assert.ok(h.indexOf('tg-yours') < h.indexOf('data-action="my-ideas"'));
+  // E. A new call from the dashboard can name an idea: shared, yours, at Idea or Casting, without an open call. Optional.
+  R.run(`liveIdeas = [{ id:'m1', title:'Mine at idea', stage:'idea', series:'reels', credit:['Taylor Vanbrook'], concept:'The hook.', howItWorks:['Step one','Step two'] },
+    { id:'m2', title:'Mine with a call', stage:'casting', series:'reels', credit:['Taylor Vanbrook'] }, { id:'o1', title:'Someone else', stage:'idea', series:'reels', credit:['Riley'] },
+    { id:'m3', title:'Mine filming', stage:'filming', series:'reels', credit:['Taylor Vanbrook'] }, { id:'p1', title:'Private mine', stage:'idea', visibility:'private', role:'owner', team:{ owner:{ name:'Taylor Vanbrook' }, members:[], invites:[] } }];
+    liveCalls = [{ id:'k2', title:'Mine with a call', ideaId:'m2', open:true, status:'open', mine:true }]; openPanel('call-new')`);
+  h = R.html('#modal-body'); assert.match(h, /<label for="cf-idea">Which idea is this for\? <span class="quiet">\(optional\)<\/span><\/label><select id="cf-idea"><option value="">Not for an Idea Bank idea<\/option><option value="m1">Mine at idea<\/option><\/select>/);
+  R.run(`openCallForm('', 'm1')`); assert.doesNotMatch(R.html('#modal-body'), /cf-idea/); // from the idea itself: already linked, no picker
+  assert.match(fs.readFileSync(root + '/script.js', 'utf8'), /set\('cf-title', idea\.title\.slice\(0, 80\)\); set\('cf-desc', \(idea\.concept \|\| idea\.summary \|\| ''\)\.slice\(0, 600\)\); set\('cf-steps'/); // fills only what's empty
+  // F. Applications: no Resources tile, and the bell's "See it" opens Coordinator tools at Applications on Home.
+  const C = boot(undefined, false, new Map([['totsquad-mentor-key', 'Coord-123'], ['totsquad-coordinator-code', 'Coord-123']])); C.run(fs.readFileSync(root + '/club.js', 'utf8'));
+  assert.doesNotMatch(C.html('#resource-links'), /data-action="applications"/);
+  C.run(`coordTab = 'roster'; openPanel('applications')`); assert.equal(C.run('title.textContent'), 'Coordinator tools'); assert.equal(C.run('coordTab'), 'applications');
+  console.log('PASS: workspace release 2: Opportunities preview, Meet the Squad for members, Idea Bank stages and In production, Resources groups, an idea on new calls, Applications in Coordinator tools');
 }

@@ -466,7 +466,7 @@ function ideaCard(i) {
   const art = `<span class="idea-art">${img ? `<img src="${escapeHTML(img)}" alt="" loading="lazy">` : SVG(ART[artKey(i)])}</span>`;
   return `<button type="button" class="idea-tile tint-${tintFor(i)}" data-action="idea" data-id="${escapeHTML(i.id)}">${art}
     <span class="idea-body"><strong>${escapeHTML(i.title)}</strong><span class="idea-sum">${escapeHTML(i.summary || 'Details to come. Ask about it in Disco.')}</span>
-    <span class="reel-card-meta">${[i.status === 'Pitched' ? '<span class="new">Just pitched</span>' : isNew(i.date) ? '<span class="new">New</span>' : '', i.lead ? `Led by ${escapeHTML(i.lead)}` : '', commentCount(i) ? `💬 ${contributions(commentCount(i))}` : '', byline(i) ? escapeHTML(byline(i)) : ''].filter(Boolean).join(' · ')}</span></span>
+    <span class="reel-card-meta">${[stageKey(i.stage) !== 'idea' ? `<span class="stage stage-${stageKey(i.stage)}">${STAGES[stageKey(i.stage)]}</span>` : '', i.status === 'Pitched' ? '<span class="new">Just pitched</span>' : isNew(i.date) ? '<span class="new">New</span>' : '', i.lead ? `Led by ${escapeHTML(i.lead)}` : '', commentCount(i) ? `💬 ${contributions(commentCount(i))}` : '', byline(i) ? escapeHTML(byline(i)) : ''].filter(Boolean).join(' · ')}</span></span>
   </button>`;
 }
 function renderIdeas() {
@@ -481,13 +481,17 @@ function renderIdeas() {
     $('#idea-grid').innerHTML = emptyState('The Idea Bank didn’t load.', 'Check your connection and try again in a minute.', '<button class="button" type="button" data-ideas-retry>Try again</button>', ICON.bulb);
     return;
   }
-  const count = id => id === 'all' ? all.length : all.filter(i => i.series === id).length;
+  // Release 2 (Dec 9, 2026): cards show their production stage past Idea, and "In production" lists the shared ideas at
+  // Casting, Filming or Editing, by stage. Private projects never come into it (ideas() is the shared ideas only).
+  const inProd = i => ['casting', 'filming', 'editing'].includes(stageKey(i.stage));
+  const count = id => id === 'all' ? all.length : id === 'production' ? all.filter(inProd).length : all.filter(i => i.series === id).length;
   const people = new Set(all.flatMap(i => credits(i.credit)));
   $('#idea-summary').textContent = all.length ? `${all.length} ideas from ${people.size} specialists.` : '';
   if (ideaFilter !== 'all' && !count(ideaFilter)) ideaFilter = 'all';
-  const filters = [{id:'all',label:'All'}, ...SERIES.filter(s => count(s.id))];
+  const filters = [{id:'all',label:'All'}, ...(count('production') ? [{ id: 'production', label: 'In production' }] : []), ...SERIES.filter(s => count(s.id))];
   $('#idea-filters').innerHTML = all.length ? filters.map(f => `<button type="button" data-filter="${escapeHTML(f.id)}" aria-pressed="${ideaFilter === f.id}">${escapeHTML(f.label)} <span class="count">${count(f.id)}</span></button>`).join('') : '';
-  const groups = (ideaFilter === 'all' ? SERIES : SERIES.filter(s => s.id === ideaFilter)).map(s => ({ s, list: all.filter(i => i.series === s.id) })).filter(g => g.list.length);
+  const groups = ideaFilter === 'production' ? ['casting', 'filming', 'editing'].map(k => ({ s: { id: k, label: STAGES[k] }, list: all.filter(i => stageKey(i.stage) === k) })).filter(g => g.list.length)
+    : (ideaFilter === 'all' ? SERIES : SERIES.filter(s => s.id === ideaFilter)).map(s => ({ s, list: all.filter(i => i.series === s.id) })).filter(g => g.list.length);
   const other = ideaFilter === 'all' ? all.filter(i => !seriesById(i.series)) : [];
   if (other.length) groups.push({ s: { id: 'other', label: 'More ideas' }, list: other });
   $('#idea-grid').innerHTML = groups.length
@@ -558,6 +562,18 @@ function renderSquad() {
       <div class="person-links">${externalLink(discoProfile(p),'Message on Disco','text-button')}${instagramLink(p.instagram)}${externalLink(p.link,'Profile','text-button')}${!p.leader && ownsCard(p, me, myClaim()) ? `<button type="button" class="text-button" data-action="profile">${p.bio ? 'Edit my bio' : 'Add my bio'}</button>` : ''}</div></div></article>`;
   }).join('') : emptyState('Specialist spotlights are coming soon.','');
   const more = document.getElementById?.('squad-toggle'); if (more) more.closest('.squad-more').hidden = people.length <= 6;
+}
+/* Meet the Squad for members (Release 2, Dec 9, 2026): the same directory, in the panel, for signed-in members (the
+   section itself is part of the signed-out page). Same cards, same order and bios; full names, since you're signed in;
+   Message on Disco and Edit my bio as on the page. The Yearbook stays its own chapter of the Squad Scrapbook. */
+function openSquad() {
+  if (has('#squad-grid')) renderSquad();
+  const grid = has('#squad-grid') ? $('#squad-grid').innerHTML.replace(/ id="bio-\d+"/g, '') : '';
+  title.textContent = 'Meet the Squad';
+  body.innerHTML = `<p class="quiet">Get to know the Specialists behind the Reels: read their bios and say hi on Disco. For photos and memories, open the <a href="${escapeHTML(pageUrl('photos.html'))}" data-tool-page="photos.html" data-label="Photo Bucket">Yearbook in the Squad Scrapbook</a>.</p>
+    ${grid ? `<div class="squad-grid squad-panel">${grid}</div>` : emptyState('Specialist spotlights are coming soon.', '')}`;
+  showModal();
+  if (liveBios === null && typeof loadBios === 'function') loadBios().then(() => { if (title.textContent === 'Meet the Squad' && has('#squad-grid')) { renderSquad(); const g = body.querySelector('.squad-grid'); if (g) g.innerHTML = $('#squad-grid').innerHTML.replace(/ id="bio-\d+"/g, ''); } });
 }
 // "Meet the whole Squad": the six previews open in place to everyone, with full bios, in the same order.
 function setupSquadToggle() {
@@ -1632,7 +1648,7 @@ function toolkitItems() {
     { label:'Idea Bank', page:'ideas.html', desc:'Every Squad idea, ready to lead or build on', icon:'bulb' },
     { label:'B-roll library', page:'b-roll.html', desc:'Add clips anytime; members open them in Drive', icon:'film' },
     { label:'Photo Bucket', page:'photos.html', desc:'Browse and share Squad moments from across the country.', icon:'frame' },
-    ...(UPLOAD_ON() && isCoord() ? [{ label:'New applications', action:'applications', desc:'Meet the creators who want to join', icon:'wave' }] : []), // applicants' details: coordinators only
+    // New applications: in Coordinator tools only (Release 2, Dec 9, 2026; Applications is its first tab), not a tile here.
     ...(content.resources || []).filter(r => r && r.label && (r.page || r.action)),
     { label:'My work', action:'my-ideas', desc:'Your projects, ideas, casting calls and drafts', icon:'draft' } // My ideas until Dec 8, 2026
   ];
@@ -1742,7 +1758,15 @@ function reelMotion(box, btn, ready, onSeen) {
 }
 
 function renderGuides() { $('#public-guides').innerHTML = toolkitItems().filter(isPublicTool).map(guideTile).join(''); }
-function renderResources() { $('#resource-links').innerHTML = toolkitItems().map(toolTile).join(''); }
+/* Resources in four small groups (Release 2, Dec 9, 2026). Every tile and where it opens stay the same; anything not
+   named below (a resource added in content.js) goes under Planning. */
+const TOOL_GROUPS = [['guides', 'Creative guides'], ['media', 'Media libraries'], ['planning', 'Planning'], ['yours', 'Your tools']];
+const toolGroup = r => ['brand', 'guide', 'checklist', 'templates', 'guidelines'].includes(r.action) ? 'guides' : ['b-roll.html', 'photos.html'].includes(r.page) ? 'media'
+  : ['my-ideas', 'upload'].includes(r.action) ? 'yours' : 'planning';
+function renderResources() {
+  const all = toolkitItems();
+  $('#resource-links').innerHTML = TOOL_GROUPS.map(([id, label]) => { const list = all.filter(r => toolGroup(r) === id); return list.length ? `<section class="tool-group" aria-labelledby="tg-${id}"><h3 id="tg-${id}">${label}</h3><div class="tool-grid">${list.map(toolTile).join('')}</div></section>` : ''; }).join('');
+}
 // Menu (Dec 5, 2026): Home, Opportunities, Ideas and Resources are in index.html for both audiences; Resources holds
 // every tool tile, so the menu doesn't repeat them. Members also get their community and membership links here.
 function menuItem(r) {
@@ -2104,13 +2128,19 @@ function openCallForm(id = '', ideaId = '') {
   const c = id ? liveCalls.find(x => x.id === id) : null;
   if (id && !c) return;
   if (!myNames().length && !isCoord()) { title.textContent = 'Post a casting call'; body.innerHTML = '<p>Sign in with your own name and password to post a casting call.</p>'; return showModal(); }
-  const idea = !c && ideaId ? ideas().find(i => i.id === ideaId) : null;
+  let idea = !c && ideaId ? ideas().find(i => i.id === ideaId) : null;
+  // Release 2 (Dec 9, 2026): posting from the dashboard can name the idea it's for: a shared idea at Idea or Casting that
+  // you're credited on or lead (any, for coordinators), without an open call already. Optional: calls still stand on
+  // their own. Private projects never appear (ideas() is shared only, and the script refuses them too).
+  const eligible = !c && !idea ? ideas().filter(i => ['idea', 'casting'].includes(stageKey(i.stage)) && (isCoord() || credits(i.credit).some(isMe) || leadsOf(i).some(isMe))
+    && !(liveCalls || []).some(x => x.ideaId === i.id && x.status !== 'closed' && x.open !== false)) : [];
   const v = c || { title: idea ? idea.title : '', description: idea ? idea.summary || '' : '', instructions: '', steps: [], questions: [], deadline: '', audience: 'network', media: 'video' };
   const mk = mediaKey(v), m = MEDIA[mk];
   const approved = c && c.audience === 'public' && c.review === 'approved';
   title.textContent = c ? 'Edit casting call' : 'Post a casting call';
   body.innerHTML = `<form id="call-form" novalidate>
-    ${idea ? `<p class="quiet">For your idea “${escapeHTML(idea.title)}”. Posting it moves the idea to Casting.</p>` : '<p class="quiet">Find creators for a Reel. They send their videos or photos right here.</p>'}
+    ${idea ? `<p class="quiet">For your idea “${escapeHTML(idea.title)}”. Posting it moves the idea to Casting.</p>` : '<p class="quiet" id="cf-for">Find creators for a Reel. They send their videos or photos right here.</p>'}
+    ${eligible.length ? `<label for="cf-idea">Which idea is this for? <span class="quiet">(optional)</span></label><select id="cf-idea"><option value="">Not for an Idea Bank idea</option>${eligible.map(i => `<option value="${escapeHTML(i.id)}">${escapeHTML(i.title)}</option>`).join('')}</select>` : ''}
     <label for="cf-title">Title</label>
     <input id="cf-title" type="text" maxlength="80" value="${escapeHTML(v.title)}" required aria-describedby="cf-title-h"${c && c.responses ? ' readonly' : ''}>
     <p class="hint" id="cf-title-h">${c && c.responses ? 'What people sent is filed under this title, so it stays as it is.' : 'What people send is filed under this title in the Squad’s Drive.'}</p>
@@ -2137,6 +2167,12 @@ function openCallForm(id = '', ideaId = '') {
   </form>`;
   const val = x => document.getElementById(x).value.trim();
   $('#call-form').onchange = ev => { // the field names follow what the call asks for
+    if (ev.target && ev.target.id === 'cf-idea') { // fill what's still empty from the idea; everything stays editable
+      idea = eligible.find(i => i.id === ev.target.value) || null; const set = (id, val) => { const f = document.getElementById(id); if (f && !f.value.trim() && val) f.value = val; };
+      if (idea) { set('cf-title', idea.title.slice(0, 80)); set('cf-desc', (idea.concept || idea.summary || '').slice(0, 600)); set('cf-steps', (idea.howItWorks || []).join('\n').slice(0, 1600)); }
+      const note = document.getElementById('cf-for'); if (note) note.textContent = idea ? `For “${idea.title}”. Posting it links the call to the idea and moves the idea to Casting.` : 'Find creators for a Reel. They send their videos or photos right here.';
+      return;
+    }
     if (!ev.target || ev.target.name !== 'cf-media' || !MEDIA[ev.target.value]) return; const n = MEDIA[ev.target.value];
     document.getElementById('cf-what-l').innerHTML = n.what; document.getElementById('cf-steps-l').innerHTML = n.how;
     document.getElementById('cf-what').placeholder = n.example; document.getElementById('cf-steps').placeholder = n.hint.replace(/&#10;/g, '\n');
@@ -2168,48 +2204,9 @@ function openCallForm(id = '', ideaId = '') {
   showModal();
 }
 
-const CAL_STATUS = {posted:['published','Posted'],editing:['editing','In edit'],filming:['filming','Filming'],casting:['casting','Casting'],scheduled:['idea','Scheduled'],idea:['idea','Idea']};
-function calendarRow(x) {
-  const [cls,label] = CAL_STATUS[x.status] || CAL_STATUS.idea;
-  const when = dateValid(x.date) ? `<time datetime="${x.date}"><b>${fmt(x.date,{month:'short'})}</b>${fmt(x.date,{day:'numeric'})}</time>` : '<time class="tbd"><b>Date</b>TBD</time>';
-  return `<li class="cal-row">${when}<div><strong>${escapeHTML(x.title)}</strong><span>${x.lead ? 'Led by '+escapeHTML(x.lead) : ''}</span></div><span class="stage stage-${cls}">${label}</span>${x.status === 'posted' ? externalLink(x.url,'Watch','text-button') : ''}</li>`;
-}
-function openCalendar() {
-  const all = (content.contentCalendar || []).filter(x => x && x.title);
-  const byDate = (a,b) => (a.date || '9999').localeCompare(b.date || '9999');
-  const groups = [
-    ['Up next', all.filter(x => !['posted','idea'].includes(x.status)).sort(byDate)],
-    ['Posted', all.filter(x => x.status === 'posted').sort((a,b) => (b.date || '').localeCompare(a.date || ''))],
-    ['Future ideas', all.filter(x => x.status === 'idea')]
-  ].filter(([,list]) => list.length);
-  title.textContent = 'Content calendar';
-  body.innerHTML = (groups.length ? groups.map(([h,list]) => `<h3 class="cal-head">${h}</h3><ul class="cal-list">${list.map(calendarRow).join('')}</ul>`).join('') : '<p>No content is scheduled yet.</p>')
-    + `<p class="quiet">From the Reels tracker. Dates are deadlines.</p><div class="button-row"><button class="button secondary" type="button" data-action="tracker">Open the Reels tracker</button></div>`;
-  showModal();
-}
-
-function trackerRow(x) {
-  const [cls,label] = CAL_STATUS[x.status] || CAL_STATUS.idea;
-  const due = dateValid(x.date) ? (x.status === 'posted' ? '' : 'Due ')+fmt(x.date,{month:'short',day:'numeric'}) : (['idea','posted'].includes(x.status) ? '' : 'Date TBD');
-  const meta = [x.lead ? 'Led by '+x.lead : '', due].filter(Boolean).join(' · ');
-  const doc = briefDocId(x.briefUrl), synced = doc && (!LOCKED() || !!(syncedReels() && window.HUB_REELS.briefs && window.HUB_REELS.briefs[doc])); // briefs are for signed-in creators
-  const links = [synced ? `<button type="button" class="text-button" data-action="brief" data-doc="${escapeHTML(doc)}" data-project="${escapeHTML(x.title)}">Read the brief</button>` : '',
-    x.status === 'posted' ? externalLink(x.url,'Watch','text-button') : x.status !== 'idea' ? (UPLOAD_ON() ? `<button type="button" class="text-button" data-action="upload" data-dest="collab" data-project="${escapeHTML(x.title)}">Upload your clips</button>` : externalLink(content.submissionFolderUrl,'Upload your clips','text-button')) : ''].filter(Boolean).join('');
-  return `<li class="trk-row"><div class="trk-top"><strong>${escapeHTML(x.title)}</strong><span class="stage stage-${cls}">${label}</span></div>${meta ? `<span class="trk-meta">${escapeHTML(meta)}</span>` : ''}${x.prompt ? `<p class="trk-prompt">${escapeHTML(x.prompt)}</p>` : ''}${links ? `<div class="trk-links">${links}</div>` : ''}</li>`;
-}
-function openTracker() {
-  const all = (content.contentCalendar || []).filter(x => x && x.title);
-  const byDate = (a,b) => (a.date || '9999').localeCompare(b.date || '9999');
-  const groups = [
-    ['In progress', all.filter(x => !['posted','idea'].includes(x.status)).sort(byDate)],
-    ['Posted', all.filter(x => x.status === 'posted').sort((a,b) => (b.date || '').localeCompare(a.date || ''))],
-    ['Future ideas', all.filter(x => x.status === 'idea')]
-  ].filter(([,list]) => list.length);
-  title.textContent = 'Reels tracker';
-  body.innerHTML = (groups.length ? groups.map(([h,list]) => `<h3 class="cal-head">${h} <span class="quiet">${list.length}</span></h3><ul class="trk-list">${list.map(trackerRow).join('')}</ul>`).join('') : '<p>No Reels are on the tracker yet.</p>')
-    + `<p class="quiet">Upload each Reel’s clips right here in the Creators Club. Dates are deadlines.</p><div class="button-row"><button class="button secondary" type="button" data-action="calendar">See it as a calendar</button></div>`;
-  showModal();
-}
+/* Release 2 (Dec 9, 2026): the old Reels tracker and Content calendar panels (and the brief panel only they opened) are
+   retired. Nothing linked to them any more: no menu, tile, page, deep link or coordinator tool. The Reels page keeps
+   all three views (board, calendar, list) with each Reel's brief, uploads and Share. */
 
 // A published Squad Reel that shows the idea in action, linked straight to its Instagram video.
 function exampleReel(i) {
@@ -2820,17 +2817,6 @@ function loadBrief(r) {
     .then(d => { if (d && d.ok && d.html) renderBrief(box, d.html, r.title); else later(); }).catch(later);
 }
 
-// A Reel's brief, read in the app (the doc itself is in Tot Squad's private Drive). Signed-in creators read it live:
-// briefs are never copied into the public site.
-function openBrief(doc, project) {
-  const brief = syncedReels() && window.HUB_REELS.briefs && window.HUB_REELS.briefs[doc];
-  if (!brief && LOCKED()) return;
-  title.textContent = project || (brief && brief.title) || 'The brief';
-  body.innerHTML = `<div class="brief-body" id="brief-body"><p class="quiet">Loading the brief…</p></div><div class="button-row"><button type="button" class="button secondary" data-action="tracker">Back to the Reels tracker</button></div>`;
-  if (brief) renderBrief(document.getElementById('brief-body'), brief.html, project);
-  else loadBrief({ briefUrl: 'https://docs.google.com/document/d/' + doc + '/edit', title: project, lead: '' });
-  showModal();
-}
 function openReel(id) {
   const r = (reelsData || []).find(x => x.id === id); if (!r) return;
   title.textContent = r.title;
@@ -3192,8 +3178,7 @@ function openPanel(action,data={}) {
   if (action === 'drafts' || action === 'my-ideas') return openMyIdeas(data.view); // data-view: all, progress, ideas or done
   if (action === 'call-new') return openCallForm('', data.idea || '');
   if (action === 'call-edit') return openCallForm(data.call);
-  if (action === 'calendar') return openCalendar();
-  if (action === 'tracker') return openTracker();
+  if (action === 'squad') return openSquad(); // Meet the Squad for signed-in members (Release 2)
   if (action === 'reel') return openReel(data.reel);
   if (action === 'profile') return openProfile();
   if (action === 'guidelines') return openGuidelines();
@@ -3201,8 +3186,7 @@ function openPanel(action,data={}) {
   if (action === 'reel-new') return openReelForm('', data);
   if (action === 'reel-edit') return openReelForm(data.rid);
   if (action === 'reel-delete') return openReelDelete(data.rid);
-  if (action === 'brief') return openBrief(data.doc, data.project);
-  if (action === 'applications') return openApplications();
+  if (action === 'applications') { if (typeof openCoordinator === 'function') { coordTab = 'applications'; return openCoordinator(); } return openApplications(); } // Release 2: Applications lives in Coordinator tools (Home); elsewhere the list as before
   if (typeof openClubAction === 'function' && /^(club-|coordinator)/.test(action)) return openClubAction(action, data); // club.js
   if (action === 'reel-share') return openReelShare(data.project);
   if (action === 'upload') return data.dest === 'photos' ? openPhotoUpload() : openUpload(data);

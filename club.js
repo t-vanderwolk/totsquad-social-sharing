@@ -90,6 +90,7 @@ function drawDashboard() {
       <a href="#made"><span aria-hidden="true">🎬</span><span><strong>Made by the Squad</strong>Published Squad Reels to watch and share</span></a>
       <a href="#toolkit"><span aria-hidden="true">📖</span><span><strong>Resources</strong>Guides, libraries and planning tools</span></a>
       <a href="#week"><span aria-hidden="true">🗓️</span><span><strong>This week</strong>Huddles and events</span></a>
+      <button type="button" data-action="squad"><span aria-hidden="true">👯</span><span><strong>Meet the Squad</strong>Every Specialist’s bio and Disco link</span></button>
       <button type="button" data-action="profile"><span aria-hidden="true">🙋</span><span><strong>Edit my bio</strong>How the Squad sees you</span></button>
     </article>`;
   /* Dec 8, 2026: four groups, built from the same cards. My work and Create with the Squad on the left; My participation
@@ -179,11 +180,28 @@ function castingCard() {
       <span class="quiet">${escapeHTML([p.lead ? `${p.posted ? 'Posted' : 'Led'} by ${p.lead}` : '', dateValid(p.submissionDeadline) ? 'Due ' + shortDate(p.submissionDeadline) : ''].filter(Boolean).join(' · '))}</span>
       ${p.instructions ? `<span class="cast-what">${escapeHTML(p.instructions)}</span>` : ''}${typeof castVideoStrip === 'function' ? castVideoStrip(p) : ''}</div>
     <div class="cast-acts">${p.openCall && UPLOAD_ON() ? `<button class="button" type="button" data-action="cast" data-project="${escapeHTML(p.id)}">${typeof castCta === 'function' ? castCta(p) : 'Send your video'}</button>` : `<button class="button" type="button" data-action="collab" data-project="${escapeHTML(p.id)}">I’m interested</button>`}${typeof exampleButton === 'function' ? exampleButton(p) : ''}${p.posted && p.call.mine ? `<button class="text-button" type="button" data-action="call-edit" data-call="${escapeHTML(p.id)}">Edit</button>` : ''}</div></li>`;
+  // Compact preview (Release 2, Dec 9, 2026): the first two calls and the count; See all opens the rest in place, and the
+  // Opportunities navigation (#dash-casting) arrives with every call showing. Every call keeps its card and actions.
+  const all = castAll || list.length <= CAST_PREVIEW, shown = all ? list : list.slice(0, CAST_PREVIEW);
   return `<article class="club-card club-casting" id="dash-casting">
     <div class="card-head"><p class="club-kicker">Opportunities${list.length ? ` <span class="count">${list.length}</span>` : ''}</p><button class="text-button" type="button" data-action="call-new">Post a casting call</button></div>
-    ${list.length ? `<p class="quiet club-sub">Casting calls open now</p><ul class="cast-list">${list.map(row).join('')}</ul>` : '<p class="quiet">No casting calls are open right now. Post one to find creators for your idea.</p>'}
+    ${list.length ? `<p class="quiet club-sub">${list.length === 1 ? '1 casting call is' : `${list.length} casting calls are`} open now</p><ul class="cast-list" id="cast-list">${shown.map(row).join('')}</ul>
+    ${list.length > CAST_PREVIEW ? `<p class="club-all"><button class="button secondary" type="button" data-cast-all aria-controls="cast-list" aria-expanded="${all}">${all ? 'Show fewer' : `See all ${list.length} opportunities`}</button></p>` : ''}` : '<p class="quiet">No casting calls are open right now. Post one to find creators for your idea.</p>'}
   </article>`;
 }
+const CAST_PREVIEW = 2;
+let castAll = typeof location !== 'undefined' && location.hash === '#dash-casting';
+function showAllCasting(on, focus) {
+  castAll = on; if (typeof renderDashboard === 'function') renderDashboard();
+  const b = document.querySelector && document.querySelector('[data-cast-all]'); if (focus && b && b.focus) b.focus();
+}
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', e => {
+  const t = e.target && e.target.closest; if (!t) return;
+  if (e.target.closest('[data-cast-all]')) { showAllCasting(!castAll, true); return; }
+  const nav = e.target.closest('a[href$="#dash-casting"]'); // the Opportunities navigation: every call, not the preview
+  if (nav && !castAll) { castAll = true; if (typeof renderDashboard === 'function') renderDashboard(); }
+});
+if (typeof addEventListener === 'function') addEventListener('hashchange', () => { if (location.hash === '#dash-casting' && !castAll) showAllCasting(true); });
 // All my work (Dec 8, 2026: the summary at the foot of My work, formerly the My ideas card): every idea credited to
 // you, led by you or private with you, by stage, and your casting calls, with the full list one tap away (script.js).
 function myIdeasCard() {
