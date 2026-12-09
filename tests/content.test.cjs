@@ -2313,12 +2313,17 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
     { id:'p1', title:'Private own', stage:'idea', visibility:'private', role:'owner', team:{ owner:{ name:'Taylor Vanbrook' }, members:[], invites:[] } },
     { id:'p2', title:'Private collab', stage:'filming', visibility:'private', role:'collaborator', team:{ owner:{ name:'Lora Park' }, members:[], invites:[] } }];
     liveCalls = [{ id:'c1', title:'Casting one call', ideaId:'w1', open:true, status:'open', mine:true, lead:'Taylor Vanbrook', audience:'network', deadline:'', steps:[], questions:[] },
-      { id:'c2', title:'Old closed call', open:false, status:'closed', mine:true, lead:'Taylor Vanbrook', audience:'network', deadline:'', steps:[], questions:[] }];
-    castVideos = { ok:true, calls:[{ title:'Casting one call', count:2, videos:[{ from:'Kristin' }, { from:'Lora' }] }, { title:'Meet the Squad, Part 2: Pass the Toy', count:1, videos:[{ from:'Taylor' }] }] }; castVideosState = 'done';`);
+      { id:'c2', title:'Old closed call', open:false, status:'closed', mine:true, lead:'Taylor Vanbrook', audience:'network', deadline:'', steps:[], questions:[] },
+      { id:'c3', title:'Own boutique call', open:true, status:'open', mine:true, lead:'Taylor Vanbrook', audience:'network', deadline:'', steps:[], questions:[], responses:2 }];
+    castVideos = { ok:true, calls:[{ title:'Casting one call', count:2, videos:[{ from:'Kristin' }, { from:'Lora' }] }, { title:'Meet the Squad, Part 2: Pass the Toy', count:1, videos:[{ from:'Taylor' }] }, { title:'Own boutique call', count:2, videos:[{ from:'Taylor' }, { from:'Lora' }] }] }; castVideosState = 'done';`);
   const once = (h, title) => (h.match(new RegExp(`<strong>${title}</strong>`, 'g')) || []).length;
   // 1. My work views: each item once, in the view it belongs to, with every role it has for you.
   W.run("openMyIdeas('progress')"); let h = W.html('#modal-body');
-  for (const x of ['Casting one', 'Credited filming', 'Private collab', 'Casting one call', 'Meet the Squad, Part 2: Pass the Toy']) assert.equal(once(h, x), 1, 'progress ' + x);
+  for (const x of ['Casting one', 'Credited filming', 'Private collab', 'Own boutique call', 'Meet the Squad, Part 2: Pass the Toy']) assert.equal(once(h, x), 1, 'progress ' + x);
+  // Dec 9, 2026 (found in production): your call for one of these ideas rides on the idea's row, not a second row; a call
+  // of yours you also sent media to is one row with "You sent N", not also under "Casting calls you sent media to".
+  assert.equal(once(h, 'Casting one call'), 0); assert.match(h, /Casting one<\/strong>[\s\S]*?<\/button><p class="my-idea-call quiet">Your casting call · No due date · 0 responses[^<]*<button type="button" class="text-button" data-action="call-edit" data-call="c1">Edit<\/button><\/p><\/li>/);
+  assert.match(h, /Own boutique call<\/strong><span class="quiet">No due date · 2 responses · You sent 1<\/span>/); assert.ok(h.indexOf('Own boutique call') < h.indexOf('Casting calls you sent media to'));
   for (const x of ['Idea only', 'Done reel', 'Not mine', 'Old closed call', 'Private own']) assert.equal(once(h, x), 0, 'not in progress ' + x);
   assert.match(h, /Casting one<\/strong><span>Your idea · You lead/); assert.match(h, /Credited filming<\/strong><span>Your idea · /); assert.doesNotMatch(h, /Credited filming<\/strong><span>[^<]*You lead/);
   assert.match(h, /Private collab<\/strong><span>Private · You collaborate/); assert.match(h, /data-action="cast-videos" data-project="[^"]+">See what was sent/);
@@ -2329,6 +2334,7 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   W.run("openMyIdeas('all')"); h = W.html('#modal-body');
   for (const x of ['Casting one', 'Idea only', 'Credited filming', 'Done reel', 'Private own', 'Private collab']) assert.equal(once(h, x), 1, 'all ' + x);
   assert.equal(once(h, 'Not mine'), 0); assert.match(h, /data-mywork-view="all" aria-pressed="true">All · 6</); assert.match(h, /No unsent drafts/);
+  assert.equal(once(h, 'Casting one call'), 0); assert.equal(once(h, 'Own boutique call'), 1); assert.equal(once(h, 'Old closed call'), 1); assert.match(h, /data-call="c1">Edit/); // every call still editable, once
   // 2. The dashboard card: active work listed once, shared Idea-stage ideas counted (not listed), private work kept at any stage.
   const card = W.run('activeProjectsCard()');
   for (const x of ['Casting one', 'Credited filming', 'Private own', 'Private collab', 'Meet the Squad, Part 2: Pass the Toy']) assert.equal(once(card, x), 1, 'card ' + x);
@@ -2357,7 +2363,7 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   assert.match(dash, /<button class="button secondary" type="button" data-action="club-submit" data-kind="post">Log a post or story<\/button>/);
   W.run("openPanel('club-history')"); assert.equal(W.run('title.textContent'), 'My content history'); h = W.html('#modal-body');
   assert.ok(h.indexOf('December 2026') > 0 && h.indexOf('December 2026') < h.indexOf('November 2026'));
-  assert.match(h, /1 feed post and 1 story logged/); assert.match(h, /Feed post · Hook up/); assert.match(h, /Counted/); assert.match(h, /Story links stop working after a day/);
+  assert.match(h, /1 feed post and 1 story logged/); assert.match(h, /logged for your membership\. Stories: 1 of 2 weeks since you joined\./); // a sentence starts with a capital (Dec 9, 2026) assert.match(h, /Feed post · Hook up/); assert.match(h, /Counted/); assert.match(h, /Story links stop working after a day/);
   assert.doesNotMatch(h, /Coordinator Person|my own note|Showing your|data-history-more/); // under 30: everything is here, nothing more to load assert.doesNotMatch(h, /\bReels?\b/); // feed posts stay feed posts
   W.run("historyView = 'story'; body.innerHTML = historyHTML()"); h = W.html('#modal-body'); assert.doesNotMatch(h, /Hook up/); assert.match(h, /data-history-view="story" aria-pressed="true">Stories · 1/);
   W.run(`club.submissions = Array.from({ length: 30 }, (_, i) => ({ id:'x' + i, date:'2026-11-0' + (1 + i % 9), kind:'post', url:'https://www.instagram.com/p/' + i + '/', status:'Submitted' })); historyView = 'all'; body.innerHTML = historyHTML()`);

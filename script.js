@@ -2036,9 +2036,10 @@ function callState(c) {
   if (c.audience === 'public') return c.review === 'approved' ? ['public', 'Public'] : ['waiting', 'Waiting for approval'];
   return ['club', 'Creators Club'];
 }
-function callRow(c) {
+const callFacts = c => [c.deadline ? 'Due ' + shortDate(c.deadline) : 'No due date', `${c.responses || 0} ${c.responses === 1 ? 'response' : 'responses'}`];
+function callRow(c, sentN) {
   const [cls, label] = callState(c);
-  return `<li class="my-call"><div><strong>${escapeHTML(c.title)}</strong><span class="quiet">${[c.deadline ? 'Due ' + shortDate(c.deadline) : 'No due date', `${c.responses || 0} ${c.responses === 1 ? 'response' : 'responses'}`].join(' · ')}</span>${c.reviewNote ? `<span class="quiet">${escapeHTML(c.reviewNote)}</span>` : ''}</div>
+  return `<li class="my-call"><div><strong>${escapeHTML(c.title)}</strong><span class="quiet">${callFacts(c).concat(sentN ? [`You sent ${sentN}`] : []).join(' · ')}</span>${c.reviewNote ? `<span class="quiet">${escapeHTML(c.reviewNote)}</span>` : ''}</div>
     <span class="call-state call-${cls}">${label}</span><button type="button" class="text-button" data-action="call-edit" data-call="${escapeHTML(c.id)}">Edit</button></li>`;
 }
 /* My work (Dec 8, 2026; this panel was My ideas): everything you're on, in four views of the same records. In progress:
@@ -2053,15 +2054,19 @@ function openMyIdeas(view) {
   if (signedIn && !liveIdeas && !myIdeasAsked && UPLOAD_ON()) { myIdeasAsked = true; loadIdeas(); }
   const mine = allIdeas().filter(isMine), calls = myCalls(), drafts = draftCards(), oversee = isCoord() ? allIdeas().filter(i => isPrivateIdea(i) && i.role === 'coordinator') : [];
   const role = i => isPrivateIdea(i) ? ['Private', ROLE_LABEL[i.role]].join(' · ') : [credits(i.credit).some(isMe) ? 'Your idea' : '', leadsOf(i).some(isMe) ? 'You lead' : ''].filter(Boolean).join(' · ');
-  const item = i => `<li><button type="button" class="my-idea tint-${tintFor(i)}" data-action="idea" data-id="${escapeHTML(i.id)}"><strong>${escapeHTML(i.title)}</strong><span>${escapeHTML([role(i), (seriesById(i.series) || {}).label, commentCount(i) ? contributions(commentCount(i)) : ''].filter(Boolean).join(' · '))}</span></button></li>`;
+  // One row per piece of work (Dec 9, 2026, from production): your casting call for one of these ideas rides on the
+  // idea's row, with its Edit; a call of yours you also sent media to shows "You sent N" on the call's row.
+  const ideaCall = i => !isPrivateIdea(i) && calls.find(c => c.ideaId && c.ideaId === i.id), standalone = c => !(c.ideaId && mine.some(i => i.id === c.ideaId));
+  const item = i => { const c = ideaCall(i); return `<li><button type="button" class="my-idea tint-${tintFor(i)}" data-action="idea" data-id="${escapeHTML(i.id)}"><strong>${escapeHTML(i.title)}</strong><span>${escapeHTML([role(i), (seriesById(i.series) || {}).label, commentCount(i) ? contributions(commentCount(i)) : ''].filter(Boolean).join(' · '))}</span></button>${c ? `<p class="my-idea-call quiet">Your casting call · ${escapeHTML(callFacts(c).concat(callState(c)[1] ? [callState(c)[1]] : []).join(' · '))} <button type="button" class="text-button" data-action="call-edit" data-call="${escapeHTML(c.id)}">Edit</button></p>` : ''}</li>`; };
   const stages = STAGE_ORDER.map(st => [st, mine.filter(i => stageKey(i.stage) === st)]);
   const inProd = mine.filter(i => ['casting', 'filming', 'editing'].includes(stageKey(i.stage))), atIdea = mine.filter(i => stageKey(i.stage) === 'idea'), published = mine.filter(i => stageKey(i.stage) === 'published');
-  const openCalls = calls.filter(c => !(c.status === 'closed' || c.open === false)), closedCalls = calls.filter(c => c.status === 'closed' || c.open === false);
+  const ownCalls = calls.filter(standalone), openCalls = ownCalls.filter(c => !(c.status === 'closed' || c.open === false)), closedCalls = ownCalls.filter(c => c.status === 'closed' || c.open === false);
   // Calls you sent media to: only from the signed-in answer, matched to your own names (as My work on the dashboard).
-  const sent = typeof memberVideos === 'function' && memberVideos() ? castingProjects().filter(p => callVideos(p).videos.some(x => isMe(x.from))) : [];
+  const sentAll = typeof memberVideos === 'function' && memberVideos() ? castingProjects().filter(p => callVideos(p).videos.some(x => isMe(x.from))) : [];
+  const sentTo = c => { const p = sentAll.find(x => x.id === c.id); return p ? callVideos(p).videos.filter(x => isMe(x.from)).length : 0; }, sent = sentAll.filter(p => !calls.some(c => c.id === p.id));
   const sentList = sent.length ? `<h3>Casting calls you sent media to</h3><ul class="my-calls">${sent.map(p => `<li class="my-call"><div><strong>${escapeHTML(p.title)}</strong><span class="quiet">${escapeHTML(callVideos(p).videos.filter(x => isMe(x.from)).length === 1 ? 'You sent 1' : `You sent ${callVideos(p).videos.filter(x => isMe(x.from)).length}`)}</span></div><button type="button" class="text-button" data-action="cast-videos" data-project="${escapeHTML(p.id)}">See what was sent</button></li>`).join('')}</ul>` : '';
   const list = (head, arr, empty) => `<h3>${head}</h3>${arr.length ? `<ul class="my-list">${arr.map(item).join('')}</ul>` : `<p class="quiet">${empty}</p>`}`;
-  const callList = (head, arr, empty) => `<h3>${head}</h3>${arr.length ? `<ul class="my-calls">${arr.map(callRow).join('')}</ul>` : `<p class="quiet">${empty}</p>`}`;
+  const callList = (head, arr, empty) => `<h3>${head}</h3>${arr.length ? `<ul class="my-calls">${arr.map(c => callRow(c, sentTo(c))).join('')}</ul>` : `<p class="quiet">${empty}</p>`}`;
   const tab = (v, label, n) => `<button type="button" data-mywork-view="${v}" aria-pressed="${myWorkView === v}">${label} · ${n}</button>`;
   const views = signedIn ? `<div class="view-switch" role="group" aria-label="Show">${tab('all', 'All', mine.length)}${tab('progress', 'In progress', inProd.length + openCalls.length + sent.length)}${tab('ideas', 'Ideas', atIdea.length)}${tab('done', 'Published and closed', published.length + closedCalls.length)}</div>` : '';
   const loading = !liveIdeas ? '<p class="quiet">Loading your ideas…</p>' : '';
@@ -2076,7 +2081,7 @@ function openMyIdeas(view) {
     ${oversee.length ? `<h3>Private projects <span class="quiet">(coordinator view)</span></h3><p class="quiet">Every member’s private project, for oversight. You aren’t on these teams.</p>
       <ul class="my-list">${oversee.map(i => `<li><button type="button" class="my-idea tint-${tintFor(i)}" data-action="idea" data-id="${escapeHTML(i.id)}"><strong>${escapeHTML(i.title)}</strong><span>${escapeHTML(['Private', 'Owner: ' + ((i.team || {}).owner || {}).name, STAGES[stageKey(i.stage)]].join(' · '))}</span></button></li>`).join('')}</ul>` : ''}
     ${signedIn || isCoord() ? `<h3>My casting calls</h3>
-    ${calls.length ? `<ul class="my-calls">${calls.map(callRow).join('')}</ul>` : '<p class="quiet">You haven’t posted a casting call yet. Post one to find creators for your idea.</p>'}` : ''}
+    ${ownCalls.length ? `<ul class="my-calls">${ownCalls.map(c => callRow(c, sentTo(c))).join('')}</ul>` : calls.length ? '<p class="quiet">Your casting calls are on their ideas above.</p>' : '<p class="quiet">You haven’t posted a casting call yet. Post one to find creators for your idea.</p>'}` : ''}
     ${sentList}
     <h3>Drafts on this device</h3>
     ${drafts.length ? `<p class="quiet">Saved in this browser until you send them.</p><div class="draft-grid">${drafts.join('')}</div>` : '<p class="quiet">No unsent drafts on this device.</p>'}`

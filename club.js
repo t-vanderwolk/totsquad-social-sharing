@@ -259,7 +259,7 @@ function historyHTML() {
   const months = []; list.forEach(s => { const ym = String(s.date || s.submitted || '').slice(0, 7); const g = months.find(x => x[0] === ym); if (g) g[1].push(s); else months.push([ym, [s]]); });
   const monthName = ym => /^\d{4}-\d{2}$/.test(ym) ? fmt(ym + '-15', { month: 'long', year: 'numeric' }) : 'Date not given';
   const tab = (v, label, n) => `<button type="button" data-history-view="${v}" aria-pressed="${historyView === v}">${label} · ${n}</button>`;
-  const met = [part.monthsFinished ? `Feed posts: ${part.monthsMet} of ${plural(part.monthsFinished, 'month')}` : '', part.weeksFinished ? `stories: ${part.weeksMet} of ${plural(part.weeksFinished, 'week')}` : ''].filter(Boolean).join(' · ');
+  const met = [part.monthsFinished ? `Feed posts: ${part.monthsMet} of ${plural(part.monthsFinished, 'month')}` : '', part.weeksFinished ? `${part.monthsFinished ? 's' : 'S'}tories: ${part.weeksMet} of ${plural(part.weeksFinished, 'week')}` : ''].filter(Boolean).join(' · '); // a sentence starts with a capital
   return `<div class="history">
     <p>${all.length ? `${plural(posts.length, 'feed post')} and ${plural(stories.length, 'story', 'stories')} logged for your membership.` : 'Nothing logged yet.'}${met ? ` ${escapeHTML(met)} since you joined.` : ''}</p>
     ${historyTotal > all.length ? `<p class="quiet">Showing your newest ${all.length} of ${historyTotal}.</p>` : ''}
