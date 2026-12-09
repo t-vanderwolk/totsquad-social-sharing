@@ -1232,11 +1232,23 @@ function checkBrollLibrary() {
    The answer is cached for 3 minutes; castVideosRefresh() (or Coordinator tools > admin-cast-videos) clears it. */
 const CAST_CACHE = 'cast-videos-v2', CAST_TTL = 180, CAST_MAX_VIDEOS = 300; // v2 (Dec 9, 2026): answers carry `who`
 /* Contributor folders (Dec 9, 2026): `who` tells the page which files came from the same sender's folder, so two people
-   with the same "First L." (or the same name) never share a folder. It is a one-way fingerprint of the call folder and
-   the sender's folder, cut to 16 hex characters: the same folder in the same call always gives the same value, another
-   call gives another, and nothing about the person, their account or any Drive ID or link can be read back from it.
-   Files left loose in a call's folder have no sender folder, so their `who` is empty and nobody is credited. */
-const castWho = (callFolderId, personFolderId) => personFolderId ? sha('cast-who|' + callFolderId + '|' + personFolderId).slice(0, 16) : '';
+   with the same "First L." (or the same name) never share a folder. It is a keyed fingerprint (HMAC-SHA-256) of the
+   call folder and the sender's folder, cut to 16 hex characters: the same folder in the same call always gives the same
+   value, another call gives another, and nothing about the person, their account or any Drive ID or link can be read
+   back from it. The key is random (244 bits), made by the script itself the first time and kept only in its own script
+   properties (CAST_WHO_KEY), like the sheet IDs it records; it is never sent, logged or shown. So knowing a Drive folder
+   ID is not enough to compute or match a key. (The passcodes aren't used: people choose them, so they could be guessed
+   offline, and the creator passcode is rotated.) Files left loose in a call's folder have no sender folder, so their
+   `who` is empty and nobody is credited. */
+function castWhoKey() {
+  const props = PropertiesService.getScriptProperties(); let k = props.getProperty('CAST_WHO_KEY');
+  if (k) return k;
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try { k = props.getProperty('CAST_WHO_KEY'); if (!k) { k = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''); props.setProperty('CAST_WHO_KEY', k); } }
+  finally { lock.releaseLock(); }
+  return k;
+}
+const castWho = (key, callFolderId, personFolderId) => personFolderId ? hexOf(Utilities.computeHmacSha256Signature('cast-who|' + callFolderId + '|' + personFolderId, key)).slice(0, 16) : '';
 function castTitles() {
   const titles = OPEN_CASTING.slice();
   callRows().forEach(r => { if (!titles.some(t => sameName(clean(t), clean(r.title)))) titles.push(r.title); });
@@ -1255,7 +1267,7 @@ function shareCastFolder(id) {
   props.setProperty(memo, new Date().toISOString()); return true;
 }
 function readCastVideos() {
-  const titles = castTitles(), reviewName = String(BROLL_REVIEW), rows = callRows();
+  const titles = castTitles(), reviewName = String(BROLL_REVIEW), rows = callRows(), whoKey = castWhoKey();
   const mediaOf = t => OPEN_CASTING.some(x => sameName(clean(x), clean(t))) ? 'video' : callMedia((rows.find(r => sameName(clean(r.title), clean(t))) || {}).media);
   const tops = driveList("'" + ROOTS.collab + "' in parents and mimeType = '" + FOLDER_MIME + "' and trashed = false", 'id,name', 400)
     .filter(f => f.id !== ROOTS.broll && f.name !== reviewName && !isReviewFolder(f.name));
@@ -1270,7 +1282,7 @@ function readCastVideos() {
       if (total >= CAST_MAX_VIDEOS) return;
       driveList("'" + person.id + "' in parents and trashed = false and " + castFileQuery(media), 'id,name,mimeType,createdTime,webViewLink,thumbnailLink,videoMediaMetadata(durationMillis)', CAST_MAX_VIDEOS - total).forEach(x => {
         total++;
-        const v = { id: x.id, title: brollTitle(x.name), from: clean(person.name), who: castWho(folder.id, person.id === folder.id ? '' : person.id), sent: x.createdTime || '', url: x.webViewLink || 'https://drive.google.com/file/d/' + x.id + '/view',
+        const v = { id: x.id, title: brollTitle(x.name), from: clean(person.name), who: castWho(whoKey, folder.id, person.id === folder.id ? '' : person.id), sent: x.createdTime || '', url: x.webViewLink || 'https://drive.google.com/file/d/' + x.id + '/view',
           thumbnail: x.thumbnailLink ? x.thumbnailLink.replace(/=s\d+$/, '=s400') : '', length: brollLength(x.videoMediaMetadata && x.videoMediaMetadata.durationMillis) };
         if (/^image\//.test(String(x.mimeType))) { v.kind = 'photo'; v.length = ''; } // a video has no kind: answers keep their old shape
         videos.push(v);
