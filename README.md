@@ -360,6 +360,30 @@ permission, sign-in or approval change.
   approved, and reopening starts fresh; the dialog says finishing isn't an approval.
 - **Links:** to the rest of the path, Brand & voice and the Creators Club guidelines, all in the one dialog. The
   Starter guide's link and the Resources tile still open it; Brand & voice and Before you film now point to it.
+- **Open question for coordinators:** the original check's "Has the team reviewed the content before publication?"
+  doesn't say which posts it covers. The check applies it to Squad content and tells specialists to ask about their
+  own posts; no other approval requirement is added until coordinators confirm what applies.
+
+#### Release record (Dec 10, 2026): Before you share
+
+- **Deployed:** pages only, `3117e72..33842e8` (cache version `20261210-1`), pushed from Terminal. Apps Script stays on
+  Version 58; no data, Drive, permission, sign-in, upload or approval change.
+- **Checked in production**, read-only, with no test content:
+  - Signed out (a frame with no stored sign-in) and signed in, on the site and in the Hub: the title stays "A
+    thoughtful final check."; all nine sections and the checklist open without a sign-in; the seven original questions
+    appear word for word as key questions; six wording swaps, 12 described drawings and the three watches display.
+  - All 10 directory buttons focus their part and all 10 Back links return to the top. The five-step path opens the
+    Starter guide, Shots we want, Before you film and Before you upload with one dialog open at a time; Brand & voice
+    and the guidelines link out and back.
+  - Checklist: 12 ticks show 12 of 24 and a half bar, 24 show the full bar and the all-done note, Start over clears
+    both, and reopening starts at 0. Closing returns focus to the tile at the same scroll position.
+  - Entry points: the Resources tile, the Starter guide's Before you hit record link, Brand & voice and Before you film.
+  - Phone (390 px frame): one-column directory and swaps, nothing scrolls sideways.
+  - Unaffected: the Starter guide (12 parts, 22 drawings, 6-item challenge), the B-roll toolkit (6 categories, 8 Most
+    wanted, 24-shot checklist), the members' dashboard and My work.
+- **Checks:** 58 page and 14 Apps Script test groups, validate-content, syntax checks and pre-push, on every commit.
+- **Rollback:** `git revert --no-edit 3117e72..33842e8 && git push` brings back the seven-question dialog. Apps Script
+  needs nothing.
 
 ## B-roll toolkit (Dec 2026)
 
@@ -668,7 +692,8 @@ record or permission changed.
 ### Routine maintenance (from Dec 9, 2026)
 
 Member Workspace Organization & Simplification, the casting contributor folders, the Starter guide expansion and the
-B-roll toolkit are complete and in routine maintenance. Frontend `20261209-6` and Apps Script Version 58 are the baseline. Open items,
+B-roll toolkit and Before you share are complete and in routine maintenance. Frontend `20261210-1` and Apps Script
+Version 58 are the baseline. Open items,
 tracked separately:
 
 - **Records:** four Squad Reels questions are with coordinators. No casting call, deadline, status, title or
@@ -679,6 +704,7 @@ tracked separately:
   and a real invitation once one is sent.
 - **Watch only:** a sign-in that ends between pages or in the Hub; look into it only if it happens again in normal
   use with a personal account.
+- **Team review:** coordinators to confirm which posts need team review before publication (see Before you share).
 
 ## Contributor folders (Dec 2026)
 
