@@ -34,7 +34,7 @@ Choose the simplest reliable way. Don't add a new system, database, spreadsheet 
 
 ## Files
 - `index.html`: Creators Club home. Signed out, the landing page (see Page sections for its order) and the sign-in and pitch dialogs; signed in, the member dashboard. Ideas live only on `ideas.html`.
-- `b-roll.html`: the B-roll library: one folder per specialist, clips by category with Open in Drive and Copy link, most-wanted shots and upload rules. Signed-in creators see the approved clips live from Drive (see "B-roll library sync" below); signed-out visitors see the public preview stills in `brollClips` and can still send clips. `content.js` holds no Drive links for B-roll.
+- `b-roll.html`: the B-roll library: one folder per specialist, clips by category with Open in Drive and Copy link, and Your B-roll toolkit (Shots we want, Before you film, Before you upload). Signed-in creators see the approved clips live from Drive (see "B-roll library sync" below); signed-out visitors see the public preview stills in `brollClips` and can still send clips. `content.js` holds no Drive links for B-roll.
 - `ideas.html`: the full Idea Bank with series filters, idea details and How we work. Links between the two pages keep `?embed=1`.
 - `styles.css`: one token-based stylesheet (brand tokens, series tints, components, embed mode, responsive rules).
 - `content.js`: all ideas, projects, events, people, deadlines and resources. **Edit this file for content changes.**
@@ -333,6 +333,39 @@ unchanged apart from the script's own `CAST_WHO_KEY`), then the pages (`0482a85.
 - **Rollback:** pages first, `git revert --no-edit 0482a85..<last commit> && git push`; then, if needed, Apps Script
   Manage deployments → Version 57. Neither version exposes anything private; with Version 57 behind the new pages, files
   show one by one instead of in folders.
+
+## B-roll toolkit (Dec 2026)
+
+The B-roll library's educational resources, for every Tot Squad Baby Specialist: the same content signed in or out,
+member or not, in the Hub and on the site. The library itself is unchanged: header, clip count, Add your clips, Refresh
+from Drive, the Contribute, Explore and Learn cards, contributor folders, thumbnails, previews and playback. Page-only
+change (`btShotsHTML()`, `btFilmHTML()`, `btUploadHTML()` and `openBrollKit()` in `script.js`, `.bt-*` and
+`.broll-toolkit` in `styles.css`); no backend, data, permission, sign-in or Drive change.
+
+- **On the page:** where Wanted shots and Before you upload sat side by side under the folders, a compact section,
+  Your B-roll toolkit, with three cards: Shots we want (what to film), Before you film (how to film it) and Before you
+  upload (how to send it). Each opens in the Starter guide's dialog and styles, with a directory and Back links;
+  one resource links to the next inside the same dialog (no dialogs on top of dialogs), and closing it returns to its
+  card. The Learn card leads to the toolkit (`#broll-toolkit`).
+- **Old links still work:** the cards carry the old anchors. Arriving from another page at `b-roll.html#most-wanted`
+  (the landing page's See wanted shots) opens Shots we want; `#broll-rules` (the Starter guide's Before you upload
+  link) opens Before you upload.
+- **Shots we want:** six categories (Set the scene, Baby gear in action, It's all in the details, Show your
+  personality, Behind the scenes, Behind the screen), then the Welcome Hours shot checklist and the Virtual Specialist
+  shot list. The eight Wanted shots in `content.brollWanted` are each marked "Most wanted" where they fit
+  (`BT_WANTED`); `brollWanted` itself is unchanged and still feeds the landing page. Show your personality has twelve
+  drawn reactions: six reuse the Starter guide's faces (`SG_FACES`), six are new in the same style.
+- **The checklist:** 24 optional ticks in four groups with a count, Start over and Copy shot list (plain text by group).
+  The virtual list is separate, with its own Copy button, and never counts toward the 24. Nothing is saved, sent or
+  tracked; reopening starts at 0.
+- **Before you film:** the five-shot rule (one stroller fold drawn five ways), six camera movements with arrows, leave
+  room for editing (with a before / action / after strip), recommended settings, the sixteen golden rules, links to six
+  Starter guide lessons (they open the guide at that lesson) and the closing message. 5 to 10 seconds is a filming
+  target inside the library's 3 to 15 seconds, not a new rule; the settings are suggestions, and Add your clips
+  accepts the same files as before.
+- **Before you upload:** the library's five rules, word for word, then Add your clips and links to the other two.
+- **Pictures** are line drawings written into the page (inline SVG), each with a text description: no photos,
+  footage, Drive links or outside images.
 
 ## Starter guide (Dec 2026)
 
