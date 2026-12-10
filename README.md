@@ -367,6 +367,28 @@ change (`btShotsHTML()`, `btFilmHTML()`, `btUploadHTML()` and `openBrollKit()` i
 - **Pictures** are line drawings written into the page (inline SVG), each with a text description: no photos,
   footage, Drive links or outside images.
 
+#### Release record (Dec 9, 2026): B-roll toolkit
+
+- **Deployed:** pages only, `d881592..156ffe8` (cache version `20261209-6`), pushed from Terminal. Apps Script stays on
+  Version 58; no data, Drive, permission, sign-in, upload or folder change.
+- **Checked in production**, read-only, with existing records and no test submissions:
+  - Signed out on the site: the toolkit sits under the contributor folders (165 px tall on desktop) and the Learn card
+    scrolls to it; the three cards open their resources with no sign-in; six categories, the eight Most wanted shots,
+    12 reactions, 14 and 11 described drawings, the five-shot rule, six movements and the before / action / after strip.
+  - The checklist counts ticks (4 of 24), Start over clears them, Copy shot list and Copy virtual shot list both copy
+    (real clicks), and the virtual list has no boxes. All six Starter guide links open the guide at their lesson.
+  - Resources switch inside one dialog; closing returns focus to the card with the page where it was.
+  - Arriving from the landing page at `#most-wanted` opens Shots we want and at `#broll-rules` opens Before you upload;
+    the landing page's Wanted shots and the Starter guide's link are unchanged.
+  - Phone (390 px frame): one column of cards, nothing scrolls sideways, tables fit, focus returns to each card.
+  - Signed in, in the Hub: the same toolkit and resources under the 9 folders and 52 clips; a folder opens with its
+    previews, and Watch plays a clip. Photo Bucket navigation is unchanged.
+- **Not exercised in production:** Refresh from Drive (it shows only in a coordinator session, which wasn't open); its
+  code is unchanged.
+- **Checks:** 57 page and 14 Apps Script test groups, validate-content, syntax checks and pre-push, on every commit.
+- **Rollback:** `git revert --no-edit d881592..156ffe8 && git push` brings back the Wanted shots and Before you upload
+  boxes. Apps Script needs nothing.
+
 ## Starter guide (Dec 2026)
 
 Resources → Starter guide is one guide for every Tot Squad Baby Specialist: the same content signed in or out, member
@@ -618,8 +640,8 @@ record or permission changed.
 
 ### Routine maintenance (from Dec 9, 2026)
 
-Member Workspace Organization & Simplification, the casting contributor folders and the Starter guide expansion are
-complete and in routine maintenance. Frontend `20261209-5` and Apps Script Version 58 are the baseline. Open items,
+Member Workspace Organization & Simplification, the casting contributor folders, the Starter guide expansion and the
+B-roll toolkit are complete and in routine maintenance. Frontend `20261209-6` and Apps Script Version 58 are the baseline. Open items,
 tracked separately:
 
 - **Records:** four Squad Reels questions are with coordinators. No casting call, deadline, status, title or
