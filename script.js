@@ -177,7 +177,9 @@ const MEDIA = {
 const mediaKey = p => { const m = p && (p.media || (p.call && p.call.media) || (p.openCall && p.openCall.media)); return MEDIA[m] ? m : 'video'; };
 const mediaOf = p => MEDIA[mediaKey(p)];
 const castCta = p => (p.openCall && (p.openCall.questions || []).length ? mediaOf(p).ask : mediaOf(p).cta); // video calls with questions keep "Film & answer"
+// exampleReelUrl: a posted call's example link, from content.callExamples by call id (Dec 10, 2026).
 const callProject = c => ({ id: c.id, title: c.title, lead: c.lead, description: c.description, instructions: c.instructions, status: 'casting', submissionDeadline: c.deadline, posted: true, call: c, media: mediaKey(c),
+  exampleReelUrl: publicUrl(((content.callExamples || {})[c.id]) || ''),
   openCall: { filmTitle: MEDIA[mediaKey(c)].title, steps: (c.steps || []).length ? c.steps : [c.instructions].filter(Boolean), questions: c.questions || [] } });
 const callProjects = () => liveCalls.filter(c => c.open !== false).map(callProject);
 const castingProjects = () => [...openProjects(), ...callProjects()];

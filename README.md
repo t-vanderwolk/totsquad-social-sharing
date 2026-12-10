@@ -125,6 +125,7 @@ For the cover, save a 4:5 image (e.g. 448×560 JPG) in `images/` and set `thumbn
 - **Idea Bank (creators only):** ideas live in the "Creators Club ideas" sheet and load only after sign-in. Signed-in creators edit the ideas credited to them; coordinators edit every idea; every pitch is added there right away marked "Just pitched". Keep `ideas` in `content.js` empty: that file is public (the validator checks).
 - **What’s new (creators only):** the landing page’s What’s new list shows the latest pitches, idea edits, finished videos and B-roll and pitch-box ideas. Applications aren’t listed: only coordinators see applicants. It reads the "Creators Club activity" sheet in the Creators Club folder; delete a row there to remove it from the feed.
 - **Open casting call (Send your video):** a project with `openCall` in `content.js` gets a guided, no-password Find the toy → Film it → Send it flow on its casting card. The script only accepts videos for titles listed in `OPEN_CASTING` (apps-script/upload.gs; posted calls can ask for photos too, see below), saves them to that project's folder under the sender's name, and never returns a Drive link. To open or close a call, update both.
+- **Example for a posted call (Dec 10, 2026):** calls posted on the site come from the Casting calls sheet, which has no example column. To give one a Watch an example link, add its call id and a public link to `callExamples` in `content.js` (first: Meet the Squad: Graduation Edition). Removing the line takes the link down; no Apps Script change.
 - **Casting calls creators post:** any creator signed in with their own password (or a coordinator) can post a casting call from Casting now, My ideas or an idea in the Idea Bank. Calls live on the “Casting calls” tab of the Creators Club program sheet (`call-save`, `call-status`, `?action=casting` in apps-script/upload.gs). *Creators Club only* calls are live right away for signed-in creators and take uploads only with a sign-in. *Public* calls are live for the Club right away and appear on the public page (no-password uploads) only after a coordinator approves them in Coordinator tools → Casting calls; a creator’s edit to the wording sends an approved call back for approval. Posting from your own idea moves it from Idea to Casting. Signed-out visitors get approved public calls only, with the poster’s first name; reading never creates a sheet or tab.
 - **My ideas:** replaces My drafts. Ideas credited to you or led by you, grouped by stage, your casting calls with their status and response counts, and pitches saved on this device. A summary card sits on the dashboard.
 - **Pitch an idea to the Squad:** the landing page's "Have an idea for a Squad Reel?" dialog (signed-out visitors, no password) adds a row to the "Squad pitches for review" sheet in the Creators Club folder for Sarah and Taylor to review. These don't appear in the Idea Bank until someone adds them (Status: Added to Idea Bank).
@@ -692,8 +693,8 @@ record or permission changed.
 ### Routine maintenance (from Dec 9, 2026)
 
 Member Workspace Organization & Simplification, the casting contributor folders, the Starter guide expansion and the
-B-roll toolkit and Before you share are complete and in routine maintenance. Frontend `20261210-1` and Apps Script
-Version 58 are the baseline. Open items,
+B-roll toolkit and Before you share are complete and in routine maintenance. Frontend `20261210-2` (an example link
+on one casting call) and Apps Script Version 58 are the baseline. Open items,
 tracked separately:
 
 - **Records:** four Squad Reels questions are with coordinators. No casting call, deadline, status, title or

@@ -2737,3 +2737,16 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   assert.ok(part.length > 1000); assert.doesNotMatch(part, /storageSet|localStorage|sessionStorage|fetch\(|uploadRequest|clubRequest|data-action="(club-|upload)/);
   console.log('PASS: Before you share: seven questions kept, nine sections and a 24-item self-review, drawings described, same for everyone, nothing saved');
 }
+
+// A posted casting call's example link (Dec 10, 2026): content.callExamples by call id shows "Watch an example" on its card.
+{
+  const C = boot({ callExamples: { 'fx-call': 'https://www.instagram.com/reel/FIXTURE/' } }, false, new Map());
+  C.run("liveCalls = [{ id: 'fx-call', title: 'Fixture call', audience: 'public', open: true, status: 'open', description: 'A made-up call.', steps: ['Film it'], questions: [], deadline: '' }, { id: 'fx-other', title: 'Other call', audience: 'public', open: true, status: 'open', steps: [], questions: [] }]");
+  assert.equal(C.run("callProject(liveCalls[0]).exampleReelUrl"), 'https://www.instagram.com/reel/FIXTURE/');
+  assert.equal(C.run("callProject(liveCalls[1]).exampleReelUrl"), ''); // only the call it names
+  const D = boot({ callExamples: { 'fx-call': 'javascript:alert(1)' } }, false, new Map());
+  D.run("liveCalls = [{ id: 'fx-call', title: 'Fixture call', open: true, steps: [], questions: [] }]"); assert.equal(D.run("callProject(liveCalls[0]).exampleReelUrl"), ''); // web links only
+  const real = boot(undefined, false, new Map()).run("JSON.stringify(content.callExamples)");
+  for (const u of Object.values(JSON.parse(real))) assert.match(u, /^https:\/\/www\.instagram\.com\/reel\//);
+  console.log('PASS: posted casting calls: example link by call id, web links only');
+}

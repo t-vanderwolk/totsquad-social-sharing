@@ -874,6 +874,12 @@ window.HUB_CONTENT = {
     { title: 'A specialist waving hello', category: 'squad' }
   ],
 
+  // Example Reels for casting calls posted on the site (the Casting calls sheet has no example column): call id → a public link.
+  // The card and the send flow show it as "Watch an example". Remove a line to take its link down.
+  callExamples: {
+    'call-mxanhvqauyl9': 'https://www.instagram.com/reel/DWJfbHcE6iN/?jplx=emc2a3FyZTliNHRn' // Meet the Squad: Graduation Edition (Taylor, Dec 10, 2026)
+  },
+
   // Only links that aren't already in Disco's sidebar.
   // Extra Toolkit tiles (the built-in ones are Brand & voice, Starter guide, Before you share, Upload clips, B-roll library, My drafts).
   // Pages in this site only, so everything stays in the app. desc: one short line. icon: board, calendar, film, palette, spark, check, upload, draft.
