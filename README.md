@@ -334,6 +334,33 @@ unchanged apart from the script's own `CAST_WHO_KEY`), then the pages (`0482a85.
   Manage deployments → Version 57. Neither version exposes anything private; with Version 57 behind the new pages, files
   show one by one instead of in folders.
 
+## Before you share (Dec 2026)
+
+Resources → Before you share opens "A thoughtful final check.", the last step of the learning path: Starter guide,
+Shots we want, Before you film, Before you upload, Before you share. The same for every Baby Specialist, signed in or
+out, in the Hub and on the site. Page-only change (`shareCheckHTML()` and `openShareCheck()` in `script.js`, `.bs-*`
+in `styles.css`); the old seven-question dialog (`info.checklist`) is replaced, not kept beside it. No backend, data,
+permission, sign-in or approval change.
+
+- **The seven original questions** are kept word for word as the key question of the section they belong to
+  (`BS_ORIGINAL`): content and purpose; privacy, permission and consent (three); captions and accessibility; calls to
+  action and partnerships; second opinions (team review).
+- **Nine sections** in the Starter guide's dialog and styles (directory, numbered sections, Back links, Creator tips):
+  content and purpose, accuracy and baby gear safety, privacy, brand and voice, visuals and audio, captions and
+  accessibility, captions and partnerships, the three-watch rule and asking for a second opinion. Instead-of / try
+  wording pairs say it in words as well as with ✗ and ✓.
+- **Drawings** (inline SVG, each described): the background check with six numbered spots, four readable-text pairs
+  (size, contrast, placement clear of buttons and captions, amount of text; the interface areas are illustrative, not
+  exact safe zones) and the three watches. No photos, footage or outside images.
+- **Review guidance:** Squad content goes through the team's existing review; for their own posts, specialists are
+  told to ask a coordinator if they're unsure whether a review applies. Nothing new is required. Members' spaces
+  (Creator Circle, Squad group chat) are named, not linked.
+- **The checklist:** 24 items in six groups of four, a count, a progress bar, Start over, Copy checklist and a friendly
+  note when all are ticked. Items that don't apply can be ticked as reviewed. Nothing is saved, sent, tracked or
+  approved, and reopening starts fresh; the dialog says finishing isn't an approval.
+- **Links:** to the rest of the path, Brand & voice and the Creators Club guidelines, all in the one dialog. The
+  Starter guide's link and the Resources tile still open it; Brand & voice and Before you film now point to it.
+
 ## B-roll toolkit (Dec 2026)
 
 The B-roll library's educational resources, for every Tot Squad Baby Specialist: the same content signed in or out,
