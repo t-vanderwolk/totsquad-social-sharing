@@ -3317,7 +3317,7 @@ const sgFaceType = (brows, eyes, mouth) => `<circle cx="50" cy="52" r="38" fill=
 const DOT = (x, y) => `<circle cx="${x}" cy="${y}" r="3" fill="currentColor" stroke="none"/>`;
 const sgRoom = (win, phone, dark) => `<rect x="6" y="6" width="108" height="88" rx="6" fill="#fff"/>${win}<circle cx="60" cy="56" r="11" fill="${dark ? 'var(--plum-ink)' : 'var(--peach)'}"/>${phone}`;
 function starterGuideHTML() {
-  const dir = `<nav class="sg-dir" aria-label="In this guide"><p class="sg-dir-head">In this guide</p><ol>${SG_PARTS.map(([id, t], i) => `<li><button type="button" class="sg-go" data-sg-go="${id}">${i === 0 ? '' : i === SG_PARTS.length - 1 ? '' : `<span class="sg-n">${i}</span>`}${escapeHTML(t)}</button></li>`).join('')}</ol></nav>`;
+  const dir = `<nav class="sg-dir" aria-label="In this guide"><p class="sg-dir-head">In this guide</p><ol>${SG_PARTS.map(([id, t], i) => `<li><button type="button" class="sg-go" data-sg-go="${id}">${i === 0 || i === SG_PARTS.length - 1 ? '<span class="sg-n sg-n-open" aria-hidden="true"></span>' : `<span class="sg-n">${i}</span>`}${escapeHTML(t)}</button></li>`).join('')}</ol></nav>`;
   const back = '<p class="sg-back"><button type="button" class="text-button" data-sg-go="sg-top">Back to the lessons</button></p>';
   const lesson = (n, id, t, inner) => `<section class="sg-lesson" id="${id}" aria-labelledby="${id}-t"><h3 id="${id}-t" tabindex="-1"><span class="sg-n">${n}</span>${t}</h3>${inner}${back}</section>`;
   const challenge = [['The introduction', 'Record yourself introducing yourself as if you were meeting a new client.'],

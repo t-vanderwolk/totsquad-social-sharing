@@ -2579,6 +2579,11 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   // Ten lessons, the checklist and the closing note, each reachable from the directory.
   const ids = ['sg-plan', ...Array.from({ length: 10 }, (_, i) => 'sg-l' + (i + 1)), 'sg-record'];
   for (const id of ids) { assert.ok(h.includes(`id="${id}"`), id); assert.ok(h.includes(`data-sg-go="${id}"`), 'directory: ' + id); }
+  // The directory is one ordered list in guide order: Plan your idea and the checklist unnumbered, lessons 1-10 numbered.
+  const dirHTML = h.match(/<nav class="sg-dir"[\s\S]*?<\/nav>/)[0];
+  assert.deepEqual([...dirHTML.matchAll(/data-sg-go="([^"]+)"/g)].map(m => m[1]), ids);
+  assert.deepEqual([...dirHTML.matchAll(/<span class="sg-n">(\d+)<\/span>/g)].map(m => +m[1]), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.equal((dirHTML.match(/<span class="sg-n sg-n-open" aria-hidden="true"><\/span>/g) || []).length, 2);
   assert.match(h, /<h2 class="sg-part">Content Creation 101: getting comfortable on camera<\/h2>/);
   assert.deepEqual([...h.matchAll(/<h3 id="sg-l\d+-t" tabindex="-1"><span class="sg-n">(\d+)<\/span>([^<]+)<\/h3>/g)].map(m => +m[1]), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   assert.match(h, /<strong>You already know how to create educational content because you do it every time you conduct a Baby Concierge appointment\.<\/strong>/);
