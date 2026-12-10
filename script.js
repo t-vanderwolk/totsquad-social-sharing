@@ -715,9 +715,9 @@ function renderBroll() {
     $('#broll-grid').innerHTML = shown.length ? shown.map(x => clipCard(x, !!open)).join('')
       : emptyState(clips.length ? 'No clips in this category yet.' : 'No approved clips here yet.', live ? `Approved clips in ${open.name}’s Drive folder show up here within a few minutes.` : `Creators Club members can open ${open.name}’s clips after signing in.`, member ? externalLink(folder,'Open folder in Drive') : uploadButton('Add your clips','broll'), ICON.play);
   }
-  if (has('#broll-wanted')) $('#broll-wanted').innerHTML = (content.brollWanted || []).map(w => `<li><span class="wanted-mark" aria-hidden="true"></span><div><strong>${escapeHTML(w.title)}</strong><span>${escapeHTML(brollLabel(w.category))}</span></div></li>`).join('');
-  // Opened from the landing page's "See wanted shots": go to the list once the clips above it have drawn.
-  if (!renderBroll.jumped && location.hash === '#most-wanted' && has('#most-wanted')) { renderBroll.jumped = true; setTimeout(() => document.getElementById('most-wanted').scrollIntoView({ block: 'start' }), 0); }
+  // The toolkit cards (Dec 2026): their icons, and a link from another page to #most-wanted or #broll-rules opens that resource.
+  if (has('#broll-toolkit') && document.querySelectorAll) document.querySelectorAll('#broll-toolkit [data-tool-icon]').forEach(el => { if (!el.firstChild) el.innerHTML = TOOL_LINE[el.dataset.toolIcon] || ''; });
+  if (!renderBroll.jumped && /^#(most-wanted|broll-rules)$/.test(location.hash) && has('#broll-toolkit')) { renderBroll.jumped = true; setTimeout(brollKitFromHash, 0); }
 }
 if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('error', e => {
   const img = e.target; if (!img || img.tagName !== 'IMG' || !img.closest) return;
@@ -3233,7 +3233,8 @@ function openPanel(action,data={}) {
   if (action === 'apply') return openApply();
   if (action === 'cast') return openCast(data.project);
   if (action === 'cast-videos') return openCastVideos(data.project, data.who);
-  if (action === 'guide') return openStarterGuide(); // Dec 2026: the full Starter guide, for everyone
+  if (action === 'guide') return openStarterGuide(data.part); // Dec 2026: the full Starter guide, for everyone (data-part: open at a lesson)
+  if (Object.prototype.hasOwnProperty.call(BT_PANELS, action)) return openBrollKit(action); // the B-roll toolkit's three resources
   if (action === 'idea') return openIdea(data.id);
   if (action === 'idea-edit') return openIdeaEdit(data.id);
   if (action === 'idea-new') return openIdeaEdit('');
@@ -3316,6 +3317,14 @@ function sgFaceSide() { return '<circle cx="120" cy="40" r="15" fill="var(--peac
 const sgFaceType = (brows, eyes, mouth) => `<circle cx="50" cy="52" r="38" fill="var(--peach)"/>${brows}${eyes}${mouth}`;
 const DOT = (x, y) => `<circle cx="${x}" cy="${y}" r="3" fill="currentColor" stroke="none"/>`;
 const sgRoom = (win, phone, dark) => `<rect x="6" y="6" width="108" height="88" rx="6" fill="#fff"/>${win}<circle cx="60" cy="56" r="11" fill="${dark ? 'var(--plum-ink)' : 'var(--peach)'}"/>${phone}`;
+// The six faces of Expressions and reactions: brows, eyes, mouth, caption, description. The B-roll toolkit reuses them.
+const SG_FACES = [
+  ['<path d="M30 36h14M56 36h14"/>', DOT(37, 46) + DOT(63, 46), '<path d="M40 70h20"/>', 'Neutral: explaining', 'A calm face with level brows and a straight mouth.'],
+  ['<path d="M30 38h14M56 32l14-5"/>', DOT(37, 46) + DOT(63, 46), '<path d="M40 71q10-5 20 1"/>', 'Skeptical: questioning a trend', 'A face with one eyebrow raised and a doubtful mouth.'],
+  ['<path d="M30 30q7-7 14 0M56 30q7-7 14 0"/>', '<circle cx="37" cy="46" r="4.5"/><circle cx="63" cy="46" r="4.5"/>', '<circle cx="50" cy="71" r="6"/>', 'Surprised: revealing a product', 'A face with raised brows, wide eyes and an open mouth.'],
+  ['<path d="M30 37h14M56 37h14"/>', '<circle cx="37" cy="47" r="5"/><circle cx="63" cy="47" r="5"/>' + DOT(40.5, 47) + DOT(66.5, 47), '<path d="M40 72q12 2 20-6"/>', 'Side-eye: relatable humor', 'A face with eyes glancing sideways and a half smile.'],
+  ['<path d="M30 32q7-5 14 0M56 32q7-5 14 0"/>', '<path d="M32 48q5-6 10 0M58 48q5-6 10 0"/>', '<path d="M36 63q14 16 28 0z" fill="#fff"/>', 'Excited: sharing a discovery', 'A face with happy eyes and a big open smile.'],
+  ['<path d="M30 38h14M56 38h14"/>', '<path d="M32 45h10M58 45h10"/>' + DOT(37, 48) + DOT(63, 48), '<path d="M38 71h24" stroke-width="3.5"/>', 'Deadpan: the punchline', 'A flat face with half-closed eyes and a straight mouth.']];
 function starterGuideHTML() {
   const dir = `<nav class="sg-dir" aria-label="In this guide"><p class="sg-dir-head">In this guide</p><ol>${SG_PARTS.map(([id, t], i) => `<li><button type="button" class="sg-go" data-sg-go="${id}">${i === 0 || i === SG_PARTS.length - 1 ? '<span class="sg-n sg-n-open" aria-hidden="true"></span>' : `<span class="sg-n">${i}</span>`}${escapeHTML(t)}</button></li>`).join('')}</ol></nav>`;
   const back = '<p class="sg-back"><button type="button" class="text-button" data-sg-go="sg-top">Back to the lessons</button></p>';
@@ -3359,13 +3368,7 @@ function starterGuideHTML() {
 
     ${lesson(3, 'sg-l3', 'Facial expressions and reactions', `
       <p>The camera makes subtle expressions harder to see. Be slightly more expressive than in everyday conversation, especially for comedy.</p>
-      <div class="sg-figs sg-faces">${[
-        ['<path d="M30 36h14M56 36h14"/>', DOT(37, 46) + DOT(63, 46), '<path d="M40 70h20"/>', 'Neutral: explaining', 'A calm face with level brows and a straight mouth.'],
-        ['<path d="M30 38h14M56 32l14-5"/>', DOT(37, 46) + DOT(63, 46), '<path d="M40 71q10-5 20 1"/>', 'Skeptical: questioning a trend', 'A face with one eyebrow raised and a doubtful mouth.'],
-        ['<path d="M30 30q7-7 14 0M56 30q7-7 14 0"/>', '<circle cx="37" cy="46" r="4.5"/><circle cx="63" cy="46" r="4.5"/>', '<circle cx="50" cy="71" r="6"/>', 'Surprised: revealing a product', 'A face with raised brows, wide eyes and an open mouth.'],
-        ['<path d="M30 37h14M56 37h14"/>', '<circle cx="37" cy="47" r="5"/><circle cx="63" cy="47" r="5"/>' + DOT(40.5, 47) + DOT(66.5, 47), '<path d="M40 72q12 2 20-6"/>', 'Side-eye: relatable humor', 'A face with eyes glancing sideways and a half smile.'],
-        ['<path d="M30 32q7-5 14 0M56 32q7-5 14 0"/>', '<path d="M32 48q5-6 10 0M58 48q5-6 10 0"/>', '<path d="M36 63q14 16 28 0z" fill="#fff"/>', 'Excited: sharing a discovery', 'A face with happy eyes and a big open smile.'],
-        ['<path d="M30 38h14M56 38h14"/>', '<path d="M32 45h10M58 45h10"/>' + DOT(37, 48) + DOT(63, 48), '<path d="M38 71h24" stroke-width="3.5"/>', 'Deadpan: the punchline', 'A flat face with half-closed eyes and a straight mouth.']]
+      <div class="sg-figs sg-faces">${SG_FACES
         .map(([b, e, m, l, a]) => sgFig('0 0 100 100', sgFaceType(b, e, m), l, a)).join('')}</div>
       <p>Practice these on purpose:</p>
       <ul class="sg-list sg-cols"><li>The slow double take</li><li>Raising one eyebrow</li><li>Looking at a product, then slowly at the camera</li><li>The knowing smile</li><li>The dramatic sigh</li><li>The silent stare</li><li>The excited realization</li></ul>
@@ -3444,9 +3447,11 @@ function starterGuideHTML() {
       <p>You’re not learning how to be an expert. You’re learning how to translate your expertise onto a screen.</p></div>
   </div>`;
 }
-function openStarterGuide() {
+function openStarterGuide(part) {
   title.textContent = 'Starter guide';
   body.innerHTML = starterGuideHTML(); showModal();
+  const t = SG_PARTS.some(([id]) => id === part) && document.getElementById && document.getElementById(part); // from the B-roll toolkit: straight to a lesson
+  if (t) { t.scrollIntoView({ block: 'start' }); const h = t.querySelector('h3'); if (h && h.focus) h.focus({ preventScroll: true }); }
 }
 // In the guide: the directory jumps to a part (and back), and the challenge counts its own ticks. Nothing is stored.
 if (typeof document !== 'undefined' && document.addEventListener) {
@@ -3458,6 +3463,194 @@ if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener('change', e => { if (e.target && e.target.matches && e.target.matches('[data-sg-check]')) sgCount(); });
 }
 function sgCount() { const n = document.querySelectorAll('[data-sg-check]:checked').length, el = document.querySelector('[data-sg-count]'); if (el) el.textContent = String(n); }
+
+/* ---------- B-roll toolkit (Dec 2026) ----------
+   Three resources behind the B-roll library's toolkit cards, in the Starter guide's dialog and styles: Shots we want
+   (what to film), Before you film (how to film it) and Before you upload (how to send it). The same for everyone,
+   signed in or not. Drawings only: no photos, footage or outside images. The shot checklist counts its own ticks and
+   copies itself as text; nothing is saved, sent or tracked. Wanted shots (content.brollWanted) stays the list the
+   landing page uses; each of its shots is marked "Most wanted" here. */
+const BT_SHOTS = [
+  ['bt-c1', 'Set the scene', 'Establishing shots introduce viewers to your environment and help tell your story.', [
+    ['Store entrance', 'Walk toward Target or capture the storefront where filming is permitted.'],
+    ['Shopping cart POV', 'Capture yourself entering the baby department from the perspective of your shopping cart.'],
+    ['Baby Boutique tour', 'Slowly pan across the displays.'],
+    ['Baby aisle walkthrough', 'Capture a wide, steady shot while walking slowly down the baby aisle.'],
+    ['Getting ready', 'Film yourself putting on your name badge or adjusting your lanyard.']]],
+  ['bt-c2', 'Baby gear in action', 'These clips are especially valuable for educational content, product comparisons, voiceovers and trending Reels.', [
+    ['Stroller folds', 'Capture the entire motion from open to closed and closed to open.'],
+    ['One-handed stroller fold', 'Capture a close-up of the folding mechanism and a separate shot showing the entire fold.'],
+    ['Car seat rotation', 'Show the rotating feature from different angles.'],
+    ['Infant car seat base', 'Capture an infant car seat clicking into its compatible base.'],
+    ['Travel systems', 'Capture an infant car seat attaching to a compatible stroller.'],
+    ['High chair adjustments', 'Demonstrate footrest, tray and seat adjustments.'],
+    ['Stroller test drive', 'Film a stroller moving from the front, side and behind.'],
+    ['Moving features', 'Extend canopies, recline seats and adjust handlebars.'],
+    ['Babywearing', 'Capture yourself putting on a baby carrier in front of a mirror.']]],
+  ['bt-c3', 'It’s all in the details', 'Close-up footage is especially useful for transitions, educational voiceovers and satisfying ASMR-style content.', []],
+  ['bt-c4', 'Show your personality', 'These clips are incredibly versatile for trending audios, relatable humor and text-overlay Reels.', []],
+  ['bt-c5', 'Behind the scenes', 'These clips make the Baby Concierge service feel more personal and show what Baby Specialists actually do.', []],
+  ['bt-c6', 'Behind the screen', 'Not all Specialists have access to a Baby Boutique. Virtual Specialists can create just as much valuable educational, lifestyle and personality-driven footage as in-store Specialists.', [
+    ['Desk setup', 'Capture your workspace and preparing for the day.'],
+    ['Typing and research', 'Film yourself researching baby gear or reviewing product information.'],
+    ['Registry planning', 'Use a fictional registry, notebook or demonstration checklist.'],
+    ['Mock virtual appointment', 'Film yourself waving hello, explaining something, gesturing toward the screen or demonstrating a product.'],
+    ['Appointment preparation', 'Put on headphones, open your laptop, take notes or prepare your workspace.'],
+    ['Wrapping up', 'Close your notebook, shut your laptop or wave goodbye.']]]];
+const BT_ALSO = [['Nursery and sleep', 'Capture a wide, steady shot of a bassinet or crib.'], ['Feeding', 'Capture bottles, pumps and feeding products on the shelf.']];
+const BT_DETAILS = ['Harness buckles clicking', 'Wheels rolling', 'Suspension moving', 'Fabrics and textures', 'Buttons being pressed', 'Brakes engaging and releasing', 'Product displays', 'Zippers opening and closing', 'Storage pockets and baskets', 'Stroller frames locking into place'];
+const BT_BTS = [['Straightening stroller displays', 'Welcome Hours content'], ['Organizing merchandise', 'Before-and-after transformations'], ['Reading product manuals', 'Educational content'], ['Comparing two products', 'Product recommendations'], ['Taking notes', 'Registry planning'], ['Checking a staged appointment calendar', 'Specialist humor'], ['Scanning Baby Concierge signage', 'Service promotion'], ['Scanning an item with the Target app', 'Registry moments'], ['Walking through the baby department', 'Day-in-the-life Reels'], ['Carrying your coffee', 'Relatable lifestyle content'], ['Waving goodbye', 'Closing shots and collaborations'], ['Setting up your phone to film', 'Creator behind-the-scenes'], ['Laughing at a filming mistake', 'Bloopers']];
+// The eight Wanted shots (content.brollWanted), and where each one lives in the categories above.
+const BT_WANTED = { 'Slow walk down the baby aisle, wide': 'Baby aisle walkthrough', 'One-hand stroller fold, close-up': 'One-handed stroller fold', 'Car seat clicking into its base': 'Infant car seat base', 'Scanning an item with the Target app': 'Scanning an item with the Target app', 'Bassinet or crib, wide and still': 'Nursery and sleep', 'Bottles and pumps on the shelf': 'Feeding', 'Putting on a carrier in a mirror': 'Babywearing', 'A specialist waving hello': 'The friendly hello' };
+const BT_WANTED_SHOTS = Object.values(BT_WANTED);
+const BT_CHECKLIST = [['Getting started', ['Walking into Target', 'Putting on your name badge', 'Entering the Baby Boutique', 'Wide shot of the baby department']],
+  ['Baby gear', ['Folding and unfolding a stroller', 'Pushing a stroller', 'Rotating a car seat', 'Attaching an infant car seat to a stroller', 'Adjusting a high chair', 'Clicking a harness buckle', 'Extending a stroller canopy', 'Close-up of a favorite product feature']],
+  ['Personality', ['Smiling or waving at the camera', 'Side-eye or skeptical reaction', 'Excited reaction', 'Pointing in different directions', 'Sipping coffee', 'Laughing or celebrating']],
+  ['Behind the scenes', ['Organizing displays', 'Comparing two products', 'Reviewing a product manual', 'Baby Concierge signage', 'Preparing for an appointment', 'Walking away or waving goodbye']]];
+const BT_VIRTUAL = ['Preparing your desk', 'Typing and researching products', 'Working on a fictional registry', 'Waving hello during a mock virtual appointment', 'Putting on headphones or preparing notes', 'Closing your laptop and wrapping up'];
+const btCopyText = which => which === 'virtual'
+  ? ['Virtual Specialist shot list', '', ...BT_VIRTUAL.map(s => '[ ] ' + s)].join('\n')
+  : ['Welcome Hours shot checklist (24 shots)', ...BT_CHECKLIST.flatMap(([g, items]) => ['', g, ...items.map(s => '[ ] ' + s)])].join('\n');
+// Twelve reactions: six faces from the Starter guide's Expressions lesson (SG_FACES), six new ones in the same style.
+const BT_FACE = (b, e, m, extra = '') => sgFaceType(b, e, m) + extra;
+const BT_REACTIONS = [
+  ['The side-eye', 'When something is questionable.', () => BT_FACE(...SG_FACES[3].slice(0, 3)), 'A face with eyes glancing sideways and a half smile.'],
+  ['The gasp', 'For exciting product reveals.', () => BT_FACE(...SG_FACES[2].slice(0, 3)), 'A face with raised brows, wide eyes and an open mouth.'],
+  ['The deadpan stare', 'Perfect for relatable humor.', () => BT_FACE(...SG_FACES[5].slice(0, 3)), 'A flat face with half-closed eyes and a straight mouth.'],
+  ['The point', 'Point up, down, left and right in separate clips. Leave room for text overlays.', () => BT_FACE('<path d="M30 36h14M56 36h14"/>', DOT(37, 46) + DOT(63, 46), '<path d="M40 68q10 8 20 0"/>', '<path d="M84 18L96 6M88 5h8v8"/>'), 'A smiling face with an arrow pointing up and away.'],
+  ['The thinking face', 'For questions and product comparisons.', () => BT_FACE(...SG_FACES[1].slice(0, 3)), 'A face with one eyebrow raised and a doubtful mouth.'],
+  ['The celebration', 'For booked appointments, exciting discoveries and good news.', () => BT_FACE(...SG_FACES[4].slice(0, 3)), 'A face with happy eyes and a big open smile.'],
+  ['The facepalm', 'For relatable frustrations and comedic moments.', () => BT_FACE('', '', '<path d="M42 76q8-5 16 0"/>', '<rect x="22" y="26" width="56" height="28" rx="14" fill="var(--lavender)"/><path d="M36 27v-7M46 26v-9M56 26v-9M66 27v-7"/>'), 'A face with a hand covering the eyes and a small frown.'],
+  ['The coffee sip', 'A versatile reaction or lifestyle clip.', () => BT_FACE('<path d="M30 36h14M56 36h14"/>', '<path d="M32 46q5 4 10 0M58 46q5 4 10 0"/>', '', '<path d="M38 62h24v18a6 6 0 0 1-6 6H44a6 6 0 0 1-6-6z" fill="#fff"/><path d="M62 66h4a5 5 0 0 1 0 10h-4"/>'), 'A face with closed, content eyes behind a coffee cup.'],
+  ['The shrug', 'For questions, uncertainty and humorous situations.', () => BT_FACE('<path d="M30 32q7-5 14 0M56 32q7-5 14 0"/>', DOT(37, 46) + DOT(63, 46), '<path d="M41 72q9-6 18 0"/>'), 'A face with raised brows and an unsure mouth.'],
+  ['The friendly hello', 'Smile or wave directly at the camera.', () => BT_FACE('<path d="M30 34q7-4 14 0M56 34q7-4 14 0"/>', DOT(37, 46) + DOT(63, 46), '<path d="M38 66q12 12 24 0"/>', '<path d="M86 34q5 6 0 12M92 29q7 11 0 22"/>'), 'A smiling face with wave lines beside it.'],
+  ['The laugh', 'Capture a natural laugh or playful reaction.', () => BT_FACE('<path d="M30 34q7-4 14 0M56 34q7-4 14 0"/>', '<path d="M32 42l8 4-8 4M68 42l-8 4 8 4"/>', '<path d="M34 62q16 22 32 0z" fill="#fff"/>'), 'A face with squeezed-shut eyes and a wide laughing mouth.'],
+  ['The double take', 'Look at something, look away, then slowly look back.', () => BT_FACE('<path d="M30 28q7-6 14 0M56 28q7-6 14 0"/>', '<circle cx="37" cy="46" r="5"/><circle cx="63" cy="46" r="5"/>' + DOT(40.5, 46) + DOT(66.5, 46), '<circle cx="50" cy="72" r="4"/>', '<path d="M2 44h8M0 54h10M2 64h8"/>'), 'A wide-eyed face glancing sideways, with motion lines.']];
+// An arrow from one point to another, with its head drawn at the end.
+function btArrow(x1, y1, x2, y2, both) {
+  const head = (x, y, a) => `<path d="M${(x - 7 * Math.cos(a - .5)).toFixed(1)} ${(y - 7 * Math.sin(a - .5)).toFixed(1)}L${x} ${y}L${(x - 7 * Math.cos(a + .5)).toFixed(1)} ${(y - 7 * Math.sin(a + .5)).toFixed(1)}"/>`;
+  const a = Math.atan2(y2 - y1, x2 - x1);
+  return `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="var(--teal-dark)"/>${head(x2, y2, a)}${both ? head(x1, y1, a + Math.PI) : ''}`;
+}
+const BT_STROLLER = (x, y) => `<path d="M${x} ${y}h20l-3 18h-14z" fill="#fff"/><path d="M${x} ${y}l-5-9"/><circle cx="${x + 4}" cy="${y + 22}" r="3"/><circle cx="${x + 16}" cy="${y + 22}" r="3"/>`;
+const BT_PHONE = (x, y) => `<rect x="${x}" y="${y}" width="12" height="20" rx="3" fill="var(--lavender)"/>`;
+function btShotsHTML() {
+  const card = ([t, d]) => `<li class="bt-shot${BT_WANTED_SHOTS.includes(t) ? ' bt-wanted' : ''}"><strong>${t}</strong><span>${d}</span>${BT_WANTED_SHOTS.includes(t) ? '<em class="bt-tag">Most wanted</em>' : ''}</li>`;
+  const parts = [...BT_SHOTS.map(([id, t]) => [id, t]), ['bt-wh', 'Welcome Hours shot checklist'], ['bt-virt', 'Virtual Specialist shot list']];
+  const dir = `<nav class="sg-dir" aria-label="Shot categories"><p class="sg-dir-head">In this resource</p><ol style="--rows:${Math.ceil(parts.length / 2)}">${parts.map(([id, t], i) => `<li><button type="button" class="sg-go" data-sg-go="${id}">${i < 6 ? `<span class="sg-n">${i + 1}</span>` : '<span class="sg-n sg-n-open" aria-hidden="true"></span>'}${t}</button></li>`).join('')}</ol></nav>`;
+  const back = '<p class="sg-back"><button type="button" class="text-button" data-sg-go="bt-top">Back to the categories</button></p>';
+  const cat = (i, inner) => { const [id, t, intro, shots] = BT_SHOTS[i]; return `<section class="sg-lesson${i === 3 ? ' bt-spotlight' : ''}" id="${id}" aria-labelledby="${id}-t"><h3 id="${id}-t" tabindex="-1"><span class="sg-n">${i + 1}</span>${t}</h3><p>${intro}</p>${shots.length ? `<ul class="bt-shots">${shots.map(card).join('')}</ul>` : ''}${inner || ''}${back}</section>`; };
+  const n = BT_CHECKLIST.reduce((s, [, items]) => s + items.length, 0);
+  let k = 0;
+  return `<div class="starter-guide bt-kit" id="bt-top" tabindex="-1">
+    <p class="sg-lede"><strong>Capture now. Create later.</strong> The best B-roll is footage you can reuse in many Reels, trends, educational videos and promotions. When you hear a trending audio or think of a new idea, a collection of footage means you don’t have to start from scratch. Aim for a mix of action, detail, personality and environment shots.</p>
+    ${dir}
+    ${cat(0)}
+    ${cat(1, `<p class="bt-note">Follow the manufacturer’s instructions and existing safety guidance when you demonstrate any baby gear. Use empty products or a demonstration doll where it applies.</p>`)}
+    ${cat(2, `<p>Capture:</p><ul class="sg-list sg-cols">${BT_DETAILS.map(d => `<li>${d}</li>`).join('')}</ul>
+      <p>Also include:</p><ul class="bt-shots">${BT_ALSO.map(card).join('')}</ul>
+      ${sgTip('Creator tip', 'Natural product sounds can be valuable. Buckles clicking, wheels rolling, zippers opening and stroller frames locking into place all work in product-focused content. Keep footage free of talking, added music and private conversations.')}`)}
+    ${cat(3, `<div class="sg-figs sg-faces">${BT_REACTIONS.map(([t, d, svg, a]) => { const w = BT_WANTED_SHOTS.includes(t); return sgFig('0 0 100 100', svg(), `<strong>${t}</strong> ${d}${w ? ' <em class="bt-tag">Most wanted</em>' : ''}`, a); }).join('')}</div>
+      ${sgTip('Creator tip', 'Start with a neutral expression, perform the reaction and hold it for two or three seconds. Film without speaking so the clip can be paired with different audios later.')}
+      <p>More on reactions: <button type="button" class="text-button" data-action="guide" data-part="sg-l3">Expressions and reactions</button> in the Starter guide.</p>`)}
+    ${cat(4, `${sgTable(['Shot', 'Potential use'], BT_BTS.map(([s, u]) => [BT_WANTED_SHOTS.includes(s) ? `${s} <em class="bt-tag">Most wanted</em>` : s, u]))}
+      <p class="bt-note">Always use fictional appointments, demo registries and staged screens instead of showing real appointment or client details.</p>`)}
+    ${cat(5, `<div class="sg-figs">${sgFig('0 0 160 110', '<path d="M8 96h144"/><rect x="40" y="40" width="64" height="40" rx="4" fill="#fff"/><path d="M30 86h84l-6-6H36z" fill="var(--lavender)"/><path d="M58 60q14-14 28 0" stroke="var(--teal-dark)"/><path d="M118 70v-6a10 10 0 0 1 20 0v6"/><rect x="114" y="68" width="8" height="12" rx="3" fill="var(--plum-ink)" stroke="none"/><rect x="134" y="68" width="8" height="12" rx="3" fill="var(--plum-ink)" stroke="none"/><rect x="12" y="74" width="20" height="12" rx="2" fill="var(--peach)"/>', 'Desk, laptop, headphones and a notebook', 'A desk with an open laptop, a pair of headphones and a notebook.')}
+        ${sgFig('0 0 160 110', '<path d="M8 96h144"/><rect x="36" y="18" width="88" height="62" rx="5" fill="#fff"/><path d="M26 86h108l-8-6H34z" fill="var(--lavender)"/><circle cx="80" cy="42" r="11" fill="var(--peach)"/><path d="M62 80c0-14 8-22 18-22s18 8 18 22" fill="var(--lavender)"/><path d="M100 56l6-14" /><circle cx="107" cy="39" r="4" fill="var(--peach)"/><rect x="42" y="24" width="18" height="12" rx="2" fill="var(--linen)"/>', 'A staged call, never a real one', 'A laptop screen showing a person waving in an empty practice call.')}</div>
+      <p class="bt-note">Use an empty meeting or a staged call. Never record an actual client appointment for B-roll. Virtual Specialists can contribute all the personality and reaction shots above too.</p>`)}
+
+    <section class="sg-lesson" id="bt-wh" aria-labelledby="bt-wh-t"><h3 id="bt-wh-t" tabindex="-1">Welcome Hours shot checklist</h3>
+      <p>An optional list for permitted downtime at Welcome Hours, never in the way of your guests or your other responsibilities. It’s just for you: nothing is saved, sent or counted toward anything.</p>
+      <div class="bt-groups">${BT_CHECKLIST.map(([g, items]) => `<fieldset class="sg-challenge"><legend class="bt-legend">${g}</legend>${items.map(s => `<label class="sg-check"><input type="checkbox" data-sg-check value="${k++}"><span>${s}</span></label>`).join('')}</fieldset>`).join('')}</div>
+      <p class="sg-count"><span aria-live="polite"><span data-sg-count>0</span> of ${n} filmed</span> <button type="button" class="text-button" data-sg-reset>Start over</button> <button type="button" class="text-button" data-bt-copy="wh">Copy shot list</button> <span class="bt-copied" data-bt-copied aria-live="polite"></span></p>${back}</section>
+
+    <section class="sg-lesson" id="bt-virt" aria-labelledby="bt-virt-t"><h3 id="bt-virt-t" tabindex="-1">Virtual Specialist shot list</h3>
+      <p>A separate list for Specialists who work online. It isn’t part of the 24-shot count.</p>
+      <ul class="sg-ticks bt-plain">${BT_VIRTUAL.map(s => `<li>${s}</li>`).join('')}</ul>
+      <p class="sg-count"><button type="button" class="text-button" data-bt-copy="virtual">Copy virtual shot list</button> <span class="bt-copied" data-bt-copied aria-live="polite"></span></p>${back}</section>
+
+    <p>Filmed one of these? Send it with Add your clips: it joins the library once a coordinator has checked it. <button type="button" class="text-button" data-action="broll-film">Before you film</button> · <button type="button" class="text-button" data-action="broll-upload">Before you upload</button></p>
+    <div class="button-row">${uploadButton('Add your clips', 'broll')}</div>
+  </div>`;
+}
+function btFilmHTML() {
+  const parts = [['bt-f1', 'The five-shot rule'], ['bt-f2', 'Camera movements worth practicing'], ['bt-f3', 'Leave room for editing'], ['bt-f4', 'Recommended camera settings'], ['bt-f5', 'The golden rules of B-roll'], ['bt-more', 'Keep learning']];
+  const dir = `<nav class="sg-dir" aria-label="In this resource"><p class="sg-dir-head">In this resource</p><ol style="--rows:3">${parts.map(([id, t], i) => `<li><button type="button" class="sg-go" data-sg-go="${id}">${i < 5 ? `<span class="sg-n">${i + 1}</span>` : '<span class="sg-n sg-n-open" aria-hidden="true"></span>'}${t}</button></li>`).join('')}</ol></nav>`;
+  const back = '<p class="sg-back"><button type="button" class="text-button" data-sg-go="bt-top">Back to the lessons</button></p>';
+  const lesson = (n, id, t, inner) => `<section class="sg-lesson" id="${id}" aria-labelledby="${id}-t"><h3 id="${id}-t" tabindex="-1"><span class="sg-n">${n}</span>${t}</h3>${inner}${back}</section>`;
+  const person = (cx, cy, r) => sgFace(cx, cy, r);
+  const five = [
+    ['<path d="M10 36h70M10 54h70" stroke="var(--teal-dark)"/><path d="M8 136h74"/>' + person(30, 96, 7) + '<path d="M22 136c0-20 3-30 8-30s8 10 8 30" fill="var(--lavender)"/><path d="M36 114l12-6"/>' + BT_STROLLER(48, 108), '01', 'Wide shot', 'Show yourself, the stroller and your surroundings.', 'A small figure beside a stroller, with shelves behind: the whole scene.'],
+    ['<circle cx="34" cy="52" r="13" fill="var(--peach)"/><path d="M14 112c0-24 8-38 20-38s20 14 20 38" fill="var(--lavender)"/><path d="M50 92l16-4"/><path d="M60 84h18v34H62z" fill="#fff"/><circle cx="66" cy="126" r="5"/><circle cx="76" cy="126" r="5"/>', '02', 'Medium shot', 'Focus on you doing the action.', 'The same person from the waist up, a hand on the stroller.'],
+    ['<path d="M8 78h74" stroke-width="7"/><rect x="34" y="66" width="22" height="24" rx="5" fill="var(--lavender)"/><path d="M48 128c-4-10-2-22 4-28 4-4 10-2 10 4v8l8 2c6 2 8 8 6 14l-4 12" fill="var(--peach)"/>', '03', 'Close-up', 'The mechanism, button or folding detail.', 'A finger pressing the stroller’s fold button, filling the frame.'],
+    ['<path d="M20 70h50"/><path d="M26 70l6 30h26l6-30" fill="#fff"/><path d="M8 156c4-30 10-44 18-44l6 2M82 156c-4-30-10-44-18-44l-6 2" fill="var(--peach)"/>', '04', 'POV shot', 'The action from your point of view.', 'Two hands at the bottom of the frame on the stroller’s handle.'],
+    [person(45, 50, 14) + '<path d="M28 26l-4-6M45 22v-7M62 26l4-6"/><path d="M8 136h74"/><path d="M26 124l34-22 6 8-34 22z" fill="#fff"/><circle cx="30" cy="132" r="4"/><circle cx="62" cy="110" r="4"/>', '05', 'Reaction or result', 'The finished fold, and your reaction.', 'The folded stroller in front, with a smiling face above it.']];
+  const moves = [
+    [BT_PHONE(14, 30) + BT_STROLLER(64, 34) + btArrow(54, 74, 92, 74), 'Static shot', 'The camera stays still while the product moves.', 'The phone stays still; an arrow shows the stroller moving past.'],
+    [BT_PHONE(54, 62) + btArrow(26, 34, 94, 34, true) + '<path d="M60 60V40" stroke-dasharray="3 4"/>', 'Pan', 'Turn slowly left to right, or right to left.', 'Seen from above, the phone turns sideways along a two-way arrow.'],
+    [BT_PHONE(20, 36) + btArrow(48, 14, 48, 76, true) + BT_STROLLER(76, 40), 'Tilt', 'Move the camera slowly up or down.', 'Seen from the side, a two-way arrow up and down beside the phone.'],
+    [BT_PHONE(12, 34) + btArrow(32, 44, 66, 44) + BT_STROLLER(78, 34), 'Push in', 'Move the phone closer to the product.', 'An arrow from the phone toward the stroller.'],
+    [BT_PHONE(12, 34) + btArrow(66, 44, 32, 44) + BT_STROLLER(78, 34), 'Pull back', 'Move away to reveal the surroundings.', 'An arrow from the stroller back toward the phone.'],
+    [BT_STROLLER(50, 34) + '<path d="M28 78a34 26 0 1 1 64 0" stroke="var(--teal-dark)" stroke-dasharray="5 5"/>' + BT_PHONE(22, 66) + btArrow(86, 66, 92, 78), 'Orbit', 'Circle the product in a controlled arc.', 'Seen from above, a curved arrow circling the stroller with the phone on it.']];
+  return `<div class="starter-guide bt-kit" id="bt-top" tabindex="-1">
+    <p class="sg-lede"><strong>Make every clip count.</strong> You don’t need a whole Reel planned before you film. Capture clean, versatile footage you can use in many ways: a few intentional clips can become educational Reels, trends, product demos, voiceovers and collaborations.</p>
+    ${dir}
+    ${lesson(1, 'bt-f1', 'The five-shot rule', `
+      <p>Instead of filming a product or activity from one angle, capture the same activity five ways. Here’s folding a stroller:</p>
+      <div class="sg-figs sg-figs-tall bt-five">${five.map(([d, n, t, s, a]) => sgFig('0 0 90 160', SG_FRAME + d, `<span class="bt-step">${n}</span> <strong>${t}</strong> ${s}`, a)).join('')}</div>
+      <p>Now you have five clips from one simple demonstration. Edit them together to tell the whole story, or use each on its own in different pieces of content.</p>`)}
+    ${lesson(2, 'bt-f2', 'Camera movements worth practicing', `
+      <div class="sg-figs bt-moves">${moves.map(([d, t, s, a]) => sgFig('0 0 120 90', d, `<strong>${t}</strong> ${s}`, a)).join('')}</div>
+      <ul class="sg-list"><li>Keep every movement slow, smooth and intentional.</li><li>When it’s safe and practical, move your phone instead of using digital zoom.</li><li>A steady static shot is often more useful than a complicated moving one.</li></ul>`)}
+    ${lesson(3, 'bt-f3', 'Leave room for editing', `
+      <ol class="bt-timeline" aria-label="One clip, start to finish"><li class="bt-t-pad"><strong>Before</strong><span>about 2 seconds</span></li><li class="bt-t-act"><strong>The complete action</strong><span>start to finish</span></li><li class="bt-t-pad"><strong>After</strong><span>about 2 seconds</span></li></ol>
+      <ul class="sg-list"><li>Start recording before the action begins.</li><li>Leave about two seconds before and after the action when it’s practical.</li><li>Capture the entire action, and don’t stop recording too quickly.</li><li>Hold facial expressions briefly.</li><li>Leave empty space for text when you film pointing or reaction clips.</li><li>Record different angles as separate clips.</li><li>Keep your original footage unedited.</li></ul>
+      ${sgTip('Length', 'For most shots, aim for about 5 to 10 seconds. That’s a filming target inside the library’s 3 to 15 seconds, not a new rule. If a complete action won’t fit, record shorter stages or ask a coordinator, rather than leaving out a safety step.')}`)}
+    ${lesson(4, 'bt-f4', 'Recommended camera settings', `
+      ${sgTable(['Setting', 'Recommendation'], [['Orientation', 'Vertical, 9:16'], ['Resolution', '4K when practical, or 1080p for smaller files'], ['Frame rate', '30 fps for everyday filming'], ['Slow motion', '60 fps when you’re filming for slow-motion editing'], ['Zoom', 'Avoid unnecessary digital zoom'], ['Audio', 'Natural product sounds; no intentional music or narration'], ['Filters', 'None'], ['Text overlays', 'None on original footage']])}
+      <p>1080p at 30 fps is perfectly fine for everyday B-roll. You don’t need a professional camera, expensive equipment or editing software to send useful footage. These are suggestions only: Add your clips accepts the same files it always has.</p>`)}
+    ${lesson(5, 'bt-f5', 'The golden rules of B-roll', `
+      <ul class="sg-ticks">${['Clean your camera lens.', 'Film vertically in 9:16.', 'Check your lighting.', 'Keep your phone steady.', 'Aim for 5 to 10 seconds, within the 3 to 15 seconds the library takes.', 'Capture the complete action.', 'Leave time before and after the action.', 'Avoid digital zoom.', 'Keep original clips free of added text, filters and music.', 'Avoid talking.', 'Keep identifiable shoppers and children’s faces out of frame.', 'Protect customer names, appointment details, registries and private information.', 'Get permission from anyone who appears on camera on purpose.', 'Follow store filming policies.', 'Follow the manufacturer’s instructions when you demonstrate baby gear.', 'Review your footage before you send it.'].map(r => `<li>${r}</li>`).join('')}</ul>
+      <p>Natural product sounds are welcome when the clip has no private conversations or background music. Tot Squad’s privacy, safety, brand and filming policies always come first.</p>`)}
+    <section class="sg-lesson" id="bt-more" aria-labelledby="bt-more-t"><h3 id="bt-more-t" tabindex="-1">Keep learning</h3>
+      <p>The Starter guide goes deeper on being on camera:</p>
+      <ul class="bt-links">${[['sg-l1', 'Camera placement and framing'], ['sg-l2', 'Where to look'], ['sg-l3', 'Expressions and reactions'], ['sg-l5', 'Hands and body'], ['sg-l6', 'Lighting'], ['sg-l8', 'Camera angles for B-roll']].map(([p, t]) => `<li><button type="button" class="text-button" data-action="guide" data-part="${p}">${t}</button></li>`).join('')}</ul>
+      <p>Ready to send a clip? Check <button type="button" class="text-button" data-action="broll-upload">Before you upload</button>, or find ideas in <button type="button" class="text-button" data-action="broll-shots">Shots we want</button>.</p>${back}</section>
+    <div class="sg-close"><p><strong>Film with an action in mind, not necessarily a whole Reel.</strong></p>
+      <p>You don’t need to know what you’ll do with every clip when you capture it. That’s the beauty of building a B-roll library: one afternoon of intentional filming can give you content inspiration for weeks.</p></div>
+  </div>`;
+}
+// Before you upload: the library's rules, word for word as they were on the page, plus the way to send a clip.
+function btUploadHTML() {
+  return `<div class="starter-guide bt-kit" id="bt-top" tabindex="-1">
+    <ul class="rules">
+      <li><strong>Film vertical</strong><span>9:16, steady, in good light. Reels crop everything else.</span></li>
+      <li><strong>Keep it short</strong><span>3 to 15 seconds, with no talking or music, so anyone can reuse it.</span></li>
+      <li><strong>Protect privacy</strong><span>Get permission from anyone on camera. Keep babies’ faces, client names, registries and order details out.</span></li>
+      <li><strong>Send it with Add your clips</strong><span>Any specialist can, no password needed. A coordinator checks every clip before it joins the library.</span></li>
+      <li><strong>Name it clearly</strong><span>category_what, for example <code>strollers_one-hand-fold.mov</code>.</span></li>
+    </ul>
+    <p class="bt-note">When you film, aim for about 5 to 10 seconds: comfortably inside the 3 to 15 seconds above.</p>
+    <div class="button-row">${uploadButton('Add your clips', 'broll')}</div>
+    <p>Need ideas or tips first? <button type="button" class="text-button" data-action="broll-shots">Shots we want</button> · <button type="button" class="text-button" data-action="broll-film">Before you film</button></p>
+  </div>`;
+}
+const BT_PANELS = { 'broll-shots': ['Shots we want', btShotsHTML], 'broll-film': ['Before you film', btFilmHTML], 'broll-upload': ['Before you upload', btUploadHTML] };
+function openBrollKit(action) { const [t, html] = BT_PANELS[action]; title.textContent = t; body.innerHTML = html(); showModal(); }
+// Copy a shot list as plain text. The clipboard API first; a hidden text box where it isn't allowed (an embedded page).
+function btCopy(btn) {
+  const text = btCopyText(btn.dataset.btCopy), note = btn.parentNode && btn.parentNode.querySelector('[data-bt-copied]');
+  const done = ok => { if (note) note.textContent = ok ? 'Copied' : 'Couldn’t copy here. Select the list and copy it instead.'; };
+  const fallback = () => { try { const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0'; btn.parentNode.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); done(ok); } catch (err) { done(false); } };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => done(true), fallback); else fallback();
+}
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-bt-copy]'); if (b) btCopy(b); });
+// Arriving from another page at #most-wanted (Wanted shots) or #broll-rules (Before you upload): open that resource.
+function brollKitFromHash() {
+  const card = /^#(most-wanted|broll-rules)$/.test(location.hash) && document.getElementById(location.hash.slice(1));
+  if (!card || !card.dataset.action) return;
+  card.scrollIntoView({ block: 'center' }); opener = card; openPanel(card.dataset.action);
+}
 
 function openTemplates() {
   title.textContent = 'Social templates';
@@ -4479,11 +4672,12 @@ function showGate(note = '') {
   passwordForm(gate.querySelector('#gate-form'), input, gate.querySelector('#gate-note'), gate.querySelector('#gate-go'), 'Come in', gate.querySelector('#gate-name'));
 }
 // Signed-out visitors on the landing page: actions other than sharing a published Reel, casting calls (and who sent footage) ask for the password.
+// The public guides and the B-roll toolkit's three resources (Dec 2026) are open to everyone too.
 document.addEventListener('click', e => {
   if (!OPEN_PAGE() || !LOCKED()) return;
   const a = e.target.closest && e.target.closest('[data-action],[data-reel]');
   const brollUpload = a && a.dataset.action === 'upload' && (a.dataset.dest === 'broll' || a.dataset.dest === 'photos'); // anyone can send B-roll or photos
-  if (a && !brollUpload && !['reel-share','apply','cast','cast-videos',...PUBLIC_GUIDES].includes(a.dataset.action)) { e.preventDefault(); e.stopImmediatePropagation(); askSignin(); }
+  if (a && !brollUpload && !['reel-share','apply','cast','cast-videos',...PUBLIC_GUIDES,...Object.keys(BT_PANELS)].includes(a.dataset.action)) { e.preventDefault(); e.stopImmediatePropagation(); askSignin(); }
 }, true);
 sharedHeader();
 setupMenu();

@@ -2672,7 +2672,7 @@ button.reel-snap{border:0;font:inherit;color:inherit;cursor:zoom-in}
 .sg-lede{font-size:15px;line-height:1.6;color:var(--plum-text);margin:0}
 .sg-dir{background:var(--linen);border-radius:var(--r-md);padding:var(--s4)}
 .sg-dir-head{font-weight:700;color:var(--plum-ink);margin:0 0 var(--s2)}
-.sg-dir ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(6,auto);grid-auto-flow:column;column-gap:var(--s6)}
+.sg-dir ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(var(--rows,6),auto);grid-auto-flow:column;column-gap:var(--s6)}
 .sg-dir li{border-bottom:1px solid var(--line)}
 .sg-go{display:flex;width:100%;align-items:center;gap:10px;border:0;background:none;border-radius:var(--r-sm);padding:9px 6px;font:600 14px/1.3 var(--sans);color:var(--plum-ink);cursor:pointer;text-align:left}
 .sg-go:hover{background:var(--white);color:var(--plum)}
@@ -2734,3 +2734,38 @@ button.reel-snap{border:0;font:inherit;color:inherit;cursor:zoom-in}
 .sg-back{margin:var(--s2) 0 0}
 .sg-back .text-button{font-size:13px}
 @media (max-width:520px){.sg-dir ol{grid-template-columns:1fr;grid-template-rows:none;grid-auto-flow:row}.sg-table{font-size:13px}.sg-table th,.sg-table td{padding:6px 8px}.sg-part{font-size:21px}}
+/* B-roll toolkit (Dec 2026): three cards under the library, opening Shots we want, Before you film and Before you
+   upload in the Starter guide's dialog and styles. */
+.broll-toolkit{margin:0 0 64px}
+.broll-toolkit .folder-note{margin:0 0 var(--s3)}
+.broll-toolkit .tool-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s3);margin-top:0}
+.broll-toolkit .tool{padding:var(--s4)}
+@media (max-width:700px){.broll-toolkit .tool-grid{grid-template-columns:1fr}}
+.bt-shots{list-style:none;margin:0 0 var(--s3);padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:var(--s3)}
+.bt-shot{display:grid;gap:4px;align-content:start;background:var(--white);border:1px solid var(--line-soft);border-radius:var(--r-md);padding:var(--s3) var(--s4);font-size:13.5px;line-height:1.5}
+.bt-shot strong{color:var(--plum-ink);font-size:14px}
+.bt-wanted{border-color:var(--plum)}
+.bt-tag{justify-self:start;display:inline-block;font:700 11px/1.2 var(--sans);font-style:normal;color:var(--plum);background:var(--lavender);border-radius:999px;padding:3px 8px}
+.sg-fig .bt-tag,.sg-table .bt-tag{margin-left:2px}
+.bt-spotlight{background:var(--lavender);border-top:0;border-radius:var(--r-md);padding:var(--s5)}
+.bt-spotlight .sg-fig{border-color:transparent}
+.bt-spotlight .sg-tip{background:var(--white)}
+.bt-note{font-size:13.5px;color:var(--muted)}
+.bt-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--s4);margin:0 0 var(--s3)}
+.bt-legend{font:700 15px/1.3 var(--sans);color:var(--plum-ink);padding:0;margin:0 0 var(--s2)}
+.bt-copied{font-weight:400;font-size:13px;color:var(--teal-dark)}
+.bt-plain li::before{content:'';top:8px;left:6px;width:7px;height:7px;background:var(--plum)}
+.bt-step{display:inline-block;font:800 12px/1 var(--sans);color:var(--plum);letter-spacing:.02em}
+.bt-five{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
+.bt-moves{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+.bt-groups .sg-challenge{align-content:start}
+.bt-spotlight .sg-faces{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.bt-timeline{list-style:none;margin:0 0 var(--s4);padding:0;display:grid;grid-template-columns:1fr 2.4fr 1fr;border-radius:var(--r-md);overflow:hidden;font-size:13px;line-height:1.35}
+.bt-timeline li{display:grid;gap:2px;padding:var(--s3);text-align:center}
+.bt-timeline strong{color:var(--plum-ink)}
+.bt-timeline span{color:var(--muted)}
+.bt-t-pad{background:var(--linen)}
+.bt-t-act{background:var(--teal-soft)}
+.bt-links{list-style:none;margin:0 0 var(--s3);padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px var(--s4)}
+.bt-kit .rules li{padding:var(--s3) 0}
+@media (max-width:520px){.bt-shots{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2)}.bt-shot{padding:var(--s3)}.bt-spotlight{padding:var(--s4)}.bt-spotlight .sg-faces,.bt-moves{grid-template-columns:repeat(2,minmax(0,1fr))}.bt-timeline{grid-template-columns:1fr 1.6fr 1fr}}

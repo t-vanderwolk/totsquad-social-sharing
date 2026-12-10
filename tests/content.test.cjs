@@ -800,7 +800,7 @@ console.log('PASS: landing page structure');
   assert.match(cards, /How to send:<\/strong> Use Send your video on this call/);
   C.run("openCast(castingProjects().find(p => p.openCall && !p.openCall.toy).id, 1)"); assert.match(C.html('#modal-body'), /class="cast-facts"/);
   C.run('renderWanted()'); assert.match(C.html('#wanted-actions'), /href="b-roll\.html(\?embed=1)?#most-wanted" data-tool-page="b-roll\.html#most-wanted"[^>]*>See wanted shots/);
-  assert.match(fs.readFileSync(root + '/b-roll.html', 'utf8'), /<section class="sidebox" id="most-wanted"/);
+  assert.match(fs.readFileSync(root + '/b-roll.html', 'utf8'), /<button type="button" class="tool" id="most-wanted" data-action="broll-shots">/); // Dec 2026: the toolkit's Shots we want card
   const html = fs.readFileSync(root + '/index.html', 'utf8');
   assert.match(html, /<p class="toast" id="toast" role="status" aria-live="polite" hidden><\/p>/); // "You’re signed in" is announced
   // Production never runs the preview: no test backend flag, no localhost endpoint, preview kit is git-ignored.
@@ -1080,9 +1080,9 @@ console.log('PASS: Pass the Toy example clip for every specialist');
   // Opportunities say what they make: Instagram Reel by default, any short label later (an article, a product review).
   const L = boot(undefined, false, new Map()); L.run('renderCasting()'); assert.match(L.html('#casting-projects'), /<dt>Format<\/dt><dd>Instagram Reel<\/dd>/);
   L.run(`content.activeCollaborations[0].contentType = 'Website article'; renderCasting()`); assert.match(L.html('#casting-projects'), /<dt>Format<\/dt><dd>Website article<\/dd>/);
-  // B-roll page: Contribute, Explore, Learn jump to the existing sections.
+  // B-roll page: Contribute, Explore, Learn jump to the existing sections (Learn: the B-roll toolkit, Dec 2026).
   const br = fs.readFileSync(root + '/b-roll.html', 'utf8');
-  for (const [label, id] of [['Contribute', 'most-wanted'], ['Explore', 'broll-library'], ['Learn', 'broll-rules']]) { assert.match(br, new RegExp(`<a href="#${id}"><strong>${label}</strong>`)); assert.match(br, new RegExp(`id="${id}"`)); }
+  for (const [label, id] of [['Contribute', 'most-wanted'], ['Explore', 'broll-library'], ['Learn', 'broll-toolkit']]) { assert.match(br, new RegExp(`<a href="#${id}"><strong>${label}</strong>`)); assert.match(br, new RegExp(`id="${id}"`)); }
   // Nav: Opportunities for everyone; members also get My work (#dash-projects) in the menu.
   const html = fs.readFileSync(root + '/index.html', 'utf8');
   assert.match(html, /<li data-public><a href="#casting">Opportunities<\/a><\/li>/); assert.match(html, /<a data-mentor href="#dash-projects">[\s\S]*?My work<\/a>/); // My active projects until Dec 8, 2026
@@ -2003,8 +2003,8 @@ console.log('PASS: Squad Scrapbook signed in and out: full names only from the s
   // Deadlines: no empty box; it comes back as soon as there is a date.
   const N = boot({ upcomingDeadlines: [] }); N.run('renderDeadlines()'); assert.equal(N.el('#deadlines-box').hidden, true); assert.equal(N.html('#deadlines'), '');
   const Y = boot({ upcomingDeadlines: [{ id: 'd1', title: 'Gift guide Reel', date: '2099-02-01', url: '' }] }); Y.run('renderDeadlines()'); assert.equal(Y.el('#deadlines-box').hidden, false); assert.match(Y.html('#deadlines'), /Gift guide Reel/);
-  // Wanted shots: one name on the homepage and the B-roll library.
-  assert.match(html, /<h2 id="wanted-title">Wanted shots<\/h2>/); assert.match(fs.readFileSync(root + '/b-roll.html', 'utf8'), /<h2 id="wanted-title">Wanted shots<\/h2>/);
+  // Wanted shots on the homepage; in the B-roll library they live in the toolkit's Shots we want (Dec 2026, Taylor's brief).
+  assert.match(html, /<h2 id="wanted-title">Wanted shots<\/h2>/); assert.match(fs.readFileSync(root + '/b-roll.html', 'utf8'), /id="most-wanted" data-action="broll-shots"><span class="tool-icon" aria-hidden="true" data-tool-icon="film"><\/span><span class="tool-text"><strong>Shots we want<\/strong>/);
 }
 console.log('PASS: navigation and experience, Phase 1: one set of destinations, short menu, anchors kept, Recently logged, Made by the Squad for members, no empty deadlines');
 
@@ -2609,4 +2609,83 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   assert.equal(out.run("toolkitItems().find(r => r.action === 'guide').desc"), 'Plan a Reel and feel at home on camera');
   out.run('renderGuides()'); assert.match(out.html('#public-guides'), /data-action="guide"/); // the landing page's Resources
   console.log('PASS: starter guide: planning steps kept, ten lessons, drawings described, private practice, open to everyone');
+}
+
+// B-roll toolkit (Dec 2026): Shots we want, Before you film and Before you upload, behind three cards under the
+// library, in the Starter guide's dialog. The same for everyone, drawings only, a 24-shot checklist that saves nothing,
+// and the library itself untouched.
+{
+  const fs = require('node:fs');
+  const br = fs.readFileSync(root + '/b-roll.html', 'utf8');
+  // The page: one compact toolkit where Wanted shots and Before you upload sat; the old anchors are its cards.
+  assert.doesNotMatch(br, /class="broll-guide"|id="broll-wanted"/);
+  assert.match(br, /<section class="section broll-toolkit" id="broll-toolkit" aria-labelledby="toolkit-title">\s*<h2 class="broll-head" id="toolkit-title">Your B-roll toolkit<\/h2>/);
+  assert.deepEqual([...br.matchAll(/<button type="button" class="tool" id="([a-z-]+)" data-action="(broll-[a-z]+)">[\s\S]*?<strong>([^<]+)<\/strong>/g)].map(m => [m[1], m[2], m[3]]),
+    [['most-wanted', 'broll-shots', 'Shots we want'], ['broll-film', 'broll-film', 'Before you film'], ['broll-rules', 'broll-upload', 'Before you upload']]);
+  assert.ok(br.indexOf('id="broll-library"') < br.indexOf('id="broll-toolkit"')); // under the folders, as before
+  for (const id of ['broll-folders', 'broll-filters', 'broll-grid', 'broll-add', 'broll-summary', 'broll-access']) assert.match(br, new RegExp(`id="${id}"`)); // the library is unchanged
+  const out = boot(undefined, false, new Map()), me = boot();
+  const open = (b, a) => { b.run(`openPanel('${a}')`); return [b.run('title.textContent'), b.html('#modal-body')]; };
+  const panels = {};
+  for (const [a, t] of [['broll-shots', 'Shots we want'], ['broll-film', 'Before you film'], ['broll-upload', 'Before you upload']]) {
+    const [title, h] = open(out, a); assert.equal(title, t); assert.equal(open(me, a)[1], h, a + ': same for members and non-members');
+    assert.doesNotMatch(h, /<img|https?:|drive\.google|data-url|data-file/, a + ': drawings only, no media or links out');
+    for (const m of h.matchAll(/<svg [^>]*>/g)) assert.match(m[0], /role="img" aria-label="[^"]+"/, a + ': every drawing is described');
+    panels[a] = h;
+  }
+  const S = panels['broll-shots'], F = panels['broll-film'], U = panels['broll-upload'];
+  // Shots we want: six categories and two lists, each reachable from the directory and back.
+  const sIds = ['bt-c1', 'bt-c2', 'bt-c3', 'bt-c4', 'bt-c5', 'bt-c6', 'bt-wh', 'bt-virt'];
+  for (const id of sIds) { assert.ok(S.includes(`id="${id}"`), id); assert.ok(S.includes(`data-sg-go="${id}"`), 'directory: ' + id); }
+  assert.deepEqual([...S.matchAll(/<h3 id="bt-c\d-t" tabindex="-1"><span class="sg-n">(\d)<\/span>([^<]+)<\/h3>/g)].map(m => m[2]),
+    ['Set the scene', 'Baby gear in action', 'It’s all in the details', 'Show your personality', 'Behind the scenes', 'Behind the screen']);
+  assert.equal((S.match(/data-sg-go="bt-top"/g) || []).length, 8);
+  // The eight Wanted shots are all still there, marked, and the landing page's list is unchanged.
+  const wanted = out.run('content.brollWanted.map(w => w.title)'); assert.equal(wanted.length, 8);
+  for (const w of wanted) { const shot = out.run(`BT_WANTED[${JSON.stringify(w)}]`); assert.ok(shot, 'mapped: ' + w); assert.ok(new RegExp(`${shot}(<\/strong>)?[^]{0,200}?Most wanted`).test(S), 'marked: ' + shot); }
+  assert.equal((S.match(/class="bt-tag">Most wanted</g) || []).length, 8);
+  out.run('renderWanted()'); assert.match(out.html('#wanted-shots'), /Slow walk down the baby aisle, wide/); assert.match(out.html('#wanted-actions'), /#most-wanted/);
+  // Personality: twelve reactions, each drawn, in the spotlight; a link to the Starter guide's Expressions lesson.
+  const p4 = S.slice(S.indexOf('id="bt-c4"'), S.indexOf('id="bt-c5"'));
+  assert.match(S, /<section class="sg-lesson bt-spotlight" id="bt-c4"/); assert.equal((p4.match(/<figure class="sg-fig">/g) || []).length, 12);
+  assert.match(p4, /data-action="guide" data-part="sg-l3">Expressions and reactions</);
+  // The Welcome Hours checklist: 24 boxes in four groups, a count, Start over and Copy; the virtual list is separate.
+  const wh = S.slice(S.indexOf('id="bt-wh"'), S.indexOf('id="bt-virt"')), vt = S.slice(S.indexOf('id="bt-virt"'));
+  assert.equal((wh.match(/<input type="checkbox" data-sg-check/g) || []).length, 24); assert.equal((vt.match(/type="checkbox"/g) || []).length, 0);
+  assert.deepEqual([...wh.matchAll(/<legend class="bt-legend">([^<]+)<\/legend>/g)].map(m => m[1]), ['Getting started', 'Baby gear', 'Personality', 'Behind the scenes']);
+  assert.match(wh, /<span data-sg-count>0<\/span> of 24 filmed/); assert.match(wh, /data-sg-reset>Start over</); assert.match(wh, /data-bt-copy="wh">Copy shot list</);
+  assert.match(vt, /data-bt-copy="virtual">Copy virtual shot list</); assert.equal((vt.match(/<li>/g) || []).length, 6);
+  const copy = out.run("btCopyText('wh')"), vcopy = out.run("btCopyText('virtual')");
+  assert.equal((copy.match(/^\[ \] /gm) || []).length, 24); for (const g of ['Getting started', 'Baby gear', 'Personality', 'Behind the scenes']) assert.match(copy, new RegExp(`^${g}$`, 'm'));
+  assert.match(copy, /^\[ \] Walking into Target$/m); assert.doesNotMatch(copy, /fictional registry/);
+  assert.equal((vcopy.match(/^\[ \] /gm) || []).length, 6); assert.match(vcopy, /^\[ \] Working on a fictional registry$/m);
+  // Before you film: five lessons, five shots of one fold, six movements, a timeline, settings and sixteen rules.
+  for (const id of ['bt-f1', 'bt-f2', 'bt-f3', 'bt-f4', 'bt-f5', 'bt-more']) { assert.ok(F.includes(`id="${id}"`), id); assert.ok(F.includes(`data-sg-go="${id}"`), 'directory: ' + id); }
+  assert.equal((F.slice(F.indexOf('id="bt-f1"'), F.indexOf('id="bt-f2"')).match(/<figure /g) || []).length, 5);
+  assert.deepEqual([...F.slice(F.indexOf('id="bt-f2"'), F.indexOf('id="bt-f3"')).matchAll(/<figcaption><strong>([^<]+)<\/strong>/g)].map(m => m[1]), ['Static shot', 'Pan', 'Tilt', 'Push in', 'Pull back', 'Orbit']);
+  assert.match(F, /<ol class="bt-timeline"[^>]*><li class="bt-t-pad"><strong>Before<\/strong>/);
+  assert.match(F, /5 to 10 seconds\. That’s a filming target inside the library’s 3 to 15 seconds, not a new rule/);
+  const f4 = F.slice(F.indexOf('id="bt-f4"'), F.indexOf('id="bt-f5"')); assert.equal((f4.match(/<tr><td>/g) || []).length, 8); assert.match(f4, /<td>Frame rate<\/td><td>30 fps for everyday filming<\/td>/);
+  const f5 = F.slice(F.indexOf('id="bt-f5"'), F.indexOf('id="bt-more"')); assert.equal((f5.match(/<li>/g) || []).length, 16);
+  const parts = out.run('SG_PARTS.map(p => p[0])');
+  const links = [...F.matchAll(/data-action="guide" data-part="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(links, ['sg-l1', 'sg-l2', 'sg-l3', 'sg-l5', 'sg-l6', 'sg-l8']); for (const l of links) assert.ok(parts.includes(l), l);
+  assert.match(F, /<strong>Film with an action in mind, not necessarily a whole Reel\.<\/strong>/);
+  // Before you upload: the rules word for word as they were on the page, Add your clips, and the other two resources.
+  for (const r of ['<strong>Film vertical</strong><span>9:16, steady, in good light. Reels crop everything else.</span>', '<strong>Keep it short</strong><span>3 to 15 seconds, with no talking or music, so anyone can reuse it.</span>',
+    '<strong>Protect privacy</strong><span>Get permission from anyone on camera. Keep babies’ faces, client names, registries and order details out.</span>',
+    '<strong>Send it with Add your clips</strong><span>Any specialist can, no password needed. A coordinator checks every clip before it joins the library.</span>',
+    '<strong>Name it clearly</strong><span>category_what, for example <code>strollers_one-hand-fold.mov</code>.</span>']) assert.ok(U.includes(r), r);
+  for (const h of [S, U]) assert.match(h, /data-action="upload" data-dest="broll">Add your clips</);
+  assert.match(U, /data-action="broll-shots">Shots we want</); assert.match(U, /data-action="broll-film">Before you film</);
+  // Starter guide: opening at a lesson only takes a real lesson; the guide itself is unchanged.
+  out.run("openPanel('guide', { part: 'sg-l6' })"); assert.equal(out.run('title.textContent'), 'Starter guide');
+  assert.equal(out.run("SG_FACES.length"), 6);
+  // Signed out, the three resources open like the public guides instead of asking for a sign-in.
+  assert.match(fs.readFileSync(root + '/script.js', 'utf8'), /\.\.\.PUBLIC_GUIDES,\.\.\.Object\.keys\(BT_PANELS\)\]\.includes\(a\.dataset\.action\)\) \{ e\.preventDefault\(\); e\.stopImmediatePropagation\(\); askSignin\(\); \}/);
+  assert.equal(out.run('JSON.stringify(Object.keys(BT_PANELS))'), '["broll-shots","broll-film","broll-upload"]');
+  // Nothing saved, sent or tracked.
+  const js = fs.readFileSync(root + '/script.js', 'utf8'), part = js.slice(js.indexOf('/* ---------- B-roll toolkit (Dec 2026)'), js.indexOf('function openTemplates()'));
+  assert.ok(part.length > 1000); assert.doesNotMatch(part, /storageSet|localStorage|sessionStorage|fetch\(|uploadRequest|data-url/);
+  console.log('PASS: B-roll toolkit: three resources for everyone, Wanted shots kept, drawings described, 24-shot checklist saves nothing, library untouched');
 }

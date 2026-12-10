@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>B-roll library · Creators Club · Tot Squad</title>
 <meta name="description" content="Short clips any Tot Squad specialist can use in a Reel.">
-<link rel="stylesheet" href="styles.css?v=20261209-5">
+<link rel="stylesheet" href="styles.css?v=20261209-6">
 <script>try{if(localStorage.getItem('totsquad-mentor-key'))document.documentElement.classList.add('unlocked')}catch(e){}</script>
 </head>
 <body>
@@ -33,7 +33,7 @@
   <nav class="broll-paths" aria-label="On this page">
     <a href="#most-wanted"><strong>Contribute</strong><span>Send clips anytime. No password needed.</span></a>
     <a href="#broll-library"><strong>Explore</strong><span>Browse approved clips. Members can watch.</span></a>
-    <a href="#broll-rules"><strong>Learn</strong><span>How to film, protect privacy and name clips.</span></a>
+    <a href="#broll-toolkit"><strong>Learn</strong><span>What to film, how to film it and how to send it.</span></a>
   </nav>
 
   <noscript><p>Please enable JavaScript to view the B-roll library.</p></noscript>
@@ -44,23 +44,15 @@
     <div class="clip-grid" id="broll-grid" aria-live="polite"></div>
   </section>
 
-  <div class="broll-guide">
-    <section class="sidebox" id="most-wanted" aria-labelledby="wanted-title">
-      <h2 id="wanted-title">Wanted shots</h2>
-      <p class="box-note">Filmed one of these? Tap Add your clips to send it in, and it will show up here once it’s added to the library.</p>
-      <ul class="wanted" id="broll-wanted"></ul>
-    </section>
-    <section class="sidebox" id="broll-rules" aria-labelledby="rules-title">
-      <h2 id="rules-title">Before you upload</h2>
-      <ul class="rules">
-        <li><strong>Film vertical</strong><span>9:16, steady, in good light. Reels crop everything else.</span></li>
-        <li><strong>Keep it short</strong><span>3 to 15 seconds, with no talking or music, so anyone can reuse it.</span></li>
-        <li><strong>Protect privacy</strong><span>Get permission from anyone on camera. Keep babies’ faces, client names, registries and order details out.</span></li>
-        <li><strong>Send it with Add your clips</strong><span>Any specialist can, no password needed. A coordinator checks every clip before it joins the library.</span></li>
-        <li><strong>Name it clearly</strong><span>category_what, for example <code>strollers_one-hand-fold.mov</code>.</span></li>
-      </ul>
-    </section>
-  </div>
+  <section class="section broll-toolkit" id="broll-toolkit" aria-labelledby="toolkit-title">
+    <h2 class="broll-head" id="toolkit-title">Your B-roll toolkit</h2>
+    <p class="folder-note">Everything you need to start capturing great footage. For every specialist, no sign-in needed.</p>
+    <div class="tool-grid">
+      <button type="button" class="tool" id="most-wanted" data-action="broll-shots"><span class="tool-icon" aria-hidden="true" data-tool-icon="film"></span><span class="tool-text"><strong>Shots we want</strong><span>What to film. Shot ideas, product demos, personality clips and behind-the-scenes moments.</span></span></button>
+      <button type="button" class="tool" id="broll-film" data-action="broll-film"><span class="tool-icon" aria-hidden="true" data-tool-icon="bulb"></span><span class="tool-text"><strong>Before you film</strong><span>How to film it. Angles, camera movements, recording tips and settings.</span></span></button>
+      <button type="button" class="tool" id="broll-rules" data-action="broll-upload"><span class="tool-icon" aria-hidden="true" data-tool-icon="upload"></span><span class="tool-text"><strong>Before you upload</strong><span>How to send it. The library’s rules for submitting, privacy and file names.</span></span></button>
+    </div>
+  </section>
 
   <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
 
@@ -75,7 +67,7 @@
   <p id="status" role="status" aria-live="polite"></p>
 </dialog>
 
-<script src="content.js?v=20261209-5" defer></script>
-<script src="script.js?v=20261209-5" defer></script>
+<script src="content.js?v=20261209-6" defer></script>
+<script src="script.js?v=20261209-6" defer></script>
 </body>
 </html>
