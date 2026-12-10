@@ -2665,3 +2665,70 @@ button.reel-snap{border:0;font:inherit;color:inherit;cursor:zoom-in}
 .pick-x:focus-visible{outline:2px solid var(--plum);outline-offset:1px}
 /* A casting card with no preview picture starts with its badge: give it the card's padding (Dec 5, 2026). */
 .call-card>.badge:first-child,.landing [data-public] .call-card>.badge.who:first-child{margin:var(--card-pad) var(--card-pad) 0}
+/* Starter guide (Dec 2026): Plan your idea, Content Creation 101 and Before you hit record, in the guide's dialog. */
+.starter-guide{display:grid;gap:var(--s4);padding-bottom:var(--s8)}
+.starter-guide:focus,.sg-lesson h3:focus{outline:none}
+.sg-lesson h3:focus-visible,.sg-go:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
+.sg-lede{font-size:15px;line-height:1.6;color:var(--plum-text);margin:0}
+.sg-dir{background:var(--linen);border-radius:var(--r-md);padding:var(--s4)}
+.sg-dir-head{font-weight:700;color:var(--plum-ink);margin:0 0 var(--s2)}
+.sg-dir ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:var(--s2)}
+.sg-go{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--white);border-radius:999px;padding:6px 12px;font:600 13px/1.2 var(--sans);color:var(--plum-ink);cursor:pointer;text-align:left}
+.sg-go:hover{border-color:var(--plum)}
+.sg-n{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 4px;border-radius:999px;background:var(--plum);color:#fff;font:700 12px/1 var(--sans);flex:none}
+.sg-part{font:800 24px/1.2 var(--serif);color:var(--plum-ink);margin:var(--s4) 0 0}
+.starter-guide > p{font-size:14px;line-height:1.6;margin:0}
+.sg-lesson{scroll-margin-top:var(--s4);border-top:1px solid var(--line-soft);padding-top:var(--s5)}
+.sg-lesson h3{display:flex;align-items:center;gap:var(--s2);font:800 20px/1.25 var(--serif);color:var(--plum-ink);margin:0 0 var(--s3)}
+.sg-lesson h4{font:700 15px/1.3 var(--sans);color:var(--plum-ink);margin:var(--s4) 0 var(--s2)}
+.sg-lesson p,.sg-list li,.sg-steps li{font-size:14px;line-height:1.6}
+.sg-list,.sg-steps{margin:0 0 var(--s3);padding-left:1.25em;display:grid;gap:4px}
+.sg-cols{display:block;columns:2 220px;column-gap:var(--s6)}
+.sg-cols li{margin-bottom:4px;break-inside:avoid}
+.sg-figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:var(--s3);margin:var(--s3) 0}
+.sg-figs-tall{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}
+.sg-figs-one{grid-template-columns:minmax(0,320px)}
+.sg-faces{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}
+.sg-fig{margin:0;background:var(--white);border:1px solid var(--line-soft);border-radius:var(--r-md);padding:var(--s3);display:grid;gap:var(--s2);align-content:start;color:var(--plum-ink)}
+.sg-fig svg{width:100%;height:auto;display:block}
+.sg-figs-tall .sg-fig svg{max-width:110px;justify-self:center}
+.sg-fig figcaption{font-size:12.5px;line-height:1.45;color:var(--body)}
+.sg-ok{border-color:var(--teal)}
+.sg-no{border-color:#e6b9ae}
+.sg-mark{font-weight:800;margin-right:4px}
+.sg-ok .sg-mark{color:var(--teal-dark)}
+.sg-no .sg-mark{color:var(--error)}
+.sg-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13.5px;margin:var(--s3) 0}
+.sg-table th,.sg-table td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line-soft);overflow-wrap:break-word}
+.sg-table th{font-weight:700;color:var(--plum-ink);background:var(--linen)}
+.sg-tip{background:var(--teal-soft);border-radius:var(--r-sm);padding:var(--s3) var(--s4);margin:var(--s3) 0 0}
+.sg-tip strong{color:var(--plum-ink);margin-right:4px}
+.sg-says{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:var(--s3)}
+.sg-say{background:var(--white);border:1px solid var(--line-soft);border-radius:var(--r-md);padding:var(--s3) var(--s4)}
+.sg-say p{margin:0 0 4px;font-size:13px;color:var(--muted)}
+.sg-say .sg-say-k{font:700 13px/1.2 var(--sans);color:var(--plum)}
+.sg-say .sg-say-l{font:600 17px/1.35 var(--serif);color:var(--plum-ink)}
+.sg-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:var(--s3);margin:0 0 var(--s3)}
+.sg-card{display:grid;gap:4px;align-content:start;background:var(--lavender);border-radius:var(--r-md);padding:var(--s3) var(--s4);font-size:13.5px;line-height:1.5}
+.sg-card strong{color:var(--plum-ink)}
+.sg-four{list-style:none;counter-reset:sgf;margin:0 0 var(--s3);padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--s3)}
+.sg-four li{counter-increment:sgf;display:grid;gap:4px;align-content:start;background:var(--white);border:1px solid var(--line-soft);border-radius:var(--r-md);padding:var(--s3) var(--s4);font-size:13.5px;line-height:1.5}
+.sg-four li strong{color:var(--plum-ink)}
+.sg-four li strong::before{content:counter(sgf) ". ";color:var(--plum)}
+.sg-four span{font-style:italic}
+.sg-challenge{border:0;margin:0;padding:0;display:grid;gap:var(--s2);min-width:0}
+.starter-guide .sg-check{display:flex;gap:var(--s3);align-items:flex-start;margin:0;background:var(--white);border:1px solid var(--line-soft);border-radius:var(--r-md);padding:var(--s3);font:400 14px/1.5 var(--sans);color:var(--body);cursor:pointer}
+.sg-check strong{color:var(--plum-ink);margin-right:4px}
+.sg-check input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--plum);flex:none}
+.sg-check:has(input:checked){background:var(--teal-soft);border-color:var(--teal)}
+.sg-count{font-weight:700;color:var(--plum-ink);display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3)}
+.sg-ticks{list-style:none;margin:0 0 var(--s3);padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px var(--s4)}
+.sg-ticks li{position:relative;padding-left:26px;font-size:14px;line-height:1.5}
+.sg-ticks li::before{content:'✓';position:absolute;left:0;top:1px;width:18px;height:18px;border-radius:999px;background:var(--teal-soft);color:var(--teal-dark);font:800 12px/18px var(--sans);text-align:center}
+.sg-close{background:var(--plum);border-radius:var(--r-md);padding:var(--s5)}
+.sg-close p{color:#fff;font-size:15px;line-height:1.6;margin:0 0 var(--s2)}
+.sg-close p:last-child{margin:0}
+.sg-close strong{font:700 18px/1.4 var(--serif)}
+.sg-back{margin:var(--s2) 0 0}
+.sg-back .text-button{font-size:13px}
+@media (max-width:520px){.sg-table{font-size:13px}.sg-table th,.sg-table td{padding:6px 8px}.sg-part{font-size:21px}}

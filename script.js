@@ -16,7 +16,6 @@ const ICON = {
 };
 
 const info = {
-  guide:['From a spark to a story.','<p><strong>1. Pick one person.</strong><br>Who do you want to help, and what are they wondering?</p><p><strong>2. Keep one clear takeaway.</strong><br>Choose a useful observation or a simple idea within your expertise.</p><p><strong>3. Make it feel like you.</strong><br>Use plain language, a warm tone, and a real point of view.</p><p><strong>4. Invite a conversation.</strong><br>End with a thoughtful question. Add captions to video and descriptive text to images.</p>'],
   checklist:['A thoughtful final check.','<p>□ Is the idea clear, useful, and within your expertise?</p><p>□ Do you have permission to share the people, stories, and assets featured?</p><p>□ If a client’s registry, home or story appears, do you have their permission, with names and order details hidden?</p><p>□ Have you removed private family or client information?</p><p>□ Are captions, image descriptions, and text easy to read?</p><p>□ Are claims supported and any partnerships disclosed?</p><p>□ Has the team reviewed the content before publication?</p>'],
   brand:['Tot Squad brand & voice','<p>One recognizable Squad, wherever we show up. Use these hub guidelines when preparing community content.</p><div class="brand-swatches"><span style="background:#875782;color:white">Plum · #875782</span><span style="background:#6fc9ba">Teal · #6FC9BA</span><span style="background:#f8f1e9">Linen · #F8F1E9</span><span style="background:#fee2d5">Peach · #FEE2D5</span></div><p><strong>Recognizable by design.</strong><br>Use the Tot Squad logo as supplied, with breathing room. Do not stretch, recolor, or replace it with a homemade wordmark. Use soft serif headings, clear Figtree body text, and plum buttons.</p><p><strong>Expert, warm, and reassuring.</strong><br>Speak with families, not at them. Offer practical help, respect different parenting experiences, and keep language clear and inclusive. Avoid shame, fear, and promises of perfect outcomes.</p><p><strong>Helpful before promotional.</strong><br>Focus on one useful takeaway. Credit creators, use captions and image descriptions, and protect family privacy.</p><p class="quiet">Hub guidance based on Tot Squad’s public website. These working rules are not a substitute for an approved corporate brand manual.</p>']
 };
@@ -1681,7 +1680,7 @@ const TOOL_LINE = {
 function toolkitItems() {
   return [
     { label:'Brand & voice', action:'brand', desc:'Colors, fonts and how we sound', icon:'palette' },
-    { label:'Starter guide', action:'guide', desc:'Turn a spark into a Reel', icon:'spark' },
+    { label:'Starter guide', action:'guide', desc:'Plan a Reel and feel at home on camera', icon:'spark' },
     { label:'Before you share', action:'checklist', desc:'A quick final check', icon:'check' },
     ...(publicUrl(content.socialTemplatesUrl) ? [{ label:'Social templates', action:'templates', desc:'Tot Squad’s Canva posts, ready for your photo', icon:'frame' }] : []),
     { label:'Creators Club guidelines', action:'guidelines', desc:'Our purpose, expectations and community', icon:'heart' },
@@ -3234,6 +3233,7 @@ function openPanel(action,data={}) {
   if (action === 'apply') return openApply();
   if (action === 'cast') return openCast(data.project);
   if (action === 'cast-videos') return openCastVideos(data.project, data.who);
+  if (action === 'guide') return openStarterGuide(); // Dec 2026: the full Starter guide, for everyone
   if (action === 'idea') return openIdea(data.id);
   if (action === 'idea-edit') return openIdeaEdit(data.id);
   if (action === 'idea-new') return openIdeaEdit('');
@@ -3291,6 +3291,174 @@ const SOCIAL_TEMPLATES = [
   ['Quote card', 'A short, funny line about life with a baby, in a big quote frame. Swap in your own.'],
   ['This or That', 'Two products side by side with a “real mom review” tag. Great for strollers, car seats or carriers.']
 ];
+/* ---------- Starter guide (Dec 2026): from a spark to a story, then Content Creation 101 ----------
+   One guide for every Baby Specialist, signed in or not (it is one of PUBLIC_GUIDES). Plan your idea (the original four
+   steps), ten short lessons on feeling at home on camera, a quick check before filming and the closing note. It links to
+   Before you share and the B-roll library's upload rules instead of repeating them. The drawings are simple SVG made
+   here (no photos of people, no outside images). The practice challenge's ticks live only in the open dialog: nothing is
+   saved, sent or tracked, and closing the guide clears them. */
+const SG_PARTS = [['sg-plan', 'Plan your idea'], ['sg-l1', 'Camera placement and framing'], ['sg-l2', 'Where to look'], ['sg-l3', 'Expressions and reactions'],
+  ['sg-l4', 'Voice, inflection and pacing'], ['sg-l5', 'Hands and body'], ['sg-l6', 'Lighting'], ['sg-l7', 'Stop memorizing scripts'], ['sg-l8', 'Camera angles for B-roll'],
+  ['sg-l9', 'Camera confidence challenge'], ['sg-l10', 'Common mistakes, quick fixes'], ['sg-record', 'Before you hit record']];
+// One drawing with its caption. ok: true (do this), false (avoid this) or undefined; the caption says it in words too.
+function sgFig(vb, svg, label, alt, ok) {
+  const mark = ok === true ? '<span class="sg-mark" aria-hidden="true">✓</span><span class="sr-only">Do: </span>' : ok === false ? '<span class="sg-mark" aria-hidden="true">✗</span><span class="sr-only">Avoid: </span>' : '';
+  return `<figure class="sg-fig${ok === true ? ' sg-ok' : ok === false ? ' sg-no' : ''}"><svg viewBox="${vb}" role="img" aria-label="${escapeHTML(alt)}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${svg}</svg><figcaption>${mark}${label}</figcaption></figure>`;
+}
+const sgTable = (head, rows) => `<table class="sg-table"><thead><tr><th scope="col">${head[0]}</th><th scope="col">${head[1]}</th></tr></thead><tbody>${rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</tbody></table>`;
+const sgTip = (label, text) => `<p class="sg-tip"><strong>${label}</strong> ${text}</p>`;
+// The drawings: a 9:16 phone frame, a face, a side view of camera height, a top view of a window.
+const SG_FRAME = '<rect x="4" y="4" width="82" height="152" rx="8" fill="#fff"/>';
+const sgFace = (cx, cy, r) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--peach)"/><circle cx="${cx - r * .35}" cy="${cy - r * .1}" r="${Math.max(1.5, r * .08)}" fill="currentColor" stroke="none"/><circle cx="${cx + r * .35}" cy="${cy - r * .1}" r="${Math.max(1.5, r * .08)}" fill="currentColor" stroke="none"/><path d="M${cx - r * .3} ${cy + r * .4}q${r * .3} ${r * .2} ${r * .6} 0"/>`;
+const sgShoulders = (cx, top, w) => `<path d="M${cx - w} 156c0-${(156 - top) * .8} ${w * .4}-${156 - top} ${w}-${156 - top}s${w} ${(156 - top) * .2} ${w} ${156 - top}" fill="var(--lavender)"/>`;
+const sgHeight = y => `<path d="M8 104h144"/><path d="M104 104v-22q16-12 32 0v22" fill="var(--lavender)"/>${sgFaceSide()}<rect x="24" y="${y - 10}" width="10" height="20" rx="2" fill="#fff"/><path d="M29 ${y + 10}V104"/><path d="M34 ${y}L114 40" stroke-dasharray="4 4"/>`;
+function sgFaceSide() { return '<circle cx="120" cy="40" r="15" fill="var(--peach)"/><circle cx="113" cy="38" r="1.8" fill="currentColor" stroke="none"/>'; }
+const sgFaceType = (brows, eyes, mouth) => `<circle cx="50" cy="52" r="38" fill="var(--peach)"/>${brows}${eyes}${mouth}`;
+const DOT = (x, y) => `<circle cx="${x}" cy="${y}" r="3" fill="currentColor" stroke="none"/>`;
+const sgRoom = (win, phone, dark) => `<rect x="6" y="6" width="108" height="88" rx="6" fill="#fff"/>${win}<circle cx="60" cy="56" r="11" fill="${dark ? 'var(--plum-ink)' : 'var(--peach)'}"/>${phone}`;
+function starterGuideHTML() {
+  const dir = `<nav class="sg-dir" aria-label="In this guide"><p class="sg-dir-head">In this guide</p><ol>${SG_PARTS.map(([id, t], i) => `<li><button type="button" class="sg-go" data-sg-go="${id}">${i === 0 ? '' : i === SG_PARTS.length - 1 ? '' : `<span class="sg-n">${i}</span>`}${escapeHTML(t)}</button></li>`).join('')}</ol></nav>`;
+  const back = '<p class="sg-back"><button type="button" class="text-button" data-sg-go="sg-top">Back to the lessons</button></p>';
+  const lesson = (n, id, t, inner) => `<section class="sg-lesson" id="${id}" aria-labelledby="${id}-t"><h3 id="${id}-t" tabindex="-1"><span class="sg-n">${n}</span>${t}</h3>${inner}${back}</section>`;
+  const challenge = [['The introduction', 'Record yourself introducing yourself as if you were meeting a new client.'],
+    ['The excitement test', 'Talk about your favorite baby product with slightly more energy than usual.'],
+    ['The reaction test', 'Film yourself looking surprised, skeptical, excited and unimpressed without saying anything.'],
+    ['The eye contact test', 'Record one sentence looking at yourself and another looking directly into the lens.'],
+    ['The storytelling test', 'Explain a product feature without reading from a script.'],
+    ['The playback test', 'Watch your video once without sound to check your body language. Then listen without watching to check your voice and pacing.']];
+  return `<div class="starter-guide" id="sg-top" tabindex="-1">
+    <p class="sg-lede">From a spark to a story, and from your phone to a Reel. Short lessons for every Baby Specialist, to come back to whenever you film. No sign-in needed.</p>
+    ${dir}
+    <section class="sg-lesson" id="sg-plan" aria-labelledby="sg-plan-t"><h3 id="sg-plan-t" tabindex="-1">Plan your idea</h3>
+      <ol class="sg-steps">
+        <li><strong>Pick one person.</strong> Who do you want to help, and what are they wondering?</li>
+        <li><strong>Keep one clear takeaway.</strong> Choose a useful observation or a simple idea within your expertise.</li>
+        <li><strong>Make it feel like you.</strong> Use plain language, a warm tone, and a real point of view.</li>
+        <li><strong>Invite a conversation.</strong> End with a thoughtful question. Add captions to video and descriptive text to images.</li>
+      </ol>${back}</section>
+
+    <h2 class="sg-part">Content Creation 101: getting comfortable on camera</h2>
+    <p>One of the biggest challenges isn’t coming up with ideas. It’s knowing how to behave in front of a camera. Where do I look? What do I do with my hands? Am I being too expressive? Why does my voice sound so different?</p>
+    <p>These tips will help you feel more comfortable, confident and natural when you film. You don’t need to become an influencer. You simply need to learn how to translate the expertise you already have onto a screen.</p>
+
+    ${lesson(1, 'sg-l1', 'Camera placement and framing', `
+      <ul class="sg-list"><li>Put your camera at eye level or slightly above.</li><li>Start about 2 to 4 feet away for talking-to-camera videos.</li><li>Film vertically (9:16) for Reels and Stories.</li><li>Frame yourself from about the chest up, with a little room above your head and not much empty space.</li><li>Don’t put your face too close to a wide-angle lens: it stretches your features.</li><li>Clean your lens before you film.</li></ul>
+      <div class="sg-figs">${sgFig('0 0 160 110', sgHeight(92), 'Too low: looking up at your face', 'Side view: the phone sits below the face and looks up at it.', false)}
+        ${sgFig('0 0 160 110', sgHeight(40), 'Eye level: natural and conversational', 'Side view: the phone is level with the eyes.', true)}
+        ${sgFig('0 0 160 110', sgHeight(10), 'Too high: an unnatural angle', 'Side view: the phone sits above the head and looks down.', false)}</div>
+      <div class="sg-figs sg-figs-tall">${sgFig('0 0 90 160', SG_FRAME + sgShoulders(45, 104, 33) + sgFace(45, 60, 19), 'Chest up, a little headroom', 'A vertical frame with the head and shoulders filling it, a little space above the head.', true)}
+        ${sgFig('0 0 90 160', SG_FRAME + sgShoulders(45, 136, 17) + sgFace(45, 124, 10), 'Too much empty space', 'A vertical frame with a small figure at the bottom and empty space above.', false)}
+        ${sgFig('0 0 90 160', `<clipPath id="sg-clip"><rect x="4" y="4" width="82" height="152" rx="8"/></clipPath>${SG_FRAME}<g clip-path="url(#sg-clip)">${sgFace(45, 86, 52)}</g><rect x="4" y="4" width="82" height="152" rx="8"/>`, 'Too close to the lens', 'A vertical frame filled by a face so close it is cut off.', false)}</div>`)}
+
+    ${lesson(2, 'sg-l2', 'Where to look', `
+      <p><strong>Look at the camera lens, not at yourself on the screen.</strong> The lens is the person you’re talking to.</p>
+      <div class="sg-figs sg-figs-one">${sgFig('0 0 160 110', '<rect x="50" y="6" width="60" height="98" rx="10" fill="#fff"/>' + DOT(80, 15) + '<rect x="58" y="26" width="44" height="66" rx="4" fill="var(--lavender)"/><circle cx="80" cy="52" r="10" fill="var(--peach)"/><path d="M68 92c0-12 5-18 12-18s12 6 12 18"/><rect x="116" y="6" width="38" height="22" rx="3" fill="#fff3b0"/><path d="M146 17h-20M131 12l-5 5 5 5"/>', 'A sticky-note arrow points at the lens: look there, not at the screen', 'The front of a phone with a small sticky note beside the camera lens, an arrow pointing at the lens.')}</div>
+      ${sgTable(['Type of content', 'Where to look'], [['Speaking directly to your audience', 'Into the lens'], ['Demonstrating baby gear', 'Between the product and the lens'], ['Acting out a conversation', 'Slightly off camera'], ['Reacting to on-screen text', 'Toward where the text will appear'], ['Candid B-roll', 'Ignore the camera'], ['A comedic punchline', 'Straight into the lens']])}
+      <p>Blink naturally. You don’t need intense eye contact for the whole video.</p>
+      ${sgTip('Creator tip', 'Stick a tiny sticky-note arrow next to your camera lens to remind yourself where to look.')}`)}
+
+    ${lesson(3, 'sg-l3', 'Facial expressions and reactions', `
+      <p>The camera makes subtle expressions harder to see. Be slightly more expressive than in everyday conversation, especially for comedy.</p>
+      <div class="sg-figs sg-faces">${[
+        ['<path d="M30 36h14M56 36h14"/>', DOT(37, 46) + DOT(63, 46), '<path d="M40 70h20"/>', 'Neutral: explaining', 'A calm face with level brows and a straight mouth.'],
+        ['<path d="M30 38h14M56 32l14-5"/>', DOT(37, 46) + DOT(63, 46), '<path d="M40 71q10-5 20 1"/>', 'Skeptical: questioning a trend', 'A face with one eyebrow raised and a doubtful mouth.'],
+        ['<path d="M30 30q7-7 14 0M56 30q7-7 14 0"/>', '<circle cx="37" cy="46" r="4.5"/><circle cx="63" cy="46" r="4.5"/>', '<circle cx="50" cy="71" r="6"/>', 'Surprised: revealing a product', 'A face with raised brows, wide eyes and an open mouth.'],
+        ['<path d="M30 37h14M56 37h14"/>', '<circle cx="37" cy="47" r="5"/><circle cx="63" cy="47" r="5"/>' + DOT(40.5, 47) + DOT(66.5, 47), '<path d="M40 72q12 2 20-6"/>', 'Side-eye: relatable humor', 'A face with eyes glancing sideways and a half smile.'],
+        ['<path d="M30 32q7-5 14 0M56 32q7-5 14 0"/>', '<path d="M32 48q5-6 10 0M58 48q5-6 10 0"/>', '<path d="M36 63q14 16 28 0z" fill="#fff"/>', 'Excited: sharing a discovery', 'A face with happy eyes and a big open smile.'],
+        ['<path d="M30 38h14M56 38h14"/>', '<path d="M32 45h10M58 45h10"/>' + DOT(37, 48) + DOT(63, 48), '<path d="M38 71h24" stroke-width="3.5"/>', 'Deadpan: the punchline', 'A flat face with half-closed eyes and a straight mouth.']]
+        .map(([b, e, m, l, a]) => sgFig('0 0 100 100', sgFaceType(b, e, m), l, a)).join('')}</div>
+      <p>Practice these on purpose:</p>
+      <ul class="sg-list sg-cols"><li>The slow double take</li><li>Raising one eyebrow</li><li>Looking at a product, then slowly at the camera</li><li>The knowing smile</li><li>The dramatic sigh</li><li>The silent stare</li><li>The excited realization</li></ul>
+      ${sgTip('Comedic timing tip', 'Look at the object, take in what you’re seeing, pause, then react. That little moment of anticipation is often what makes something funny.')}`)}
+
+    ${lesson(4, 'sg-l4', 'Voice, inflection and pacing', `
+      <p>You don’t need an influencer voice. You need a voice that sounds interested in what you’re saying. Imagine explaining something to your favorite client, or telling a friend about something you just discovered.</p>
+      ${sgTable(['Voice', 'When to use it'], [['Upbeat and energetic', 'Your opening hook'], ['Curious', 'Asking a question'], ['Calm and warm', 'Reassuring expecting parents'], ['Slow and deliberate', 'Explaining something important'], ['Excited', 'Revealing a favorite product'], ['Quiet and conspiratorial', 'Sharing an insider tip'], ['Deadpan', 'Delivering a joke']])}
+      <h4>Same words, different delivery</h4>
+      <p>Say “You don’t need all of this baby gear.” four ways:</p>
+      <div class="sg-says">
+        <div class="sg-say"><p class="sg-say-k">Reassuring</p><p class="sg-say-l">You don’t need <em>all</em> of this baby gear.</p><p>Soft voice, gentle smile, relaxed pace.</p></div>
+        <div class="sg-say"><p class="sg-say-k">Surprised</p><p class="sg-say-l">You don’t need <strong>ALL</strong> of this baby gear?!</p><p>Raised eyebrows, higher pitch, wide eyes.</p></div>
+        <div class="sg-say"><p class="sg-say-k">Authoritative</p><p class="sg-say-l">You <strong>don’t</strong> need all of this baby gear.</p><p>Steady voice, direct eye contact, deliberate delivery.</p></div>
+        <div class="sg-say"><p class="sg-say-k">Comedic</p><p class="sg-say-l">You don’t need… <em>all of this.</em></p><p>Look at the overflowing cart, pause, then look at the camera.</p></div>
+      </div>
+      <h4>Habits that help</h4>
+      <ul class="sg-list"><li>Lean on the important words instead of giving every word the same energy.</li><li>Pause instead of filling silence with “um” or “like.”</li><li>Let statements end naturally, and finish your sentences without trailing off.</li><li>Don’t rush because you’re nervous.</li><li>Use a little more energy than usual, without shouting.</li></ul>`)}
+
+    ${lesson(5, 'sg-l5', 'What to do with your hands and body', `
+      <p>One of the most common questions: what am I supposed to do with my hands? Four natural options:</p>
+      <div class="sg-cards">
+        <div class="sg-card"><strong>Open gestures</strong><span>Relaxed, welcoming movements while you explain.</span></div>
+        <div class="sg-card"><strong>Use the product</strong><span>Give your hands a job: demonstrate it or point out a feature.</span></div>
+        <div class="sg-card"><strong>Point the way</strong><span>Direct attention to a feature, or to where on-screen text will appear.</span></div>
+        <div class="sg-card"><strong>Relaxed posture</strong><span>Angle your body slightly, drop your shoulders, and don’t stand stiffly.</span></div>
+      </div>
+      <p>Try not to keep touching your hair, adjusting your clothes, rocking back and forth or looking down.</p>
+      ${sgTip('Remember', 'You don’t need to move all the time. Stillness reads as confidence, especially on an important point.')}`)}
+
+    ${lesson(6, 'sg-l6', 'Lighting', `
+      <p>Natural window light is often all you need. Work with what you have; no equipment to buy.</p>
+      <ul class="sg-list"><li>Face the window, or stand at about a 45-degree angle to it.</li><li>Don’t put a bright window directly behind you.</li><li>In Target, look for an evenly lit spot.</li><li>Avoid harsh shadows from lights straight overhead when you can.</li></ul>
+      <div class="sg-figs">${sgFig('0 0 120 100', sgRoom('<rect x="30" y="6" width="60" height="6" fill="#fff3b0"/><path d="M40 14v20M60 14v28M80 14v20" stroke-dasharray="3 4"/>', '<rect x="54" y="20" width="12" height="8" rx="2" fill="#fff"/>'), 'Facing the window', 'View from above: the window is in front of the person, with the phone between them and the window.', true)}
+        ${sgFig('0 0 120 100', sgRoom('<path d="M6 30L30 6" stroke-width="6" stroke="#f4d35e"/><path d="M26 24l18 18M20 34l20 14" stroke-dasharray="3 4"/>', '<rect x="54" y="20" width="12" height="8" rx="2" fill="#fff"/>'), 'At about 45 degrees', 'View from above: the window is off to one side at an angle, lighting one side of the face.', true)}
+        ${sgFig('0 0 120 100', sgRoom('<rect x="30" y="88" width="60" height="6" fill="#fff3b0"/><path d="M40 86v-14M80 86v-14" stroke-dasharray="3 4"/>', '<rect x="54" y="20" width="12" height="8" rx="2" fill="#fff"/>', true), 'Window behind you: a silhouette', 'View from above: the window is behind the person, so the face is in shadow.', false)}</div>`)}
+
+    ${lesson(7, 'sg-l7', 'Stop memorizing entire scripts', `
+      <p>People often sound unnatural on camera because they’re trying to remember exact sentences while also thinking about how they look. Instead, break the video into four parts and film each one separately. Your one clear takeaway from <em>Plan your idea</em> becomes the value, and your question or invitation becomes the call to action.</p>
+      <ol class="sg-four">
+        <li><strong>Hook</strong><span>“Before you add that stroller to your registry…”</span></li>
+        <li><strong>Context</strong><span>“There are a few things I always ask my clients.”</span></li>
+        <li><strong>Value</strong><span>“Think about your lifestyle, your vehicle and your everyday routine.”</span></li>
+        <li><strong>Call to action</strong><span>“Book a FREE Baby Concierge appointment and we’ll figure it out together.”</span></li>
+      </ol>
+      <p>Nobody watching the finished Reel needs to know it took you eight tries to get the opening line right.</p>`)}
+
+    ${lesson(8, 'sg-l8', 'Camera angles for B-roll', `
+      <p>Six angles cover most of what a Squad Reel needs:</p>
+      <div class="sg-figs sg-figs-tall">${[
+        ['<path d="M14 40h62M14 64h62M14 88h62M14 112h62" stroke="var(--teal-dark)"/><path d="M14 30v100M76 30v100"/><circle cx="45" cy="118" r="5" fill="var(--peach)"/><path d="M40 138v-12h10v12"/>', 'Wide shot', 'Show where you are, like the baby department.', 'Shelves fill the frame with a small figure: the whole scene.'],
+        ['<circle cx="34" cy="52" r="13" fill="var(--peach)"/><path d="M14 112c0-24 8-38 20-38s20 14 20 38" fill="var(--lavender)"/><path d="M50 92l16-4"/><path d="M60 84h18v34H62z" fill="#fff"/><circle cx="66" cy="126" r="5"/><circle cx="76" cy="126" r="5"/>', 'Medium shot', 'You, interacting with baby gear.', 'A person from the waist up with a hand on a stroller.'],
+        ['<rect x="16" y="54" width="58" height="40" rx="8" fill="#fff"/><rect x="34" y="66" width="22" height="16" rx="4" fill="var(--lavender)"/><path d="M48 116c-4-10-2-22 4-28 4-4 10-2 10 4v8l8 2c6 2 8 8 6 14l-4 12"/>', 'Close-up', 'One feature, adjustment or detail.', 'A buckle filling the frame, with a finger pressing it.'],
+        ['<path d="M4 156c2-34 14-52 30-52s24 10 28 24l2 28z" fill="var(--lavender)"/><circle cx="30" cy="92" r="17" fill="var(--plum-ink)" stroke="none"/><path d="M50 44h28v40H54z" fill="#fff"/><circle cx="58" cy="94" r="4"/><circle cx="72" cy="94" r="4"/>', 'Over the shoulder', 'Your view while you use a product.', 'The back of a head and shoulder in the foreground, a stroller beyond it.'],
+        ['<path d="M20 70h50"/><path d="M26 70l6 30h26l6-30" fill="#fff"/><path d="M8 156c4-30 10-44 18-44l6 2M82 156c-4-30-10-44-18-44l-6 2" fill="var(--peach)"/>', 'POV shot', 'What you see, from your eyes.', 'Two hands at the bottom of the frame holding a stroller handle.'],
+        ['<path d="M45 40L8 156M45 40l37 116" stroke="var(--teal-dark)"/><circle cx="45" cy="92" r="7" fill="var(--plum-ink)" stroke="none"/><path d="M38 124c0-14 3-24 7-24s7 10 7 24" fill="var(--plum-ink)"/>', 'Walk-away shot', 'For transitions and endings.', 'A person seen from behind walking away down an aisle.']]
+        .map(([d, l, s, a]) => sgFig('0 0 90 160', SG_FRAME + d, `<strong>${l}</strong> ${s}`, a)).join('')}</div>
+      ${sgTip('Filming tip', 'Record each practice clip for 5 to 10 seconds, even if you’ll only use two. Leave a moment before and after the action for editing.')}
+      <p>Sending clips to the library? Follow its <a href="${escapeHTML(pageUrl('b-roll.html'))}#broll-rules">Before you upload</a> rules: vertical, short, and permission from anyone on camera, with babies’ faces, client names and order details kept out.</p>`)}
+
+    ${lesson(9, 'sg-l9', 'Camera confidence challenge', `
+      <p>Five minutes, just for you. Nothing is published, sent or saved: tick them off as you go.</p>
+      <fieldset class="sg-challenge"><legend class="sr-only">Practice challenge</legend>
+        ${challenge.map(([t, d], i) => `<label class="sg-check"><input type="checkbox" data-sg-check value="${i}"><span><strong>${t}</strong> ${d}</span></label>`).join('')}
+      </fieldset>
+      <p class="sg-count"><span aria-live="polite"><span data-sg-count>0</span> of ${challenge.length} done</span> <button type="button" class="text-button" data-sg-reset>Start over</button></p>`)}
+
+    ${lesson(10, 'sg-l10', 'Common mistakes and quick fixes', sgTable(['Instead of…', 'Try…'], [['Watching yourself', 'Looking into the lens'], ['Memorizing every word', 'Remembering key talking points'], ['Smiling constantly', 'Matching your expression to your message'], ['Talking too quickly', 'Pausing between thoughts'], ['Forcing enthusiasm', 'Talking about something you genuinely enjoy'], ['A long introduction', 'Getting straight to the hook'], ['Recording everything in one take', 'Filming in short sections'], ['Trying to sound like an influencer', 'Speaking like yourself'], ['Stopping the recording right away', 'Holding your final expression for two seconds'], ['Waiting for the perfect setup', 'Practicing with what you already have']]))}
+
+    <section class="sg-lesson sg-record" id="sg-record" aria-labelledby="sg-record-t"><h3 id="sg-record-t" tabindex="-1">Before you hit record</h3>
+      <ul class="sg-ticks"><li>Clean your camera lens.</li><li>Check your lighting.</li><li>Camera at eye level.</li><li>Film vertically.</li><li>Check your framing and background.</li><li>Know your key talking points.</li><li>Look into the lens.</li><li>Relax your shoulders.</li><li>Speak naturally.</li><li>Leave a moment before and after each take.</li><li>Review your recording before sharing.</li></ul>
+      <p>Ready to post? Do the <button type="button" class="text-button" data-action="checklist">Before you share</button> check: permission, privacy, captions and disclosures.</p>${back}</section>
+
+    <div class="sg-close"><p><strong>You already know how to create educational content because you do it every time you conduct a Baby Concierge appointment.</strong></p>
+      <p>You explain products, tell stories, demonstrate features, answer questions and reassure parents. The only difference is that your audience is now on the other side of a camera.</p>
+      <p>You’re not learning how to be an expert. You’re learning how to translate your expertise onto a screen.</p></div>
+  </div>`;
+}
+function openStarterGuide() {
+  title.textContent = 'Starter guide';
+  body.innerHTML = starterGuideHTML(); showModal();
+}
+// In the guide: the directory jumps to a part (and back), and the challenge counts its own ticks. Nothing is stored.
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('click', e => {
+    const go = e.target.closest && e.target.closest('[data-sg-go]');
+    if (go) { const t = document.getElementById(go.dataset.sgGo); if (t) { t.scrollIntoView({ block: 'start', behavior: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); const h = t.matches('h3,[tabindex]') ? t : t.querySelector('h3'); if (h && h.focus) h.focus({ preventScroll: true }); } return; }
+    if (e.target.closest && e.target.closest('[data-sg-reset]')) { document.querySelectorAll('[data-sg-check]').forEach(c => { c.checked = false; }); sgCount(); }
+  });
+  document.addEventListener('change', e => { if (e.target && e.target.matches && e.target.matches('[data-sg-check]')) sgCount(); });
+}
+function sgCount() { const n = document.querySelectorAll('[data-sg-check]:checked').length, el = document.querySelector('[data-sg-count]'); if (el) el.textContent = String(n); }
+
 function openTemplates() {
   title.textContent = 'Social templates';
   body.innerHTML = `<p>Tot Squad’s ready-made Instagram posts (4:5), made in Canva. Make them yours in a few minutes.</p>

@@ -2563,3 +2563,45 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   assert.match(fs.readFileSync(root + '/club.js', 'utf8'), /data-action="cast-videos" data-project="\$\{escapeHTML\(call\.id\)\}"/); // My work and the dashboard
   console.log('PASS: casting call contributor folders: one folder per contributor key, newest first, counts kept apart, names by sign-in');
 }
+
+// Starter guide (Dec 2026): the original four planning steps plus Content Creation 101, for every Baby Specialist,
+// signed in or not. One dialog, a lesson directory, drawings with text descriptions, no outside images, and a private
+// practice challenge that saves nothing.
+{
+  const fs = require('node:fs');
+  const out = boot(undefined, false, new Map()), me = boot();
+  out.run("openPanel('guide')"); const h = out.html('#modal-body');
+  assert.equal(out.run('title.textContent'), 'Starter guide');
+  me.run("openPanel('guide')"); assert.equal(me.html('#modal-body'), h); // members and non-members read the same guide
+  // The original steps are kept, word for word.
+  for (const s of ['<strong>Pick one person.</strong> Who do you want to help, and what are they wondering?', '<strong>Keep one clear takeaway.</strong> Choose a useful observation or a simple idea within your expertise.',
+    '<strong>Make it feel like you.</strong> Use plain language, a warm tone, and a real point of view.', '<strong>Invite a conversation.</strong> End with a thoughtful question. Add captions to video and descriptive text to images.']) assert.ok(h.includes(s), s);
+  // Ten lessons, the checklist and the closing note, each reachable from the directory.
+  const ids = ['sg-plan', ...Array.from({ length: 10 }, (_, i) => 'sg-l' + (i + 1)), 'sg-record'];
+  for (const id of ids) { assert.ok(h.includes(`id="${id}"`), id); assert.ok(h.includes(`data-sg-go="${id}"`), 'directory: ' + id); }
+  assert.match(h, /<h2 class="sg-part">Content Creation 101: getting comfortable on camera<\/h2>/);
+  assert.deepEqual([...h.matchAll(/<h3 id="sg-l\d+-t" tabindex="-1"><span class="sg-n">(\d+)<\/span>([^<]+)<\/h3>/g)].map(m => +m[1]), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.match(h, /<strong>You already know how to create educational content because you do it every time you conduct a Baby Concierge appointment\.<\/strong>/);
+  assert.match(h, /You’re not learning how to be an expert\. You’re learning how to translate your expertise onto a screen\./);
+  // Every drawing has a text description and a caption; good and bad examples say so in words, not only by color.
+  const figs = [...h.matchAll(/<figure class="sg-fig[^"]*"><svg viewBox="[^"]+" role="img" aria-label="([^"]+)"/g)];
+  assert.equal(figs.length, (h.match(/<figure /g) || []).length); assert.ok(figs.length >= 19, figs.length);
+  assert.ok(figs.every(m => m[1].length > 20));
+  assert.equal((h.match(/class="sg-fig sg-ok"/g) || []).length, (h.match(/<span class="sr-only">Do: <\/span>/g) || []).length);
+  assert.equal((h.match(/class="sg-fig sg-no"/g) || []).length, (h.match(/<span class="sr-only">Avoid: <\/span>/g) || []).length);
+  assert.doesNotMatch(h, /<img|https?:\/\//); // no photos and no outside images or links
+  // Tables with header cells; the four delivery cards; the four script parts.
+  assert.equal((h.match(/<table class="sg-table">/g) || []).length, 3); assert.equal((h.match(/<th scope="col">/g) || []).length, 6);
+  assert.match(h, /You don’t need <strong>ALL<\/strong> of this baby gear\?!/); assert.match(h, /Book a FREE Baby Concierge appointment/);
+  // Links into what already exists, rather than repeating it.
+  assert.match(h, /data-action="checklist">Before you share<\/button>/); assert.match(h, /href="b-roll\.html[^"]*#broll-rules">Before you upload<\/a>/);
+  // The practice challenge: six boxes, a count and a way to start over; it stores nothing.
+  assert.equal((h.match(/<input type="checkbox" data-sg-check/g) || []).length, 6); assert.match(h, /<span aria-live="polite"><span data-sg-count>0<\/span> of 6 done<\/span>/); assert.match(h, /data-sg-reset>Start over</);
+  const js = fs.readFileSync(root + '/script.js', 'utf8'), part = js.slice(js.indexOf('/* ---------- Starter guide (Dec 2026)'), js.indexOf('function openTemplates()'));
+  assert.ok(part.length > 1000); assert.doesNotMatch(part, /storageSet|localStorage|sessionStorage|fetch\(|uploadRequest/);
+  // Open to everyone: a public guide, with its tile.
+  assert.equal(out.run("PUBLIC_GUIDES.includes('guide')"), true);
+  assert.equal(out.run("toolkitItems().find(r => r.action === 'guide').desc"), 'Plan a Reel and feel at home on camera');
+  out.run('renderGuides()'); assert.match(out.html('#public-guides'), /data-action="guide"/); // the landing page's Resources
+  console.log('PASS: starter guide: planning steps kept, ten lessons, drawings described, private practice, open to everyone');
+}
