@@ -16,8 +16,7 @@ const ICON = {
 };
 
 const info = {
-  checklist:['A thoughtful final check.','<p>□ Is the idea clear, useful, and within your expertise?</p><p>□ Do you have permission to share the people, stories, and assets featured?</p><p>□ If a client’s registry, home or story appears, do you have their permission, with names and order details hidden?</p><p>□ Have you removed private family or client information?</p><p>□ Are captions, image descriptions, and text easy to read?</p><p>□ Are claims supported and any partnerships disclosed?</p><p>□ Has the team reviewed the content before publication?</p>'],
-  brand:['Tot Squad brand & voice','<p>One recognizable Squad, wherever we show up. Use these hub guidelines when preparing community content.</p><div class="brand-swatches"><span style="background:#875782;color:white">Plum · #875782</span><span style="background:#6fc9ba">Teal · #6FC9BA</span><span style="background:#f8f1e9">Linen · #F8F1E9</span><span style="background:#fee2d5">Peach · #FEE2D5</span></div><p><strong>Recognizable by design.</strong><br>Use the Tot Squad logo as supplied, with breathing room. Do not stretch, recolor, or replace it with a homemade wordmark. Use soft serif headings, clear Figtree body text, and plum buttons.</p><p><strong>Expert, warm, and reassuring.</strong><br>Speak with families, not at them. Offer practical help, respect different parenting experiences, and keep language clear and inclusive. Avoid shame, fear, and promises of perfect outcomes.</p><p><strong>Helpful before promotional.</strong><br>Focus on one useful takeaway. Credit creators, use captions and image descriptions, and protect family privacy.</p><p class="quiet">Hub guidance based on Tot Squad’s public website. These working rules are not a substitute for an approved corporate brand manual.</p>']
+  brand:['Tot Squad brand & voice','<p>One recognizable Squad, wherever we show up. Use these hub guidelines when preparing community content.</p><div class="brand-swatches"><span style="background:#875782;color:white">Plum · #875782</span><span style="background:#6fc9ba">Teal · #6FC9BA</span><span style="background:#f8f1e9">Linen · #F8F1E9</span><span style="background:#fee2d5">Peach · #FEE2D5</span></div><p><strong>Recognizable by design.</strong><br>Use the Tot Squad logo as supplied, with breathing room. Do not stretch, recolor, or replace it with a homemade wordmark. Use soft serif headings, clear Figtree body text, and plum buttons.</p><p><strong>Expert, warm, and reassuring.</strong><br>Speak with families, not at them. Offer practical help, respect different parenting experiences, and keep language clear and inclusive. Avoid shame, fear, and promises of perfect outcomes.</p><p><strong>Helpful before promotional.</strong><br>Focus on one useful takeaway. Credit creators, use captions and image descriptions, and protect family privacy.</p><p>Ready to post? Take the <button type="button" class="text-button" data-action="checklist">Before you share</button> check.</p><p class="quiet">Hub guidance based on Tot Squad’s public website. These working rules are not a substitute for an approved corporate brand manual.</p>']
 };
 
 /* Field: [name, label, type, required (or options for select), {max, hint}] */
@@ -1681,7 +1680,7 @@ function toolkitItems() {
   return [
     { label:'Brand & voice', action:'brand', desc:'Colors, fonts and how we sound', icon:'palette' },
     { label:'Starter guide', action:'guide', desc:'Plan a Reel and feel at home on camera', icon:'spark' },
-    { label:'Before you share', action:'checklist', desc:'A quick final check', icon:'check' },
+    { label:'Before you share', action:'checklist', desc:'A thoughtful final check before you post', icon:'check' },
     ...(publicUrl(content.socialTemplatesUrl) ? [{ label:'Social templates', action:'templates', desc:'Tot Squad’s Canva posts, ready for your photo', icon:'frame' }] : []),
     { label:'Creators Club guidelines', action:'guidelines', desc:'Our purpose, expectations and community', icon:'heart' },
     ...(UPLOAD_ON() ? [{ label:'Upload clips', action:'upload', dest:'collab', desc:'Send footage straight to the Squad’s Drive', icon:'upload' }] : []),
@@ -3243,6 +3242,7 @@ function openPanel(action,data={}) {
   if (action === 'team-review') return openInvite(data.invite);
   if (action === 'idea-delete') return openIdeaDelete(data.id);
   if (flows[action]) return openFlow(action,data);
+  if (action === 'checklist') return openShareCheck(); // Dec 2026: Before you share, A thoughtful final check
   const item = info[action]; if (!item) return;
   title.textContent = item[0]; body.innerHTML = item[1]; showModal();
 }
@@ -3462,7 +3462,11 @@ if (typeof document !== 'undefined' && document.addEventListener) {
   });
   document.addEventListener('change', e => { if (e.target && e.target.matches && e.target.matches('[data-sg-check]')) sgCount(); });
 }
-function sgCount() { const n = document.querySelectorAll('[data-sg-check]:checked').length, el = document.querySelector('[data-sg-count]'); if (el) el.textContent = String(n); }
+function sgCount() {
+  const all = [...document.querySelectorAll('[data-sg-check]')], n = all.filter(c => c.checked).length, el = document.querySelector('[data-sg-count]'); if (el) el.textContent = String(n);
+  const bar = document.querySelector('[data-sg-bar]'); if (bar) bar.style.width = (all.length ? Math.round(n / all.length * 100) : 0) + '%'; // Before you share's progress bar
+  const done = document.querySelector('[data-sg-done]'); if (done) done.hidden = !all.length || n < all.length; // and its all-done note
+}
 
 /* ---------- B-roll toolkit (Dec 2026) ----------
    Three resources behind the B-roll library's toolkit cards, in the Starter guide's dialog and styles: Shots we want
@@ -3508,7 +3512,7 @@ const BT_CHECKLIST = [['Getting started', ['Walking into Target', 'Putting on yo
   ['Personality', ['Smiling or waving at the camera', 'Side-eye or skeptical reaction', 'Excited reaction', 'Pointing in different directions', 'Sipping coffee', 'Laughing or celebrating']],
   ['Behind the scenes', ['Organizing displays', 'Comparing two products', 'Reviewing a product manual', 'Baby Concierge signage', 'Preparing for an appointment', 'Walking away or waving goodbye']]];
 const BT_VIRTUAL = ['Preparing your desk', 'Typing and researching products', 'Working on a fictional registry', 'Waving hello during a mock virtual appointment', 'Putting on headphones or preparing notes', 'Closing your laptop and wrapping up'];
-const btCopyText = which => which === 'virtual'
+const btCopyText = which => which === 'share' ? bsCopyText() : which === 'virtual'
   ? ['Virtual Specialist shot list', '', ...BT_VIRTUAL.map(s => '[ ] ' + s)].join('\n')
   : ['Welcome Hours shot checklist (24 shots)', ...BT_CHECKLIST.flatMap(([g, items]) => ['', g, ...items.map(s => '[ ] ' + s)])].join('\n');
 // Twelve reactions: six faces from the Starter guide's Expressions lesson (SG_FACES), six new ones in the same style.
@@ -3615,7 +3619,7 @@ function btFilmHTML() {
     <section class="sg-lesson" id="bt-more" aria-labelledby="bt-more-t"><h3 id="bt-more-t" tabindex="-1">Keep learning</h3>
       <p>The Starter guide goes deeper on being on camera:</p>
       <ul class="bt-links">${[['sg-l1', 'Camera placement and framing'], ['sg-l2', 'Where to look'], ['sg-l3', 'Expressions and reactions'], ['sg-l5', 'Hands and body'], ['sg-l6', 'Lighting'], ['sg-l8', 'Camera angles for B-roll']].map(([p, t]) => `<li><button type="button" class="text-button" data-action="guide" data-part="${p}">${t}</button></li>`).join('')}</ul>
-      <p>Ready to send a clip? Check <button type="button" class="text-button" data-action="broll-upload">Before you upload</button>, or find ideas in <button type="button" class="text-button" data-action="broll-shots">Shots we want</button>.</p>${back}</section>
+      <p>Ready to send a clip? Check <button type="button" class="text-button" data-action="broll-upload">Before you upload</button>, or find ideas in <button type="button" class="text-button" data-action="broll-shots">Shots we want</button>. Finished a Reel? Do the <button type="button" class="text-button" data-action="checklist">Before you share</button> check.</p>${back}</section>
     <div class="sg-close"><p><strong>Film with an action in mind, not necessarily a whole Reel.</strong></p>
       <p>You don’t need to know what you’ll do with every clip when you capture it. That’s the beauty of building a B-roll library: one afternoon of intentional filming can give you content inspiration for weeks.</p></div>
   </div>`;
@@ -3651,6 +3655,141 @@ function brollKitFromHash() {
   if (!card || !card.dataset.action) return;
   card.scrollIntoView({ block: 'center' }); opener = card; openPanel(card.dataset.action);
 }
+
+/* ---------- Before you share (Dec 2026) ----------
+   "A thoughtful final check.": the last step after the Starter guide and the B-roll toolkit, in the same dialog and
+   styles, for everyone, signed in or not. The seven original questions are kept word for word as each section's key
+   question. A personal self-review: the 24-item checklist counts its own ticks, copies itself as text and saves,
+   sends or approves nothing. */
+const BS_PARTS = [['bs-1', 'Content and purpose'], ['bs-2', 'Accuracy, expertise and baby gear safety'], ['bs-3', 'Privacy, permission and consent'], ['bs-4', 'Professionalism, brand and voice'],
+  ['bs-5', 'Visuals, audio and editing'], ['bs-6', 'Captions and accessibility'], ['bs-7', 'Captions, calls to action and partnerships'], ['bs-8', 'The three-watch rule'], ['bs-9', 'Know when to ask for a second opinion'], ['bs-check', 'Your final checklist']];
+// The seven questions of the original Before you share check (until Dec 2026), in order, and the section each leads.
+const BS_ORIGINAL = [['bs-1', 'Is the idea clear, useful, and within your expertise?'], ['bs-3', 'Do you have permission to share the people, stories, and assets featured?'],
+  ['bs-3', 'If a client’s registry, home or story appears, do you have their permission, with names and order details hidden?'], ['bs-3', 'Have you removed private family or client information?'],
+  ['bs-6', 'Are captions, image descriptions, and text easy to read?'], ['bs-7', 'Are claims supported and any partnerships disclosed?'], ['bs-9', 'Has the team reviewed the content before publication?']];
+const BS_CHECKLIST = [['Content', ['My message is clear and intentional.', 'My opening gives viewers a reason to watch.', 'My content is useful, entertaining or relatable.', 'My ending or call to action makes sense.']],
+  ['Accuracy and safety', ['I have verified important product information.', 'Demonstrations follow applicable manufacturer instructions.', 'My claims are supported and within my expertise.', 'I have reviewed the content for potentially misleading safety examples.']],
+  ['Privacy and permissions', ['I have the necessary permissions for the people, stories and assets featured.', 'Private client and family information is protected.', 'I have checked backgrounds, screens, reflections and audio.', 'I have appropriate permission to use third-party creative assets.']],
+  ['Presentation', ['My visuals and audio are clear.', 'Captions and on-screen text are accurate and readable.', 'I have reviewed the content on a phone-sized screen.', 'I have checked the final exported version.']],
+  ['Professionalism', ['My tone is welcoming and respectful.', 'I am representing my role accurately.', 'Applicable partnerships are appropriately disclosed.', 'My content follows the relevant brand and filming guidance.']],
+  ['Final review', ['I have reviewed the content using the three-watch rule or an equivalent check.', 'My caption, tags and links are accurate.', 'I have obtained any applicable team review or approval.', 'I feel confident sharing the final content.']]];
+const bsCopyText = () => ['Before you share: final checklist (24 items)', ...BS_CHECKLIST.flatMap(([g, items]) => ['', g, ...items.map(s => '[ ] ' + s)])].join('\n');
+// "Instead of / try" pairs, said in words as well as with ✗ and ✓.
+const bsSwaps = pairs => `<div class="bs-swaps">${pairs.map(([no, yes, a = 'Instead of', b = 'Try']) => `<div class="bs-swap"><p class="bs-no"><span class="sg-mark" aria-hidden="true">✗</span><span class="bs-k">${a}</span>${no}</p><p class="bs-yes"><span class="sg-mark" aria-hidden="true">✓</span><span class="bs-k">${b}</span>${yes}</p></div>`).join('')}</div>`;
+const bsKey = id => { const qs = BS_ORIGINAL.filter(([p]) => p === id).map(([, q]) => q); return !qs.length ? '' : qs.length === 1 ? `<p class="bs-key"><strong>Key question</strong> ${qs[0]}</p>`
+  : `<div class="bs-key"><strong>Key questions</strong><ul>${qs.map(q => `<li>${q}</li>`).join('')}</ul></div>`; };
+const bsList = (items, narrow) => `<ul class="sg-list${!narrow && items.length > 5 ? ' sg-cols' : ''}">${items.map(i => `<li>${i}</li>`).join('')}</ul>`;
+const BS_NUM = (x, y, n) => `<circle cx="${x}" cy="${y}" r="7" fill="var(--plum)" stroke="none"/><text x="${x}" y="${y + 3.2}" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" stroke="none" font-family="inherit">${n}</text>`;
+// A phone screen for the readable-text pairs: a frame, the interface areas (dashed) when asked, and the text.
+const bsPhone = (inner, ui) => SG_FRAME + (ui ? '<path d="M8 126h74" stroke="var(--line)" stroke-dasharray="3 3"/><circle cx="76" cy="72" r="4"/><circle cx="76" cy="88" r="4"/><circle cx="76" cy="104" r="4"/><path d="M14 136h40M14 144h28" stroke="var(--line)"/>' : '') + inner;
+function shareCheckHTML() {
+  const dir = `<nav class="sg-dir" aria-label="In this check"><p class="sg-dir-head">In this check</p><ol style="--rows:${Math.ceil(BS_PARTS.length / 2)}">${BS_PARTS.map(([id, t], i) => `<li><button type="button" class="sg-go" data-sg-go="${id}">${i < 9 ? `<span class="sg-n">${i + 1}</span>` : '<span class="sg-n sg-n-open" aria-hidden="true"></span>'}${t}</button></li>`).join('')}</ol></nav>`;
+  const back = '<p class="sg-back"><button type="button" class="text-button" data-sg-go="bs-top">Back to the lessons</button></p>';
+  const sec = (n, id, t, inner) => `<section class="sg-lesson" id="${id}" aria-labelledby="${id}-t"><h3 id="${id}-t" tabindex="-1"><span class="sg-n">${n}</span>${t}</h3>${bsKey(id)}${inner}${back}</section>`;
+  const pair = (no, yes) => `<div class="bs-pair">${no}${yes}</div>`;
+  const lines = (y, n, w, sw, stroke) => Array.from({ length: n }, (_, i) => `<path d="M${(90 - w[i % w.length]) / 2} ${y + i * (sw + 5)}h${w[i % w.length]}" stroke-width="${sw}"${stroke ? ` stroke="${stroke}"` : ''}/>`).join('');
+  const watch = [
+    ['<rect x="38" y="10" width="44" height="78" rx="7" fill="#fff"/><path d="M54 38v22l18-11z" fill="var(--plum)" stroke="none"/><path d="M14 46q8-10 16 0q-8 10-16 0z"/><circle cx="22" cy="46" r="2.5" fill="currentColor" stroke="none"/>', 'Watch 1: the viewer', 'Start to finish, without stopping. Does it hold your attention? Is the message clear? Does the ending make sense?', 'A phone playing a video, with an eye beside it: watching normally.'],
+    ['<rect x="38" y="10" width="44" height="78" rx="7" fill="#fff"/><path d="M46 66h28M46 74h18" stroke-width="4" stroke="var(--plum-ink)"/><path d="M92 40h6l7-6v24l-7-6h-6z" fill="var(--lavender)"/><path d="M90 30l20 32" stroke="var(--error)"/>', 'Watch 2: the visual editor', 'Sound off. Look at body language, expressions, text placement, captions, the background, private details and awkward cuts.', 'A phone showing captions, with a crossed-out speaker beside it: watching with the sound off.'],
+    ['<rect x="38" y="10" width="44" height="78" rx="7" fill="var(--plum-ink)"/><path d="M24 60v-12a36 36 0 0 1 72 0v12"/><rect x="18" y="56" width="12" height="20" rx="4" fill="var(--lavender)"/><rect x="90" y="56" width="12" height="20" rx="4" fill="var(--lavender)"/><path d="M52 50q4-6 0-12M60 54q8-12 0-24M68 50q4-6 0-12" stroke="#fff"/>', 'Watch 3: the listener', 'Listen without watching. Check voice clarity, pacing, background noise, music volume, stray conversations and whether your words say what you mean.', 'A dark phone screen between headphones, with sound waves: listening without watching.']];
+  let k = 0;
+  return `<div class="starter-guide bs-kit" id="bs-top" tabindex="-1">
+    <p class="sg-lede">You’ve planned your idea, captured your footage and put everything together. Before you hit publish, take a moment to look at your content through someone else’s eyes. Is it helpful? Is it accurate? Is it respectful? Does it represent you and the Squad in a way you’re proud of?</p>
+    <p class="sg-lede">A few thoughtful checks can make the difference between content that’s simply finished and content that’s ready to share. <strong>You don’t need perfection. You need intention.</strong></p>
+    <nav class="bs-path" aria-label="Creators Club learning path"><ol>
+      <li><button type="button" class="text-button" data-action="guide">Starter guide</button><span>Learn to create</span></li>
+      <li><button type="button" class="text-button" data-action="broll-shots">Shots we want</button><span>What to film</span></li>
+      <li><button type="button" class="text-button" data-action="broll-film">Before you film</button><span>How to capture it</span></li>
+      <li><button type="button" class="text-button" data-action="broll-upload">Before you upload</button><span>Send original footage</span></li>
+      <li aria-current="step"><strong>Before you share</strong><span>Review what you post</span></li></ol></nav>
+    ${dir}
+    ${sec(1, 'bs-1', 'Content and purpose', `<h4>What are you trying to communicate?</h4>
+      <p>Every piece of content should have a purpose: to educate, entertain, reassure, inspire or introduce someone to the Baby Concierge service. Ask yourself:</p>
+      ${bsList(['Is my main message clear?', 'Does the opening give viewers a reason to keep watching?', 'Is the content useful, entertaining or relatable?', 'Am I communicating one clear idea rather than trying to explain everything at once?', 'Is the information within my area of expertise?', 'Does the ending feel intentional?', 'If I include a call to action, is it clear and accurate?'])}
+      <p>Not every Reel needs to teach a lesson or promote an appointment. Sometimes making someone laugh or helping them feel understood is enough.</p>
+      ${sgTip('Creator tip', 'If you can’t explain what your Reel is about in one sentence, consider simplifying it.')}`)}
+    ${sec(2, 'bs-2', 'Accuracy, expertise and baby gear safety', `<h4>Helpful information starts with accurate information.</h4>
+      <p>People may rely on what Baby Specialists share when they make decisions for their families. Before you publish educational or product content, ask yourself:</p>
+      ${bsList(['Have I verified the product information?', 'Am I referencing the correct product, model or version?', 'Are the features and specifications accurate?', 'Are product demonstrations consistent with the manufacturer’s instructions?', 'Is the baby gear being used appropriately?', 'Have I avoided presenting personal preferences as universal recommendations?', 'Have I avoided unsupported safety, health or performance claims?', 'Am I staying within my training, experience and professional scope?'])}
+      <h4>Watch your wording</h4>
+      <p>Speak with confidence, without making guarantees or overstating your expertise.</p>
+      ${bsSwaps([['“This is the best stroller for every family.”', '“This is one of my favorite options for families looking for these particular features.”'], ['“Every parent needs an infant car seat.”', '“An infant car seat may be a convenient option depending on your lifestyle.”'], ['“This product is completely safe.”', '“Here’s how this product is designed to be used, according to the manufacturer’s instructions.”'], ['“You’re doing it wrong.”', '“Here’s something worth double-checking.”']])}
+      <h4>Look beyond the main subject</h4>
+      <p>Review everything in the frame, including product displays and demonstrations in the background. Look for examples that could mislead, especially:</p>
+      <ul class="sg-list sg-cols"><li>Car seat harnesses and installation</li><li>Infant sleep environments</li><li>Babywearing</li><li>Stroller configurations</li><li>High chair restraints and adjustments</li><li>Product weight, age or developmental limits</li></ul>
+      <p>When you’re unsure, check the current manufacturer’s instructions or ask an appropriately qualified professional.</p>
+      ${sgTip('Remember', 'Just because a product is displayed a certain way in a store doesn’t mean that configuration is right for actual use.')}`)}
+    ${sec(3, 'bs-3', 'Privacy, permission and consent', `<h4>What’s visible in your content?</h4>
+      <p>Review the whole video, photo and audio before you share. Ask yourself:</p>
+      ${bsList(['Do I have permission to share the people who appear?', 'Do I have permission to share the stories, photos and other assets featured?', 'Have I kept identifiable shoppers and children’s faces out of the content?', 'Have I checked the background for appointment details, registries, receipts or order information?', 'Have I checked screens, reflections and audio for anything that should stay private?'])}
+      <p>Use staged appointments, fictional registries and demonstration screens whenever you can.</p>
+      <h4>The background check</h4>
+      <div class="sg-figs sg-figs-one bs-scene">${sgFig('0 0 260 160', `<rect x="4" y="4" width="252" height="124" rx="8" fill="var(--linen)" stroke="none"/><path d="M4 128h252"/>
+        <rect x="20" y="18" width="42" height="34" rx="3" fill="#fff"/><path d="M20 28h42M34 28v24M48 28v24M20 40h42"/>${BS_NUM(66, 16, 3)}
+        <ellipse cx="216" cy="46" rx="20" ry="30" fill="#fff"/><circle cx="216" cy="44" r="8" fill="var(--peach)"/>${BS_NUM(240, 16, 2)}
+        <circle cx="164" cy="46" r="7" fill="var(--peach)"/><path d="M156 84c0-18 3-30 8-30s8 12 8 30" fill="var(--lavender)"/><path d="M160 84l-4 20M168 84l4 20"/>${BS_NUM(150, 30, 4)}
+        <path d="M178 40q5 5 0 10M184 36q8 9 0 18" stroke="var(--teal-dark)"/>${BS_NUM(194, 60, 6)}
+        <circle cx="120" cy="70" r="18" fill="var(--peach)"/><path d="M90 128c0-24 13-38 30-38s30 14 30 38" fill="var(--lavender)"/>
+        <rect x="18" y="96" width="50" height="30" rx="3" fill="#fff"/><path d="M26 106h30M26 114h20" stroke-width="2"/><path d="M12 128h62"/>${BS_NUM(14, 92, 1)}
+        <path d="M196 126v-20h18v20" fill="#fff"/><path d="M200 112h10M200 118h8" stroke-width="1.5"/>${BS_NUM(222, 102, 5)}
+        <rect x="104" y="134" width="52" height="18" rx="5" fill="#fff"/><path d="M112 143h36" stroke-dasharray="2 4"/>`, 'Pause and look at everything except yourself.', 'A specialist filming in front of a desk and a wall. Numbered spots: 1 a laptop screen, 2 a reflection in a mirror, 3 an appointment calendar, 4 a customer walking behind, 5 a receipt or registry, 6 a conversation picked up in the audio.')}</div>
+      <ol class="bs-legend"><li>A laptop screen</li><li>A reflection in a mirror</li><li>An appointment calendar</li><li>A customer walking behind you</li><li>A receipt or registry</li><li>A private conversation in the audio</li></ol>
+      ${sgTip('Creator tip', 'Pause your video at several different moments and look at everything except yourself.')}
+      <p class="bt-note">Permission to add footage or photos to a community library, like the B-roll library or the Photo Bucket, isn’t automatically permission to use them in public or promotional content. Each library’s own usage notes still apply.</p>`)}
+    ${sec(4, 'bs-4', 'Professionalism, brand and voice', `<h4>Does this sound and feel like us?</h4>
+      <p>Content can be playful, funny, casual and full of personality while staying professional. Ask yourself:</p>
+      ${bsList(['Is my tone welcoming and respectful?', 'Would an expecting parent feel supported rather than judged?', 'Am I avoiding unnecessary fear, pressure or shame?', 'Am I representing my role accurately?', 'Is my content consistent with Brand &amp; voice?', 'Are logos, uniforms or branded assets used appropriately?', 'Am I following the filming and content-sharing guidance that applies?', 'Could my personal opinion be mistaken for an official Tot Squad or Target statement?'])}
+      <h4>Humor without judgment</h4>
+      ${bsSwaps([['“When a mom has absolutely no idea what stroller she wants.”', '“When the stroller aisle suddenly feels like a car dealership.”', 'Making fun of a parent', 'Making it relatable'], ['“You NEED this before your baby arrives.”', '“Here’s one option worth considering as you prepare for baby.”', 'Creating pressure', 'Offering an option']])}
+      <p>Personality, humor and authenticity are all encouraged. We can make entertaining content without making parents feel inadequate or embarrassed.</p>
+      <p>See <button type="button" class="text-button" data-action="brand">Brand &amp; voice</button> and the <button type="button" class="text-button" data-action="guidelines">Creators Club guidelines</button>.</p>`)}
+    ${sec(5, 'bs-5', 'Visuals, audio and editing', `<h4>Does your content look and sound ready?</h4>
+      <div class="bt-groups bs-three">
+        <div><p class="bt-legend">Visuals</p>${bsList(['Is the footage clear and well lit?', 'Is the framing intentional?', 'Is it oriented for the platform it’s going to?', 'Have I checked how it looks on a phone?', 'Do transitions and effects help rather than distract?', 'Have I trimmed accidental footage at the start or end?', 'Is important information clear of the platform’s buttons and captions?'], true)}</div>
+        <div><p class="bt-legend">Audio</p>${bsList(['Can viewers clearly hear what I’m saying?', 'Is background music balanced?', 'Are there distracting or unexpected sounds?', 'Does the audio match the tone?', 'Do I have permission to use this audio for this kind of post?'], true)}</div>
+        <div><p class="bt-legend">Editing</p>${bsList(['Does it move at a comfortable pace?', 'Have I cut unnecessary pauses or repetition?', 'Is on-screen text up long enough to read?', 'Do cuts and transitions make sense?', 'Have I reviewed the final export, not only the editing preview?'], true)}</div>
+      </div>
+      <p>More on filming: the <button type="button" class="text-button" data-action="guide">Starter guide</button> and <button type="button" class="text-button" data-action="broll-film">Before you film</button>.</p>`)}
+    ${sec(6, 'bs-6', 'Captions and accessibility', `<h4>Can everyone understand your content?</h4>
+      <p>People watch without sound, on small screens and with different accessibility needs. Before you share, check:</p>
+      ${bsList(['Does spoken content have accurate captions where appropriate?', 'Have I corrected automatic captioning mistakes?', 'Are baby gear and brand names spelled correctly?', 'Is on-screen text large enough to read?', 'Is there enough contrast between the text and its background?', 'Does text stay on screen long enough to read comfortably?', 'Is important text away from the platform’s buttons and captions?', 'Have I added meaningful image descriptions or alt text where the platform supports it?', 'Can viewers get the main message without relying entirely on sound?'])}
+      <div class="bs-pairs">
+        ${pair(sgFig('0 0 90 160', bsPhone(lines(112, 2, [30, 22], 1.2)), 'Text too small to read', 'A phone screen with two tiny, thin lines of text.', false), sgFig('0 0 90 160', bsPhone('<rect x="12" y="96" width="66" height="32" rx="6" fill="#fff"/>' + lines(106, 2, [50, 36], 4)), 'Large enough to read', 'A phone screen with two thick lines of text on a white box.', true))}
+        ${pair(sgFig('0 0 90 160', bsPhone('<rect x="8" y="8" width="74" height="144" rx="5" fill="var(--peach)" stroke="none"/>' + lines(70, 3, [56, 44, 50], 4, '#f8dccd')), 'Low contrast', 'Pale text on a pale background, hard to make out.', false), sgFig('0 0 90 160', bsPhone('<rect x="8" y="8" width="74" height="144" rx="5" fill="var(--peach)" stroke="none"/><rect x="12" y="62" width="66" height="40" rx="6" fill="var(--plum-ink)" stroke="none"/>' + lines(72, 3, [52, 40, 46], 4, '#fff')), 'Clear contrast', 'White text on a dark box over the same pale background.', true))}
+        ${pair(sgFig('0 0 90 160', bsPhone('<rect x="34" y="96" width="52" height="34" rx="6" fill="#fff" stroke="var(--error)"/><path d="M40 106h40M40 116h30" stroke-width="4"/>', true), 'Covered by buttons and captions', 'Text placed in the bottom corner, overlapping the side buttons and caption area, both marked with dashed outlines.', false), sgFig('0 0 90 160', bsPhone('<rect x="12" y="40" width="56" height="32" rx="6" fill="#fff"/><path d="M18 50h44M18 60h32" stroke-width="4"/>', true), 'Clear of the interface', 'Text placed higher up and away from the side buttons and caption area.', true))}
+        ${pair(sgFig('0 0 90 160', bsPhone(lines(24, 9, [66, 60, 64, 54, 62, 58, 66, 50, 60], 3)), 'Too much text at once', 'A phone screen crowded with nine lines of text.', false), sgFig('0 0 90 160', bsPhone('<rect x="12" y="62" width="66" height="34" rx="6" fill="#fff"/>' + lines(73, 2, [50, 34], 4)), 'Short and digestible', 'A phone screen with one short two-line caption.', true))}
+      </div>
+      <p class="bt-note">The dashed areas are illustrations: every platform places its buttons and captions a little differently, so check yours on a phone.</p>
+      ${sgTip('Creator tip', 'Watch your Reel with the sound off. Can you still understand its main message?')}`)}
+    ${sec(7, 'bs-7', 'Captions, calls to action and partnerships', `<h4>What happens after someone watches?</h4>
+      <p>The written caption is part of the content, too. Review:</p>
+      ${bsList(['Does the caption support the video?', 'Are spelling, grammar and product names correct?', 'Are tags and mentions accurate?', 'Do links or booking directions go where they should?', 'Is the call to action relevant and accurate?', 'Are partnerships, gifted products, affiliate relationships or sponsored content disclosed where they apply?', 'Do I have permission to use any third-party footage, photos, music or graphics?'])}
+      <h4>Call-to-action inspiration</h4>
+      <p>Not every post needs the same ending. These are examples, not scripts:</p>
+      <div class="sg-cards bs-ctas">${[['Educational', 'Save this for when you’re building your registry.'], ['Conversation', 'Which feature would make the biggest difference for your family?'], ['Relatable', 'Please tell me I’m not the only one.'], ['Service awareness', 'Need help figuring out which baby gear fits your lifestyle? Book a free Baby Concierge appointment.'], ['Community', 'Share this with someone preparing for baby.']].map(([k2, q]) => `<p class="sg-card"><strong>${k2}</strong>“${q}”</p>`).join('')}</div>
+      <p class="bt-note">Use current, approved booking information and disclosure guidance. A platform’s music library doesn’t automatically cover every kind of use, so check what applies to your post.</p>`)}
+    ${sec(8, 'bs-8', 'The three-watch rule', `<p>Before you publish a finished video, watch it three different ways.</p>
+      <div class="sg-figs bs-watch">${watch.map(([d, t, s, a]) => sgFig('0 0 120 100', d, `<strong>${t}</strong> ${s}`, a)).join('')}</div>
+      <p>After any corrections, review the final export once more.</p>
+      ${sgTip('Creator tip', 'You may notice something completely different each time.')}`)}
+    ${sec(9, 'bs-9', 'Know when to ask for a second opinion', `<p>You don’t have to figure everything out alone. Ask for feedback when you’re:</p>
+      ${bsList(['Unsure about a product claim or safety demonstration', 'Trying a new content format', 'Looking to improve your hook or caption', 'Unsure whether your humor comes across as intended', 'Wondering how to represent the brand', 'Unclear about permissions', 'Sharing a collaboration and want feedback first'])}
+      <p><strong>Squad content</strong>, such as Squad Reels and collaborations, goes through the team’s existing review before it’s published. <strong>Your own posts:</strong> if you’re not sure whether a post needs a review, ask a coordinator before you share it.</p>
+      <p>Everyone can ask a coordinator, Sarah or Taylor. Creators Club members can also ask in the members’ Creator Circle and Squad group chat. The <button type="button" class="text-button" data-action="guidelines">Creators Club guidelines</button> explain how members work together.</p>`)}
+
+    <section class="sg-lesson" id="bs-check" aria-labelledby="bs-check-t"><h3 id="bs-check-t" tabindex="-1">Your final checklist</h3>
+      <p><strong>Ready to share?</strong> A personal self-review, just for you: nothing is saved, sent or approved, and finishing it isn’t an official approval or certification. If an item doesn’t apply to this post, tick it as reviewed.</p>
+      <div class="bt-groups">${BS_CHECKLIST.map(([g, items]) => `<fieldset class="sg-challenge"><legend class="bt-legend">${g}</legend>${items.map(s => `<label class="sg-check"><input type="checkbox" data-sg-check value="${k++}"><span>${s}</span></label>`).join('')}</fieldset>`).join('')}</div>
+      <div class="bs-meter" aria-hidden="true"><span data-sg-bar></span></div>
+      <p class="sg-count"><span aria-live="polite"><span data-sg-count>0</span> of ${k} reviewed</span> <button type="button" class="text-button" data-sg-reset>Start over</button> <button type="button" class="text-button" data-bt-copy="share">Copy checklist</button> <span class="bt-copied" data-bt-copied aria-live="polite"></span></p>
+      <p class="bs-done" data-sg-done role="status" hidden><strong>You’ve given your content a thoughtful final check!</strong> If any additional review or approval applies, make sure that’s complete before sharing.</p>${back}</section>
+
+    <div class="sg-close"><p><strong>Progress over perfection. Intention over imitation.</strong></p>
+      <p>You don’t need flawless lighting, professional editing skills or thousands of followers to create meaningful content. You already bring something valuable to the screen: your knowledge, your personality and your ability to help families feel more confident.</p>
+      <p>Create something helpful. Create something relatable. Create something that feels like you. Take a moment to review it thoughtfully, then share it with confidence.</p></div>
+  </div>`;
+}
+function openShareCheck() { title.textContent = 'A thoughtful final check.'; body.innerHTML = shareCheckHTML(); showModal(); }
 
 function openTemplates() {
   title.textContent = 'Social templates';

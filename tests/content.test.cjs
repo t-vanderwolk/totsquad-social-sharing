@@ -2689,3 +2689,51 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   assert.ok(part.length > 1000); assert.doesNotMatch(part, /storageSet|localStorage|sessionStorage|fetch\(|uploadRequest|data-url/);
   console.log('PASS: B-roll toolkit: three resources for everyone, Wanted shots kept, drawings described, 24-shot checklist saves nothing, library untouched');
 }
+
+// Before you share (Dec 2026): "A thoughtful final check." grows into the last step of the learning path, in the
+// Starter guide's dialog. The seven original questions lead their sections word for word, the same for everyone, and
+// the 24-item checklist is a personal self-review that saves, sends and approves nothing.
+{
+  const fs = require('node:fs');
+  const out = boot(undefined, false, new Map()), me = boot();
+  out.run("openPanel('checklist')"); const h = out.html('#modal-body');
+  assert.equal(out.run('title.textContent'), 'A thoughtful final check.');
+  me.run("openPanel('checklist')"); assert.equal(me.html('#modal-body'), h); // members and non-members read the same check
+  assert.equal(out.run("typeof info.checklist"), 'undefined'); // one check, not two
+  // The original seven questions, word for word, each leading its section.
+  const original = ['Is the idea clear, useful, and within your expertise?', 'Do you have permission to share the people, stories, and assets featured?', 'If a client’s registry, home or story appears, do you have their permission, with names and order details hidden?', 'Have you removed private family or client information?', 'Are captions, image descriptions, and text easy to read?', 'Are claims supported and any partnerships disclosed?', 'Has the team reviewed the content before publication?'];
+  for (const q of original) assert.ok(h.includes(`<p class="bs-key"><strong>Key question</strong> ${q}</p>`) || h.includes(`<li>${q}</li>`) && /<div class="bs-key"><strong>Key questions<\/strong><ul>/.test(h), q);
+  assert.equal((h.match(/class="bs-key"/g) || []).length, 5); // sections 1, 3 (three questions), 6, 7 and 9
+  // Nine numbered sections and the checklist, each in the directory, each with a way back.
+  const ids = ['bs-1', 'bs-2', 'bs-3', 'bs-4', 'bs-5', 'bs-6', 'bs-7', 'bs-8', 'bs-9', 'bs-check'];
+  for (const id of ids) { assert.ok(h.includes(`id="${id}"`), id); assert.ok(h.includes(`data-sg-go="${id}"`), 'directory: ' + id); }
+  assert.deepEqual([...h.matchAll(/<h3 id="bs-\d-t" tabindex="-1"><span class="sg-n">(\d)<\/span>/g)].map(m => +m[1]), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.equal((h.match(/data-sg-go="bs-top"/g) || []).length, 10);
+  // Wording swaps say it in words too; drawings are described; nothing from outside.
+  assert.equal((h.match(/<div class="bs-swap">/g) || []).length, 6); assert.equal((h.match(/<span class="bs-k">Instead of<\/span>/g) || []).length, 4);
+  for (const m of h.matchAll(/<svg [^>]*>/g)) assert.match(m[0], /role="img" aria-label="[^"]+"/);
+  assert.equal((h.match(/<svg /g) || []).length, 12); // the background check, four readable-text pairs, three watches
+  assert.equal((h.match(/<span class="sr-only">Do: <\/span>/g) || []).length, 4); assert.equal((h.match(/<span class="sr-only">Avoid: <\/span>/g) || []).length, 4);
+  assert.doesNotMatch(h, /<img|https?:/);
+  // The checklist: six groups of four, a count, a progress bar, Start over, Copy and a friendly note when all are ticked.
+  const ck = h.slice(h.indexOf('id="bs-check"'));
+  assert.equal((ck.match(/<input type="checkbox" data-sg-check/g) || []).length, 24);
+  assert.deepEqual([...ck.matchAll(/<legend class="bt-legend">([^<]+)<\/legend>/g)].map(m => m[1]), ['Content', 'Accuracy and safety', 'Privacy and permissions', 'Presentation', 'Professionalism', 'Final review']);
+  assert.match(ck, /<span data-sg-count>0<\/span> of 24 reviewed/); assert.match(ck, /data-sg-bar/); assert.match(ck, /data-sg-reset>Start over</); assert.match(ck, /data-bt-copy="share">Copy checklist</);
+  assert.match(ck, /<p class="bs-done" data-sg-done role="status" hidden><strong>You’ve given your content a thoughtful final check!<\/strong> If any additional review or approval applies, make sure that’s complete before sharing\.<\/p>/);
+  assert.match(ck, /finishing it isn’t an official approval or certification/); assert.match(ck, /If an item doesn’t apply to this post, tick it as reviewed/);
+  const copy = out.run("btCopyText('share')"); assert.equal((copy.match(/^\[ \] /gm) || []).length, 24); assert.match(copy, /^Privacy and permissions$/m);
+  // Connected to the rest of the learning path and the guidance it builds on; members' spaces named, not linked.
+  for (const a of ['guide', 'broll-shots', 'broll-film', 'broll-upload', 'brand', 'guidelines']) assert.match(h, new RegExp(`data-action="${a}"`), a);
+  assert.match(h, /<li aria-current="step"><strong>Before you share<\/strong>/);
+  assert.doesNotMatch(h, /creatorCircle|ig\.me|disco\.co/);
+  out.run("openPanel('guide')"); assert.match(out.html('#modal-body'), /data-action="checklist">Before you share<\/button>/); // the Starter guide's link stays
+  out.run("openPanel('broll-film')"); assert.match(out.html('#modal-body'), /data-action="checklist">Before you share<\/button> check/);
+  out.run("openPanel('brand')"); assert.match(out.html('#modal-body'), /data-action="checklist">Before you share<\/button> check/);
+  assert.equal(out.run("toolkitItems().find(r => r.action === 'checklist').desc"), 'A thoughtful final check before you post'); assert.equal(out.run("PUBLIC_GUIDES.includes('checklist')"), true);
+  assert.match(h, /<strong>Progress over perfection\. Intention over imitation\.<\/strong>/);
+  // A self-review: no storage, requests or submissions.
+  const js = fs.readFileSync(root + '/script.js', 'utf8'), part = js.slice(js.indexOf('/* ---------- Before you share (Dec 2026)'), js.indexOf('function openTemplates()'));
+  assert.ok(part.length > 1000); assert.doesNotMatch(part, /storageSet|localStorage|sessionStorage|fetch\(|uploadRequest|clubRequest|data-action="(club-|upload)/);
+  console.log('PASS: Before you share: seven questions kept, nine sections and a 24-item self-review, drawings described, same for everyone, nothing saved');
+}
