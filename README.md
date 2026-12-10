@@ -334,6 +334,28 @@ unchanged apart from the script's own `CAST_WHO_KEY`), then the pages (`0482a85.
   Manage deployments → Version 57. Neither version exposes anything private; with Version 57 behind the new pages, files
   show one by one instead of in folders.
 
+## Starter guide (Dec 2026)
+
+Resources → Starter guide is one guide for every Tot Squad Baby Specialist: the same content signed in or out, member
+or not, in the Hub and on the site. It replaced the old four-step `guide` panel in place; there is no second guide or
+resource page. Page-only change (`starterGuideHTML()` and `openStarterGuide()` in `script.js`, `.sg-*` in
+`styles.css`); no backend, data, permission or sign-in change.
+
+- **Order:** a lesson directory, Plan your idea (the original four steps, word for word), Content Creation 101 with
+  lessons 1–10 (framing, where to look, expressions, voice, hands and body, lighting, scripts, B-roll angles, the camera
+  confidence challenge, common mistakes), Before you hit record, and the closing message. Each section has "Back to the
+  lessons".
+- **Pictures** are simple line drawings written into the page (inline SVG): no photos, no outside or hotlinked images
+  and no community footage. Each has a text description for screen readers, and do/avoid pairs say so in words as
+  well as with ✓ and ✗.
+- **Tables** (Where to look, Voice, Common mistakes) wrap inside the screen on a phone; nothing scrolls sideways.
+- **Lesson 7** builds on Plan your idea (the takeaway is the value, the question is the call to action). **Lesson 8**
+  links to the B-roll library's Before you upload rules, which stay the only filming and permission rules for clips.
+  **Before you hit record** points to Before you share for permission, privacy, captions and disclosures, and doesn't
+  repeat it.
+- **The challenge** is six optional ticks with a count and Start over. Nothing is saved, sent or tracked: reopening the
+  guide starts fresh.
+
 ## Specialist landing page (Dec 2026)
 
 The signed-out page is for every Tot Squad Baby Specialist, member or not. Membership is one option among the ways to
