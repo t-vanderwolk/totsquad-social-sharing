@@ -355,6 +355,30 @@ resource page. Page-only change (`starterGuideHTML()` and `openStarterGuide()` i
   repeat it.
 - **The challenge** is six optional ticks with a count and Start over. Nothing is saved, sent or tracked: reopening the
   guide starts fresh.
+- **Getting around on a phone:** the guide is about 10,700 px tall at 390 px (14 screens); each lesson is one to two
+  screens. The directory jumps to any part and moves focus to its heading, and every part ends with Back to the lessons,
+  so no lesson is more than about two screens from the directory.
+
+#### Release record (Dec 9, 2026): Starter guide
+
+- **Deployed:** pages only, `d69ce58..6047b78` (cache version `20261209-4`), pushed from Terminal. Apps Script stays on
+  Version 58; no data, permission, sign-in or Drive change.
+- **Checked in production**, read-only, with existing records:
+  - Signed out (no stored sign-in) and signed in (coordinator session), on the site and in the Hub: the same 12 parts,
+    lessons 1–10, the 22 drawings (each with a text description) and no images or outside links.
+  - All 12 directory buttons land on their part and focus its heading; all 12 Back to the lessons links return to the
+    directory. Same on a 390 px phone frame.
+  - The challenge counts ticks, Start over clears them, nothing in browser storage, and reopening starts at 0.
+  - Before you share opens the existing check; the B-roll link opens the library at Before you upload.
+  - Desktop (1,291 px), Hub and phone (390 px): nothing scrolls sideways and the tables wrap. The other Resources tiles,
+    the four destinations, the dashboard and sign-in behave as before.
+- **Checks:** 56 page and 14 Apps Script test groups, validate-content, syntax checks and pre-push, on every commit.
+- **Rollback:** `git revert --no-edit d69ce58..6047b78 && git push` (pages only; the old four-step panel comes back).
+  Apps Script needs nothing.
+- **Lesson list (Dec 9, `20261209-5`):** the directory's rounded pills became a tidy numbered list in two columns
+  (Plan your idea and lessons 1–5 on the left, 6–10 and Before you hit record on the right; one column on phones).
+  Plan your idea and Before you hit record keep an open circle instead of a number. Same buttons, order and targets;
+  style only. Rollback: revert the "Starter guide: two-column lesson list" commit and push.
 
 ## Specialist landing page (Dec 2026)
 
@@ -561,8 +585,9 @@ record or permission changed.
 
 ### Routine maintenance (from Dec 9, 2026)
 
-Member Workspace Organization & Simplification and the casting contributor folders are complete and in routine
-maintenance. Frontend `20261209-3` and Apps Script Version 58 are the baseline. Open items, tracked separately:
+Member Workspace Organization & Simplification, the casting contributor folders and the Starter guide expansion are
+complete and in routine maintenance. Frontend `20261209-5` and Apps Script Version 58 are the baseline. Open items,
+tracked separately:
 
 - **Records:** four Squad Reels questions are with coordinators. No casting call, deadline, status, title or
   publication record changes until they're answered.
