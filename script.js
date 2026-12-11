@@ -337,6 +337,7 @@ async function loadCastVideos(force) {
 function rerenderCastVideos() {
   if (has('#casting-projects')) renderCasting(); // the public casting cards
   if (typeof renderDashboard === 'function' && has('#club-dash')) renderDashboard(); // club.js: the casting calls card
+  if (has('#project-gallery')) renderGallery(); // a finished call's media, on its Made by the Squad card
   if (modal.open && castVideosOpen && body.querySelector('[data-cast-videos-body]')) openCastVideos(castVideosOpen, castFolderOpen); // only while that dialog is still showing, in the same folder
 }
 const sameTitle = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
@@ -567,6 +568,9 @@ function poster(p,label) {
   const inner = `${src ? `<img src="${escapeHTML(src)}" alt="" loading="lazy">` : ''}${url || !src ? `<span class="play">${ICON.play}</span>` : ''}<span class="chip">${escapeHTML(label)}</span>`;
   return url ? `<a class="poster" href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML('Watch '+p.title+' on Instagram')}">${inner}</a>` : `<div class="poster">${inner}</div>`;
 }
+// A finished call keeps its media sent in (Dec 11, 2026): signed in, its Made by the Squad card shows the same line its
+// casting card had, from the signed-in answer only. Nothing shows signed out or for finished projects with no media.
+const madeMedia = p => memberVideos() && callVideos(p).count ? castVideoStrip(p) : '';
 function renderGallery() {
   const gallery = content.completedCollaborations;
   $('#project-gallery').innerHTML = gallery.length ? gallery.map((p,i) => {
@@ -574,7 +578,7 @@ function renderGallery() {
     const tint = linked ? tintFor(linked) : TINTS[i % TINTS.length];
     const label = isPublished(p) ? 'Published' : (p.status && p.status !== 'published' ? STAGES[stageKey(p.status)] : 'Details coming');
     const who = credits(p.participatingSpecialists);
-    return `<article class="project-card tint-${tint}">${poster(p,label)}<h3>${escapeHTML(p.title)}</h3><p>${escapeHTML(p.description || 'Project description to come.')}</p><p class="quiet">${who.length ? 'Featuring '+escapeHTML(who.join(', ')) : 'Contributor credits to come.'}</p><div class="button-row">${isPublished(p) ? externalLink(p.publishedReelUrl,'Watch')+`<button class="button secondary" data-action="reel-share" data-project="${escapeHTML(p.id)}">Share with caption</button>` : ''}${linked ? `<button class="text-button" data-action="idea" data-id="${escapeHTML(linked.id)}">See the format</button>` : ''}</div></article>`;
+    return `<article class="project-card tint-${tint}">${poster(p,label)}<h3>${escapeHTML(p.title)}</h3><p>${escapeHTML(p.description || 'Project description to come.')}</p><p class="quiet">${who.length ? 'Featuring '+escapeHTML(who.join(', ')) : 'Contributor credits to come.'}</p>${madeMedia(p)}<div class="button-row">${isPublished(p) ? externalLink(p.publishedReelUrl,'Watch')+`<button class="button secondary" data-action="reel-share" data-project="${escapeHTML(p.id)}">Share with caption</button>` : ''}${linked ? `<button class="text-button" data-action="idea" data-id="${escapeHTML(linked.id)}">See the format</button>` : ''}</div></article>`;
   }).join('') : emptyState('Squad projects will appear here.','Finished collaborations show up once their details are ready.');
 }
 

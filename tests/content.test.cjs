@@ -1,7 +1,42 @@
 // Render/eligibility tests. Fixtures here are test-only and never deployed.
 const vm = require('node:vm'), fs = require('node:fs'), assert = require('node:assert/strict');
 const root = require('node:path').join(__dirname, '..');
-const { validate, load } = require('../scripts/validate-content.cjs');
+const { validate, load: loadReal } = require('../scripts/validate-content.cjs');
+
+// Dec 11, 2026: Meet the Squad, Part 2 was posted and its call closed, so content.js has no open legacy call left that
+// these tests were written around. FIXTURE_LEGACY_CALL is that call exactly as it ran (test-only, never deployed), and
+// legacyState() puts it back where it was, so the open-call, casting-card and upload tests keep their full coverage.
+// bootReal() and loadReal() use content.js as it is; the real-content checks below use them.
+const FIXTURE_LEGACY_CALL = { id: 'meet-the-squad-part-2', title: 'Meet the Squad, Part 2: Pass the Toy', status: 'casting', lead: 'Kristin',
+      description: 'Welcome to our newest specialists! Introduce yourself by passing the sunshine toy, just like the original Meet the Squad.',
+      instructions: 'A short clip: catch the sunshine toy, smile for a second, and pass it the other way. No talking needed.',
+      thumbnail: 'images/meet-the-squad.jpg', exampleReelUrl: 'https://www.instagram.com/reel/DdxH92sTWXo/',
+      exampleVideo: '1CI722UvOi9-u6rZifKCfsSxocN2J4JJc', // the example clip (Intro - Pass the Toy folder), open to every specialist
+      // Casting card: no preview image (Taylor, Dec 5, 2026). cardArt without a photo means none; the thumbnail stays for other views.
+      cardArt: { art: 'passToy', tint: 'plum', steps: ['Catch', 'Smile', 'Pass'] },
+      submissionDeadline: '', discussionUrl: 'https://tot-squad-hub.disco.co/channel/Q2hhdENoYW5uZWw6MjAwMDUx?streamMsgId=44d569be-13ea-47f5-b927-749d09323ad0-HDjH-thn3qn3ddof_GUCA',
+      publishedReelUrl: '', participatingSpecialists: [],
+      // Open call: anyone can send a video from the casting card, no password (also listed in OPEN_CASTING in the script).
+      openCall: {
+        toy: { name: 'Sun Plush Stuffed Animal – Yellow – Cloud Island™', note: 'The little yellow sun with arms and legs, about 6.5" tall and about $10. Look in the Cloud Island baby toys.',
+          item: '92401823', url: 'https://www.target.com/p/sun-plush-stuffed-animal-yellow-cloud-island-8482/-/A-92401823', photo: 'images/meet-the-squad.jpg' },
+        steps: [
+          'Prop your phone up vertically (9:16) at chest height, in good light. The baby aisle makes a great backdrop.',
+          'Start with your hands empty, then catch the sun as it comes in from one side of the frame, like someone just passed it to you.',
+          'Hold it and smile at the camera for a second. No talking needed.',
+          'Pass it the other way, out the opposite side of the frame.',
+          'Keep it to about 5 seconds. Film two or three takes and send your favorite.'
+        ],
+        dont: 'No music or text on the video, and keep shoppers’ and babies’ faces out of the shot.'
+      } };
+function legacyState(H) {
+  H.completedCollaborations = H.completedCollaborations.filter(p => p.id !== FIXTURE_LEGACY_CALL.id);
+  H.activeCollaborations = [JSON.parse(JSON.stringify(FIXTURE_LEGACY_CALL)), ...H.activeCollaborations.filter(p => p.id !== FIXTURE_LEGACY_CALL.id)];
+  H.contentCalendar = (H.contentCalendar || []).map(r => r && r.project === FIXTURE_LEGACY_CALL.id ? { ...r, status: 'casting' } : r);
+  return H;
+}
+const load = () => legacyState(loadReal());
+let REAL_CONTENT = false;
 
 // Made-up ideas for the Idea Bank tests (real ideas are private and never in this public repo).
 const FIXTURE_IDEAS = [
@@ -17,20 +52,39 @@ function boot(config, storageFailure = false, stored = new Map([['totsquad-mento
   const ctx = vm.createContext({ window: {}, document: { querySelector: el, querySelectorAll: () => [], body: { classList: { toggle() {} } }, addEventListener() {} }, URL, URLSearchParams, location: { search: '?embed=1', hash }, Intl, Date, Map, Set, console, localStorage: storage, FormData: class { constructor(form) { return form.formData || []; } } });
   vm.runInContext(fs.readFileSync(root + '/content.js', 'utf8'), ctx);
   ctx.window.HUB_CONTENT.ideas = FIXTURE_IDEAS.map(i => ({ ...i })); // the real Idea Bank lives in a private sheet
+  if (!REAL_CONTENT) legacyState(ctx.window.HUB_CONTENT);
   if (config) Object.assign(ctx.window.HUB_CONTENT, config);
   vm.runInContext(fs.readFileSync(root + '/script.js', 'utf8'), ctx);
   return { ctx, run: s => vm.runInContext(s, ctx), html: id => el(id).innerHTML, el };
 }
 
+function bootReal(...a) { REAL_CONTENT = true; try { return boot(...a); } finally { REAL_CONTENT = false; } }
+
 // Real content renders its empty and placeholder states honestly.
-let t = boot();
-assert.match(t.html('#casting-projects'), /Meet the Squad, Part 2: Pass the Toy/); // currently casting
+let t = bootReal();
+assert.doesNotMatch(t.html('#casting-projects'), /Meet the Squad, Part 2|data-project="meet-the-squad-part-2"/); // posted Dec 10: its call is closed
+assert.match(t.html('#casting-projects'), /Tot Squad Round Up: Point &amp; Answer/); // the other legacy call is still open
 assert.match(t.html('#casting-projects'), /Led by<\/dt><dd>Kristin/);
 assert.match(t.html('#casting-projects'), /data-watch-open[^>]*>Watch an example<\/button>/); // the card's example clip, played in the app
 assert.match(t.html('#casting-projects'), /class="badge who who-(open|member)"/); // who can join, in words
 assert.match(t.html('#project-gallery'), /Meet the Squad/);
-assert.doesNotMatch(t.html('#project-gallery'), /Pass the Toy|Details coming/);
-assert.equal((t.html('#project-gallery').match(/>Watch ↗</g) || []).length, 4); // four verified Reels
+assert.doesNotMatch(t.html('#project-gallery'), /Details coming/);
+assert.equal((t.html('#project-gallery').match(/>Watch ↗</g) || []).length, 5); // five verified Reels
+{ // Meet the Squad, Part 2 (Dec 11, 2026): published with its direct Instagram link and the credits confirmed from its caption
+  const card = t.html('#project-gallery').split('<article').find(a => /Meet the Squad, Part 2: Pass the Toy/.test(a)) || '';
+  assert.match(card, /href="https:\/\/www\.instagram\.com\/p\/DgyB-c1ht5f\/"[^>]*>Watch ↗<\/a>/);
+  assert.match(card, /Featuring Lindsay, Sarah, Kristin, Jessica, Lora, Melissa, Vi, Atiba, Taylor</);
+  assert.match(card, /data-action="reel-share" data-project="meet-the-squad-part-2"/);
+  assert.doesNotMatch(card, /call-videos|cast-videos/); // signed out: no media line
+  const real = loadReal(), ids = list => list.map(p => p.id);
+  assert.ok(!ids(real.activeCollaborations).includes('meet-the-squad-part-2') && ids(real.completedCollaborations).includes('meet-the-squad-part-2')); // moved, not copied
+  assert.equal(real.completedCollaborations.filter(p => p.id === 'meet-the-squad-part-2').length, 1);
+  assert.ok(!real.completedCollaborations.find(p => p.id === 'meet-the-squad-part-2').openCall); // no send flow on a finished call
+  assert.equal(real.contentCalendar.find(r => r.project === 'meet-the-squad-part-2').status, 'posted');
+  assert.equal(real.callExamples['call-mxanhvqauyl9'], 'https://www.instagram.com/reel/DWJfbHcE6iN/?jplx=emc2a3FyZTliNHRn'); // Graduation Edition unchanged
+  assert.equal(t.run("openProjects().some(p => p.id === 'meet-the-squad-part-2')"), false);
+  assert.ok(!validate(real).length);
+}
 assert.match(t.html('#project-gallery'), /src="images\/meet-the-squad\.jpg"/); // local cover images allowed
 assert.equal(t.run("imageUrl('images/../x.jpg')"), ''); // but only plain files in images/
 assert.equal(t.run("imageUrl('javascript:alert(1)')"), '');
@@ -2749,4 +2803,41 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   const real = boot(undefined, false, new Map()).run("JSON.stringify(content.callExamples)");
   for (const u of Object.values(JSON.parse(real))) assert.match(u, /^https:\/\/www\.instagram\.com\/reel\//);
   console.log('PASS: posted casting calls: example link by call id, web links only');
+}
+
+// Meet the Squad, Part 2 after publication (Dec 11, 2026): the Reels page links the post, and the media sent in stays
+// reachable from its Made by the Squad card, signed in only, through the same signed-in answer and dialog as before.
+{
+  const vid = (id, from, who) => ({ id, from, who, url: `https://drive.google.com/file/d/${id}/view`, sent: '2026-11-28T10:00:00Z', length: '0:05' });
+  const SIGNED_IN = `castVideos = { ok:true, calls:[{ title:'Meet the Squad, Part 2: Pass the Toy', count:2, url:'https://drive.google.com/drive/folders/fxFolder0000000000000000001', videos:[${JSON.stringify(vid('1fxClipAAAAAAAAAAAAAAAAAAAAAA', 'Fixture One', 'aaaa1111bbbb2222'))}, ${JSON.stringify(vid('1fxClipBBBBBBBBBBBBBBBBBBBBBB', 'Fixture Two', 'cccc3333dddd4444'))}] }] }; castVideosState = 'done'; rerenderCastVideos();`;
+  const part2 = h => h.split('<article').find(a => /Meet the Squad, Part 2: Pass the Toy/.test(a)) || '';
+  // The Reels page: the live tracker row (Posted) picks up the title, the Watch link and the project
+  const r = bootReal();
+  r.run(`reelsData = buildReels([{title:'Pass the Toy - Fall Recruits', lead:'Kristin', prompt:'Intros passing the sunshine toy', deadline:'Friday 11/13', status:'POSTED', folderUrl:'https://drive.google.com/drive/folders/fxFolder0000000000000000002', row: 8}], true); reelsLive = true;`);
+  const row = JSON.parse(r.run('JSON.stringify(reelsData[0])'));
+  assert.equal(row.title, 'Meet the Squad, Part 2: Pass the Toy (Fall Recruits)'); assert.equal(row.status, 'posted');
+  assert.equal(row.url, 'https://www.instagram.com/p/DgyB-c1ht5f/'); assert.equal(row.projectId, 'meet-the-squad-part-2');
+  r.run(`reelsData = buildReels([{title:'Pass the Toy - Fall Recruits', lead:'Kristin', prompt:'', deadline:'Friday 11/13', status:''}], true)`); // the public copy's blank status
+  assert.equal(r.run('reelsData[0].status'), 'posted'); assert.equal(r.run('reelsData[0].url'), 'https://www.instagram.com/p/DgyB-c1ht5f/');
+  // Signed in: the card keeps a line to the media sent in; no other card gets one
+  r.run(SIGNED_IN);
+  const g = r.html('#project-gallery'), card = part2(g);
+  assert.match(card, /<button type="button" class="text-button" data-action="cast-videos" data-project="meet-the-squad-part-2">[^<]*2 videos sent in<\/button>/);
+  assert.equal((g.match(/class="call-videos"/g) || []).length, 1);
+  r.run("openPanel('cast-videos',{project:'meet-the-squad-part-2'})"); let m = r.html('#modal-body');
+  assert.match(m, /data-cast-videos-body/); assert.match(m, /Fixture One/); assert.match(m, /Fixture Two/);
+  assert.doesNotMatch(m, /See the casting call|data-action="cast"/); // a finished call has no send flow
+  assert.doesNotMatch(m, /data-cast-videos-refresh/); // coordinator tools stay with coordinators
+  r.run("openCast('meet-the-squad-part-2', 1)"); assert.doesNotMatch(r.html('#modal-body'), /cast-form|Find the sunshine toy/);
+  // Coordinator: the same card, the dialog with Refresh from Drive and the folder
+  const c = bootReal(null, false, new Map([['totsquad-mentor-key', 'Coord-123'], ['totsquad-coordinator-code', 'Coord-123']]));
+  c.run(SIGNED_IN); assert.match(part2(c.html('#project-gallery')), /data-action="cast-videos" data-project="meet-the-squad-part-2"/);
+  c.run("openPanel('cast-videos',{project:'meet-the-squad-part-2'})"); m = c.html('#modal-body');
+  assert.match(m, /data-cast-videos-refresh>Refresh from Drive/); assert.match(m, /href="https:\/\/drive\.google\.com\/drive\/folders\/fxFolder0000000000000000001"/);
+  // Signed out: nothing, even with the public answer that names who sent footage
+  const o = bootReal(undefined, false, new Map());
+  o.run(`castVideos = { ok:true, public:true, calls:[{ title:'Meet the Squad, Part 2: Pass the Toy', count:2, videos:[{ from:'Fixture O.', who:'aaaa1111bbbb2222' }, { from:'Fixture T.', who:'cccc3333dddd4444' }] }] }; castVideosState = 'done'; rerenderCastVideos();`);
+  assert.doesNotMatch(o.html('#project-gallery'), /call-videos|cast-videos|Fixture/);
+  assert.match(part2(o.html('#project-gallery')), /Featuring Lindsay, Sarah, Kristin, Jessica, Lora, Melissa, Vi, Atiba, Taylor/);
+  console.log('PASS: Meet the Squad, Part 2 published: Reels row, Made by the Squad card, media sent in signed in only');
 }

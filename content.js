@@ -127,28 +127,6 @@ window.HUB_CONTENT = {
   // exampleVideo (a Drive file ID shared "anyone with the link can view": plays in the app for every specialist),
   // contentType (what it makes, shown as Format: defaults to 'Instagram Reel'; later e.g. 'Website article', 'Product review').
   activeCollaborations: [
-    { id: 'meet-the-squad-part-2', title: 'Meet the Squad, Part 2: Pass the Toy', status: 'casting', lead: 'Kristin',
-      description: 'Welcome to our newest specialists! Introduce yourself by passing the sunshine toy, just like the original Meet the Squad.',
-      instructions: 'A short clip: catch the sunshine toy, smile for a second, and pass it the other way. No talking needed.',
-      thumbnail: 'images/meet-the-squad.jpg', exampleReelUrl: 'https://www.instagram.com/reel/DdxH92sTWXo/',
-      exampleVideo: '1CI722UvOi9-u6rZifKCfsSxocN2J4JJc', // the example clip (Intro - Pass the Toy folder), open to every specialist
-      // Casting card: no preview image (Taylor, Dec 5, 2026). cardArt without a photo means none; the thumbnail stays for other views.
-      cardArt: { art: 'passToy', tint: 'plum', steps: ['Catch', 'Smile', 'Pass'] },
-      submissionDeadline: '', discussionUrl: 'https://tot-squad-hub.disco.co/channel/Q2hhdENoYW5uZWw6MjAwMDUx?streamMsgId=44d569be-13ea-47f5-b927-749d09323ad0-HDjH-thn3qn3ddof_GUCA',
-      publishedReelUrl: '', participatingSpecialists: [],
-      // Open call: anyone can send a video from the casting card, no password (also listed in OPEN_CASTING in the script).
-      openCall: {
-        toy: { name: 'Sun Plush Stuffed Animal – Yellow – Cloud Island™', note: 'The little yellow sun with arms and legs, about 6.5" tall and about $10. Look in the Cloud Island baby toys.',
-          item: '92401823', url: 'https://www.target.com/p/sun-plush-stuffed-animal-yellow-cloud-island-8482/-/A-92401823', photo: 'images/meet-the-squad.jpg' },
-        steps: [
-          'Prop your phone up vertically (9:16) at chest height, in good light. The baby aisle makes a great backdrop.',
-          'Start with your hands empty, then catch the sun as it comes in from one side of the frame, like someone just passed it to you.',
-          'Hold it and smile at the camera for a second. No talking needed.',
-          'Pass it the other way, out the opposite side of the frame.',
-          'Keep it to about 5 seconds. Film two or three takes and send your favorite.'
-        ],
-        dont: 'No music or text on the video, and keep shoppers’ and babies’ faces out of the shot.'
-      } },
     { id: 'round-up-pointing', title: 'Tot Squad Round Up: Point & Answer', status: 'casting', lead: 'Kristin',
       description: 'Help us stock up for future Tot Squad Round Up posts! Film a few clips of you pointing up at the space above your head (that’s where your answer pops up in the Reel), then answer the Round Up questions so we can pair your clips with your picks.',
       instructions: 'Short clips of you pointing up 3–5 different ways with different expressions. Your Tot Squad shirt is best, and it doesn’t have to be filmed at Target.',
@@ -198,7 +176,15 @@ window.HUB_CONTENT = {
       description: 'The Squad sent photos all day to show how different our days are, from Target stores to virtual appointments.',
       thumbnail: 'images/day-in-the-life.jpg', publishedReelUrl: 'https://www.instagram.com/reel/DeUnaELy3Er/',
       submissionDeadline: '', instructions: '', discussionUrl: '',
-      participatingSpecialists: ['Sarah', 'Lora', 'Atiba', 'Taylor', 'Kristin'] }
+      participatingSpecialists: ['Sarah', 'Lora', 'Atiba', 'Taylor', 'Kristin'] },
+    // Posted Dec 10, 2026 (Taylor, Dec 11). Its casting call closed with it: the call leaves Opportunities, and its title stays
+    // in OPEN_CASTING (Apps Script) so signed-in creators and coordinators keep the media sent in, from this card.
+    // Credits come from the published caption, matched to the roster by Instagram handle; sending footage is not a credit.
+    { id: 'meet-the-squad-part-2', title: 'Meet the Squad, Part 2: Pass the Toy', status: 'published', lead: 'Kristin',
+      description: 'The Squad’s newest specialists introduce themselves by passing the sunshine toy, just like the original Meet the Squad.',
+      thumbnail: 'images/meet-the-squad.jpg', publishedReelUrl: 'https://www.instagram.com/p/DgyB-c1ht5f/',
+      submissionDeadline: '', instructions: '', discussionUrl: 'https://tot-squad-hub.disco.co/channel/Q2hhdENoYW5uZWw6MjAwMDUx?streamMsgId=44d569be-13ea-47f5-b927-749d09323ad0-HDjH-thn3qn3ddof_GUCA',
+      participatingSpecialists: ['Lindsay', 'Sarah', 'Kristin', 'Jessica', 'Lora', 'Melissa', 'Vi', 'Atiba', 'Taylor'] }
   ],
   upcomingDeadlines: [],
 
@@ -215,7 +201,7 @@ window.HUB_CONTENT = {
     { title: 'Tot Squad Round Up #2: Registry Favorites', sheetTitle: 'Tot Squad Round Up #2', project: 'tot-squad-round-up-favorites', lead: 'Kristin', date: '2026-10-18', status: 'posted', briefUrl: 'https://docs.google.com/document/d/1eiYurPKEKicMuBICFw52AjagtawhmNP_JL6sGaPT41Q/edit?usp=sharing', url: 'https://www.instagram.com/reel/DeuxzYWTQhv/' },
     { title: 'Daddy’s Home', sheetTitle: "Daddy's Home", lead: 'Sarah', date: '2026-10-25', status: 'editing', briefUrl: 'https://docs.google.com/document/d/1abzRnKbHdlLk1Himey9XHMZgq-7YdRcRVhVWYo3PF4I/edit?usp=sharing', url: '' },
     { title: 'Tot Squad Round Up #3', sheetTitle: 'Tot Squad Round Up #3', lead: 'Kristin', date: '2026-11-08', status: 'scheduled', briefUrl: 'https://docs.google.com/document/d/1eiYurPKEKicMuBICFw52AjagtawhmNP_JL6sGaPT41Q/edit?usp=sharing', url: '' },
-    { title: 'Meet the Squad, Part 2: Pass the Toy (Fall Recruits)', sheetTitle: 'Pass the Toy - Fall Recruits', project: 'meet-the-squad-part-2', lead: 'Kristin', date: '2026-11-13', status: 'casting', prompt: 'Intros passing the sunshine toy', url: '' },
+    { title: 'Meet the Squad, Part 2: Pass the Toy (Fall Recruits)', sheetTitle: 'Pass the Toy - Fall Recruits', project: 'meet-the-squad-part-2', lead: 'Kristin', date: '2026-11-13', status: 'posted', prompt: 'Intros passing the sunshine toy', url: '' },
   ],
 
   // weekday: 0 Sunday … 6 Saturday, or null when the schedule isn't set. time is optional text.

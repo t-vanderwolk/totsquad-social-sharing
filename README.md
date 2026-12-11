@@ -720,6 +720,34 @@ items, tracked separately:
   coordinator questions are kept there; nothing is built, and no data, sign-in, hosting or permission change is made,
   until the Creators Club's direction is confirmed.
 
+## Publishing a finished Reel (Dec 2026)
+
+There are two generations of casting calls, and finishing a Reel touches different records for each. Nothing here
+changes Apps Script, the sheets or Drive.
+
+| Step | Calls posted on the site (Casting calls tab) | Older calls in `content.js` (`openCall` + `OPEN_CASTING`) |
+|---|---|---|
+| Find it | Coordinator tools, Casting calls (closed calls stay listed) | Opportunities only; never on the Casting calls tab |
+| Production status | Reels tracker form (Reels – Status Report) | Same |
+| Published link | No field: `publishedReelUrl` in `content.js` | Same |
+| Close the call | Close in Coordinator tools | Move the project to `completedCollaborations` (no `openCall`) |
+| Made by the Squad | `completedCollaborations` in `content.js`, `published` + `publishedReelUrl` | Same |
+| Media sent in | The call's card while open | Kept on its Made by the Squad card, signed in only |
+
+- **Published link:** one place, the project's `publishedReelUrl`. The Reels page and Made by the Squad both read it (the
+  tracker row reaches it through `contentCalendar`'s `sheetTitle` and `project`). The tracker form's only link field is
+  the row's Drive folder: don't put the Instagram link there.
+- **Credits:** `participatingSpecialists` comes from the published caption, matched to the roster by Instagram handle.
+  Sending footage is not a credit; uncertain matches wait for a coordinator.
+- **Older calls keep their title in `OPEN_CASTING`** after they close, so the media sent in stays listed for signed-in
+  creators and coordinators (with Refresh from Drive and the folder link). The call has no send flow on the site once it
+  leaves Opportunities. Taking the title out of `OPEN_CASTING` would also hide its media, so it stays.
+- **Completed collaborations from before casting calls** (Meet the Squad, both Round Ups, Day in the Life) never had media
+  sent through the site, so no card shows a media line. Their footage, where it was kept, is in Drive (for example the
+  Intro - Pass the Toy folder) and is reached there. Their records are unchanged.
+- **Later, not approved:** a published-link field on the tracker that Made by the Squad reads, so publishing needs no code
+  change. It needs a new sheet column and an Apps Script change.
+
 ## Contributor folders (Dec 2026)
 
 Every upload that names a person files the same way: **one folder per contributor in each casting call, creative project
