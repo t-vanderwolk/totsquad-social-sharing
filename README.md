@@ -386,6 +386,16 @@ permission, sign-in or approval change.
 - **Rollback:** `git revert --no-edit 3117e72..33842e8 && git push` brings back the seven-question dialog. Apps Script
   needs nothing.
 
+#### Release record (Dec 10, 2026): example link on a posted call
+
+- **Deployed:** pages only, `e4b8e31..7551e8d` (cache version `20261210-2`), pushed from Terminal: a `callExamples`
+  entry in `content.js`, two lines in `script.js` that pass it to the call card as `exampleReelUrl`, and the cache
+  version. Apps Script stays on Version 58; no data, Drive, permission, sign-in or casting call record change.
+- **Checked in production** (Dec 11, read-only, no test content): the site serves `20261210-2`, and the Meet the
+  Squad: Graduation Edition casting card shows Watch an example, linking to its public Instagram Reel. No other call
+  gained a link.
+- **Rollback:** `git revert --no-edit 7551e8d && git push` removes the link. Apps Script needs nothing.
+
 ## B-roll toolkit (Dec 2026)
 
 The B-roll library's educational resources, for every Tot Squad Baby Specialist: the same content signed in or out,
@@ -693,9 +703,9 @@ record or permission changed.
 ### Routine maintenance (from Dec 9, 2026)
 
 Member Workspace Organization & Simplification, the casting contributor folders, the Starter guide expansion and the
-B-roll toolkit and Before you share are complete and in routine maintenance. Frontend `20261210-2` (an example link
-on one casting call) and Apps Script Version 58 are the baseline. Open items,
-tracked separately:
+B-roll toolkit and Before you share are complete and in routine maintenance. Frontend `20261210-2` (main `7551e8d`,
+an example link on one casting call, checked in production Dec 11) and Apps Script Version 58 are the baseline. Open
+items, tracked separately:
 
 - **Records:** four Squad Reels questions are with coordinators. No casting call, deadline, status, title or
   publication record changes until they're answered.
@@ -706,6 +716,9 @@ tracked separately:
 - **Watch only:** a sign-in that ends between pages or in the Hub; look into it only if it happens again in normal
   use with a personal account.
 - **Team review:** coordinators to confirm which posts need team review before publication (see Before you share).
+- **Member workspace plan:** approved as the working plan (assessment doc, section 22). Its three phases and four
+  coordinator questions are kept there; nothing is built, and no data, sign-in, hosting or permission change is made,
+  until the Creators Club's direction is confirmed.
 
 ## Contributor folders (Dec 2026)
 
