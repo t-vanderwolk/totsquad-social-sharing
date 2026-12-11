@@ -568,9 +568,10 @@ function poster(p,label) {
   const inner = `${src ? `<img src="${escapeHTML(src)}" alt="" loading="lazy">` : ''}${url || !src ? `<span class="play">${ICON.play}</span>` : ''}<span class="chip">${escapeHTML(label)}</span>`;
   return url ? `<a class="poster" href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML('Watch '+p.title+' on Instagram')}">${inner}</a>` : `<div class="poster">${inner}</div>`;
 }
-// A finished call keeps its media sent in (Dec 11, 2026): signed in, its Made by the Squad card shows the same line its
-// casting card had, from the signed-in answer only. Nothing shows signed out or for finished projects with no media.
-const madeMedia = p => memberVideos() && callVideos(p).count ? castVideoStrip(p) : '';
+// A finished call keeps its media sent in (Dec 11, 2026): signed in, its Made by the Squad card has one compact link to
+// the same media dialog, with the count from the signed-in answer. Nothing shows signed out or for projects with no media.
+const madeMedia = p => { const n = memberVideos() ? callVideos(p).count : 0;
+  return n ? `<p class="quiet"><button type="button" class="text-button" data-action="cast-videos" data-project="${escapeHTML(p.id)}">View submissions (${n})</button></p>` : ''; };
 function renderGallery() {
   const gallery = content.completedCollaborations;
   $('#project-gallery').innerHTML = gallery.length ? gallery.map((p,i) => {
@@ -2645,7 +2646,8 @@ function buildReels(rows, live) {
     const date = (live ? sheetDate(r.deadline) : '') || (hub && dateValid(hub.date) ? hub.date : '');
     return {
       id: 'r'+i, title: (hub && hub.title) || r.title, lead: r.lead || (hub && hub.lead) || '',
-      status, date, pastDue: live && status !== 'posted' && /past due/i.test(r.deadline || ''),
+      status, date, posted: status === 'posted' && hub && dateValid(hub.posted) ? hub.posted : '', // the post date, when known; date stays the deadline
+      pastDue: live && status !== 'posted' && /past due/i.test(r.deadline || ''),
       prompt: r.prompt || (hub && hub.prompt) || '', briefUrl: publicUrl(r.briefUrl) || publicUrl(hub && hub.briefUrl),
       folderUrl: publicUrl(r.folderUrl) || (status !== 'idea' ? publicUrl(content.submissionFolderUrl) : ''),
       url: publicUrl(hub && hub.url) || publicUrl(project && project.publishedReelUrl),
@@ -2749,6 +2751,10 @@ function openReelDelete(rid) {
   showModal();
 }
 const dueLabel = r => r.date ? fmt(r.date,{month:'short',day:'numeric'}) : r.pastDue ? 'Past due' : '';
+// Dec 11, 2026: a Reel with a known post date shows that date, labelled Posted, wherever it's placed or sorted; its
+// deadline stays in date and shows in its details. Reels without one are unchanged.
+const shownDate = r => r.posted || r.date;
+const postedLabel = (r, opts) => 'Posted ' + fmt(r.posted, opts);
 const overdue = r => r.date && !['posted','idea'].includes(r.status) && !upcoming(r.date);
 function reelChip(r, cls='reel-chip') {
   return `<button type="button" class="${cls} stage-${REEL_STAGE_CLASS[r.status]}" data-reel="${r.id}"><span class="reel-chip-title">${escapeHTML(r.title)}</span></button>`;
@@ -2757,7 +2763,7 @@ function reelCard(r) {
   const due = dueLabel(r);
   return `<button type="button" class="reel-card" data-reel="${r.id}">${r.image ? `<img src="${escapeHTML(r.image)}" alt="" loading="lazy">` : ''}
     <strong>${escapeHTML(r.title)}</strong>
-    <span class="reel-card-meta">${r.lead ? escapeHTML(r.lead) : ''}${r.lead && due ? ' · ' : ''}${due ? `<span class="${overdue(r) ? 'late' : ''}">${escapeHTML(overdue(r) ? 'Was due '+due : (r.status === 'posted' ? due : 'Due '+due))}</span>` : ''}</span></button>`;
+    <span class="reel-card-meta">${r.lead ? escapeHTML(r.lead) : ''}${r.lead && due ? ' · ' : ''}${r.posted ? `<span>${escapeHTML(postedLabel(r,{month:'short',day:'numeric'}))}</span>` : due ? `<span class="${overdue(r) ? 'late' : ''}">${escapeHTML(overdue(r) ? 'Was due '+due : (r.status === 'posted' ? due : 'Due '+due))}</span>` : ''}</span></button>`;
 }
 function reelsCalendar(list) {
   const today = new Date(); const base = reelsMonth || new Date(today.getFullYear(), today.getMonth(), 1);
@@ -2769,29 +2775,29 @@ function reelsCalendar(list) {
   const cells = [];
   for (let i = 0; i < first.getDay(); i++) cells.push('<div class="cal-cell empty" aria-hidden="true"></div>');
   for (let d = 1; d <= days; d++) {
-    const due = list.filter(r => r.date === iso(d));
+    const due = list.filter(r => shownDate(r) === iso(d));
     const add = isCoord() ? `<button type="button" class="cal-add" data-action="reel-new" data-date="${iso(d)}" aria-label="Add a Reel due ${escapeHTML(first.toLocaleDateString('en-US',{month:'long'}))} ${d}">+</button>` : '';
     cells.push(`<div class="cal-cell${iso(d) === todayIso ? ' today' : ''}${due.length ? ' has' : ''}"><span class="cal-day">${d}${add}</span>${due.map(r => reelChip(r)).join('')}</div>`);
   }
   const monthName = first.toLocaleDateString('en-US',{month:'long',year:'numeric'});
-  const inMonth = list.filter(r => r.date && r.date.startsWith(iso(1).slice(0,7))).sort((a,b) => a.date.localeCompare(b.date));
+  const inMonth = list.filter(r => shownDate(r) && shownDate(r).startsWith(iso(1).slice(0,7))).sort((a,b) => shownDate(a).localeCompare(shownDate(b)));
   const undated = list.filter(r => !r.date && !['posted','idea'].includes(r.status));
   return `<div class="cal-head-row"><button type="button" class="icon-button" data-month="-1" aria-label="Previous month">‹</button><h2>${monthName}</h2><button type="button" class="icon-button" data-month="1" aria-label="Next month">›</button><button type="button" class="text-button" data-month="0">Today</button></div>
     <div class="cal-grid" role="grid" aria-label="${monthName}">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(w => `<div class="cal-dow" aria-hidden="true">${w}</div>`).join('')}${cells.join('')}</div>
-    <div class="cal-agenda"><h3>Due in ${first.toLocaleDateString('en-US',{month:'long'})}</h3>${inMonth.length ? `<ul>${inMonth.map(r => `<li>${reelChip(r,'reel-chip reel-row')}<span>${fmt(r.date,{month:'short',day:'numeric'})}</span></li>`).join('')}</ul>` : '<p class="quiet">Nothing due this month.</p>'}</div>
+    <div class="cal-agenda"><h3>${inMonth.some(r => r.posted) ? 'Due and posted' : 'Due'} in ${first.toLocaleDateString('en-US',{month:'long'})}</h3>${inMonth.length ? `<ul>${inMonth.map(r => `<li>${reelChip(r,'reel-chip reel-row')}<span>${r.posted ? postedLabel(r,{month:'short',day:'numeric'}) : fmt(r.date,{month:'short',day:'numeric'})}</span></li>`).join('')}</ul>` : '<p class="quiet">Nothing due this month.</p>'}</div>
     ${undated.length ? `<div class="cal-undated"><h3>No date yet</h3><div class="chip-row">${undated.map(r => reelChip(r)).join('')}</div></div>` : ''}`;
 }
 function reelsBoard(list) {
   const byDate = (a,b) => (a.date || '9999').localeCompare(b.date || '9999');
   return `<div class="reel-board">${REEL_STAGES.map(([k,label]) => {
-    const items = list.filter(r => r.status === k).sort(k === 'posted' ? (a,b) => (b.date || '').localeCompare(a.date || '') : byDate);
+    const items = list.filter(r => r.status === k).sort(k === 'posted' ? (a,b) => (shownDate(b) || '').localeCompare(shownDate(a) || '') : byDate);
     return `<section class="reel-col col-${REEL_STAGE_CLASS[k]}" aria-label="${label}"><h2><span class="stage stage-${REEL_STAGE_CLASS[k]}">${label}</span><span class="count">${items.length}</span></h2>${isCoord() ? `<button type="button" class="text-button col-add" data-action="reel-new" data-stage="${k}">+ Add a Reel</button>` : ''}${items.length ? items.map(reelCard).join('') : '<p class="quiet">Nothing here right now.</p>'}</section>`;
   }).join('')}</div>`;
 }
 function reelsList(list) {
   const byDate = (a,b) => (a.date || '9999').localeCompare(b.date || '9999');
-  const groups = [['In progress', list.filter(r => !['posted','idea'].includes(r.status)).sort(byDate)], ['Posted', list.filter(r => r.status === 'posted').sort((a,b) => (b.date || '').localeCompare(a.date || ''))], ['Ideas', list.filter(r => r.status === 'idea')]].filter(([,l]) => l.length);
-  return groups.map(([h,l]) => `<h2 class="list-head">${h} <span class="quiet">${l.length}</span></h2><ul class="reel-list">${l.map(r => `<li><button type="button" class="reel-line" data-reel="${r.id}">${r.date ? `<time datetime="${r.date}"><b>${fmt(r.date,{month:'short'})}</b>${fmt(r.date,{day:'numeric'})}</time>` : `<time class="tbd"><b>Date</b>TBD</time>`}<span class="reel-line-text"><strong>${escapeHTML(r.title)}</strong><span>${r.lead ? 'Led by '+escapeHTML(r.lead) : ''}</span></span><span class="stage stage-${REEL_STAGE_CLASS[r.status]}">${reelStageLabel(r.status)}</span></button></li>`).join('')}</ul>`).join('');
+  const groups = [['In progress', list.filter(r => !['posted','idea'].includes(r.status)).sort(byDate)], ['Posted', list.filter(r => r.status === 'posted').sort((a,b) => (shownDate(b) || '').localeCompare(shownDate(a) || ''))], ['Ideas', list.filter(r => r.status === 'idea')]].filter(([,l]) => l.length);
+  return groups.map(([h,l]) => `<h2 class="list-head">${h} <span class="quiet">${l.length}</span></h2><ul class="reel-list">${l.map(r => `<li><button type="button" class="reel-line" data-reel="${r.id}">${shownDate(r) ? `<time datetime="${shownDate(r)}"><b>${fmt(shownDate(r),{month:'short'})}</b>${fmt(shownDate(r),{day:'numeric'})}</time>` : `<time class="tbd"><b>Date</b>TBD</time>`}<span class="reel-line-text"><strong>${escapeHTML(r.title)}</strong><span>${[r.lead ? 'Led by '+escapeHTML(r.lead) : '', r.posted ? escapeHTML(postedLabel(r,{month:'short',day:'numeric'})) : ''].filter(Boolean).join(' · ')}</span></span><span class="stage stage-${REEL_STAGE_CLASS[r.status]}">${reelStageLabel(r.status)}</span></button></li>`).join('')}</ul>`).join('');
 }
 function renderReels() {
   if (!has('#reels-view')) return;
@@ -2865,7 +2871,7 @@ function loadBrief(r) {
 function openReel(id) {
   const r = (reelsData || []).find(x => x.id === id); if (!r) return;
   title.textContent = r.title;
-  const due = r.date ? (r.status === 'posted' ? 'Posted '+fmt(r.date,{month:'long',day:'numeric'}) : (overdue(r) ? 'Was due ' : 'Due ')+fmt(r.date,{weekday:'long',month:'long',day:'numeric'})) : r.pastDue ? 'Past due' : r.status === 'idea' ? '' : 'Deadline not set';
+  const due = r.posted ? postedLabel(r,{month:'long',day:'numeric',year:'numeric'}) + (r.date ? ' · was due ' + fmt(r.date,{weekday:'long',month:'long',day:'numeric'}) : '') : r.date ? (r.status === 'posted' ? 'Posted '+fmt(r.date,{month:'long',day:'numeric'}) : (overdue(r) ? 'Was due ' : 'Due ')+fmt(r.date,{weekday:'long',month:'long',day:'numeric'})) : r.pastDue ? 'Past due' : r.status === 'idea' ? '' : 'Deadline not set';
   const live = !['posted','idea'].includes(r.status);
   body.innerHTML = `${r.image ? `<img class="reel-detail-art" src="${escapeHTML(r.image)}" alt="">` : ''}
     <p class="reel-detail-meta"><span class="stage stage-${REEL_STAGE_CLASS[r.status]}">${reelStageLabel(r.status)}</span>${r.lead ? `<span>Led by ${escapeHTML(r.lead)}</span>` : ''}${due ? `<span>${escapeHTML(due)}</span>` : ''}</p>

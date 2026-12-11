@@ -732,11 +732,17 @@ changes Apps Script, the sheets or Drive.
 | Published link | No field: `publishedReelUrl` in `content.js` | Same |
 | Close the call | Close in Coordinator tools | Move the project to `completedCollaborations` (no `openCall`) |
 | Made by the Squad | `completedCollaborations` in `content.js`, `published` + `publishedReelUrl` | Same |
-| Media sent in | The call's card while open | Kept on its Made by the Squad card, signed in only |
+| Media sent in | The call's card while open | View submissions on its Made by the Squad card, signed in only |
 
 - **Published link:** one place, the project's `publishedReelUrl`. The Reels page and Made by the Squad both read it (the
   tracker row reaches it through `contentCalendar`'s `sheetTitle` and `project`). The tracker form's only link field is
   the row's Drive folder: don't put the Instagram link there.
+- **Post date:** a `contentCalendar` entry's `date` is the deadline from the tracker. When the day it actually went up is
+  known, add `posted` (YYYY-MM-DD): the Reels board, list, calendar and details then show "Posted" with that day and keep
+  the deadline in the details ("was due …"). Entries without `posted` show as before.
+- **Cover:** one image in `images/`, named in the project's `thumbnail`. Made by the Squad and every Reels view use it.
+  Keep the words in the middle band: the board crops to 16:10 and the details dialog to about 3:1. No Instagram
+  thumbnails (they expire).
 - **Credits:** `participatingSpecialists` comes from the published caption, matched to the roster by Instagram handle.
   Sending footage is not a credit; uncertain matches wait for a coordinator.
 - **Older calls keep their title in `OPEN_CASTING`** after they close, so the media sent in stays listed for signed-in

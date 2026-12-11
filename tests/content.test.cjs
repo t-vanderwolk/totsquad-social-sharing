@@ -2822,8 +2822,9 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   // Signed in: the card keeps a line to the media sent in; no other card gets one
   r.run(SIGNED_IN);
   const g = r.html('#project-gallery'), card = part2(g);
-  assert.match(card, /<button type="button" class="text-button" data-action="cast-videos" data-project="meet-the-squad-part-2">[^<]*2 videos sent in<\/button>/);
-  assert.equal((g.match(/class="call-videos"/g) || []).length, 1);
+  assert.match(card, /<p class="quiet"><button type="button" class="text-button" data-action="cast-videos" data-project="meet-the-squad-part-2">View submissions \(2\)<\/button><\/p>/); // the real count, one compact link
+  assert.doesNotMatch(card, /call-videos-peek|videos sent in/);
+  assert.equal((g.match(/data-action="cast-videos"/g) || []).length, 1);
   r.run("openPanel('cast-videos',{project:'meet-the-squad-part-2'})"); let m = r.html('#modal-body');
   assert.match(m, /data-cast-videos-body/); assert.match(m, /Fixture One/); assert.match(m, /Fixture Two/);
   assert.doesNotMatch(m, /See the casting call|data-action="cast"/); // a finished call has no send flow
@@ -2839,5 +2840,29 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   o.run(`castVideos = { ok:true, public:true, calls:[{ title:'Meet the Squad, Part 2: Pass the Toy', count:2, videos:[{ from:'Fixture O.', who:'aaaa1111bbbb2222' }, { from:'Fixture T.', who:'cccc3333dddd4444' }] }] }; castVideosState = 'done'; rerenderCastVideos();`);
   assert.doesNotMatch(o.html('#project-gallery'), /call-videos|cast-videos|Fixture/);
   assert.match(part2(o.html('#project-gallery')), /Featuring Lindsay, Sarah, Kristin, Jessica, Lora, Melissa, Vi, Atiba, Taylor/);
+  // Its own cover, one file, used by the card and every Reels view; Part 1 keeps its cover
+  assert.match(card, /<img src="images\/meet-the-squad-part-2\.jpg"/); assert.ok(fs.existsSync(root + '/images/meet-the-squad-part-2.jpg'));
+  assert.match(g.split('<article').find(a => /<h3>Meet the Squad<\/h3>/.test(a)), /<img src="images\/meet-the-squad\.jpg"/);
+  // Publication date (Dec 10) apart from the deadline (Nov 13), on the board, list, calendar and details; other Reels unchanged
+  const D = bootReal(); D.run(`reelsData = buildReels([{title:'Pass the Toy', lead:'Kristin', prompt:'', deadline:'PAST DUE', status:'POSTED'}, {title:'Pass the Toy - Fall Recruits', lead:'Kristin', prompt:'', deadline:'Friday 11/13', status:'POSTED', row: 8}], true); reelsLive = true;`);
+  const p2 = JSON.parse(D.run('JSON.stringify(reelsData[1])')), p1 = JSON.parse(D.run('JSON.stringify(reelsData[0])'));
+  assert.equal(p2.posted, '2026-12-10'); assert.equal(p2.date, '2026-11-13'); assert.equal(p2.image, 'images/meet-the-squad-part-2.jpg');
+  assert.equal(p1.posted, ''); assert.equal(p1.date, '2026-09-26'); assert.equal(p1.image, 'images/meet-the-squad.jpg');
+  D.run("reelsView='board'; renderReels()"); let v = D.html('#reels-view');
+  assert.match(v, /Fall Recruits\)<\/strong>\s*<span class="reel-card-meta">Kristin · <span>Posted Dec 10<\/span>/);
+  assert.match(v, /\(Pass the Toy\)<\/strong>\s*<span class="reel-card-meta">Kristin · <span class="">Sep 26<\/span>/); // unchanged
+  assert.ok(v.indexOf('Fall Recruits') < v.indexOf('(Pass the Toy)')); // newest post first
+  D.run("reelsView='list'; renderReels()"); v = D.html('#reels-view');
+  assert.match(v, /<time datetime="2026-12-10"><b>Dec<\/b>10<\/time><span class="reel-line-text"><strong>Meet the Squad, Part 2: Pass the Toy \(Fall Recruits\)<\/strong><span>Led by Kristin · Posted Dec 10<\/span>/);
+  assert.match(v, /<time datetime="2026-09-26">/);
+  D.run("reelsView='calendar'; reelsMonth = new Date(2026, 11, 1); renderReels()"); v = D.html('#reels-view');
+  assert.match(v, /<h3>Due and posted in December<\/h3><ul><li>[\s\S]*?Fall Recruits[\s\S]*?<span>Posted Dec 10<\/span>/);
+  D.run("reelsMonth = new Date(2026, 10, 1); renderReels()"); assert.doesNotMatch(D.html('#reels-view'), /Fall Recruits/); // not on its deadline
+  D.run("reelsMonth = new Date(2026, 8, 1); renderReels()"); assert.match(D.html('#reels-view'), /<h3>Due in September<\/h3>[\s\S]*?\(Pass the Toy\)/);
+  D.run("openReel(reelsData[1].id)"); v = D.html('#modal-body');
+  assert.match(v, /<span>Posted December 10, 2026 · was due Friday, November 13<\/span>/); assert.match(v, /<img class="reel-detail-art" src="images\/meet-the-squad-part-2\.jpg"/);
+  assert.match(v, /href="https:\/\/www\.instagram\.com\/p\/DgyB-c1ht5f\/"[^>]*>Watch/);
+  D.run("openReel(reelsData[0].id)"); assert.match(D.html('#modal-body'), /<span>Posted September 26<\/span>/); // unchanged
+  assert.ok(validate({ ...loadReal(), contentCalendar: [{ title: 'x', status: 'posted', posted: '12/10' }] }).some(e => /posted/.test(e)));
   console.log('PASS: Meet the Squad, Part 2 published: Reels row, Made by the Squad card, media sent in signed in only');
 }

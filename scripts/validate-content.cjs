@@ -97,6 +97,7 @@ function validate(c) {
     if (!x || !x.title) err(w, 'needs a title');
     if (x && !['posted','editing','filming','casting','scheduled','idea'].includes(x.status)) err(w, `status "${x && x.status}" must be posted, editing, filming, casting, scheduled or idea`);
     if (x && x.date) optDate(w + ' date', x.date);
+    if (x && x.posted) optDate(w + ' posted', x.posted); // the day it went up, kept apart from the deadline
     if (x) optUrl(w + ' url', x.url);
   });
   optUrl('brollFolderUrl', c.brollFolderUrl);

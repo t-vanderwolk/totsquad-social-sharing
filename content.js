@@ -182,14 +182,15 @@ window.HUB_CONTENT = {
     // Credits come from the published caption, matched to the roster by Instagram handle; sending footage is not a credit.
     { id: 'meet-the-squad-part-2', title: 'Meet the Squad, Part 2: Pass the Toy', status: 'published', lead: 'Kristin',
       description: 'The Squad’s newest specialists introduce themselves by passing the sunshine toy, just like the original Meet the Squad.',
-      thumbnail: 'images/meet-the-squad.jpg', publishedReelUrl: 'https://www.instagram.com/p/DgyB-c1ht5f/',
+      thumbnail: 'images/meet-the-squad-part-2.jpg', publishedReelUrl: 'https://www.instagram.com/p/DgyB-c1ht5f/', // its own cover (Dec 11, 2026)
       submissionDeadline: '', instructions: '', discussionUrl: 'https://tot-squad-hub.disco.co/channel/Q2hhdENoYW5uZWw6MjAwMDUx?streamMsgId=44d569be-13ea-47f5-b927-749d09323ad0-HDjH-thn3qn3ddof_GUCA',
       participatingSpecialists: ['Lindsay', 'Sarah', 'Kristin', 'Jessica', 'Lora', 'Melissa', 'Vi', 'Atiba', 'Taylor'] }
   ],
   upcomingDeadlines: [],
 
   /* Content calendar + Reels tracker, copied from the Reels – Status Report (updated Nov 18, 2026).
-     status: posted, editing, filming, casting, scheduled, idea. date: YYYY-MM-DD or '' when unknown.
+     status: posted, editing, filming, casting, scheduled, idea. date: YYYY-MM-DD or '' when unknown (the sheet's deadline).
+     posted: the day it actually went up, when known (Dec 11, 2026); the Reels views show it as the post date and keep date as the deadline.
      prompt: the sheet's prompt text. briefUrl: the prompt doc, if there is one. Uploads go to submissionFolderUrl.
      The Reels page (reels.html) reads the sheet live and falls back to this copy. sheetTitle: the row's title in the sheet,
      so live rows pick up this entry's nicer title, Watch link and project (cover and featured specialists). */
@@ -201,7 +202,7 @@ window.HUB_CONTENT = {
     { title: 'Tot Squad Round Up #2: Registry Favorites', sheetTitle: 'Tot Squad Round Up #2', project: 'tot-squad-round-up-favorites', lead: 'Kristin', date: '2026-10-18', status: 'posted', briefUrl: 'https://docs.google.com/document/d/1eiYurPKEKicMuBICFw52AjagtawhmNP_JL6sGaPT41Q/edit?usp=sharing', url: 'https://www.instagram.com/reel/DeuxzYWTQhv/' },
     { title: 'Daddy’s Home', sheetTitle: "Daddy's Home", lead: 'Sarah', date: '2026-10-25', status: 'editing', briefUrl: 'https://docs.google.com/document/d/1abzRnKbHdlLk1Himey9XHMZgq-7YdRcRVhVWYo3PF4I/edit?usp=sharing', url: '' },
     { title: 'Tot Squad Round Up #3', sheetTitle: 'Tot Squad Round Up #3', lead: 'Kristin', date: '2026-11-08', status: 'scheduled', briefUrl: 'https://docs.google.com/document/d/1eiYurPKEKicMuBICFw52AjagtawhmNP_JL6sGaPT41Q/edit?usp=sharing', url: '' },
-    { title: 'Meet the Squad, Part 2: Pass the Toy (Fall Recruits)', sheetTitle: 'Pass the Toy - Fall Recruits', project: 'meet-the-squad-part-2', lead: 'Kristin', date: '2026-11-13', status: 'posted', prompt: 'Intros passing the sunshine toy', url: '' },
+    { title: 'Meet the Squad, Part 2: Pass the Toy (Fall Recruits)', sheetTitle: 'Pass the Toy - Fall Recruits', project: 'meet-the-squad-part-2', lead: 'Kristin', date: '2026-11-13', posted: '2026-12-10', status: 'posted', prompt: 'Intros passing the sunshine toy', url: '' },
   ],
 
   // weekday: 0 Sunday … 6 Saturday, or null when the schedule isn't set. time is optional text.
