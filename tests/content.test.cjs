@@ -73,7 +73,7 @@ assert.equal((t.html('#project-gallery').match(/>Watch ↗</g) || []).length, 5)
 { // Meet the Squad, Part 2 (Dec 11, 2026): published with its direct Instagram link and the credits confirmed from its caption
   const card = t.html('#project-gallery').split('<article').find(a => /Meet the Squad, Part 2: Pass the Toy/.test(a)) || '';
   assert.match(card, /href="https:\/\/www\.instagram\.com\/p\/DgyB-c1ht5f\/"[^>]*>Watch ↗<\/a>/);
-  assert.match(card, /Featuring Lindsay, Sarah, Kristin, Jessica, Lora, Melissa, Vi, Atiba, Taylor</);
+  assert.match(card, /Featuring Lindsay, Kaylee, Amy, Sarah, Kristin, Jessica, Lora, Melissa, Vi, Samantha, Atiba, Taylor</);
   assert.match(card, /data-action="reel-share" data-project="meet-the-squad-part-2"/);
   assert.doesNotMatch(card, /call-videos|cast-videos/); // signed out: no media line
   const real = loadReal(), ids = list => list.map(p => p.id);
@@ -2839,7 +2839,7 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   const o = bootReal(undefined, false, new Map());
   o.run(`castVideos = { ok:true, public:true, calls:[{ title:'Meet the Squad, Part 2: Pass the Toy', count:2, videos:[{ from:'Fixture O.', who:'aaaa1111bbbb2222' }, { from:'Fixture T.', who:'cccc3333dddd4444' }] }] }; castVideosState = 'done'; rerenderCastVideos();`);
   assert.doesNotMatch(o.html('#project-gallery'), /call-videos|cast-videos|Fixture/);
-  assert.match(part2(o.html('#project-gallery')), /Featuring Lindsay, Sarah, Kristin, Jessica, Lora, Melissa, Vi, Atiba, Taylor/);
+  assert.match(part2(o.html('#project-gallery')), /Featuring Lindsay, Kaylee, Amy, Sarah, Kristin, Jessica, Lora, Melissa, Vi, Samantha, Atiba, Taylor/);
   // Its own cover, one file, used by the card and every Reels view; Part 1 keeps its cover
   assert.match(card, /<img src="images\/meet-the-squad-part-2\.jpg"/); assert.ok(fs.existsSync(root + '/images/meet-the-squad-part-2.jpg'));
   assert.match(g.split('<article').find(a => /<h3>Meet the Squad<\/h3>/.test(a)), /<img src="images\/meet-the-squad\.jpg"/);

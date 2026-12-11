@@ -743,8 +743,9 @@ changes Apps Script, the sheets or Drive.
 - **Cover:** one image in `images/`, named in the project's `thumbnail`. Made by the Squad and every Reels view use it.
   Keep the words in the middle band: the board crops to 16:10 and the details dialog to about 3:1. No Instagram
   thumbnails (they expire).
-- **Credits:** `participatingSpecialists` comes from the published caption, matched to the roster by Instagram handle.
-  Sending footage is not a credit; uncertain matches wait for a coordinator.
+- **Credits:** `participatingSpecialists` is publication attribution: who the published caption credits, first names
+  only, whether or not they're on the roster or in the Club. It's display text, never matched to member accounts, so it
+  grants nothing. Sending footage is not a credit, and a credit the caption doesn't name clearly waits for a coordinator.
 - **Older calls keep their title in `OPEN_CASTING`** after they close, so the media sent in stays listed for signed-in
   creators and coordinators (with Refresh from Drive and the folder link). The call has no send flow on the site once it
   leaves Opportunities. Taking the title out of `OPEN_CASTING` would also hide its media, so it stays.

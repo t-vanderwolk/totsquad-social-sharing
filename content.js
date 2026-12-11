@@ -179,12 +179,14 @@ window.HUB_CONTENT = {
       participatingSpecialists: ['Sarah', 'Lora', 'Atiba', 'Taylor', 'Kristin'] },
     // Posted Dec 10, 2026 (Taylor, Dec 11). Its casting call closed with it: the call leaves Opportunities, and its title stays
     // in OPEN_CASTING (Apps Script) so signed-in creators and coordinators keep the media sent in, from this card.
-    // Credits come from the published caption, matched to the roster by Instagram handle; sending footage is not a credit.
+    // Credits are publication attribution from the published caption, in its order, first names only (Taylor, Dec 11):
+    // text, never linked to member accounts, and not limited to the roster. Sending footage is not a credit. Three caption
+    // credits are held until confirmed (assessment doc, section 23).
     { id: 'meet-the-squad-part-2', title: 'Meet the Squad, Part 2: Pass the Toy', status: 'published', lead: 'Kristin',
       description: 'The Squad’s newest specialists introduce themselves by passing the sunshine toy, just like the original Meet the Squad.',
       thumbnail: 'images/meet-the-squad-part-2.jpg', publishedReelUrl: 'https://www.instagram.com/p/DgyB-c1ht5f/', // its own cover (Dec 11, 2026)
       submissionDeadline: '', instructions: '', discussionUrl: 'https://tot-squad-hub.disco.co/channel/Q2hhdENoYW5uZWw6MjAwMDUx?streamMsgId=44d569be-13ea-47f5-b927-749d09323ad0-HDjH-thn3qn3ddof_GUCA',
-      participatingSpecialists: ['Lindsay', 'Sarah', 'Kristin', 'Jessica', 'Lora', 'Melissa', 'Vi', 'Atiba', 'Taylor'] }
+      participatingSpecialists: ['Lindsay', 'Kaylee', 'Amy', 'Sarah', 'Kristin', 'Jessica', 'Lora', 'Melissa', 'Vi', 'Samantha', 'Atiba', 'Taylor'] }
   ],
   upcomingDeadlines: [],
 
