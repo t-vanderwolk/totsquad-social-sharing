@@ -702,13 +702,19 @@ record or permission changed.
 
 ### Routine maintenance (from Dec 9, 2026)
 
-Member Workspace Organization & Simplification, the casting contributor folders, the Starter guide expansion and the
-B-roll toolkit and Before you share are complete and in routine maintenance. Frontend `20261210-2` (main `7551e8d`,
-an example link on one casting call, checked in production Dec 11) and Apps Script Version 58 are the baseline. Open
-items, tracked separately:
+Member Workspace Organization & Simplification, the casting contributor folders, the Starter guide expansion, the
+B-roll toolkit, Before you share and the Meet the Squad, Part 2 publication are complete and in routine maintenance.
+Frontend `20261211-1` (main `dc99ba2`, checked in production Dec 14) and Apps Script Version 58 are the baseline.
+Open items, tracked separately:
 
-- **Records:** four Squad Reels questions are with coordinators. No casting call, deadline, status, title or
-  publication record changes until they're answered.
+- **Records:** three Squad Reels questions are with coordinators (Point & Answer, Daddy's Home, Round Up #3). No
+  casting call, deadline, status, title or publication record changes until they're answered.
+- **Meet the Squad, Part 2:** three caption credits are held until confirmed (one name, and two alternate handles);
+  Taylor points the tracker's upload folder cell (F8) at the Part 2 folder herself. Two clips arrived on Dec 13, after
+  publication and before the call closed on the site; they're kept, and sending footage is not a credit.
+- **Reels Board:** six lanes wrap to a second row at desktop widths (an existing layout); no change planned yet.
+- **Post dates:** posted Reels without a `posted` date show their tracker deadline as the post date; their real post
+  dates are unconfirmed. Other tracker rows still point to the older upload folder marked for retirement.
 - **Google sharing:** a few older resources' sharing is being tightened by their owners; details are kept out of this
   public repo.
 - **Checks:** your own account's labels on a private project you're invited to, Show older logs on a long history,
@@ -754,6 +760,27 @@ changes Apps Script, the sheets or Drive.
   Intro - Pass the Toy folder) and is reached there. Their records are unchanged.
 - **Later, not approved:** a published-link field on the tracker that Made by the Squad reads, so publishing needs no code
   change. It needs a new sheet column and an Apps Script change.
+
+#### Release record (Dec 14, 2026): Meet the Squad, Part 2 published
+
+- **Deployed:** pages only, `7551e8d..dc99ba2` (`ce0f5af` README, `6281597`, `3d46fde`, `dc99ba2`; cache version
+  `20261211-1`), pushed from Terminal. Apps Script stays on Version 58 (checked in Manage deployments); no sheet, Drive,
+  permission, sign-in, upload or roster change.
+- **Checked in production** (Dec 14, read-only, no test content), on the site and in the Hub:
+  - Made by the Squad shows all five published Reels. Part 2 has its own cover (`images/meet-the-squad-part-2.jpg`,
+    served), its post link, 12 caption credits, Watch and Share with caption; Part 1 keeps its cover.
+  - Part 2 is gone from Opportunities and the dashboard's Active now. Graduation Edition and Point & Answer are open,
+    and Graduation Edition's Watch an example link is unchanged.
+  - Reels (live from the tracker): Board "Posted Dec 10", List "Dec 10 · Posted Dec 10", Calendar on December 10,
+    details "Posted December 10, 2026 · was due Friday, November 13" with the new cover. Other Reels unchanged.
+  - Signed in: View submissions (20) opens the media dialog with 16 folders and 20 videos (the original 18 from 14,
+    plus 2 sent Dec 13); coordinators keep Refresh from Drive and the folder link. No send flow.
+  - Signed out: no View submissions link; opening the dialog from the console shows only the public summary and "Sign
+    in to watch", with no Drive links.
+- **Checks:** 60 page and 14 Apps Script test groups, validate-content and syntax checks, in a clean export of every
+  commit; two deliberate breakages of the date logic were caught.
+- **Rollback:** `git revert --no-edit ce0f5af..dc99ba2 && git push` brings the call back to Opportunities. Apps Script
+  needs nothing.
 
 ## Contributor folders (Dec 2026)
 
