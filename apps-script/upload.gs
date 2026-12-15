@@ -49,6 +49,7 @@ function doPost(e) {
     if (req.action === 'coord-login') return coordLogin(req); // sign-in with the coordinator password (club.gs)
     if (!isMentor(req.key)) return locked(); // everything else needs the creator password
     const signedIn = accountName(req.key); if (signedIn) req.name = rosterName(signedIn); // signed in with your own password: you act as yourself
+    if (/^video-pitch-(start|attach|remove)$/.test(String(req.action))) return videoPitchReply(req); // Dec 2026: a video pitch on a shared idea
     if (/^(account-(me|password|signout)|bio-(save|delete))$/.test(String(req.action))) return accountReply(req, signedIn); // club.gs
     if (req.action === 'idea-save') return saveIdea(req);
     if (req.action === 'idea-delete') return deleteIdea(req);
@@ -72,6 +73,7 @@ function doPost(e) {
     const size = Number(req.size);
     if (!name) return reply({ ok: false, error: 'Choose your name first.' });
     if (dest === 'collab' && !project) return reply({ ok: false, error: 'Choose what you’re uploading for.' });
+    if (dest === 'collab' && sameName(project, VIDEO_PITCHES)) return reply({ ok: false, error: 'Choose what you’re uploading for.' }); // that folder holds video pitches only
     if (!/^(video|image)\//.test(type)) return reply({ ok: false, error: 'Only videos and photos can be uploaded here.' });
     if (!(size > 0 && size <= MAX_BYTES)) return reply({ ok: false, error: 'Files can be up to 2 GB each.' });
 
@@ -276,8 +278,8 @@ function teamRole(i, v) {
 function canSee(i, v) { return !!i && (!isPrivate(i) || ['owner', 'collaborator', 'coordinator'].indexOf(teamRole(i, v)) >= 0); }
 // What a member is sent: shared ideas as they are; private projects with the team as their role allows.
 function ideaOut(i, v) {
-  if (!isPrivate(i)) { const o = Object.assign({}, i); delete o.team; return o; }
-  const role = teamRole(i, v), t = teamOf(i), o = Object.assign({}, i);
+  if (!isPrivate(i)) { const o = Object.assign({}, i); delete o.team; if (o.videoPitch) { const p = pitchOut(o.videoPitch, v); if (p) o.videoPitch = p; else delete o.videoPitch; } return o; }
+  const role = teamRole(i, v), t = teamOf(i), o = Object.assign({}, i); delete o.videoPitch; // not on private projects (see Video pitches)
   o.team = { owner: t.owner, members: t.members.map(m => ({ id: m.id, name: m.name, joined: m.joined })),
     invites: role === 'owner' || role === 'coordinator' ? t.invites.filter(x => x.status === 'pending').map(x => ({ id: x.id, to: x.to, by: x.by, sent: x.sent })) : [] };
   o.role = role; return o;
@@ -373,6 +375,7 @@ function deleteIdea(req) {
     if (isPrivate(idea) && !ed.coord && teamRole(idea, viewerOf(req)) !== 'owner') return reply({ ok: false, error: 'Only the project’s owner can delete it. You can leave the project instead.' });
     if (!ed.coord && !creditedTo(idea, ed)) return reply({ ok: false, error: 'You can delete the ideas credited to you. Ask a coordinator about this one.' });
     found.sheet.deleteRow(found.at + 1);
+    if (idea.videoPitch && idea.videoPitch.file) unsharePitchIfUnused(idea.videoPitch.file); // the file stays in Drive; its link stops working
     return reply({ ok: true, id: id });
   } finally { lock.releaseLock(); }
 }
@@ -801,6 +804,7 @@ function saveCall(req) {
   const ed = callEditor(req); if (!ed) return reply({ ok: false, error: 'Sign in with your own name and password to post a casting call.' });
   const c = req.call || {}, title = clean(c.title), description = text(c.description).slice(0, 600), instructions = text(c.instructions).slice(0, 300);
   if (!title) return reply({ ok: false, error: 'Give your casting call a title.' });
+  if (sameName(title, VIDEO_PITCHES)) return reply({ ok: false, error: 'Another casting call already uses that title. Try a different one.' }); // that folder holds video pitches
   if (!description) return reply({ ok: false, error: 'Say what the video is about.' });
   if (!instructions) return reply({ ok: false, error: 'Say what people should send.' });
   const deadline = /^\d{4}-\d{2}-\d{2}$/.test(String(c.deadline || '')) ? String(c.deadline) : '';
@@ -932,6 +936,7 @@ function uploadDone(req) {
   const person = file.getParents().hasNext() ? file.getParents().next() : null; if (!person) return reply({ ok: false });
   const up = person.getParents().hasNext() ? person.getParents().next() : null; if (!up) return reply({ ok: false });
   const top = up.getParents().hasNext() ? up.getParents().next() : null;
+  if (up.getName() === VIDEO_PITCHES && top && top.getId() === ROOTS.collab) return reply({ ok: true }); // a video pitch is planning: never a submission, B-roll or a call response
   if (up.getId() === ROOTS.broll) logActivity('broll', person.getName(), 'added B-roll: ' + file.getName(), file.getUrl());
   else if (up.getName() === BROLL_REVIEW && top && top.getId() === ROOTS.collab) logActivity('broll', person.getName(), 'sent B-roll for review: ' + file.getName(), ''); // private until reviewed
   else if (top && top.getId() === ROOTS.collab) { const photo = /^image\//.test(String(file.getMimeType())); logActivity(photo ? 'photo' : 'video', person.getName(), (photo ? 'sent a photo for ' : 'sent a video for ') + up.getName(), file.getUrl()); countCallResponse(up.getName()); castVideosRefresh(); }
@@ -1324,4 +1329,143 @@ function checkCastVideos() {
   const r = readCastVideos();
   r.calls.forEach(c => console.log(c.title + ': ' + c.count + ' videos' + (c.shared ? '' : ' (folder NOT link-viewable)') + ' · ' + c.videos.map(v => v.from + ': ' + v.title).join(', ')));
   return r.calls.map(c => ({ title: c.title, count: c.count, shared: c.shared }));
+}
+
+
+/* ---------- Video pitches (Dec 2026) ----------
+   A member records a short video explaining a shared idea. Nothing new to store or run: the video is one Drive file,
+   and the idea keeps a reference to it (videoPitch in its JSON, set only here: cleanIdea never takes it from a page).
+   - Who: the idea's credited creator, its lead(s) and coordinators. The person uploading is the presenter (by), which
+     is kept apart from who suggested the idea. Private projects can't have one (see "Access" below).
+   - Upload: the same one-time Drive upload as every other file, into "Video pitches / <presenter>" in the Creators Club
+     shared drive. That folder is never link-shared and is never read as a casting call, B-roll or the Photo Bucket.
+     Videos only, up to 500 MB (other uploads keep their own limits).
+   - Attach: the page sends back the token and the new file's ID. The script checks the file is the one this upload
+     made (its folder and its one-time token tag), then links it to the idea.
+   - Access: so members can play it in Drive's player, the attached file alone is set to "anyone with the link can
+     view" (not discoverable). The site sends its ID only to people who can see the idea: signed-in members for a
+     shared idea. That is an unlisted link, not authenticated delivery: someone who is sent the link can watch without
+     signing in. That's why private projects can't have one yet.
+   - Replace, remove, delete: the reference changes; a file nothing refers to any more loses its link. Files are never
+     deleted. checkVideoPitches() lists every pitch file and what uses it. */
+const VIDEO_PITCHES = 'Video pitches';
+const PITCH_MAX_BYTES = 500 * 1024 * 1024; // 500 MB, for video pitches only
+const PITCH_FILE = /^[-\w]{10,80}$/;
+function pitchRoot() { return childFolder(DriveApp.getFolderById(ROOTS.collab), VIDEO_PITCHES); }
+// What a member is sent about a pitch: no account IDs; mine says whether the viewer is the person in it.
+function pitchOut(p, v) {
+  if (!p || !PITCH_FILE.test(String(p.file || ''))) return null;
+  return { file: p.file, by: p.by || '', added: p.added || '', length: p.length || '', mine: !!(v && v.id && p.byId && String(p.byId) === String(v.id)) };
+}
+// Who may add, replace or remove the pitch on an entry, and who the presenter is.
+function pitchEditor(kind, id, req) {
+  const v = viewerOf(req);
+  if (kind !== 'idea') return { error: 'Choose an idea for this video pitch.' };
+  const ed = ideaEditor(req); if (!ed) return { error: 'Sign in with your own name and password to add a video pitch.' };
+  const idea = readIdeas().find(x => x.id === id);
+  if (!idea || !canSee(idea, v)) return { error: 'That idea wasn’t found. Refresh the page and try again.' };
+  if (isPrivate(idea)) return { error: 'Video pitches aren’t available for private projects yet, to keep your project’s work private.' };
+  if (!ed.coord && !creditedTo(idea, ed) && !leadsIdea(idea, ed)) return { error: 'You can add a video pitch to the ideas credited to you or that you lead. Ask a coordinator about this one.' };
+  return { kind: kind, id: id, entry: idea, v: v, by: v.name || (ed.coord ? ed.name : ed.roster || ed.name), byId: v.id || '' };
+}
+function videoPitchReply(req) {
+  const kind = String(req.kind || 'idea'), id = String(req.id || '').replace(/[^\w-]/g, '').slice(0, 80);
+  if (req.action === 'video-pitch-start') return startVideoPitch(req, kind, id);
+  if (req.action === 'video-pitch-attach') return attachVideoPitch(req);
+  return removeVideoPitch(req, kind, id);
+}
+function startVideoPitch(req, kind, id) {
+  const who = pitchEditor(kind, id, req); if (who.error) return reply({ ok: false, error: who.error });
+  const type = String(req.type || ''), size = Number(req.size);
+  if (!/^video\//.test(type)) return reply({ ok: false, error: 'A video pitch has to be a video.' });
+  if (!(size > 0 && size <= PITCH_MAX_BYTES)) return reply({ ok: false, error: 'Video pitches can be up to 500 MB. A 30 to 90 second phone video is usually well under that.' });
+  const cache = CacheService.getScriptCache(), count = Number(cache.get('pitch-count') || 0);
+  if (count >= 30) return reply({ ok: false, error: 'Lots of videos are coming in right now. Try again in an hour.' });
+  cache.put('pitch-count', String(count + 1), 3600);
+  const token = Utilities.getUuid().replace(/-/g, ''), person = canonical({ name: who.by, id: who.byId, by: who.byId ? 'account' : 'coordinator' });
+  const folder = contributorFolder(() => pitchRoot(), person.name);
+  const origin = ORIGINS.indexOf(req.origin) >= 0 ? req.origin : ORIGINS[0];
+  const res = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true', {
+    method: 'post', contentType: 'application/json; charset=UTF-8',
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Upload-Content-Type': type, 'X-Upload-Content-Length': String(size), Origin: origin },
+    payload: JSON.stringify({ name: cleanFile(req.fileName), parents: [folder.getId()], description: 'Video pitch by ' + person.name + ' for ' + kind + ' ' + id + ' (Tot Squad Creators Club)',
+      appProperties: Object.assign(contributorProps(person), { videoPitch: kind + ':' + id, pitchToken: token }) }),
+    muteHttpExceptions: true
+  });
+  const headers = res.getHeaders(), uploadUrl = headers.Location || headers.location;
+  if (res.getResponseCode() !== 200 || !uploadUrl) return reply({ ok: false, error: 'Drive didn’t accept the upload. Try again in a minute.' });
+  cache.put('vp-' + token, JSON.stringify({ kind: kind, id: id, folder: folder.getId(), by: person.name, byId: who.byId }), 21600); // 6 hours to finish and attach
+  return reply({ ok: true, uploadUrl: uploadUrl, token: token });
+}
+function attachVideoPitch(req) {
+  const token = String(req.token || '').replace(/[^\w]/g, '').slice(0, 64), fileId = String(req.fileId || '');
+  const cache = CacheService.getScriptCache(); let t = null; try { t = JSON.parse(cache.get('vp-' + token) || 'null'); } catch (e) {}
+  if (!token || !t) return reply({ ok: false, error: 'That upload has expired. Choose the video again.' });
+  const who = pitchEditor(t.kind, t.id, req); if (who.error) return reply({ ok: false, error: who.error });
+  if (String(who.byId || '') !== String(t.byId || '') || (!t.byId && who.by !== t.by)) return reply({ ok: false, error: 'That upload belongs to someone else.' });
+  if (!PITCH_FILE.test(fileId)) return reply({ ok: false, error: 'That video wasn’t found in Drive. Try again.' });
+  const f = pitchFileMeta(fileId), tags = (f && f.appProperties) || {};
+  if (!f || f.trashed || (f.parents || []).indexOf(t.folder) < 0 || tags.pitchToken !== token || tags.videoPitch !== t.kind + ':' + t.id || !/^video\//.test(String(f.mimeType)) || Number(f.size) > PITCH_MAX_BYTES)
+    return reply({ ok: false, error: 'That video wasn’t found in Drive. Try again.' });
+  if (!sharePitch(fileId)) return reply({ ok: false, error: 'Drive didn’t make the video playable yet. Try again in a minute.' }); // the upload is kept; Try again attaches it
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const p = { file: fileId, by: t.by, byId: t.byId || '', added: new Date().toISOString(), length: brollLength(f.videoMediaMetadata && f.videoMediaMetadata.durationMillis) };
+    const prev = setPitch(t.kind, t.id, p, who.by);
+    if (prev && prev.file && prev.file !== fileId) unsharePitchIfUnused(prev.file); // replaced: the old file stays in Drive, its link stops working
+    cache.remove('vp-' + token);
+    return reply({ ok: true, idea: ideaOut(readIdeas().find(x => x.id === t.id), who.v) });
+  } finally { lock.releaseLock(); }
+}
+function removeVideoPitch(req, kind, id) {
+  const who = pitchEditor(kind, id, req); if (who.error) return reply({ ok: false, error: who.error });
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const prev = setPitch(kind, id, null, who.by);
+    if (prev && prev.file) unsharePitchIfUnused(prev.file); // the file stays in Drive
+    return reply({ ok: true, idea: ideaOut(readIdeas().find(x => x.id === id), who.v) });
+  } finally { lock.releaseLock(); }
+}
+// Sets (or clears, with null) an entry's pitch and returns the one it had.
+function setPitch(kind, id, p, by) {
+  const found = ideaRowAt(id), idea = found.at > 0 ? readIdeas().find(x => x.id === id) : null; if (!idea) return null;
+  const prev = idea.videoPitch || null;
+  if (p) idea.videoPitch = p; else delete idea.videoPitch;
+  found.sheet.getRange(found.at + 1, 1, 1, IDEA_COLUMNS.length).setValues([ideaRow(idea, by)]);
+  return prev;
+}
+// Every entry that still refers to a pitch file.
+function pitchRefs(file) { return readIdeas().filter(i => i.videoPitch && i.videoPitch.file === file).map(i => 'idea:' + i.id); }
+function unsharePitchIfUnused(file) { if (!pitchRefs(file).length) unsharePitch(file); }
+function pitchFileMeta(id) {
+  const res = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?supportsAllDrives=true&fields=id,parents,mimeType,size,trashed,appProperties,videoMediaMetadata(durationMillis)', {
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) return null;
+  try { return JSON.parse(res.getContentText()); } catch (e) { return null; }
+}
+// The one file, viewable by anyone with its link (not discoverable): the same permission casting folders use.
+function sharePitch(id) {
+  const res = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '/permissions?supportsAllDrives=true&sendNotificationEmail=false', {
+    method: 'post', contentType: 'application/json', headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
+    payload: JSON.stringify({ role: 'reader', type: 'anyone', allowFileDiscovery: false }), muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) { console.error('Couldn’t share video pitch ' + id + ': ' + res.getContentText().slice(0, 300)); return false; }
+  return true;
+}
+function unsharePitch(id) {
+  const res = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '/permissions/anyoneWithLink?supportsAllDrives=true', {
+    method: 'delete', headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+  const code = res.getResponseCode();
+  if (code !== 204 && code !== 200 && code !== 404) { console.error('Couldn’t turn off the link for video pitch ' + id + ': ' + String(res.getContentText()).slice(0, 300)); return false; }
+  return true;
+}
+// Editor only, read-only: every file in Video pitches, who's in it, and which idea uses it (or "not used").
+function checkVideoPitches() {
+  const root = pitchRoot(), out = [];
+  driveList("'" + root.getId() + "' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'", 'id,name', 200).forEach(person => {
+    driveList("'" + person.id + "' in parents and trashed = false", 'id,name,createdTime', 500).forEach(f => {
+      const refs = pitchRefs(f.id); out.push({ person: person.name, file: f.name, id: f.id, used: refs });
+      console.log(person.name + ' · ' + f.name + ' · ' + (refs.length ? refs.join(', ') : 'not used'));
+    });
+  });
+  return out;
 }

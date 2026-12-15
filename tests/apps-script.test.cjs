@@ -1459,3 +1459,99 @@ console.log('PASS: Private projects: owner/collaborator/coordinator access on ev
   const later = snap(); th.get({ action: 'club-history', key: a }); th.get({ action: 'club-history', key: a, after: 'nope' }); th.get({ action: 'club-history', key: shared }); assert.equal(snap(), later);
 }
 console.log('PASS: content history pages: own sign-in only, name from the account, newest first, bounded pages, no notes or reviewers, read-only');
+
+// Video pitches, Phase 1 (Dec 2026): a short video on a shared idea. The creator, its lead(s) and coordinators manage
+// it; the uploader is the presenter (never the idea's creator by default); private projects can't have one; the file
+// is checked before it's linked, shared one file at a time, and loses its link when nothing uses it. Nothing is deleted.
+{
+  const t = boot({ MENTOR_PASSCODE: 'shared-test-pass', COORDINATOR_PASSCODE: 'Coord-123', PRIVATE_PROJECTS: 'on' }), coord = { key: 'Coord-123', coordKey: 'Coord-123', coordName: 'Sarah' };
+  t.post({ action: 'admin-seed', ...coord, members: [{ name: 'Kristin Jessop' }, { name: 'Lora Park' }, { name: 'Ana Lopez' }] });
+  const acct = (name, password) => { const r = t.post({ action: 'account-setup', agreed: true, key: 'shared-test-pass', name, password }); assert.equal(r.ok, true, JSON.stringify(r)); return r.key; };
+  const kris = acct('Kristin Jessop', 'kris-pass-1'), lora = acct('Lora Park', 'lora-pass-1'), ana = acct('Ana Lopez', 'ana-pass-1');
+  const ROOT = '0ADqEscN50JTEUk9PVA', MB = 1024 * 1024;
+  // Drive, faked: upload sessions, file details, and link sharing per file.
+  const sessions = [], files = new Map(), shared = new Set(), calls = [];
+  t.ctx.UrlFetchApp = { fetch: (url, opts = {}) => {
+    const u = new URL(url); calls.push((opts.method || 'get') + ' ' + u.pathname);
+    if (/\/upload\/drive\/v3\/files$/.test(u.pathname)) { sessions.push(JSON.parse(opts.payload)); return { getHeaders: () => ({ Location: 'https://upload.example/s' + sessions.length }), getResponseCode: () => 200 }; }
+    const m = u.pathname.match(/\/drive\/v3\/files\/([^/]+)(\/permissions(\/anyoneWithLink)?)?$/); assert.ok(m, url);
+    const id = decodeURIComponent(m[1]);
+    if (m[3]) { assert.equal(opts.method, 'delete'); shared.delete(id); return { getResponseCode: () => 204, getContentText: () => '' }; }
+    if (m[2]) { assert.equal(opts.method, 'post'); assert.deepEqual(JSON.parse(opts.payload), { role: 'reader', type: 'anyone', allowFileDiscovery: false }); shared.add(id); return { getResponseCode: () => 200, getContentText: () => '{}' }; }
+    const f = files.get(id); return f ? { getResponseCode: () => 200, getContentText: () => JSON.stringify(f) } : { getResponseCode: () => 404, getContentText: () => '{}' };
+  } };
+  // What Drive holds once the browser has sent the file for a session.
+  const land = (fileId, s, over = {}) => files.set(fileId, Object.assign({ id: fileId, parents: s.parents, mimeType: 'video/quicktime', size: String(40 * MB), trashed: false, appProperties: s.appProperties, videoMediaMetadata: { durationMillis: '48000' } }, over));
+  const start = (key, id, extra = {}) => t.post({ action: 'video-pitch-start', key, kind: 'idea', id, fileName: 'my pitch.mov', type: 'video/quicktime', size: 40 * MB, ...extra });
+  const attach = (key, token, fileId) => t.post({ action: 'video-pitch-attach', key, token, fileId });
+  const ideaOf = (key, id) => t.get({ action: 'ideas', private: '1', key }).ideas.find(i => i.id === id);
+  let r = t.post({ action: 'pitch', key: kris, pitch: { title: 'Stroller fold race', idea: 'Who folds fastest?' } }); const kid = r.idea.id;
+  const creditName = r.idea.credit[0];
+  // Nobody signed out, with the shared password or with a made-up key gets anywhere.
+  for (const k of [undefined, '', 'shared-test-pass', 'acct.fake.key']) for (const a of ['video-pitch-start', 'video-pitch-attach', 'video-pitch-remove']) assert.equal(t.post({ action: a, key: k, kind: 'idea', id: kid }).locked, true, a + ' ' + k);
+  // Someone who isn't credited and doesn't lead it can't add one, or remove one.
+  assert.match(start(ana, kid).error, /credited to you or that you lead/); assert.match(t.post({ action: 'video-pitch-remove', key: ana, kind: 'idea', id: kid }).error, /credited to you or that you lead/);
+  assert.match(start(kris, 'idea-nope').error, /wasn’t found/); assert.match(start(kris, kid, { kind: 'call' }).error, /Choose an idea/);
+  // Videos only, up to 500 MB (other uploads keep 2 GB).
+  assert.match(start(kris, kid, { type: 'image/jpeg' }).error, /has to be a video/);
+  assert.match(start(kris, kid, { size: 501 * MB }).error, /500 MB/); assert.equal(start(kris, kid, { size: 500 * MB }).ok, true);
+  assert.equal(sessions.length, 1); // the refused ones never reached Drive
+  // The creator records one: it lands in Video pitches / <presenter>, tagged with what it's for and a one-time token.
+  r = start(kris, kid); assert.equal(r.ok, true); const tok1 = r.token, s1 = sessions.at(-1); assert.match(tok1, /^[0-9a-f]{32}$/);
+  assert.deepEqual(s1.parents, [ROOT + '/' + 'Video pitches' + '/' + s1.appProperties.contributor]); assert.equal(s1.appProperties.videoPitch, 'idea:' + kid); assert.equal(s1.appProperties.pitchToken, tok1);
+  assert.equal(s1.appProperties.attribution, 'account');
+  // Attaching checks it's really that upload's file: wrong folder, wrong token, not a video, too big, or missing are refused.
+  land('fileElsewhere01', s1, { parents: ['someOtherFolder'] }); assert.match(attach(kris, tok1, 'fileElsewhere01').error, /wasn’t found/);
+  land('fileWrongTag01', s1, { appProperties: { ...s1.appProperties, pitchToken: 'x' } }); assert.match(attach(kris, tok1, 'fileWrongTag01').error, /wasn’t found/);
+  land('fileNotVideo01', s1, { mimeType: 'image/png' }); assert.match(attach(kris, tok1, 'fileNotVideo01').error, /wasn’t found/);
+  land('fileTooBig0001', s1, { size: String(600 * MB) }); assert.match(attach(kris, tok1, 'fileTooBig0001').error, /wasn’t found/);
+  assert.match(attach(kris, tok1, 'fileMissing001').error, /wasn’t found/); assert.match(attach(kris, tok1, '../etc').error, /wasn’t found/);
+  assert.match(attach(lora, tok1, 'x').error, /credited to you or that you lead/); // another member can't use the token
+  assert.equal(shared.size, 0); assert.equal(ideaOf(kris, kid).videoPitch, undefined); // nothing linked or shared yet
+  land('pitchKris00001', s1); r = attach(kris, tok1, 'pitchKris00001'); assert.equal(r.ok, true, JSON.stringify(r));
+  assert.deepEqual(r.idea.videoPitch, { file: 'pitchKris00001', by: s1.appProperties.contributor, added: r.idea.videoPitch.added, length: '0:48', mine: true });
+  assert.deepEqual([...shared], ['pitchKris00001']); // that one file only; no folder is shared
+  assert.match(attach(kris, tok1, 'pitchKris00001').error, /expired/); // one token, one attach
+  // What members see: the pitch, who's in it, and whether it's theirs; never an account ID. Signed out: nothing.
+  const forAna = ideaOf(ana, kid); assert.deepEqual(Object.keys(forAna.videoPitch).sort(), ['added', 'by', 'file', 'length', 'mine']); assert.equal(forAna.videoPitch.mine, false);
+  assert.doesNotMatch(JSON.stringify(t.get({ action: 'ideas', private: '1', key: ana })), /byId|pitchToken/);
+  assert.equal(t.get({ action: 'ideas' }).locked, true);
+  // A page can't set or change a pitch through idea-save; editing the idea keeps it.
+  r = t.post({ action: 'idea-save', key: kris, idea: { id: kid, title: 'Stroller fold race!', videoPitch: { file: 'someoneElses01', by: 'Ana' } } }); assert.equal(r.ok, true);
+  assert.equal(ideaOf(kris, kid).videoPitch.file, 'pitchKris00001'); assert.equal(ideaOf(kris, kid).title, 'Stroller fold race!');
+  r = t.post({ action: 'idea-save', key: ana, idea: { title: 'Registry roast', videoPitch: { file: 'pitchKris00001' } } }); assert.equal(ideaOf(ana, r.idea.id).videoPitch, undefined);
+  // The lead records their own: the presenter is the lead, the idea stays credited to its creator, and the old file loses its link.
+  assert.equal(t.post({ action: 'idea-lead', key: lora, id: kid }).ok, true);
+  r = start(lora, kid); const s2 = sessions.at(-1); land('pitchLora00001', s2); r = attach(lora, r.token, 'pitchLora00001'); assert.equal(r.ok, true);
+  assert.equal(r.idea.videoPitch.by, s2.appProperties.contributor); assert.notEqual(r.idea.videoPitch.by, creditName); assert.deepEqual(r.idea.credit, [creditName]);
+  assert.match(s2.parents[0], /Video pitches\/Lora/); assert.deepEqual([...shared], ['pitchLora00001']); assert.equal(files.has('pitchKris00001'), true); // replaced, never deleted
+  assert.equal(ideaOf(kris, kid).videoPitch.mine, false); assert.equal(ideaOf(lora, kid).videoPitch.mine, true);
+  // A token started by one person can't be finished by another, even someone allowed to manage the pitch.
+  r = start(lora, kid); land('pitchLora00002', sessions.at(-1)); assert.match(attach(kris, r.token, 'pitchLora00002').error, /someone else/);
+  // A coordinator removes it: the reference goes, the link is turned off, the file stays.
+  r = t.post({ action: 'video-pitch-remove', ...coord, kind: 'idea', id: kid }); assert.equal(r.ok, true); assert.equal(r.idea.videoPitch, undefined);
+  assert.equal(shared.size, 0); assert.equal(files.has('pitchLora00001'), true); assert.equal(calls.filter(c => /^delete /.test(c)).length, 2);
+  // Private projects can't have one, even started from a shared idea that has one.
+  r = start(kris, kid); land('pitchKris00002', sessions.at(-1)); assert.equal(attach(kris, r.token, 'pitchKris00002').ok, true);
+  const proj = t.post({ action: 'idea-save', key: kris, idea: { title: 'Fold race, private', visibility: 'private', requestId: 'vp-rq1', basedOn: kid, videoPitch: { file: 'pitchKris00002' } } }).idea;
+  assert.equal(proj.visibility, 'private'); assert.equal(proj.videoPitch, undefined); assert.equal(ideaOf(kris, proj.id).videoPitch, undefined);
+  assert.match(start(kris, proj.id).error, /private projects/); assert.match(t.post({ action: 'video-pitch-start', ...coord, kind: 'idea', id: proj.id, type: 'video/quicktime', size: MB }).error, /private projects/); // coordinators too
+  assert.match(start(lora, proj.id).error, /wasn’t found/); // not on the team: it doesn't exist for them
+  // A private project that somehow held one (an edited sheet) never sends it, to anyone.
+  { const sh = t.ctx.ideasSheet(), rows = sh.getDataRange().getValues(), at = rows.findIndex(x => x[0] === proj.id), j = JSON.parse(rows[at][11]);
+    j.videoPitch = { file: 'pitchKris00002', by: 'Kristin', byId: 'x' }; sh.getRange(at + 1, 12).setValue(JSON.stringify(j));
+    assert.equal(ideaOf(kris, proj.id).videoPitch, undefined); assert.equal(ideaOf('Coord-123', proj.id).videoPitch, undefined); }
+  // Deleting an idea keeps the file and turns its link off (unless something else still uses it).
+  assert.equal(shared.has('pitchKris00002'), true);
+  { const sh = t.ctx.ideasSheet(), rows = sh.getDataRange().getValues(), at = rows.findIndex(x => x[0] === proj.id), j = JSON.parse(rows[at][11]); delete j.videoPitch; sh.getRange(at + 1, 12).setValue(JSON.stringify(j)); }
+  assert.equal(t.post({ action: 'idea-delete', key: kris, id: kid }).ok, true); assert.equal(shared.has('pitchKris00002'), false); assert.equal(files.has('pitchKris00002'), true);
+  // Video pitches never count as a submission, B-roll or a call response, and the folder can't be used as one.
+  const logged = []; t.ctx.logActivity = (...a) => logged.push(a); t.ctx.countCallResponse = p => logged.push(['count', p]);
+  { const person = { getName: () => 'Kristin Jessop', getParents: () => ({ hasNext: () => true, next: () => up }) }, up = { getId: () => 'vpFolder', getName: () => 'Video pitches', getParents: () => ({ hasNext: () => true, next: () => top }) }, top = { getId: () => ROOT, getName: () => 'drive', getParents: () => ({ hasNext: () => false }) };
+    t.ctx.DriveApp.getFileById = () => ({ getDateCreated: () => new Date(), getName: () => 'pitch.mov', getUrl: () => '', getMimeType: () => 'video/quicktime', getParents: () => ({ hasNext: () => true, next: () => person }) }); }
+  assert.equal(t.post({ action: 'upload-done', fileId: 'pitchKris00002' }).ok, true); assert.deepEqual(logged, []);
+  t.ctx.UrlFetchApp = { fetch: () => { throw new Error('no upload should start'); } };
+  assert.match(t.post({ action: 'start', key: kris, dest: 'collab', project: 'video pitches', fileName: 'x.mov', type: 'video/quicktime', size: 10 }).error, /Choose what/);
+  assert.match(t.post({ action: 'call-save', key: kris, call: { title: 'Video Pitches', description: 'x', instructions: 'y', audience: 'network' } }).error, /already uses that title/);
+}
+console.log('PASS: video pitches (ideas): who manages them, presenter apart from creator, checked attach, one file shared, private projects excluded, nothing deleted, never a submission');
