@@ -498,8 +498,32 @@ folder, file, permission, sign-in or storage change. Full decisions: section 24 
   removes the signed-in list this browser keeps for an hour (`totsquad-broll-v1`: full names and Drive links).
 - **Sorting is display only:** it never decides which clips are listed, who can open them or whether one may be
   published; with no rules at all the same clips, credits and links show, all under All.
-- **Status:** on branch `feature/broll-shot-first` (`47bd0f4`, cache version `20261215-1`), reviewed by Taylor on
-  Dec 15 and ready for release once she approves the previews. Not deployed.
+- **Status:** live and in routine maintenance. No further B-roll development is planned unless a real usability
+  issue comes up.
+
+#### Release record (Dec 15, 2026): B-roll library, shot first
+
+- **Deployed:** pages only, `8c6d9c9..27a038d` (cache version `20261215-1`), pushed from Terminal after Taylor approved
+  the previews. Apps Script stays on Version 58; no Drive, folder, file, permission, identity or record change.
+- **Checked in production**, read-only, with existing records and no test uploads:
+  - Drive: the B-Roll Library holds 81 videos in 10 folders, the same titles as the Dec 15 inventory. The page shows
+    All 81 · Set the scene 30 · Baby gear in action 30 · It’s all in the details 6 · Show your personality 13 ·
+    Behind the scenes 2 · Behind the screen 0 (coordinators also see Not sorted yet 0). Folder tiles match Drive.
+  - Signed out on the site (desktop, and a 390 px frame): the same counts, 24 clips then Show more, credits as
+    "First L." only; the answer has only names, counts, titles, categories, preview images and lengths; no Drive
+    links, Watch or Copy link; two full surnames searched find nothing; no player loads.
+  - Signed in through the Hub (coordinator): the same counts, Refresh from Drive, "stroller fold" finds 9 clips from
+    6 contributors; Behind the scenes with that search shows the empty result and Show all 9 clips returns to All;
+    the search box's × clears it; Browse by Specialist opens, a Specialist folds it and shows their 12 clips (3 · 8 ·
+    1), Open folder in Drive and Everyone's clips; the past-pricing note shows on its clip.
+  - Watch plays one clip in Drive's player without autoplay; Copy link copies ("Clip link copied.").
+  - Upload: both forms (signed out, and the coordinator's) open with their usual fields and the naming hint; nothing
+    was sent.
+  - Toolkit: a category's "What to film" opens Shots we want at that category; Before you upload shows the new naming
+    tip; Behind the screen shows its message for virtual Specialists.
+- **Checks:** 61 page and 14 Apps Script test groups, validate-content, syntax checks and pre-push, on every commit.
+- **Rollback:** `git revert --no-edit 8c6d9c9..27a038d && git push` brings back the folder-first library. Apps
+  Script needs nothing.
 
 ## Starter guide (Dec 2026)
 
@@ -753,8 +777,9 @@ record or permission changed.
 ### Routine maintenance (from Dec 9, 2026)
 
 Member Workspace Organization & Simplification, the casting contributor folders, the Starter guide expansion, the
-B-roll toolkit, Before you share and the Meet the Squad, Part 2 publication are complete and in routine maintenance.
-Frontend `20261211-1` (main `dc99ba2`, checked in production Dec 14) and Apps Script Version 58 are the baseline.
+B-roll toolkit, Before you share, the Meet the Squad, Part 2 publication and the shot-first B-roll library are
+complete and in routine maintenance.
+Frontend `20261215-1` (main `27a038d`, checked in production Dec 15) and Apps Script Version 58 are the baseline.
 Open items, tracked separately:
 
 - **Records:** three Squad Reels questions are with coordinators (Point & Answer, Daddy's Home, Round Up #3). No
@@ -769,6 +794,9 @@ Open items, tracked separately:
   public repo.
 - **Checks:** your own account's labels on a private project you're invited to, Show older logs on a long history,
   and a real invitation once one is sent.
+- **Local repo:** a stray iCloud copy of the main branch file (`.git/refs/heads/main 2`) makes `git fetch` fail with
+  "bad object". Releases skip the fetch (the `ls-remote` check covers GitHub). Moving it out of `.git` fixes it;
+  left alone until Taylor decides, like the other " 2" copies.
 - **Watch only:** a sign-in that ends between pages or in the Hub; look into it only if it happens again in normal
   use with a personal account.
 - **Team review:** coordinators to confirm which posts need team review before publication (see Before you share).
