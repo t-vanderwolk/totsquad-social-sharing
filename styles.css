@@ -649,10 +649,10 @@ html.unlocked [data-public]{display:none!important}
 .call-public{background:var(--teal-soft);color:var(--teal-dark)}.call-waiting{background:var(--peach);color:#7a4330}.call-closed{background:var(--line-soft);color:var(--muted)}
 .call-audience{border:0;padding:0;margin:var(--s5) 0 0;display:grid;gap:var(--s2)}
 .call-audience legend{font-size:14px;font-weight:700;color:var(--plum-ink);margin-bottom:var(--s2);padding:0}
-.call-audience .check{align-items:flex-start;margin:0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-sm);font-weight:500;font-size:14px;color:var(--body)}
-.call-audience .check span{display:flex;flex-direction:column;gap:2px}
-.call-audience .check strong{color:var(--plum-ink)}
-.call-audience .check:has(input:checked){border-color:var(--plum);background:var(--lavender)}
+.call-audience .check,.vp-choices .check{align-items:flex-start;margin:0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-sm);font-weight:500;font-size:14px;color:var(--body)}
+.call-audience .check span,.vp-choices .check span{display:flex;flex-direction:column;gap:2px}
+.call-audience .check strong,.vp-choices .check strong{color:var(--plum-ink)}
+.call-audience .check:has(input:checked),.vp-choices .check:has(input:checked){border-color:var(--plum);background:var(--lavender)}
 
 .club-ideas-head{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--s4);flex-wrap:wrap}
 .club-ideas .stage-track{margin:var(--s3) 0 var(--s4)}
