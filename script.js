@@ -747,7 +747,7 @@ function renderBroll() {
   const learn = id => `<button type="button" class="text-button" data-action="broll-shots" data-part="${escapeHTML(id)}">${escapeHTML(brollShotLabel(id))} in Shots we want</button>`;
   if (has('#broll-search') && $('#broll-search').closest) { const box = $('#broll-search').closest('.broll-search'); if (box) box.hidden = waiting || !allClips.length; }
   // Specialist, second: the chosen Specialist (their Drive folder for members), and the folder tiles, folded away.
-  const people = folders.length ? `<details class="broll-people" id="broll-people"${brollPeopleOpen || open ? ' open' : ''}><summary>Browse by Specialist <span class="count">${folders.length}</span></summary><div class="folder-grid">${folders.map(f => folderTile(f, allClips, tileNote(f))).join('')}</div></details>` : '';
+  const people = folders.length ? `<details class="broll-people" id="broll-people"${brollPeopleOpen ? ' open' : ''}><summary>Browse by Specialist <span class="count">${folders.length}</span></summary><div class="folder-grid">${folders.map(f => folderTile(f, allClips, tileNote(f))).join('')}</div></details>` : '';
   if (has('#broll-folders')) $('#broll-folders').innerHTML = (open
     ? `<div class="folder-open"><button type="button" class="text-button folder-back-link" data-broll-folder="">← Everyone’s clips</button>
         <div class="folder-open-head">${folderAvatar(open.name)}<div><h2>${escapeHTML(open.name)}’s clips</h2><p>${waiting ? escapeHTML(tileNote(open)) : clipCount(mine.length)}</p></div>${member ? externalLink(open.url,'Open folder in Drive','button secondary') : ''}</div></div>` : '') + status
@@ -4481,7 +4481,7 @@ document.addEventListener('click', e => {
   const copy = t.closest('[data-copy]');
   if (copy) { copyText(copy.dataset.copy, null, copy.dataset.done || 'Copied.').then(() => { if (!modal.open) toast(status.textContent); }); return; }
   const bp = t.closest('[data-broll-folder]');
-  if (bp) { brollPerson = bp.dataset.brollFolder; brollFilter = 'all'; brollShown = BROLL_PAGE; renderBroll(); const lib = document.getElementById('broll-library'); if (lib && lib.scrollIntoView) lib.scrollIntoView({block:'start'}); const f = document.querySelector(brollPerson ? '.folder-back-link' : `[data-broll-folder="${CSS.escape(bp.dataset.brollFolder || '')}"]`) || document.querySelector('.folder-tile'); if (f) f.focus({preventScroll:true}); return; }
+  if (bp) { brollPerson = bp.dataset.brollFolder; brollFilter = 'all'; brollShown = BROLL_PAGE; brollPeopleOpen = false; /* picking someone folds the list away, so their clips sit right under their name */ renderBroll(); const lib = document.getElementById('broll-library'); if (lib && lib.scrollIntoView) lib.scrollIntoView({block:'start'}); const f = document.querySelector(brollPerson ? '.folder-back-link' : `[data-broll-folder="${CSS.escape(bp.dataset.brollFolder || '')}"]`) || document.querySelector('.folder-tile'); if (f) f.focus({preventScroll:true}); return; }
   const rv = t.closest('[data-view]');
   if (rv && has('#reels-view')) { reelsView = rv.dataset.view; renderReels(); document.getElementById('tab-'+reelsView)?.focus(); if (history.replaceState) { const u = new URL(location.href); u.searchParams.set('view', reelsView); history.replaceState(null,'',u); } return; }
   const rm = t.closest('[data-month]');

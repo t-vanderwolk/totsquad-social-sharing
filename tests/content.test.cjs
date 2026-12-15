@@ -274,7 +274,9 @@ t.run("brollPerson='Sarah';renderBroll()");
 assert.match(t.html('#broll-grid'), /Bugaboo fold &lt;b&gt;/); assert.match(t.html('#broll-grid'), /Vista uppababy fold &amp; walk/); assert.doesNotMatch(t.html('#broll-grid'), /<h3>Lost/);
 assert.equal(brollChips(t.html('#broll-filters'))[0][2], 2); // counts follow the chosen Specialist
 assert.match(t.html('#broll-folders'), /href="https:\/\/drive\.google\.com\/drive\/folders\/sarah"[^>]*>Open folder in Drive/); assert.match(t.html('#broll-folders'), /data-broll-folder="">← Everyone’s clips/);
-assert.match(t.html('#broll-folders'), /<details class="broll-people" id="broll-people" open>/);
+assert.match(t.html('#broll-folders'), /<details class="broll-people" id="broll-people">/); // folded: her clips come straight after her name
+t.run("brollPeopleOpen = true; brollPerson = ''; renderBroll()"); assert.match(t.html('#broll-folders'), /id="broll-people" open>/); // stays open while browsing
+t.run("brollPeopleOpen = false; brollPerson = 'Sarah'; renderBroll()");
 assert.match(t.el('#broll-access').innerHTML, /open it in Drive or contact Sarah or Taylor/);
 t.run("brollPerson='Pat';renderBroll()"); assert.match(t.html('#broll-grid'), /No approved clips here yet/);
 t.run("brollPerson='Sarah';brollFilter='nursery';renderBroll()"); assert.match(t.html('#broll-grid'), /Bugaboo/); assert.equal(t.run('brollFilter'), 'all'); // an old or unknown filter falls back to All
