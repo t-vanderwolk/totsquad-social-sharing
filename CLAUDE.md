@@ -1,7 +1,10 @@
 # Working in this repository
 
-Read "How we build" in README.md first: it applies to every change across the Creators Club. Build on what works,
-reuse before rebuilding, simplify before adding, verify before deploying.
+Read "How we build" in README.md first: it applies to every change across the Creators Club. The guiding principle is
+mandatory for all current and future work: **Improve functionality while maintaining simplicity. Reuse before
+rebuilding.** Simplify and consolidate before adding; never trade usability or security for simplicity; preserve what
+works (test it for regressions); document decisions and safeguards; get Taylor's approval before significant
+architectural changes or a wider scope. Verify before deploying.
 
 Standing rules:
 - Never push or deploy without Taylor's approval. Keep unrelated changes in separate commits.
@@ -17,3 +20,5 @@ Standing rules:
   Never publish personal or third-party images to this public repository.
 - Everything here is public: no Drive IDs, private Huddle conversations, full names for signed-out visitors, or
   acquisition terms.
+- Video pitches are shared through unlisted Drive links: never describe them as private or restricted to members, and
+  never offer them on private projects (README, Video pitches).

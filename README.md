@@ -3,12 +3,22 @@
 A public, buildless GitHub Pages hub for Tot Squad Baby Specialists: one home for the Squad's ideas, collaborations and content, instead of spreading them across the Instagram chat, a Google Drive and the Hub. No backend, database, upload service or automatic submissions are used.
 
 ## How we build (applies to the whole Creators Club)
-Functionality should grow without complexity growing at the same rate. Build on what works. Reuse before rebuilding. Simplify before adding. Verify before deploying.
+**Improve functionality while maintaining simplicity. Reuse before rebuilding.** This is a mandatory, standing requirement
+for all current and future Creators Club development (Taylor, Dec 15, 2026), not just one feature. Every improvement
+should make the platform easier to use, easier to maintain or more effective at what it already does. Functionality
+should grow without complexity growing at the same rate. Build on what works. Verify before deploying.
 
 Standing principles:
-- Reuse before rebuilding.
-- Simplify before adding.
+- Reuse before rebuilding: existing components, workflows and infrastructure first.
+- Simplify before adding. Consolidate before expanding.
 - Measure before optimizing.
+- Avoid unnecessary features, dependencies, databases and administrative processes.
+- Preserve existing functionality, approved content, privacy protections and permissions; test them for regressions.
+- Never sacrifice usability or security for simplicity.
+- Consider Specialists, members and coordinators on desktop, phones and in the Hub.
+- Look for complexity to remove with every update.
+- Document architectural decisions and safeguards here and in `CLAUDE.md`.
+- Get Taylor's approval before significant architectural changes or a wider scope.
 - Protect existing functionality before expanding it.
 - Prefer centralized content updates (`content.js`) over structural code changes.
 - Never silently discard approved content.
@@ -257,73 +267,98 @@ The switch is the script property `PRIVATE_PROJECTS`. Until it is `on`, the serv
 ## Video pitches (Dec 2026, built on `feature/video-pitches`, not deployed)
 
 An optional short video on a shared idea or a casting call: the creator, a lead or the host explains it out loud. A
-planning resource, not finished content. It reuses the file picker, the resumable upload (progress, resume, Retry),
-Drive's player in the Watch dialog, the idea and call dialogs and forms, and the server's visibility checks. Full
-decisions: section 25 of the assessment doc.
+planning resource, not finished content. Full decisions and the release plan: section 25 of the assessment doc.
 
-- **Who manages one:** on a shared idea, its credited creator, its lead(s) and coordinators; on a casting call, its
-  poster and coordinators. The person uploading is the presenter ("Presented by"), shown apart from who suggested the
-  idea ("Suggested by"). A recording is never credited to the idea's creator by default.
-- **On the page:** Idea Bank cards get a small "Watch the pitch" label (no player). The idea shows Watch the pitch under
-  the written concept; a call shows it on its card (site and dashboard) and beside its instructions, apart from Watch
-  an example and what was sent in. Nothing plays until Watch, and there's no autoplay. No video, nothing shown.
-- **Adding one:** an optional block at the end of Add an idea, Edit idea, Post and Edit casting call (text in
-  `content.videoPitch`). One video, up to 500 MB (other uploads keep their limits); 30 to 90 seconds is guidance, not a
-  rule. The words always save first, then the video uploads and is linked; if it doesn't go through, the entry is
-  saved and the form reopens with Retry. Replace, and Remove (with a confirm).
-- **A call from an idea:** Use the idea's video pitch / Upload a new one / Continue without. "Use" points the call at
-  the same file (no copy) and is offered only to the person in the video (their consent); the script checks again.
-- **Private projects:** no video pitches (below). The block isn't offered, the script refuses, and a private project
-  never sends one. A shared idea can't become private (Work on this privately starts a new project that never gets
-  the shared idea's pitch), so no pitch can be left behind on a private project.
+**Reused, not rebuilt:** the file picker, the resumable upload (progress, resume, Retry, "it uploads when you save"),
+Drive's player in the Watch dialog (nothing loads until Watch, no autoplay), the idea and call dialogs and forms, the
+server's visibility checks (`canSee`, `ideaOut`, `callOut`), contributor folders and tags, the casting folders'
+link permission, the `PRIVATE_PROJECTS`-style switch, and coordinator editing. New: one Drive folder, one JSON field,
+one sheet column, four script actions, a form block, a card label and a Watch the pitch line.
 
-**Access model (needs Taylor's approval before deploying):**
+- **Who:** on a shared idea, its credited creator, its lead(s) and coordinators; on a call, its poster and
+  coordinators. The uploader is the presenter. "Suggested by", the lead, "Presented by" and the call's host ("Posted
+  by") are kept apart, as they may be different people. Coordinators can replace or remove any pitch, but that never
+  stands in for the presenter's consent to reuse it.
+- **On the page:** a small "Watch the pitch" label on Idea Bank cards (part of the card, which opens the idea); Watch
+  the pitch under the written concept, and on a call's card and beside its instructions, apart from Watch an example
+  and what was sent in. No video, nothing shown.
+- **Adding one:** an optional block on Add an idea, Edit idea, Post and Edit casting call (text in
+  `content.videoPitch`), with this notice before choosing a file: "Video pitches are intended for sharing with the
+  Squad. Anyone who receives a forwarded video link may also be able to view the recording. Only upload content you're
+  comfortable sharing." One video, up to 500 MB (other uploads keep their limits); 30 to 90 seconds is guidance. The
+  words always save first; a failed upload reopens the form with Retry. Replace; Remove (with a confirm that another
+  idea or call keeps the video).
+- **A call from an idea:** Use the idea's video pitch / Upload a new one / Continue without. "Use" points at the same
+  file and is offered only to the person in the video; the script checks again.
+- **Private projects:** none. The block isn't offered, the script refuses, a private project never sends one, and a
+  shared idea can't become private (Work on this privately starts a new project without the pitch).
+- **Signed out:** no pitch, file ID or link, even on public calls. Reading and answering casting calls is unchanged.
+- **Never counted:** not a casting submission, B-roll, a commitment or published content (`upload-done` skips the
+  folder; its name is reserved).
 
-- A new top-level folder in the Creators Club shared drive, **Video pitches**, made by the script on the first
-  upload, with one subfolder per presenter. It has the shared drive's own access only and is never link-shared. It
-  isn't named like a casting call, so the B-roll library, Photo Bucket and casting videos never read it, and
-  `upload-done` skips it (a pitch is never a submission, B-roll, a commitment or published content).
-- Each *attached* pitch file gets exactly one permission: reader, "anyone with the link", not discoverable (the same
-  permission casting folders use). No folder is shared, and no existing file, folder or permission changes.
-- The site hands a file's ID only to people allowed to see its entry: signed-in members for shared ideas and casting
-  calls, and coordinators. Never signed out (even for public calls), never for private projects, never to pending
-  invitees. The script checks this on every request; hiding a button is not the protection.
-- When nothing refers to a file any more (replaced, removed, or its idea deleted), the script removes that permission.
-  The file stays in Drive. `checkVideoPitches()` (editor, read-only) lists every file and what uses it;
-  `turnOffAllVideoPitchLinks()` (editor) turns every link off at once.
-- **What it doesn't do:** this is an unlisted link, not authenticated video delivery. Someone sent a pitch's link can
-  watch it without signing in until its link is turned off, and a person who saved a link keeps it while the pitch is
-  in use. That's why private projects are left out, and why signed-out viewing of public calls is a later decision. A
-  file's description carries no name; the presenter is in the video itself.
+**Access model** (approved by Taylor, Dec 15, 2026, as an interim model for shared ideas and casting calls):
+- **Folder:** "Video pitches" at the top of the Creators Club shared drive, made by the script on the first upload,
+  with one subfolder per presenter (full name, like other contributor folders, seen only by shared-drive members).
+  Neither has any link permission; a shared drive has no link sharing of its own to inherit.
+- **Files:** an upload sits there with no link until it's attached. Only then, after the script checks it's that
+  upload's file (folder, one-time tag, type, size), does it get one permission: reader, anyone with the link, not
+  discoverable. That opens that file only, never its folder or other files.
+- **What a link shows:** a neutral name ("Video pitch 2026-12-15.mov") and description; who it's by is in tags only the
+  script reads.
+- **Who gets IDs:** signed-in members who can see the entry, and coordinators. The script checks every request.
+- **Unlisted, not secure:** someone sent a link can watch without signing in until its link is turned off. The site
+  never calls pitches private or members-only.
+- **Turning links off:** when nothing uses a file (replaced, removed, its idea deleted), the script removes its link
+  permission; the file stays. Removing a pitch turns the link off first and changes nothing if Drive doesn't confirm.
+  A replaced or deleted entry's link that won't turn off goes on a list (`VIDEO_PITCH_UNSHARE`), is retried on every
+  pitch request, and the page says so. A video another idea or call still uses keeps its link.
+- **Checking:** `checkVideoPitches()` (editor) lists every file, what uses it and whether its link is really on in
+  Drive, and marks any mismatch "PROBLEM". It changes nothing else.
 
-**Records:** an idea's pitch is `videoPitch` in its JSON (Ideas sheet); a call's is the new **Video pitch** column at
-the end of the Casting calls tab (JSON), added the first time a call is saved. Pages can't set either (`cleanIdea` and
-`call-save` ignore them). Each holds the file ID, the presenter's name and account ID, the date and length; members get
-everything but the account ID (`mine` tells them whether it's theirs).
+**Switch and emergency procedure:** pitches work only while the script property `VIDEO_PITCHES` is `on` (off until
+set). In an emergency, run `turnOffVideoPitches()` in the Apps Script editor. It does both things: the switch goes off,
+so no pitch is accepted and no pitch link reaches any page, and it removes the link permission from every file in the
+Video pitches folder, so forwarded links stop working. It touches nothing outside that folder (B-roll, casting
+submissions, the Photo Bucket and everything else stay as they are), deletes nothing and keeps every reference. It
+logs anything Drive didn't confirm: run it again until nothing is left, then `checkVideoPitches()` should show every
+link off. `turnOnVideoPitches()` switches back on and restores links only on files still in use.
 
-**Backend** (`apps-script/upload.gs`, POST, signed in only): `video-pitch-start { kind: idea | call, id, type, size,
-fileName }` checks who may manage it and makes the Drive upload with a one-time token tag; `video-pitch-attach { token,
-fileId }` checks the file is that upload's (folder, tag, type, size) before linking and sharing it; `video-pitch-remove
-{ kind, id }`; `video-pitch-reuse { id }` (a call from an idea). A collaboration upload or casting call named "Video
-pitches" is refused.
+**Records:** an idea's pitch is `videoPitch` in its JSON (Ideas sheet); a call's is the **Video pitch** column at the
+end of the Casting calls tab (JSON), added the next time a call is saved. Pages can't set either.
 
-**Deploying (backend first, after approval):**
-1. Apps Script: paste `upload.gs`, then Deploy → Manage deployments → edit the existing deployment → New version
-   (Version 59), same URL. Version 58 stays listed for rollback. No script properties change.
-2. Check with the live pages before publishing them: ideas, casting calls, uploads and private projects work as
-   before (older pages never call the new actions, and nothing changes until someone adds a pitch).
-3. Publish the pages (cache version bumped), then check every role in production.
+**Backend** (`apps-script/upload.gs`, POST, signed in, switch on): `video-pitch-start`, `video-pitch-attach`,
+`video-pitch-remove`, `video-pitch-reuse`.
 
-**Compatibility:** older cached pages ignore `videoPitch`. Version 58 reads the Casting calls tab by header, so the new
-column is harmless, and it keeps `videoPitch` when an idea is edited. **Rollback:** pages first (`git revert` the
-branch's commits and push), then Version 58 in Manage deployments if needed. Pitches already attached keep their links
-under Version 58 (which can't turn them off): run `turnOffAllVideoPitchLinks()` from the editor first if they should
-stop playing. Nothing is deleted either way.
+**Version 59 and compatibility:** no migration (the folder and column appear when first needed; nothing is copied or
+duplicated). The live pages never call the new actions and ignore `videoPitch`; with the switch off, Version 59 behaves
+as Version 58 apart from `videoPitches: false` in the ideas reply, the reserved "Video pitches" name (no call or
+collaboration upload can use it), and an empty **Video pitch** column added at the end of the Casting calls tab the next
+time a call is saved. Version 58 reads the tab by header and keeps
+`videoPitch` when ideas are edited. Private-project protections are the same in both.
 
-**Checks:** 63 page and 16 Apps Script test groups, validate-content and syntax checks; the new tests cover who can
-manage pitches, unauthorized and signed-out attempts, checked attach, one file shared, links following references,
-reuse consent, private projects, never counting, the form, Retry and the 500 MB limit, with deliberate breakages
-caught.
+**Release sequence** (Taylor's approval first; stop and record any failed check):
+1. Check production: GitHub main and the live pages, Apps Script Version 58, ideas, calls, uploads, private projects.
+2. Apps Script: paste `upload.gs`, Deploy → Manage deployments → edit → New version (59), same URL. Leave
+   `VIDEO_PITCHES` unset (off).
+3. Check the live pages against Version 59: ideas, calls, private projects, uploads, B-roll and Photo Bucket as before;
+   signed out and signed in get no pitch.
+4. Drive checks with an authorized, nonsensitive test recording (section 25.13): set `VIDEO_PITCHES` to `on`, attach,
+   play, open the forwarded link signed out, remove the last reference, confirm the link is revoked, confirm a shared
+   reference keeps playing, and confirm the folders and other files aren't reachable. Then remove the test entries'
+   pitches (turning their links off) and close or delete the test entries.
+5. Publish the pages (merge to main and push).
+6. Check production in every role on desktop, phone and the Hub.
+7. Release record here and in section 25.
+
+**Rollback:** run `turnOffVideoPitches()` (links off, nothing sent); revert the pages (`git revert` the branch's
+commits, push); then Version 58 in Manage deployments if needed. Nothing is deleted, private projects are unaffected
+throughout, and links stay off because Version 58 never shares a pitch.
+
+**Checks:** 63 page and 17 Apps Script test groups, validate-content and syntax checks. The video pitch tests cover
+roles, unauthorized and signed-out attempts, the switch, checked attach, neutral names, one file shared, removal that
+fails closed, retried link removal, link-state checks, reuse consent, private projects and never counting, with 20
+deliberate breakages each caught. The Drive permission calls are simulated in tests: their real behaviour is checked in
+step 4.
 
 ## B-roll library sync
 
