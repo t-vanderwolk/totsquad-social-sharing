@@ -1400,7 +1400,7 @@ function startVideoPitch(req, kind, id) {
   const res = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true', {
     method: 'post', contentType: 'application/json; charset=UTF-8',
     headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Upload-Content-Type': type, 'X-Upload-Content-Length': String(size), Origin: origin },
-    payload: JSON.stringify({ name: cleanFile(req.fileName), parents: [folder.getId()], description: 'Video pitch by ' + person.name + ' for ' + kind + ' ' + id + ' (Tot Squad Creators Club)',
+    payload: JSON.stringify({ name: cleanFile(req.fileName), parents: [folder.getId()], description: 'Tot Squad Creators Club video pitch', // no name here: someone with a forwarded link can see a file's description; who it's by is in its tags
       appProperties: Object.assign(contributorProps(person), { videoPitch: kind + ':' + id, pitchToken: token }) }),
     muteHttpExceptions: true
   });
@@ -1499,6 +1499,15 @@ function unsharePitch(id) {
   const code = res.getResponseCode();
   if (code !== 204 && code !== 200 && code !== 404) { console.error('Couldn’t turn off the link for video pitch ' + id + ': ' + String(res.getContentText()).slice(0, 300)); return false; }
   return true;
+}
+// Editor only, for a rollback or an emergency: turns off the link on every file in Video pitches. Files and references
+// stay; nothing is deleted. Afterwards members see Watch the pitch but Drive asks them for access.
+function turnOffAllVideoPitchLinks() {
+  const root = pitchRoot(); let n = 0;
+  driveList("'" + root.getId() + "' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'", 'id,name', 200).forEach(person => {
+    driveList("'" + person.id + "' in parents and trashed = false", 'id,name', 500).forEach(f => { if (unsharePitch(f.id)) n++; });
+  });
+  console.log('Turned off the link on ' + n + ' video pitch file(s).'); return n;
 }
 // Editor only, read-only: every file in Video pitches, who's in it, and which idea uses it (or "not used").
 function checkVideoPitches() {

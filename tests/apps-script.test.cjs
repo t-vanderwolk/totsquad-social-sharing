@@ -1627,5 +1627,14 @@ console.log('PASS: video pitches (ideas): who manages them, presenter apart from
   assert.match(t.post({ action: 'video-pitch-reuse', key: kris, id: pcall.id }).error, /doesn’t have a video pitch/);
   // Calls never take submissions into, or get counted from, the pitch folder.
   assert.match(t.post({ action: 'cast-start', key: kris, project: 'Video pitches', agreed: true, type: 'video/mp4', size: 10, fileName: 'x.mp4' }).error, /isn’t taking submissions/);
+  // A file's description never carries a name (a forwarded link can show it); who it's by stays in its tags.
+  assert.ok(sessions.every(s => s.description === 'Tot Squad Creators Club video pitch' && s.appProperties.contributor));
+  // Rollback switch (editor only): turns off every pitch link, deletes nothing, and lists what's there read-only.
+  const pitchFolder = t.ctx.pitchRoot().getId(), people = [...new Set(sessions.map(s => s.parents[0]))];
+  const listed = (q) => { const parent = q.match(/'([^']+)' in parents/)[1]; return parent === pitchFolder ? people.map(id => ({ id, name: id.split('/').pop() })) : [...files.values()].filter(f => f.parents[0] === parent).map(f => ({ id: f.id, name: 'p.mov' })); };
+  const fetch0 = t.ctx.UrlFetchApp.fetch; t.ctx.UrlFetchApp = { fetch: (url, opts = {}) => { const u = new URL(url); if (u.pathname === '/drive/v3/files') return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ files: listed(u.searchParams.get('q')) }) }; return fetch0(url, opts); } };
+  assert.ok(shared.size > 0); const report = t.ctx.checkVideoPitches(); assert.equal(report.length, files.size); assert.ok(shared.size > 0); // the check changes nothing
+  assert.ok(report.some(x => x.used.length) && report.some(x => !x.used.length));
+  assert.equal(t.ctx.turnOffAllVideoPitchLinks(), files.size); assert.equal(shared.size, 0); assert.equal(files.size, n);
 }
 console.log('PASS: video pitches (casting calls): poster or coordinator, reuse only with the presenter\'s consent, one file across entries, links follow references, members only, nothing deleted');
