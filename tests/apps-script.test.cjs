@@ -1491,7 +1491,7 @@ console.log('PASS: content history pages: own sign-in only, name from the accoun
   for (const k of [undefined, '', 'shared-test-pass', 'acct.fake.key']) for (const a of ['video-pitch-start', 'video-pitch-attach', 'video-pitch-remove']) assert.equal(t.post({ action: a, key: k, kind: 'idea', id: kid }).locked, true, a + ' ' + k);
   // Someone who isn't credited and doesn't lead it can't add one, or remove one.
   assert.match(start(ana, kid).error, /credited to you or that you lead/); assert.match(t.post({ action: 'video-pitch-remove', key: ana, kind: 'idea', id: kid }).error, /credited to you or that you lead/);
-  assert.match(start(kris, 'idea-nope').error, /wasn’t found/); assert.match(start(kris, kid, { kind: 'call' }).error, /Choose an idea/);
+  assert.match(start(kris, 'idea-nope').error, /wasn’t found/); assert.match(start(kris, kid, { kind: 'nope' }).error, /Choose an idea or a casting call/); assert.match(start(kris, kid, { kind: 'call' }).error, /casting call wasn’t found/);
   // Videos only, up to 500 MB (other uploads keep 2 GB).
   assert.match(start(kris, kid, { type: 'image/jpeg' }).error, /has to be a video/);
   assert.match(start(kris, kid, { size: 501 * MB }).error, /500 MB/); assert.equal(start(kris, kid, { size: 500 * MB }).ok, true);
@@ -1555,3 +1555,77 @@ console.log('PASS: content history pages: own sign-in only, name from the accoun
   assert.match(t.post({ action: 'call-save', key: kris, call: { title: 'Video Pitches', description: 'x', instructions: 'y', audience: 'network' } }).error, /already uses that title/);
 }
 console.log('PASS: video pitches (ideas): who manages them, presenter apart from creator, checked attach, one file shared, private projects excluded, nothing deleted, never a submission');
+
+// Video pitches, Phase 2 (Dec 2026): a casting call's host explains it. The poster or a coordinator manages it; a call
+// from an idea can use the idea's pitch (the same file) only with the consent of the person in it; a file stays linked
+// while any idea or call uses it; signed-out visitors never get one, even for a public call.
+{
+  const t = boot({ MENTOR_PASSCODE: 'shared-test-pass', COORDINATOR_PASSCODE: 'Coord-123', PRIVATE_PROJECTS: 'on' }), coord = { key: 'Coord-123', coordKey: 'Coord-123', coordName: 'Sarah' };
+  t.post({ action: 'admin-seed', ...coord, members: [{ name: 'Kristin Jessop' }, { name: 'Lora Park' }, { name: 'Ana Lopez' }] });
+  const acct = (name, password) => t.post({ action: 'account-setup', agreed: true, key: 'shared-test-pass', name, password }).key;
+  const kris = acct('Kristin Jessop', 'kris-pass-1'), lora = acct('Lora Park', 'lora-pass-1'), ana = acct('Ana Lopez', 'ana-pass-1');
+  const MB = 1024 * 1024, sessions = [], files = new Map(), shared = new Set();
+  t.ctx.UrlFetchApp = { fetch: (url, opts = {}) => {
+    const u = new URL(url);
+    if (/\/upload\/drive\/v3\/files$/.test(u.pathname)) { sessions.push(JSON.parse(opts.payload)); return { getHeaders: () => ({ Location: 'https://upload.example/s' + sessions.length }), getResponseCode: () => 200 }; }
+    const m = u.pathname.match(/\/drive\/v3\/files\/([^/]+)(\/permissions(\/anyoneWithLink)?)?$/), id = decodeURIComponent(m[1]);
+    if (m[3]) { shared.delete(id); return { getResponseCode: () => 204, getContentText: () => '' }; }
+    if (m[2]) { shared.add(id); return { getResponseCode: () => 200, getContentText: () => '{}' }; }
+    const f = files.get(id); return f ? { getResponseCode: () => 200, getContentText: () => JSON.stringify(f) } : { getResponseCode: () => 404, getContentText: () => '{}' };
+  } };
+  // Record and link a pitch the way the page does: start, Drive takes the file, attach.
+  let n = 0;
+  const record = (key, kind, id) => { const s = (k => t.post({ action: 'video-pitch-start', ...k, kind, id, fileName: 'p.mov', type: 'video/quicktime', size: 30 * MB }))(typeof key === 'string' ? { key } : key);
+    assert.equal(s.ok, true, JSON.stringify(s)); const fileId = 'pitchFile' + String(++n).padStart(16, '0'), sess = sessions.at(-1);
+    files.set(fileId, { id: fileId, parents: sess.parents, mimeType: 'video/quicktime', size: String(30 * MB), trashed: false, appProperties: sess.appProperties });
+    const a = t.post({ action: 'video-pitch-attach', ...(typeof key === 'string' ? { key } : key), token: s.token, fileId }); assert.equal(a.ok, true, JSON.stringify(a)); return { fileId, reply: a }; };
+  const due = new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10);
+  const post = (k, call) => t.post({ action: 'call-save', ...(typeof k === 'string' ? { key: k } : k), call: { description: 'A Reel.', instructions: 'Film one fold.', deadline: due, audience: 'network', ...call } }).call;
+  const castFor = k => t.get({ action: 'casting', key: k }).calls, callOf = (k, id) => castFor(k).find(c => c.id === id);
+  // Kristin's idea, her own pitch, and a call she posts from it.
+  const kid = t.post({ action: 'pitch', key: kris, pitch: { title: 'Stroller fold race', idea: 'Who folds fastest?' } }).idea.id;
+  const A = record(kris, 'idea', kid).fileId;
+  const kcall = post(kris, { title: 'Fold race call', ideaId: kid, videoPitch: { file: 'injected000000000000000' } });
+  assert.equal(kcall.videoPitch, undefined); // call-save never takes a pitch from a page
+  // Use the idea's pitch: the same file, no new upload, no copy.
+  const before = sessions.length; let r = t.post({ action: 'video-pitch-reuse', key: kris, id: kcall.id });
+  assert.equal(r.ok, true, JSON.stringify(r)); assert.equal(r.call.videoPitch.file, A); assert.equal(r.call.videoPitch.mine, true); assert.equal(sessions.length, before);
+  // Members see it (who's in it, never an account ID); signed out, nothing, even for a public call.
+  const seen = callOf(ana, kcall.id).videoPitch; assert.deepEqual(Object.keys(seen).sort(), ['added', 'by', 'file', 'length', 'mine']); assert.equal(seen.mine, false);
+  const pub = post(coord, { title: 'Public fold call', audience: 'public' }); record(coord, 'call', pub.id);
+  const out = t.get({ action: 'casting' }); assert.ok(out.calls.some(c => c.id === pub.id)); assert.doesNotMatch(JSON.stringify(out), /videoPitch|pitchFile/);
+  for (const k of [undefined, 'shared-test-pass', 'acct.fake.key']) assert.doesNotMatch(JSON.stringify(t.get({ action: 'casting', key: k })), /videoPitch|pitchFile/);
+  // The "Video pitch" column is added at the end of the tab, after every existing column.
+  { const sh = t.ctx.clubSheet('Casting calls'), head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0]; assert.equal(head.at(-1), 'Video pitch'); assert.ok(head.indexOf('What to send') < head.indexOf('Video pitch')); }
+  // Consent: only the person in the video can reuse it. Lora leads the idea and records her own; the call keeps Kristin's.
+  assert.equal(t.post({ action: 'idea-lead', key: lora, id: kid }).ok, true);
+  const B = record(lora, 'idea', kid).fileId;
+  assert.equal(shared.has(A), true); assert.equal(callOf(kris, kcall.id).videoPitch.file, A); // replacing the idea's pitch didn't break the call
+  const acall = post(ana, { title: 'Ana fold call', ideaId: kid }); assert.match(t.post({ action: 'video-pitch-reuse', key: ana, id: acall.id }).error, /Only the person in the video/);
+  const ccall = post(coord, { title: 'Coordinator fold call', ideaId: kid }); assert.match(t.post({ action: 'video-pitch-reuse', ...coord, id: ccall.id }).error, /Only the person in the video/);
+  assert.match(t.post({ action: 'video-pitch-reuse', key: kris, id: kcall.id }).error, /Only the person in the video/); // the idea's pitch is Lora's now
+  assert.match(t.post({ action: 'video-pitch-reuse', key: lora, id: kcall.id }).error, /casting calls you posted/); // and it isn't her call
+  // Who manages a call's pitch: its poster or a coordinator. Ana records her own for her call.
+  assert.match(t.post({ action: 'video-pitch-start', key: lora, kind: 'call', id: acall.id, type: 'video/quicktime', size: MB }).error, /casting calls you posted/);
+  assert.match(t.post({ action: 'video-pitch-remove', key: lora, kind: 'call', id: kcall.id }).error, /casting calls you posted/);
+  const C = record(ana, 'call', acall.id).fileId; assert.equal(callOf(ana, acall.id).videoPitch.file, C); assert.match(sessions.at(-1).parents[0], /Video pitches\/Ana/);
+  assert.equal(sessions.at(-1).appProperties.videoPitch, 'call:' + acall.id);
+  // Lora posts a call from the idea and uses her own pitch; then a coordinator removes the idea's pitch: the call keeps it.
+  const lcall = post(lora, { title: 'Lora fold call', ideaId: kid }); assert.equal(t.post({ action: 'video-pitch-reuse', key: lora, id: lcall.id }).call.videoPitch.file, B);
+  assert.equal(t.post({ action: 'video-pitch-remove', ...coord, kind: 'idea', id: kid }).ok, true); assert.equal(shared.has(B), true);
+  // Removing Kristin's call pitch: nothing else uses A now, so its link goes; the file stays.
+  r = t.post({ action: 'video-pitch-remove', key: kris, kind: 'call', id: kcall.id }); assert.equal(r.ok, true); assert.equal(r.call.videoPitch, undefined);
+  assert.equal(shared.has(A), false); assert.equal(files.has(A), true);
+  // Closing a call keeps its pitch for when it reopens; deleting the idea leaves a call's pitch playing.
+  assert.equal(t.post({ action: 'call-status', key: lora, id: lcall.id, status: 'closed' }).ok, true); assert.equal(callOf(lora, lcall.id).videoPitch.file, B);
+  assert.equal(t.post({ action: 'idea-delete', key: kris, id: kid }).ok, true); assert.equal(shared.has(B), true);
+  // A replaced call pitch loses its link only when nothing else uses it.
+  const D = record(lora, 'call', lcall.id).fileId; assert.equal(shared.has(B), false); assert.equal(shared.has(D), true); assert.equal(files.has(B), true);
+  // A call can't reach a private project's work: it can't link one, so there's nothing to reuse.
+  const proj = t.post({ action: 'idea-save', key: kris, idea: { title: 'Secret', visibility: 'private', requestId: 'vp2' } }).idea;
+  const pcall = post(kris, { title: 'From a private project', ideaId: proj.id }); assert.equal(pcall.ideaId, '');
+  assert.match(t.post({ action: 'video-pitch-reuse', key: kris, id: pcall.id }).error, /doesn’t have a video pitch/);
+  // Calls never take submissions into, or get counted from, the pitch folder.
+  assert.match(t.post({ action: 'cast-start', key: kris, project: 'Video pitches', agreed: true, type: 'video/mp4', size: 10, fileName: 'x.mp4' }).error, /isn’t taking submissions/);
+}
+console.log('PASS: video pitches (casting calls): poster or coordinator, reuse only with the presenter\'s consent, one file across entries, links follow references, members only, nothing deleted');

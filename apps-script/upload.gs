@@ -49,7 +49,7 @@ function doPost(e) {
     if (req.action === 'coord-login') return coordLogin(req); // sign-in with the coordinator password (club.gs)
     if (!isMentor(req.key)) return locked(); // everything else needs the creator password
     const signedIn = accountName(req.key); if (signedIn) req.name = rosterName(signedIn); // signed in with your own password: you act as yourself
-    if (/^video-pitch-(start|attach|remove)$/.test(String(req.action))) return videoPitchReply(req); // Dec 2026: a video pitch on a shared idea
+    if (/^video-pitch-(start|attach|remove|reuse)$/.test(String(req.action))) return videoPitchReply(req); // Dec 2026: a video pitch on a shared idea or a casting call
     if (/^(account-(me|password|signout)|bio-(save|delete))$/.test(String(req.action))) return accountReply(req, signedIn); // club.gs
     if (req.action === 'idea-save') return saveIdea(req);
     if (req.action === 'idea-delete') return deleteIdea(req);
@@ -746,7 +746,8 @@ function startCastUpload(req) {
    call's wording sends it back for approval. Videos go to a folder named after the call, like every casting call. */
 const CALL_TAB = 'Casting calls';
 const CALL_MEDIA_COL = ['media', 'What to send']; // added Dec 3, 2026: appended to the tab the first time a call is saved; empty means Videos
-const callCols = () => CLUB_TABS[CALL_TAB].some(c => c[0] === 'media') ? CLUB_TABS[CALL_TAB] : CLUB_TABS[CALL_TAB].concat([CALL_MEDIA_COL]);
+const CALL_PITCH_COL = ['videoPitch', 'Video pitch']; // added Dec 2026: appended the first time a call is saved; the host's video pitch (JSON, set only by the script)
+const callCols = () => { let c = CLUB_TABS[CALL_TAB]; if (!c.some(x => x[0] === 'media')) c = c.concat([CALL_MEDIA_COL]); if (!c.some(x => x[0] === 'videoPitch')) c = c.concat([CALL_PITCH_COL]); return c; };
 // Reads without creating anything: a page view must never make a sheet or a tab.
 function callSheetIfAny() {
   const id = PropertiesService.getScriptProperties().getProperty('CLUB_SHEET_ID'); if (!id) return null;
@@ -757,11 +758,12 @@ const callLines = v => String(v || '').split('\n').map(x => x.trim()).filter(Boo
 const listOf = (v, n, max) => (Array.isArray(v) ? v : String(v || '').split('\n')).map(x => text(x).slice(0, max)).filter(Boolean).slice(0, n);
 function callOpen(r) { const due = isoDay(r.deadline); return sameName(r.status, 'Open') && (!due || due >= todayIso()); }
 function callPublic(r) { return callOpen(r) && sameName(r.audience, 'Public') && sameName(r.review, 'Approved'); }
-function callOut(r, full) {
+function callOut(r, full, v) {
   const o = { id: r.id, title: r.title, audience: sameName(r.audience, 'Public') ? 'public' : 'network', media: callMedia(r.media), description: r.description, instructions: r.instructions,
     steps: callLines(r.steps), questions: callLines(r.questions), deadline: isoDay(r.deadline), lead: full ? r.lead : String(r.lead || '').split(/\s+/)[0] }; // first name only in public
   if (full) Object.assign(o, { open: callOpen(r), status: sameName(r.status, 'Closed') ? 'closed' : 'open', review: sameName(r.review, 'Approved') ? 'approved' : sameName(r.review, 'Waiting') ? 'waiting' : '',
     reviewNote: r.reviewNote, ideaId: r.ideaId, responses: Number(r.responses) || 0, posted: isoTime(r.posted), updated: isoTime(r.updated) });
+  if (full) { const p = pitchOut(parsePitch(r.videoPitch), v); if (p) o.videoPitch = p; } // members only for now: signed out never gets one
   return o;
 }
 function allCalls() { return callRows().map(r => callOut(r, true)).reverse(); }
@@ -779,7 +781,7 @@ function castingReply(p) {
   }
   const v = viewerOf(p), ideasNow = readIdeas(), hidden = id => { const i = id && ideasNow.find(x => x.id === id); return !!i && !canSee(i, v); };
   return reply({ ok: true, calls: callRows().filter(r => coord || callOpen(r) || ownsCall(r, me)).map(r => {
-    const o = Object.assign(callOut(r, true), { mine: coord || ownsCall(r, me) }); if (hidden(o.ideaId)) o.ideaId = ''; return o; // a private project's link stays with its team
+    const o = Object.assign(callOut(r, true, v), { mine: coord || ownsCall(r, me) }); if (hidden(o.ideaId)) o.ideaId = ''; return o; // a private project's link stays with its team
   }).reverse() });
 }
 // Casting calls in content.js (OPEN_CASTING) take videos from anyone; posted calls follow their own audience.
@@ -840,7 +842,7 @@ function saveCall(req) {
     CacheService.getScriptCache().remove('calls-public');
     const saved = readTable(sheet, callCols()).find(r => r._row === row);
     if (!before) logActivity('cast', ed.name, 'posted a casting call: “' + title + '”' + (audience === 'Public' ? ' (public once a coordinator approves it)' : ''), 'call:' + saved.id);
-    return reply({ ok: true, call: Object.assign(callOut(saved, true), { mine: true }) });
+    return reply({ ok: true, call: Object.assign(callOut(saved, true, viewerOf(req)), { mine: true }) });
   } finally { lock.releaseLock(); }
 }
 // A call posted from an idea moves that idea from Idea to Casting, when the poster can edit it (credited or leading).
@@ -868,7 +870,7 @@ function setCallStatus(req) {
     writeRow(sheet, callCols(), { status: open ? 'Open' : 'Closed', updated: new Date(), updatedBy: ed.name }, r._row);
     CacheService.getScriptCache().remove('calls-public');
     const saved = readTable(sheet, callCols()).find(x => x._row === r._row);
-    return reply({ ok: true, call: Object.assign(callOut(saved, true), { mine: true }) });
+    return reply({ ok: true, call: Object.assign(callOut(saved, true, viewerOf(req)), { mine: true }) });
   } finally { lock.releaseLock(); }
 }
 // Coordinator tools (club.gs adminReply): decision approve | club (keep it in the Creators Club) | close | open.
@@ -1333,18 +1335,21 @@ function checkCastVideos() {
 
 
 /* ---------- Video pitches (Dec 2026) ----------
-   A member records a short video explaining a shared idea. Nothing new to store or run: the video is one Drive file,
-   and the idea keeps a reference to it (videoPitch in its JSON, set only here: cleanIdea never takes it from a page).
-   - Who: the idea's credited creator, its lead(s) and coordinators. The person uploading is the presenter (by), which
-     is kept apart from who suggested the idea. Private projects can't have one (see "Access" below).
+   A member records a short video explaining a shared idea, or a host explains a casting call. Nothing new to store or
+   run: the video is one Drive file, and the entry keeps a reference to it (videoPitch in the idea's JSON, or the
+   Casting calls tab's "Video pitch" column), set only here: cleanIdea and call-save never take it from a page.
+   - Who: an idea's credited creator, its lead(s) and coordinators; a call's poster and coordinators. The person
+     uploading is the presenter (by), kept apart from who suggested the idea. Private projects can't have one.
+   - Reuse: a call posted from an idea can point at the idea's pitch (the same file, never a copy), only when the
+     person in the video posts it. A file stays linked while any idea or call refers to it.
    - Upload: the same one-time Drive upload as every other file, into "Video pitches / <presenter>" in the Creators Club
      shared drive. That folder is never link-shared and is never read as a casting call, B-roll or the Photo Bucket.
      Videos only, up to 500 MB (other uploads keep their own limits).
    - Attach: the page sends back the token and the new file's ID. The script checks the file is the one this upload
      made (its folder and its one-time token tag), then links it to the idea.
    - Access: so members can play it in Drive's player, the attached file alone is set to "anyone with the link can
-     view" (not discoverable). The site sends its ID only to people who can see the idea: signed-in members for a
-     shared idea. That is an unlisted link, not authenticated delivery: someone who is sent the link can watch without
+     view" (not discoverable). The site sends its ID only to people who can see the entry: signed-in members for a
+     shared idea or a casting call (signed-out visitors never get one, even for a public call). That is an unlisted link, not authenticated delivery: someone who is sent the link can watch without
      signing in. That's why private projects can't have one yet.
    - Replace, remove, delete: the reference changes; a file nothing refers to any more loses its link. Files are never
      deleted. checkVideoPitches() lists every pitch file and what uses it. */
@@ -1360,7 +1365,13 @@ function pitchOut(p, v) {
 // Who may add, replace or remove the pitch on an entry, and who the presenter is.
 function pitchEditor(kind, id, req) {
   const v = viewerOf(req);
-  if (kind !== 'idea') return { error: 'Choose an idea for this video pitch.' };
+  if (kind === 'call') { // the person who posted the call, or a coordinator, like editing it
+    const ce = callEditor(req); if (!ce) return { error: 'Sign in with your own name and password to add a video pitch.' };
+    const r = callRows().find(x => x.id === id); if (!r) return { error: 'That casting call wasn’t found. Refresh the page and try again.' };
+    if (!ce.coord && !ownsCall(r, ce.full)) return { error: 'You can add a video pitch to the casting calls you posted. Ask a coordinator about this one.' };
+    return { kind: kind, id: id, entry: r, v: v, by: v.name || ce.name, byId: v.id || '' };
+  }
+  if (kind !== 'idea') return { error: 'Choose an idea or a casting call for this video pitch.' };
   const ed = ideaEditor(req); if (!ed) return { error: 'Sign in with your own name and password to add a video pitch.' };
   const idea = readIdeas().find(x => x.id === id);
   if (!idea || !canSee(idea, v)) return { error: 'That idea wasn’t found. Refresh the page and try again.' };
@@ -1372,6 +1383,7 @@ function videoPitchReply(req) {
   const kind = String(req.kind || 'idea'), id = String(req.id || '').replace(/[^\w-]/g, '').slice(0, 80);
   if (req.action === 'video-pitch-start') return startVideoPitch(req, kind, id);
   if (req.action === 'video-pitch-attach') return attachVideoPitch(req);
+  if (req.action === 'video-pitch-reuse') return reuseVideoPitch(req, id);
   return removeVideoPitch(req, kind, id);
 }
 function startVideoPitch(req, kind, id) {
@@ -1414,7 +1426,7 @@ function attachVideoPitch(req) {
     const prev = setPitch(t.kind, t.id, p, who.by);
     if (prev && prev.file && prev.file !== fileId) unsharePitchIfUnused(prev.file); // replaced: the old file stays in Drive, its link stops working
     cache.remove('vp-' + token);
-    return reply({ ok: true, idea: ideaOut(readIdeas().find(x => x.id === t.id), who.v) });
+    return pitchEntryReply(t.kind, t.id, who.v);
   } finally { lock.releaseLock(); }
 }
 function removeVideoPitch(req, kind, id) {
@@ -1423,11 +1435,38 @@ function removeVideoPitch(req, kind, id) {
   try {
     const prev = setPitch(kind, id, null, who.by);
     if (prev && prev.file) unsharePitchIfUnused(prev.file); // the file stays in Drive
-    return reply({ ok: true, idea: ideaOut(readIdeas().find(x => x.id === id), who.v) });
+    return pitchEntryReply(kind, id, who.v);
+  } finally { lock.releaseLock(); }
+}
+function pitchEntryReply(kind, id, v) {
+  if (kind === 'call') { const r = callRows().find(x => x.id === id); return reply({ ok: true, call: Object.assign(callOut(r, true, v), { mine: true }) }); }
+  return reply({ ok: true, idea: ideaOut(readIdeas().find(x => x.id === id), v) });
+}
+const parsePitch = cell => { if (!cell) return null; try { const p = JSON.parse(String(cell)); return p && PITCH_FILE.test(String(p.file || '')) ? p : null; } catch (e) { return null; } };
+/* A casting call posted from an idea can use the idea's pitch instead of a new upload: the same file, never a copy.
+   Only the person in the video can reuse it (their consent), only from a shared idea they can see, and only for a
+   call they posted (or a coordinator's call, when the coordinator is the person in the video). */
+function reuseVideoPitch(req, id) {
+  const who = pitchEditor('call', id, req); if (who.error) return reply({ ok: false, error: who.error });
+  const idea = who.entry.ideaId ? readIdeas().find(x => x.id === who.entry.ideaId) : null, p = idea && idea.videoPitch;
+  if (!idea || isPrivate(idea) || !canSee(idea, who.v) || !p || !PITCH_FILE.test(String(p.file || ''))) return reply({ ok: false, error: 'That idea doesn’t have a video pitch to use. Upload a new one, or continue without one.' });
+  if (!who.byId || String(p.byId || '') !== String(who.byId)) return reply({ ok: false, error: 'Only the person in the video can reuse it for a casting call. Upload your own video pitch, or continue without one.' });
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const prev = setPitch('call', id, { file: p.file, by: p.by, byId: p.byId, added: new Date().toISOString(), length: p.length || '', from: 'idea:' + idea.id }, who.by);
+    if (prev && prev.file && prev.file !== p.file) unsharePitchIfUnused(prev.file);
+    return pitchEntryReply('call', id, who.v);
   } finally { lock.releaseLock(); }
 }
 // Sets (or clears, with null) an entry's pitch and returns the one it had.
 function setPitch(kind, id, p, by) {
+  if (kind === 'call') {
+    const sheet = clubSheet(CALL_TAB); ensureHeaders(sheet, callCols()); // adds "Video pitch" to an older tab, at the end
+    const r = readTable(sheet, callCols()).find(x => x.id === id); if (!r) return null;
+    const prev = parsePitch(r.videoPitch);
+    writeRow(sheet, callCols(), { videoPitch: p ? JSON.stringify(p) : '', updated: new Date(), updatedBy: by }, r._row);
+    return prev;
+  }
   const found = ideaRowAt(id), idea = found.at > 0 ? readIdeas().find(x => x.id === id) : null; if (!idea) return null;
   const prev = idea.videoPitch || null;
   if (p) idea.videoPitch = p; else delete idea.videoPitch;
@@ -1435,7 +1474,10 @@ function setPitch(kind, id, p, by) {
   return prev;
 }
 // Every entry that still refers to a pitch file.
-function pitchRefs(file) { return readIdeas().filter(i => i.videoPitch && i.videoPitch.file === file).map(i => 'idea:' + i.id); }
+function pitchRefs(file) {
+  return readIdeas().filter(i => i.videoPitch && i.videoPitch.file === file).map(i => 'idea:' + i.id)
+    .concat(callRows().filter(r => { const p = parsePitch(r.videoPitch); return p && p.file === file; }).map(r => 'call:' + r.id));
+}
 function unsharePitchIfUnused(file) { if (!pitchRefs(file).length) unsharePitch(file); }
 function pitchFileMeta(id) {
   const res = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?supportsAllDrives=true&fields=id,parents,mimeType,size,trashed,appProperties,videoMediaMetadata(durationMillis)', {
