@@ -869,6 +869,12 @@ window.HUB_CONTENT = {
     { shot: 'bt-c3', words: ['closeup', 'close up', 'detail', 'label'] },
     { shot: 'bt-c1', words: ['display', 'shelf', 'aisle', 'walkthrough', 'wide shot', 'entrance', 'pan', 'boutique'] }
   ],
+  // Video pitches (Dec 2026): the optional block on Add an idea and Edit idea. Kept informal on purpose.
+  videoPitch: {
+    heading: 'Add a video pitch',
+    intro: 'Have an idea that’s easier to explain out loud? Record a quick video telling the Squad what you’re imagining. You can talk to the camera, demonstrate a transition or walk us through your creative concept. No editing necessary!',
+    tip: 'Aim for 30 to 90 seconds. Keep customer details, private conversations and music or clips you don’t have permission to share out of it. Your written concept stays the main description, so everyone can follow without sound. For quick tips, see Where to look and Voice, inflection and pacing in the Starter guide.'
+  },
   brollNotes: [
     { words: ['with shoppers', 'with customers', 'customers in frame'], note: 'Customers in frame. Confirm permission before sharing.' }, // phrases: "shopping cart" is not a customer
     { words: ['black friday', 'price tag', 'sale price', 'clearance'], note: 'Contains past promotional pricing. Verify before sharing.' }

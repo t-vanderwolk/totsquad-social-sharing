@@ -378,16 +378,17 @@ function openPlayer(id, name, url, back, open, poster) {
   if (!DRIVE_ID.test(String(id || '')) || (LOCKED() && !open)) return; // open: an example clip anyone may watch
   title.textContent = name || 'Clip';
   const still = imageUrl(poster);
+  const backIdea = openPlayer.idea && findIdea(openPlayer.idea) ? openPlayer.idea : ''; openPlayer.idea = ''; // a video pitch: back to its idea
   const photo = openPlayer.photo, backTo = back && projectById(back) ? sentNoun(projectById(back), callVideos(projectById(back)).videos).k : 'video'; openPlayer.photo = false;
   const fromFolder = back && castFolderOpen && castVideosOpen === back && projectById(back) ? castFolders(callVideos(projectById(back)).videos).find(f => f.key === castFolderOpen) : null; // Back: to that contributor's folder
   body.innerHTML = `<div class="player${photo ? ' player-photo' : ''}">${still ? `<img class="player-poster" src="${escapeHTML(still)}" alt="" referrerpolicy="no-referrer">` : ''}<iframe${still ? ' class="player-waiting"' : ''} src="https://drive.google.com/file/d/${encodeURIComponent(id)}/preview" title="${escapeHTML((name || 'Clip') + (photo ? ', photo' : ', video'))}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>
-    <div class="button-row player-actions">${back ? `<button class="button secondary" type="button" data-action="cast-videos" data-project="${escapeHTML(back)}"${fromFolder ? ` data-who="${escapeHTML(fromFolder.key)}">Back to ${escapeHTML(castFolderTitle(fromFolder))}` : `>Back to all ${MEDIA[backTo].many}`}</button>` : ''}${externalLink(url || `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`, 'Open in Drive', 'text-button')}<button class="text-button" type="button" data-copy="${escapeHTML(url || `https://drive.google.com/file/d/${id}/view`)}" data-done="${photo ? 'Photo' : 'Clip'} link copied.">Copy link</button></div>`;
+    <div class="button-row player-actions">${backIdea ? `<button class="button secondary" type="button" data-action="idea" data-id="${escapeHTML(backIdea)}">Back to the idea</button>` : ''}${back ? `<button class="button secondary" type="button" data-action="cast-videos" data-project="${escapeHTML(back)}"${fromFolder ? ` data-who="${escapeHTML(fromFolder.key)}">Back to ${escapeHTML(castFolderTitle(fromFolder))}` : `>Back to all ${MEDIA[backTo].many}`}</button>` : ''}${externalLink(url || `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`, 'Open in Drive', 'text-button')}<button class="text-button" type="button" data-copy="${escapeHTML(url || `https://drive.google.com/file/d/${id}/view`)}" data-done="${photo ? 'Photo' : 'Clip'} link copied.">Copy link</button></div>`;
   showModal();
   const frame = still && body.querySelector ? body.querySelector('.player iframe') : null;
   if (frame) { const show = () => frame.classList.remove('player-waiting'); frame.addEventListener('load', show); setTimeout(show, 8000); }
 }
 if (typeof document !== 'undefined' && document.addEventListener) {
-  document.addEventListener('click', e => { const w = e.target.closest && e.target.closest('[data-watch]'); if (w) { e.preventDefault(); if (!modal.open) opener = w; openPlayer.photo = w.hasAttribute('data-watch-photo'); openPlayer(w.dataset.watch, w.dataset.watchTitle, w.dataset.watchUrl, w.dataset.watchBack, w.hasAttribute('data-watch-open'), w.dataset.watchPoster); } });
+  document.addEventListener('click', e => { const w = e.target.closest && e.target.closest('[data-watch]'); if (w) { e.preventDefault(); if (!modal.open) opener = w; openPlayer.photo = w.hasAttribute('data-watch-photo'); openPlayer.idea = w.dataset.watchIdea || ''; openPlayer(w.dataset.watch, w.dataset.watchTitle, w.dataset.watchUrl, w.dataset.watchBack, w.hasAttribute('data-watch-open'), w.dataset.watchPoster); } });
   ['pointerover', 'focusin', 'touchstart'].forEach(t => document.addEventListener(t, e => { if (e.target && e.target.closest && e.target.closest('[data-watch]')) warmPlayer(); }, { passive: true }));
 }
 let castVideosOpen = '', castFolderOpen = '';
@@ -504,7 +505,7 @@ function ideaCard(i) {
   const art = `<span class="idea-art">${img ? `<img src="${escapeHTML(img)}" alt="" loading="lazy">` : SVG(ART[artKey(i)])}</span>`;
   return `<button type="button" class="idea-tile tint-${tintFor(i)}" data-action="idea" data-id="${escapeHTML(i.id)}">${art}
     <span class="idea-body"><strong>${escapeHTML(i.title)}</strong><span class="idea-sum">${escapeHTML(i.summary || 'Details to come. Ask about it in Disco.')}</span>
-    <span class="reel-card-meta">${[stageKey(i.stage) !== 'idea' ? `<span class="stage stage-${stageKey(i.stage)}">${STAGES[stageKey(i.stage)]}</span>` : '', i.status === 'Pitched' ? '<span class="new">Just pitched</span>' : isNew(i.date) ? '<span class="new">New</span>' : '', i.lead ? `Led by ${escapeHTML(i.lead)}` : '', commentCount(i) ? `💬 ${contributions(commentCount(i))}` : '', byline(i) ? escapeHTML(byline(i)) : ''].filter(Boolean).join(' · ')}</span></span>
+    <span class="reel-card-meta">${[stageKey(i.stage) !== 'idea' ? `<span class="stage stage-${stageKey(i.stage)}">${STAGES[stageKey(i.stage)]}</span>` : '', i.status === 'Pitched' ? '<span class="new">Just pitched</span>' : isNew(i.date) ? '<span class="new">New</span>' : '', i.lead ? `Led by ${escapeHTML(i.lead)}` : '', commentCount(i) ? `💬 ${contributions(commentCount(i))}` : '', byline(i) ? escapeHTML(byline(i)) : ''].filter(Boolean).join(' · ')}</span>${hasPitch(i) ? '<span class="vp-chip"><span aria-hidden="true">▶</span> Watch the pitch</span>' : ''}</span>
   </button>`;
 }
 function renderIdeas() {
@@ -2395,6 +2396,7 @@ function openIdea(id) {
     <section class="concept-base" aria-labelledby="orig-title">
       <h3 id="orig-title" class="concept-label"><span aria-hidden="true">💡</span> Original concept${byline(i) ? ` · ${escapeHTML(byline(i))}` : ''}</h3>
       <p class="lede">${escapeHTML(i.summary || 'Details to come.')}</p>
+      ${pitchLine(i)}
       ${exampleReel(i)}
     </section>
     ${productionPanel(i, stage)}
@@ -3150,6 +3152,7 @@ const sameFile = (a, b) => a.name === b.name && a.size === b.size && (a.lastModi
 const sendable = pk => pk.items.filter(x => x.state === 'ready' || x.state === 'failed');
 function addPicks(key, files, check) {
   const pk = pickOf(key); if (pk.busy) return;
+  if (pk.conf && pk.conf.single) { const f = [...(files || [])].pop(); if (!f) return; pk.items = []; files = [f]; } // one file (a video pitch): a new choice replaces the last
   [...(files || [])].forEach(f => { if (!f || pk.items.some(x => sameFile(x.file, f))) return; const note = check(f); pk.items.push({ file: f, state: note ? 'invalid' : 'ready', note, progress: 0, url: '' }); });
 }
 const pickKind = items => { const photos = items.filter(x => /^image\//.test(castFileType(x.file))).length; return !photos ? 'video' : photos === items.length ? 'photo' : 'file'; };
@@ -3208,7 +3211,7 @@ async function sendPicks(key, startReq, typeOf, only) {
       if (x.fresh) { x.url = ''; x.fresh = false; } // "Send again": the person chose a new upload after an unknown answer
       else if (x.url) { // a retry: did the last attempt actually finish in Drive?
         const s = await uploadStatus(x.url, x.file.size);
-        if (s.done) { x.state = 'uploaded'; x.progress = 1; x.unsure = false; uploadDone(s.id); renderPicks(key); continue; }
+        if (s.done) { x.state = 'uploaded'; x.progress = 1; x.unsure = false; x.fileId = s.id; if (!pk.conf.noDone) uploadDone(s.id); renderPicks(key); continue; }
         if (s.offline) throw new Error('offline');
         if (s.unknown) { x.unsure = true; throw new Error('unsure'); }
         x.unsure = false;
@@ -3217,9 +3220,9 @@ async function sendPicks(key, startReq, typeOf, only) {
       if (!x.url) {
         const start = await uploadRequest(startReq(x.file));
         if (!start.ok) { const e = new Error(start.error || 'Couldn’t start. Try again in a minute.'); e.stop = !!start.locked; throw e; }
-        x.url = start.uploadUrl; from = 0;
+        x.url = start.uploadUrl; x.token = start.token || ''; from = 0;
       }
-      uploadDone(await putFile(x.url, x.file, show, typeOf(x.file), from));
+      x.fileId = await putFile(x.url, x.file, show, typeOf(x.file), from); if (!pk.conf.noDone) uploadDone(x.fileId);
       x.state = 'uploaded'; x.progress = 1;
     } catch (err) { x.state = 'failed'; x.note = PICK_NOTE[err.message] || (/^(network|status)/.test(err.message) ? PICK_NOTE.network : err.message); stop = !!err.stop; }
     renderPicks(key);
@@ -3236,7 +3239,7 @@ if (typeof document !== 'undefined' && document.addEventListener) document.addEv
   const i = Number(t.dataset.i);
   if (t.dataset.pickRemove) { pk.items.splice(i, 1); renderPicks(key); const next = $('#' + pk.conf.list + ' .pick-x') || (pk.conf && $(pk.conf.input)); if (next && next.focus) next.focus(); return; }
   if (t.dataset.pickFresh && pk.items[i]) pk.items[i].fresh = true; // chosen by the person, after the "couldn't confirm" note
-  if (/^cast:/.test(key)) { const p = projectById(key.slice(5)); if (p) sendCast(p, i); } else runUpload(i);
+  if (key === 'vp') retryVideoPitch(); else if (/^cast:/.test(key)) { const p = projectById(key.slice(5)); if (p) sendCast(p, i); } else runUpload(i);
 });
 async function runUpload(only) {
   if (pickOf('up').busy) return; // already sending: a second press does nothing
@@ -3979,6 +3982,86 @@ function canEditIdea(i) {
   return (i.credit || []).some(isMeHere) || leadsOf(i).some(isMeHere); // leads develop the working concept and production links
 }
 const ideaRequest = payload => uploadRequest({ ...payload, coordKey: storageGet(COORD_CODE_KEY) || '', coordName: storageGet(UPLOAD_NAME_KEY) || '' });
+
+/* ---------- Video pitches (Dec 2026) ----------
+   An optional short video on a shared idea: the creator, a lead or a coordinator explains it out loud. It reuses the
+   file picker, the resumable upload (with Retry), and Drive's player in the Watch dialog; nothing plays until tapped.
+   The words are always saved first, so a video that doesn't go through never costs the written idea. The person in
+   the video is the presenter ("Presented by"), kept apart from who suggested the idea. Private projects can't have
+   one yet: Drive can only keep a video to signed-in members through an unlisted link (see README, Video pitches). */
+const PITCH_MAX = 500 * 1024 * 1024; // 500 MB, for video pitches only (other uploads keep their own limits)
+const PITCH_PRIVATE = 'Video pitches aren’t available for private projects yet, to keep your project’s work private.';
+const pitchCheck = f => !/^video\//.test(castFileType(f) || f.type || '') ? 'Choose a video file.' : f.size > PITCH_MAX ? 'Video pitches can be up to 500 MB. A 30 to 90 second phone video is usually well under that.' : '';
+const hasPitch = i => !!i && !isPrivateIdea(i) && !!i.videoPitch && DRIVE_ID.test(String(i.videoPitch.file || ''));
+const canManagePitch = i => !!i && !isPrivateIdea(i) && canEditIdea(i); // its credited creator, its lead(s) and coordinators: the server checks again
+function pitchLine(i) {
+  if (hasPitch(i)) {
+    const p = i.videoPitch;
+    return `<p class="vp-line"><button type="button" class="button secondary vp-watch" data-watch="${escapeHTML(p.file)}" data-watch-title="${escapeHTML('Video pitch: ' + i.title)}" data-watch-idea="${escapeHTML(i.id)}"><span aria-hidden="true">▶</span> Watch the pitch</button><span class="vp-meta">${escapeHTML([p.length, p.by ? 'Presented by ' + p.by : ''].filter(Boolean).join(' · '))}</span></p>`;
+  }
+  return canManagePitch(i) ? `<p class="vp-line"><button type="button" class="text-button" data-action="idea-edit" data-id="${escapeHTML(i.id)}">Add a video pitch</button><span class="vp-meta">Optional: tell the Squad about it out loud.</span></p>` : '';
+}
+function pitchBlockHTML(i, hidden) {
+  const p = hasPitch(i) ? i.videoPitch : null, c = content.videoPitch || {};
+  return `<fieldset class="vp-block" id="ie-vp"${hidden ? ' hidden' : ''}>
+        <legend>${p ? 'Video pitch' : escapeHTML(c.heading || 'Add a video pitch')} <span class="quiet">(optional)</span></legend>
+        <p class="vp-intro">${escapeHTML(c.intro || '')}</p>
+        ${p ? `<div class="vp-current" id="vp-current"><p><strong>▶ Video pitch</strong> <span class="quiet">${escapeHTML([p.length, p.by ? 'presented by ' + p.by : '', p.added ? 'added ' + shortDate(String(p.added).slice(0, 10)) : ''].filter(Boolean).join(' · '))}</span></p>
+          <p class="button-row"><button class="button secondary" type="button" data-vp-replace>Replace</button><button class="text-button" type="button" data-vp-remove>Remove</button></p></div>` : ''}
+        <div id="vp-pick"${p ? ' hidden' : ''}>
+          <div class="drop" id="vp-drop"><label for="vp-file">${p ? 'Choose the new video' : 'Choose a video'}</label>
+          <input id="vp-file" type="file" accept="video/*">
+          <span class="drop-title" aria-hidden="true">Drag and drop a video here, or browse your device.</span>
+          <span class="drop-or" id="vp-drop-help">One video, up to 500 MB. It uploads when you save.</span>
+          <span class="drop-touch" aria-hidden="true">Choose one video from your device. It uploads when you save.</span>
+          <span class="button secondary drop-browse" aria-hidden="true">Browse files</span></div>
+          <ul class="upload-list" id="vp-list" aria-live="polite"></ul>
+        </div>
+        <p class="quiet field-help">${escapeHTML(c.tip || '')}</p>
+      </fieldset>`;
+}
+function wirePitchBlock(i) {
+  if (!has('#ie-vp')) return;
+  wirePicker('vp', { input: '#vp-file', drop: '#vp-drop', list: 'vp-list', row: 'vp', go: 'vp-go', idle: '', check: pitchCheck, single: true, noDone: true });
+  const rp = $('#ie-vp [data-vp-replace]'), rm = $('#ie-vp [data-vp-remove]');
+  if (rp) rp.onclick = () => { $('#vp-pick').hidden = false; $('#vp-file').focus(); };
+  if (rm) rm.onclick = () => { // a light confirm, in place: nothing else on the form changes
+    const cur = $('#vp-current');
+    cur.innerHTML = `<p><strong>Remove this video pitch?</strong> It stops playing here for everyone. The video stays in the Squad’s Drive.</p><p class="button-row"><button class="button danger" type="button" data-vp-remove-go>Remove video pitch</button><button class="text-button" type="button" data-vp-keep>Keep it</button></p>`;
+    cur.querySelector('[data-vp-keep]').onclick = () => { const f = findIdea(i.id); if (f) openIdeaEdit(i.id); };
+    cur.querySelector('[data-vp-remove-go]').onclick = async e => {
+      e.target.disabled = true;
+      let res; try { res = await ideaRequest({ action: 'video-pitch-remove', kind: 'idea', id: i.id }); } catch { res = { ok: false, error: 'Check your connection and try again.' }; }
+      if (!res || !res.ok) { e.target.disabled = false; status.textContent = (res && res.error) || 'That didn’t work. Try again.'; return; }
+      upsertIdea(res.idea); cur.hidden = true; $('#vp-pick').hidden = false;
+      status.textContent = 'Video pitch removed. It stays in the Squad’s Drive but no longer plays here.';
+    };
+  };
+}
+// Upload the picked video for an idea, then link it. Returns { idea } or { failed: why }. Uses the same upload
+// session, progress, resume and Retry as every other upload; a finished upload is never sent twice.
+async function sendVideoPitch(kind, id) {
+  const pk = pickOf('vp'); pk.target = id;
+  takeInput('vp', '#vp-file', pitchCheck);
+  const x = pk.items.find(y => y.state !== 'invalid'); if (!x) return { failed: (pk.items[0] && pk.items[0].note) || 'Choose a video first.' };
+  if (x.state !== 'uploaded') {
+    await sendPicks('vp', f => ({ action: 'video-pitch-start', kind, id, fileName: f.name, type: castFileType(f) || f.type, size: f.size, origin: location.origin, coordKey: storageGet(COORD_CODE_KEY) || '', coordName: storageGet(UPLOAD_NAME_KEY) || '' }), f => castFileType(f) || f.type);
+    if (x.state !== 'uploaded') return { failed: x.note || 'The video didn’t upload.' };
+  }
+  let res; try { res = await ideaRequest({ action: 'video-pitch-attach', token: x.token || '', fileId: x.fileId || '' }); } catch { res = null; }
+  if (!res || !res.ok) {
+    const why = (res && res.error) || 'It uploaded, but isn’t linked yet. Check your connection and try again.';
+    if (/expired/.test(why)) { x.state = 'failed'; x.url = ''; x.note = why; } // start a new upload next time
+    return { failed: why };
+  }
+  pk.items = []; pk.target = ''; return { idea: res.idea };
+}
+async function retryVideoPitch() {
+  const pk = pickOf('vp'), id = pk.target; if (!id || id === 'new' || pk.busy) return;
+  const sent = await sendVideoPitch('idea', id);
+  if (sent.idea) { upsertIdea(sent.idea); openIdea(id); status.textContent = 'Video pitch added.'; return; }
+  renderPicks('vp'); status.textContent = `The video pitch didn’t go through: ${sent.failed}`;
+}
 function openIdeaEdit(id, opts = {}) {
   const base = opts.base ? ideas().find(x => x.id === opts.base) : null; // "Work on this privately": a new private project linked to a shared idea
   if (opts.base && (!base || !isAccount() || !privateOpen)) return;
@@ -3991,6 +4074,8 @@ function openIdeaEdit(id, opts = {}) {
   const lines = arr => escapeHTML((Array.isArray(arr) ? arr : []).join('\n'));
   const savedName = storageGet(UPLOAD_NAME_KEY) || '', names = squadNames(), coordHere = isCoord(), askName = !isAccount();
   const vis0 = (draft && draft.vis) || opts.vis || 'shared';
+  const pitchOffer = !base && !priv && (fresh ? (isAccount() || coordHere) : canManagePitch(i)); // Dec 2026: an optional video pitch on a shared idea
+  const vpk = pickOf('vp'); if (!vpk.busy && vpk.target !== (i.id || 'new')) { vpk.items = []; vpk.target = i.id || 'new'; } // a pitch picked for another idea doesn't follow you here
   title.textContent = base ? 'Work on this privately' : fresh ? 'Add an idea' : priv ? 'Edit private project' : 'Edit idea';
   body.innerHTML = `<form id="idea-edit-form" novalidate>
       ${draft ? `<p class="draft-note" role="status">Your unsaved draft is back. It’s only in this browser tab and isn’t saved to the Creators Club yet. <button class="text-button" type="button" data-ie-forget>Start over</button></p>` : ''}
@@ -4029,6 +4114,7 @@ function openIdeaEdit(id, opts = {}) {
       <label for="ie-reel">Published Reel link <span class="quiet">(optional)</span></label>
       <input id="ie-reel" type="url" inputmode="url" maxlength="500" value="${escapeHTML(i.reelUrl || '')}" placeholder="https://www.instagram.com/reel/…">
       ${priv ? '<p class="quiet field-help">These links open in Disco and Instagram, which have their own sharing settings. Keeping this project private here doesn’t change who can see them there.</p>' : ''}`}
+      ${pitchOffer ? pitchBlockHTML(i, canPrivate && vis0 !== 'shared') : ''}${canPrivate ? `<p class="quiet field-help" id="ie-vp-off"${vis0 === 'shared' ? ' hidden' : ''}>${escapeHTML(PITCH_PRIVATE)}</p>` : ''}
       <div class="form-actions"><button class="button" type="submit" id="ie-save">${base ? 'Start private project' : fresh ? (vis0 === 'shared' ? 'Add idea' : vis0 === 'invite' ? 'Start and choose who to invite' : 'Start private project') : 'Save changes'}</button>${fresh ? '' : `<button class="button secondary" type="button" data-action="idea" data-id="${escapeHTML(i.id)}">Cancel</button>${canDeleteIdea(i) ? `<button class="text-button danger" type="button" data-action="idea-delete" data-id="${escapeHTML(i.id)}">Delete idea</button>` : ''}`}</div>
     </form>`;
   const form = $('#idea-edit-form'), q = sel => form.querySelector ? form.querySelector(sel) : null, on = (ev, fn) => form.addEventListener && form.addEventListener(ev, fn);
@@ -4038,9 +4124,10 @@ function openIdeaEdit(id, opts = {}) {
   if (draftKey) on('input', keepDraft); // in memory for this tab only: never written to the device, gone on sign-out or reload
   if (canPrivate) on('change', e => { if (e.target.name !== 'ie-vis') return; const v = vis();
     $('#ie-save').textContent = v === 'shared' ? 'Add idea' : v === 'invite' ? 'Start and choose who to invite' : 'Start private project';
-    $('#ie-lead-row').hidden = v !== 'shared'; keepDraft(); });
+    $('#ie-lead-row').hidden = v !== 'shared'; const vb = has('#ie-vp') && $('#ie-vp'), vo = has('#ie-vp-off') && $('#ie-vp-off'); if (vb) vb.hidden = v !== 'shared'; if (vo) vo.hidden = v === 'shared'; keepDraft(); });
   if (canPrivate) $('#ie-lead-row').hidden = vis0 !== 'shared';
   const forget = q('[data-ie-forget]'); if (forget) forget.onclick = () => { delete ideaDrafts[draftKey]; openIdeaEdit(id, { base: opts.base }); };
+  if (pitchOffer) wirePitchBlock(i);
   form.onsubmit = async ev => {
     ev.preventDefault();
     const val = id => document.getElementById(id).value;
@@ -4059,14 +4146,22 @@ function openIdeaEdit(id, opts = {}) {
     if (priv) delete idea.lead;
     if (!idea.title) { status.textContent = startPrivate || priv ? 'Give your project a title.' : 'Give the idea a title.'; return document.getElementById('ie-title').focus(); }
     const go = document.getElementById('ie-save'), label = go.textContent; go.disabled = true; go.textContent = 'Saving…'; status.textContent = '';
+    if (pitchOffer) takeInput('vp', '#vp-file', pitchCheck);
+    const vpBox = has('#ie-vp') ? $('#ie-vp') : null, vp = pickOf('vp'), wantPitch = pitchOffer && !startPrivate && !!vpBox && !vpBox.hidden && vp.items.some(x => x.state !== 'invalid');
+    const badPitch = pitchOffer && !wantPitch && vp.items.find(x => x.state === 'invalid');
     try {
       const res = await ideaRequest({ action:'idea-save', name, idea });
       if (!res.ok) throw new Error(res.error || '');
       if (askName) storageSet(UPLOAD_NAME_KEY, name);
       if (draftKey) delete ideaDrafts[draftKey];
       upsertIdea(res.idea);
+      if (wantPitch) { // the words are saved; now the video. If it doesn't go through, nothing written is lost.
+        go.textContent = 'Uploading video…'; const sent = await sendVideoPitch('idea', res.idea.id);
+        if (sent.idea) { upsertIdea(sent.idea); openIdea(res.idea.id); status.textContent = fresh ? 'Added to the Idea Bank, with your video pitch.' : 'Saved, with your video pitch.'; return; }
+        openIdeaEdit(res.idea.id); status.textContent = `Your idea is saved. The video pitch didn’t go through: ${sent.failed} Use Retry next to it, or Save changes to try again.`; return;
+      }
       if (startPrivate && (vis() === 'invite' || opts.invite)) { openTeamInvite(res.idea.id); status.textContent = 'Private project started. Now choose who to invite.'; return; }
-      openIdea(res.idea.id); status.textContent = startPrivate ? 'Private project started. Only you can see it until you invite people.' : fresh ? 'Added to the Idea Bank.' : 'Saved.';
+      openIdea(res.idea.id); status.textContent = (startPrivate ? 'Private project started. Only you can see it until you invite people.' : fresh ? 'Added to the Idea Bank.' : 'Saved.') + (badPitch ? ` The video pitch wasn’t added: ${badPitch.note}` : '');
     } catch (err) { status.textContent = err.message || 'That didn’t save. Check your connection and try again.'; go.disabled = false; go.textContent = label; }
   };
   showModal();

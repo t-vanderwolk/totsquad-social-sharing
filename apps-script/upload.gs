@@ -1350,7 +1350,7 @@ function checkCastVideos() {
      deleted. checkVideoPitches() lists every pitch file and what uses it. */
 const VIDEO_PITCHES = 'Video pitches';
 const PITCH_MAX_BYTES = 500 * 1024 * 1024; // 500 MB, for video pitches only
-const PITCH_FILE = /^[-\w]{10,80}$/;
+const PITCH_FILE = /^[-\w]{20,80}$/; // a Drive file ID, as the page checks it (DRIVE_ID)
 function pitchRoot() { return childFolder(DriveApp.getFolderById(ROOTS.collab), VIDEO_PITCHES); }
 // What a member is sent about a pitch: no account IDs; mine says whether the viewer is the person in it.
 function pitchOut(p, v) {

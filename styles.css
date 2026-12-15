@@ -2812,3 +2812,13 @@ button.reel-snap{border:0;font:inherit;color:inherit;cursor:zoom-in}
 .broll-people .folder-grid{margin-top:var(--s3)}
 .clip-note{font-size:12px;line-height:1.35;color:#7a4330;background:var(--peach);border-radius:8px;padding:var(--s1) var(--s2);margin:6px 0 0}
 .broll-more{grid-column:1/-1;margin-top:var(--s2)}
+
+/* Video pitches (Dec 2026): a line beside the written concept, a small label on cards, and the optional form block. */
+.vp-line{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s3);margin:var(--s3) 0 0}
+.vp-meta{font-size:13px;color:var(--muted)}
+.vp-chip{display:inline-flex;align-items:center;gap:4px;margin-top:6px;font-size:12px;font-weight:700;color:var(--plum)}
+.vp-block{border:1px solid var(--line);border-radius:var(--r-sm);padding:var(--s3) var(--s4);margin:var(--s4) 0 0}
+.vp-block legend{font-weight:700;padding:0 var(--s1)}
+.vp-intro{margin:0 0 var(--s3)}
+.vp-current{background:var(--linen);border-radius:var(--r-sm);padding:var(--s2) var(--s3);margin-bottom:var(--s3)}
+.vp-current p{margin:0}.vp-current .button-row{margin-top:var(--s2)}

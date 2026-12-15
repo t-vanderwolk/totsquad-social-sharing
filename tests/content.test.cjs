@@ -2999,3 +2999,80 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   assert.ok(validate({ ...loadReal(), contentCalendar: [{ title: 'x', status: 'posted', posted: '12/10' }] }).some(e => /posted/.test(e)));
   console.log('PASS: Meet the Squad, Part 2 published: Reels row, Made by the Squad card, media sent in signed in only');
 }
+
+// Video pitches, Phase 1 (Dec 2026): an optional video on a shared idea. A small label on cards (no player), a Watch the
+// pitch line beside the written concept, the presenter kept apart from who suggested it, the optional block on the
+// form (500 MB, one video), the words saved first, and the same upload with Retry. Private projects: never.
+(async () => {
+  const me = boot(); // Taylor Vanbrook (claim Taylor), signed in
+  const PF = '1PitchFixtureAbCdEfGhIjKlMnOpQr', PF2 = '1PitchFixtureZyXwVuTsRqPoNmLkJi';
+  const fold = { id: 'fold', title: 'Stroller fold race', series: 'reels', stage: 'idea', summary: 'Who folds fastest?', credit: ['Taylor'], date: '2026-12-01', videoPitch: { file: PF, by: 'Lora Park', length: '0:48', added: '2026-12-15T18:00:00Z', mine: false } };
+  const hers = { id: 'hers', title: 'Car seat myths', series: 'reels', stage: 'idea', summary: 'Three myths.', credit: ['Kristin'], date: '2026-12-02' };
+  const led = { id: 'led', title: 'Registry roast', series: 'reels', stage: 'idea', summary: 'Gentle roasting.', credit: ['Kristin'], lead: 'Taylor Vanbrook', date: '2026-12-03' };
+  const priv = { id: 'priv', title: 'Secret swap', visibility: 'private', role: 'owner', stage: 'idea', summary: 'Shh.', credit: ['Taylor'], team: { owner: { name: 'Taylor Vanbrook' }, members: [], invites: [] }, videoPitch: { file: PF2, by: 'Taylor' } };
+  me.run(`liveIdeas = ${JSON.stringify([fold, hers, led, priv])}; ideasState = 'done'; privateOpen = true; renderIdeas()`);
+  // Cards: a small label on the one with a pitch, inside the card (it opens the idea); never a player or a second button.
+  const grid = me.html('#idea-grid'); assert.equal((grid.match(/class="vp-chip"/g) || []).length, 1);
+  assert.match(grid, /data-id="fold">[\s\S]*?<span class="vp-chip"><span aria-hidden="true">▶<\/span> Watch the pitch<\/span>/); assert.doesNotMatch(grid, /data-watch|<iframe|<video/);
+  // The idea: Watch the pitch beside the written concept; who presents it, apart from who suggested it; nothing loads yet.
+  me.run("openIdea('fold')"); let b = me.html('#modal-body');
+  assert.match(b, /<p class="lede">Who folds fastest\?<\/p>\s*<p class="vp-line"><button type="button" class="button secondary vp-watch" data-watch="1PitchFixtureAbCdEfGhIjKlMnOpQr" data-watch-title="Video pitch: Stroller fold race" data-watch-idea="fold"><span aria-hidden="true">▶<\/span> Watch the pitch<\/button><span class="vp-meta">0:48 · Presented by Lora Park<\/span><\/p>/);
+  assert.match(b, /Original concept · Suggested by Taylor/); assert.doesNotMatch(b, /<iframe/);
+  // Watch: Drive's player in the same dialog, with the way back to the idea.
+  me.run("openPlayer.idea = 'fold'; openPlayer('1PitchFixtureAbCdEfGhIjKlMnOpQr', 'Video pitch: Stroller fold race')"); b = me.html('#modal-body');
+  assert.match(b, /<iframe src="https:\/\/drive\.google\.com\/file\/d\/1PitchFixtureAbCdEfGhIjKlMnOpQr\/preview"/); assert.match(b, /data-action="idea" data-id="fold">Back to the idea<\/button>/);
+  // No pitch: someone who can't manage it sees nothing; the creator or lead sees "Add a video pitch".
+  me.run("openIdea('hers')"); assert.doesNotMatch(me.html('#modal-body'), /vp-line|video pitch/i);
+  me.run("openIdea('led')"); assert.match(me.html('#modal-body'), /<p class="vp-line"><button type="button" class="text-button" data-action="idea-edit" data-id="led">Add a video pitch<\/button>/);
+  // A private project never shows one, even if one arrived.
+  me.run("openIdea('priv')"); assert.doesNotMatch(me.html('#modal-body'), /Watch the pitch|vp-line|1PitchFixtureZy/); assert.equal(me.run("hasPitch(findIdea('priv'))"), false);
+  // The form: Taylor's wording, one video, 500 MB, the tip; hidden (with a note) when keeping it private.
+  me.ctx.document.getElementById = () => null; me.el('#ie-title').focus = () => {};
+  me.run("openIdeaEdit('')"); let f = me.html('#modal-body');
+  assert.match(f, /<fieldset class="vp-block" id="ie-vp">\s*<legend>Add a video pitch <span class="quiet">\(optional\)<\/span><\/legend>\s*<p class="vp-intro">Have an idea that’s easier to explain out loud\? Record a quick video telling the Squad what you’re imagining\. You can talk to the camera, demonstrate a transition or walk us through your creative concept\. No editing necessary!<\/p>/);
+  assert.match(f, /<input id="vp-file" type="file" accept="video\/\*">/); assert.doesNotMatch(f, /id="vp-file"[^>]*multiple/); assert.match(f, /One video, up to 500 MB\. It uploads when you save\./);
+  assert.match(f, /Aim for 30 to 90 seconds\./); assert.match(f, /Your written concept stays the main description/); assert.match(f, /id="ie-vp-off" hidden>Video pitches aren’t available for private projects yet/);
+  assert.ok(f.indexOf('id="ie-vp"') < f.indexOf('id="ie-save"')); assert.ok(f.indexOf('id="ie-summary"') < f.indexOf('id="ie-vp"')); // the written concept comes first
+  me.run("openIdeaEdit('', { vis: 'private' })"); f = me.html('#modal-body'); assert.match(f, /<fieldset class="vp-block" id="ie-vp" hidden>/); assert.match(f, /id="ie-vp-off">Video pitches aren’t available/);
+  me.run("openIdeaEdit('', { base: 'fold' })"); assert.doesNotMatch(me.html('#modal-body'), /id="ie-vp"/); // Work on this privately: never
+  me.run("openIdeaEdit('priv')"); assert.doesNotMatch(me.html('#modal-body'), /id="ie-vp"/);
+  me.run("openIdeaEdit('fold')"); f = me.html('#modal-body'); // has one: who's in it, Replace and Remove; the picker waits behind Replace
+  assert.match(f, /<legend>Video pitch <span class="quiet">\(optional\)<\/span><\/legend>/); assert.match(f, /0:48 · presented by Lora Park · added Dec 15/); assert.match(f, /data-vp-replace>Replace<\/button><button class="text-button" type="button" data-vp-remove>Remove/);
+  assert.match(f, /<div id="vp-pick" hidden>/); assert.match(f, /Choose the new video/);
+  // Signed out: no form at all.
+  const out = boot(undefined, false, new Map()); out.run("openIdeaEdit('')"); assert.doesNotMatch(out.html('#modal-body'), /vp-block/);
+  // Checks: videos only, up to 500 MB; one video at a time (a new choice replaces the last).
+  assert.equal(me.run("pitchCheck({ name: 'a.jpg', type: 'image/jpeg', size: 10 })"), 'Choose a video file.');
+  assert.match(me.run("pitchCheck({ name: 'a.mov', type: 'video/quicktime', size: 501 * 1024 * 1024 })"), /500 MB/); assert.equal(me.run("pitchCheck({ name: 'a.mov', type: 'video/quicktime', size: 80 * 1024 * 1024 })"), '');
+  assert.equal(me.run("uploadCheck({ name: 'a.mov', type: 'video/quicktime', size: 1.5 * 1024 ** 3 })"), ''); // other uploads keep 2 GB
+  me.run("pickOf('vp').items = []; pickOf('vp').conf.single = true; addPicks('vp', [{ name: 'one.mov', type: 'video/quicktime', size: 5 }, { name: 'two.mov', type: 'video/quicktime', size: 6 }], pitchCheck)");
+  assert.deepEqual(JSON.parse(me.run("JSON.stringify(pickOf('vp').items.map(x => x.file.name))")), ['two.mov']);
+  // Sending: start (kind, idea, 500 MB-checked), the same Drive upload, then attach with that upload's token and file. Never upload-done.
+  const sent = []; me.ctx.__sent = sent; let attachReply = { ok: true, idea: { ...led, videoPitch: { file: PF, by: 'Taylor Vanbrook', length: '0:51', mine: true } } };
+  me.ctx.__attach = () => attachReply;
+  me.run(`uploadRequest = async p => { __sent.push(p); if (p.action === 'video-pitch-start') return { ok: true, uploadUrl: 'https://upload.example/s' + __sent.length, token: 'tok' + __sent.length }; if (p.action === 'video-pitch-attach') return __attach(); return { ok: true }; };
+    putFile = async (url, file, onP) => { onP(0.5); onP(1); return '1DriveFileFixture0000000000001'; };`);
+  me.run("pickOf('vp').items = []; pickOf('vp').busy = false; addPicks('vp', [{ name: 'pitch.mov', type: 'video/quicktime', size: 40 * 1024 * 1024 }], pitchCheck)");
+  let r = await me.run("sendVideoPitch('idea', 'led')");
+  assert.deepEqual(sent.map(x => x.action), ['video-pitch-start', 'video-pitch-attach']);
+  assert.equal(sent[0].kind, 'idea'); assert.equal(sent[0].id, 'led'); assert.equal(sent[0].size, 40 * 1024 * 1024); assert.equal(sent[0].type, 'video/quicktime');
+  assert.deepEqual([sent[1].token, sent[1].fileId], ['tok1', '1DriveFileFixture0000000000001']); assert.equal(r.idea.videoPitch.by, 'Taylor Vanbrook');
+  assert.equal(me.run("pickOf('vp').items.length"), 0);
+  // It uploaded but couldn't be linked: nothing is sent twice; the next try only links it.
+  sent.length = 0; attachReply = { ok: false, error: 'Drive didn’t make the video playable yet. Try again in a minute.' };
+  me.run("addPicks('vp', [{ name: 'pitch.mov', type: 'video/quicktime', size: 40 * 1024 * 1024 }], pitchCheck)");
+  r = await me.run("sendVideoPitch('idea', 'led')"); assert.match(r.failed, /playable yet/); assert.equal(me.run("pickOf('vp').items[0].state"), 'uploaded');
+  attachReply = { ok: true, idea: { ...led } }; sent.length = 0; r = await me.run("sendVideoPitch('idea', 'led')"); assert.ok(r.idea); assert.deepEqual(sent.map(x => x.action), ['video-pitch-attach']);
+  // An expired upload starts a fresh one next time; a failed upload keeps its row with Retry, and the words are never lost.
+  sent.length = 0; attachReply = { ok: false, error: 'That upload has expired. Choose the video again.' };
+  me.run("addPicks('vp', [{ name: 'pitch.mov', type: 'video/quicktime', size: 40 * 1024 * 1024 }], pitchCheck)"); r = await me.run("sendVideoPitch('idea', 'led')");
+  assert.match(r.failed, /expired/); assert.equal(me.run("pickOf('vp').items[0].state"), 'failed'); assert.equal(me.run("pickOf('vp').items[0].url"), '');
+  attachReply = { ok: true, idea: { ...led } }; sent.length = 0; r = await me.run("sendVideoPitch('idea', 'led')"); assert.deepEqual(sent.map(x => x.action), ['video-pitch-start', 'video-pitch-attach']);
+  me.run("putFile = async () => { throw new Error('network'); }"); sent.length = 0; me.run("addPicks('vp', [{ name: 'pitch.mov', type: 'video/quicktime', size: 40 * 1024 * 1024 }], pitchCheck)");
+  r = await me.run("sendVideoPitch('idea', 'led')"); assert.match(r.failed, /Upload stopped/); assert.match(me.html('#vp-list'), /data-pick-retry="vp"/);
+  assert.ok(!sent.some(x => x.action === 'upload-done')); assert.equal(me.run("pickOf('vp').target"), 'led');
+  const src = fs.readFileSync(root + '/script.js', 'utf8');
+  assert.match(src, /if \(key === 'vp'\) retryVideoPitch\(\);/); // Retry on the row sends the pitch again, not another upload form
+  assert.match(src, /if \(wantPitch\) \{ \/\/ the words are saved; now the video/); assert.ok(src.indexOf("const res = await ideaRequest({ action:'idea-save', name, idea });") < src.indexOf('const sent = await sendVideoPitch(\'idea\', res.idea.id);'));
+  console.log('PASS: video pitches (ideas): card label, Watch the pitch beside the concept, presenter apart from creator, the optional form block, 500 MB, one video, words first, Retry; never on private projects');
+})().catch(e => { console.error(e); process.exit(1); });
