@@ -759,7 +759,7 @@ function renderBroll() {
     .map(f => `<button type="button" class="filter" data-broll="${escapeHTML(f.id)}" aria-pressed="${brollFilter === f.id}">${escapeHTML(f.label)} <span class="count">${inShot(f.id).length}</span></button>`).join('')
     + (shots.some(sh => sh.id === brollFilter) ? `<p class="broll-learn">What to film: ${learn(brollFilter)}</p>` : '');
   const shown = inShot(brollFilter), q = brollQuery, kind = brollFilter === 'unsorted' ? 'unsorted' : brollShotLabel(brollFilter);
-  const showAll = n => `<button type="button" class="button secondary" data-broll="all">Show all ${clipCount(n)}</button>`; // the All chip, from the empty grid
+  const showAll = n => `<button type="button" class="button" data-broll="all">Show all ${clipCount(n)}</button>`; // the All chip, from the empty grid
   const empty = q && !scope.length ? emptyState(`No clips match “${q}”.`, open ? `Nothing in ${open.name}’s clips. Try everyone’s, or fewer words.` : 'Try fewer words, or another way to say it.', `<button type="button" class="button secondary" data-broll-clear>Clear search</button>`, ICON.play)
     : q ? emptyState(`No ${kind} clips match “${q}”.`, `${clipCount(scope.length)} ${scope.length === 1 ? 'matches' : 'match'} in other categories.`, showAll(scope.length) + `<button type="button" class="text-button" data-broll-clear>Clear search</button>`, ICON.play) // matches elsewhere: say so
     : open && mine.length && brollFilter !== 'all' ? emptyState(`No ${kind} clips from ${open.name} yet.`, `${open.name} has ${clipCount(mine.length)} in other categories.`, showAll(mine.length) + (brollFilter === 'unsorted' ? '' : learn(brollFilter)), ICON.play)

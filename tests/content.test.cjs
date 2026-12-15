@@ -379,7 +379,7 @@ console.log('PASS: B-roll: anyone adds, members open and copy');
   assert.match(me.html('#broll-folders'), /<h2>Finn Ortiz’s clips<\/h2><p>12 clips<\/p>/); assert.match(me.html('#broll-folders'), /data-broll-folder="">← Everyone’s clips/); // what's active, and the way out
   me.run("brollFilter = 'bt-c4'; renderBroll()"); assert.match(me.html('#broll-filters'), /data-broll="bt-c4" aria-pressed="true"/);
   assert.match(me.html('#broll-grid'), /No Show your personality clips from Finn Ortiz yet\./); assert.match(me.html('#broll-grid'), /Finn Ortiz has 12 clips in other categories\./);
-  assert.match(me.html('#broll-grid'), /data-broll="all">Show all 12 clips<\/button>/); assert.match(me.html('#broll-grid'), /data-part="bt-c4"/);
+  assert.match(me.html('#broll-grid'), /<button type="button" class="button" data-broll="all">Show all 12 clips<\/button>/); assert.match(me.html('#broll-grid'), /data-part="bt-c4"/);
   me.run("brollFilter = 'bt-c2'; brollQuery = 'rotation'; renderBroll()"); assert.equal(titles(me.html('#broll-grid')).length, 3); // Finn's three rotation demos, all in action
   assert.equal(chips(me.html('#broll-filters')).all, 3);
   me.run("brollQuery = 'sign'; renderBroll()"); // Finn's sign clips are Set the scene, not in action
