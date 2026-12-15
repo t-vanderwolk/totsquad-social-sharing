@@ -1464,7 +1464,7 @@ console.log('PASS: content history pages: own sign-in only, name from the accoun
 // it; the uploader is the presenter (never the idea's creator by default); private projects can't have one; the file
 // is checked before it's linked, shared one file at a time, and loses its link when nothing uses it. Nothing is deleted.
 {
-  const t = boot({ MENTOR_PASSCODE: 'shared-test-pass', COORDINATOR_PASSCODE: 'Coord-123', PRIVATE_PROJECTS: 'on' }), coord = { key: 'Coord-123', coordKey: 'Coord-123', coordName: 'Sarah' };
+  const t = boot({ MENTOR_PASSCODE: 'shared-test-pass', COORDINATOR_PASSCODE: 'Coord-123', PRIVATE_PROJECTS: 'on', VIDEO_PITCHES: 'on' }), coord = { key: 'Coord-123', coordKey: 'Coord-123', coordName: 'Sarah' };
   t.post({ action: 'admin-seed', ...coord, members: [{ name: 'Kristin Jessop' }, { name: 'Lora Park' }, { name: 'Ana Lopez' }] });
   const acct = (name, password) => { const r = t.post({ action: 'account-setup', agreed: true, key: 'shared-test-pass', name, password }); assert.equal(r.ok, true, JSON.stringify(r)); return r.key; };
   const kris = acct('Kristin Jessop', 'kris-pass-1'), lora = acct('Lora Park', 'lora-pass-1'), ana = acct('Ana Lopez', 'ana-pass-1');
@@ -1476,7 +1476,8 @@ console.log('PASS: content history pages: own sign-in only, name from the accoun
     if (/\/upload\/drive\/v3\/files$/.test(u.pathname)) { sessions.push(JSON.parse(opts.payload)); return { getHeaders: () => ({ Location: 'https://upload.example/s' + sessions.length }), getResponseCode: () => 200 }; }
     const m = u.pathname.match(/\/drive\/v3\/files\/([^/]+)(\/permissions(\/anyoneWithLink)?)?$/); assert.ok(m, url);
     const id = decodeURIComponent(m[1]);
-    if (m[3]) { assert.equal(opts.method, 'delete'); shared.delete(id); return { getResponseCode: () => 204, getContentText: () => '' }; }
+    if (m[3]) { assert.equal(opts.method, 'delete'); if (t.failDelete) return { getResponseCode: () => 500, getContentText: () => 'backend error' }; shared.delete(id); return { getResponseCode: () => 204, getContentText: () => '' }; }
+    if (m[2] && !opts.method) return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ permissions: shared.has(id) ? [{ id: 'anyoneWithLink', type: 'anyone' }] : [] }) };
     if (m[2]) { assert.equal(opts.method, 'post'); assert.deepEqual(JSON.parse(opts.payload), { role: 'reader', type: 'anyone', allowFileDiscovery: false }); shared.add(id); return { getResponseCode: () => 200, getContentText: () => '{}' }; }
     const f = files.get(id); return f ? { getResponseCode: () => 200, getContentText: () => JSON.stringify(f) } : { getResponseCode: () => 404, getContentText: () => '{}' };
   } };
@@ -1560,7 +1561,7 @@ console.log('PASS: video pitches (ideas): who manages them, presenter apart from
 // from an idea can use the idea's pitch (the same file) only with the consent of the person in it; a file stays linked
 // while any idea or call uses it; signed-out visitors never get one, even for a public call.
 {
-  const t = boot({ MENTOR_PASSCODE: 'shared-test-pass', COORDINATOR_PASSCODE: 'Coord-123', PRIVATE_PROJECTS: 'on' }), coord = { key: 'Coord-123', coordKey: 'Coord-123', coordName: 'Sarah' };
+  const t = boot({ MENTOR_PASSCODE: 'shared-test-pass', COORDINATOR_PASSCODE: 'Coord-123', PRIVATE_PROJECTS: 'on', VIDEO_PITCHES: 'on' }), coord = { key: 'Coord-123', coordKey: 'Coord-123', coordName: 'Sarah' };
   t.post({ action: 'admin-seed', ...coord, members: [{ name: 'Kristin Jessop' }, { name: 'Lora Park' }, { name: 'Ana Lopez' }] });
   const acct = (name, password) => t.post({ action: 'account-setup', agreed: true, key: 'shared-test-pass', name, password }).key;
   const kris = acct('Kristin Jessop', 'kris-pass-1'), lora = acct('Lora Park', 'lora-pass-1'), ana = acct('Ana Lopez', 'ana-pass-1');
@@ -1569,7 +1570,8 @@ console.log('PASS: video pitches (ideas): who manages them, presenter apart from
     const u = new URL(url);
     if (/\/upload\/drive\/v3\/files$/.test(u.pathname)) { sessions.push(JSON.parse(opts.payload)); return { getHeaders: () => ({ Location: 'https://upload.example/s' + sessions.length }), getResponseCode: () => 200 }; }
     const m = u.pathname.match(/\/drive\/v3\/files\/([^/]+)(\/permissions(\/anyoneWithLink)?)?$/), id = decodeURIComponent(m[1]);
-    if (m[3]) { shared.delete(id); return { getResponseCode: () => 204, getContentText: () => '' }; }
+    if (m[3]) { if (t.failDelete) return { getResponseCode: () => 500, getContentText: () => 'backend error' }; shared.delete(id); return { getResponseCode: () => 204, getContentText: () => '' }; }
+    if (m[2] && !opts.method) return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ permissions: shared.has(id) ? [{ id: 'anyoneWithLink', type: 'anyone' }] : [] }) };
     if (m[2]) { shared.add(id); return { getResponseCode: () => 200, getContentText: () => '{}' }; }
     const f = files.get(id); return f ? { getResponseCode: () => 200, getContentText: () => JSON.stringify(f) } : { getResponseCode: () => 404, getContentText: () => '{}' };
   } };
@@ -1627,14 +1629,51 @@ console.log('PASS: video pitches (ideas): who manages them, presenter apart from
   assert.match(t.post({ action: 'video-pitch-reuse', key: kris, id: pcall.id }).error, /doesn’t have a video pitch/);
   // Calls never take submissions into, or get counted from, the pitch folder.
   assert.match(t.post({ action: 'cast-start', key: kris, project: 'Video pitches', agreed: true, type: 'video/mp4', size: 10, fileName: 'x.mp4' }).error, /isn’t taking submissions/);
-  // A file's description never carries a name (a forwarded link can show it); who it's by stays in its tags.
-  assert.ok(sessions.every(s => s.description === 'Tot Squad Creators Club video pitch' && s.appProperties.contributor));
-  // Rollback switch (editor only): turns off every pitch link, deletes nothing, and lists what's there read-only.
+  // A forwarded link can show a file's name and description: neither carries a name (or the uploader's own file name);
+  // who it's by stays in its tags, which only the script can read.
+  assert.ok(sessions.every(s => s.description === 'Tot Squad Creators Club video pitch' && /^Video pitch \d{4}-\d{2}-\d{2}\.mov$/.test(s.name) && s.appProperties.contributor), JSON.stringify(sessions.map(s => s.name)));
+  // The check lists every file, what uses it and whether its link is really on in Drive; it changes nothing that's right.
   const pitchFolder = t.ctx.pitchRoot().getId(), people = [...new Set(sessions.map(s => s.parents[0]))];
-  const listed = (q) => { const parent = q.match(/'([^']+)' in parents/)[1]; return parent === pitchFolder ? people.map(id => ({ id, name: id.split('/').pop() })) : [...files.values()].filter(f => f.parents[0] === parent).map(f => ({ id: f.id, name: 'p.mov' })); };
-  const fetch0 = t.ctx.UrlFetchApp.fetch; t.ctx.UrlFetchApp = { fetch: (url, opts = {}) => { const u = new URL(url); if (u.pathname === '/drive/v3/files') return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ files: listed(u.searchParams.get('q')) }) }; return fetch0(url, opts); } };
-  assert.ok(shared.size > 0); const report = t.ctx.checkVideoPitches(); assert.equal(report.length, files.size); assert.ok(shared.size > 0); // the check changes nothing
-  assert.ok(report.some(x => x.used.length) && report.some(x => !x.used.length));
-  assert.equal(t.ctx.turnOffAllVideoPitchLinks(), files.size); assert.equal(shared.size, 0); assert.equal(files.size, n);
+  const listed = (q) => { const parent = q.match(/'([^']+)' in parents/)[1]; return parent === pitchFolder ? people.map(id => ({ id, name: id.split('/').pop() })) : [...files.values()].filter(f => f.parents[0] === parent).map(f => ({ id: f.id, name: 'Video pitch.mov' })); };
+  const fetch0 = t.ctx.UrlFetchApp.fetch; t.ctx.UrlFetchApp = { fetch: (url, opts = {}) => { const u = new URL(url); if (u.pathname === '/drive/v3/files') { assert.match(u.searchParams.get('q'), new RegExp("^'(" + [pitchFolder, ...people].map(x => x.replace(/[/]/g, '\\/')).join('|') + ")' in parents")); return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ files: listed(u.searchParams.get('q')) }) }; } return fetch0(url, opts); } };
+  const sharedBefore = [...shared].sort(); let report = t.ctx.checkVideoPitches(); assert.equal(report.length, files.size); assert.deepEqual([...shared].sort(), sharedBefore);
+  assert.ok(report.every(x => x.linkOn === shared.has(x.id) && !x.problem), JSON.stringify(report)); // used files are on, unused files are off
+  // A link that should be off but is on is flagged (an edited sheet, say).
+  const stray = report.find(x => !x.used.length).id; shared.add(stray); assert.equal(t.ctx.checkVideoPitches().find(x => x.id === stray).problem, true); shared.delete(stray);
+  // If Drive doesn't confirm a link is off, it's never silent: removal stops with nothing changed ...
+  const live = report.find(x => x.used.length === 1 && x.used[0].startsWith('call:')), liveCall = live.used[0].slice(5);
+  t.failDelete = true;
+  const callOwner = [kris, lora, ana].find(k => (castFor(k).find(c => c.id === liveCall) || {}).mine) || null;
+  r = callOwner ? t.post({ action: 'video-pitch-remove', key: callOwner, kind: 'call', id: liveCall }) : t.post({ action: 'video-pitch-remove', ...coord, kind: 'call', id: liveCall });
+  assert.match(r.error, /didn’t confirm the video’s link is off, so nothing changed/); assert.equal(shared.has(live.id), true); assert.equal(callOf(ana, liveCall).videoPitch.file, live.id);
+  // ... and a replaced video whose link won't turn off is listed, said in the reply, and retried until it is.
+  const owner2 = callOwner ? { key: callOwner } : coord;
+  const s2 = t.post({ action: 'video-pitch-start', ...owner2, kind: 'call', id: liveCall, fileName: 'x.mp4', type: 'video/mp4', size: MB }); const sess2 = sessions.at(-1);
+  files.set('pitchFileReplace000000001', { id: 'pitchFileReplace000000001', parents: sess2.parents, mimeType: 'video/mp4', size: String(MB), trashed: false, appProperties: sess2.appProperties });
+  r = t.post({ action: 'video-pitch-attach', ...owner2, token: s2.token, fileId: 'pitchFileReplace000000001' }); assert.equal(r.ok, true); assert.equal(r.linkPending, true);
+  assert.deepEqual(JSON.parse(t.ctx.PropertiesService.getScriptProperties().getProperty('VIDEO_PITCH_UNSHARE')), [live.id]); assert.equal(shared.has(live.id), true);
+  t.failDelete = false; t.post({ action: 'video-pitch-start', ...owner2, kind: 'call', id: liveCall, type: 'video/mp4', size: MB }); // any pitch request retries it
+  assert.equal(shared.has(live.id), false); assert.deepEqual(JSON.parse(t.ctx.PropertiesService.getScriptProperties().getProperty('VIDEO_PITCH_UNSHARE')), []);
+  // The emergency switch does both: no pitch is accepted or sent, and every link in the Video pitches folder is turned off.
+  assert.ok(shared.size > 0); const off = t.ctx.turnOffVideoPitches(); assert.equal(off.failed.length, 0); assert.equal(shared.size, 0); assert.equal(files.size, n + 1);
+  assert.equal(t.ctx.PropertiesService.getScriptProperties().getProperty('VIDEO_PITCHES'), 'off');
+  assert.doesNotMatch(JSON.stringify(t.get({ action: 'casting', key: ana })) + JSON.stringify(t.get({ action: 'ideas', private: '1', key: ana })), /videoPitch"?:\s*\{/);
+  assert.equal(t.get({ action: 'ideas', private: '1', key: ana }).videoPitches, false);
+  assert.match(t.post({ action: 'video-pitch-start', key: ana, kind: 'call', id: acall.id, type: 'video/mp4', size: MB }).error, /aren’t switched on/);
+  // Switching back on restores the link only on files an idea or call still uses.
+  const on = t.ctx.turnOnVideoPitches(); assert.equal(on.failed.length, 0); assert.ok(on.on > 0);
+  assert.deepEqual([...shared].sort(), [...t.ctx.checkVideoPitches().filter(x => x.used.length).map(x => x.id)].sort());
+  assert.ok(t.ctx.checkVideoPitches().every(x => !x.problem));
 }
 console.log('PASS: video pitches (casting calls): poster or coordinator, reuse only with the presenter\'s consent, one file across entries, links follow references, members only, nothing deleted');
+
+// Video pitches stay off until the script property VIDEO_PITCHES is "on" (like PRIVATE_PROJECTS): nothing is accepted or sent.
+{
+  const t = boot(), coord = { key: 'Coord-123', coordKey: 'Coord-123', coordName: 'Sarah' };
+  t.ctx.UrlFetchApp = { fetch: () => { throw new Error('Drive must not be called while video pitches are off'); } };
+  const kid = t.post({ action: 'idea-save', ...coord, idea: { title: 'Switched off' } }).idea.id;
+  for (const a of ['video-pitch-start', 'video-pitch-attach', 'video-pitch-remove', 'video-pitch-reuse']) assert.match(t.post({ action: a, ...coord, kind: 'idea', id: kid, type: 'video/mp4', size: 10 }).error, /aren’t switched on/, a);
+  { const sh = t.ctx.ideasSheet(), rows = sh.getDataRange().getValues(), at = rows.findIndex(x => x[0] === kid), j = JSON.parse(rows[at][11]); j.videoPitch = { file: 'pitchFile0000000000000099', by: 'Sarah' }; sh.getRange(at + 1, 12).setValue(JSON.stringify(j)); }
+  const r = t.get({ action: 'ideas', private: '1', key: 'Coord-123', coord: 'Coord-123' }); assert.equal(r.videoPitches, false); assert.equal(r.ideas.find(i => i.id === kid).videoPitch, undefined);
+}
+console.log('PASS: video pitches stay off until switched on: nothing accepted, nothing sent');

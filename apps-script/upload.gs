@@ -304,7 +304,7 @@ function ideasReply(p) {
   // invitable: who a signed-in member could invite (roster name and account ID only; never emails, markets or hashes)
   const invitable = v.id ? eligibleMembers().filter(m => m.id !== v.id).map(m => ({ id: m.id, name: m.name })) : [];
   if (!knows) return reply({ ok: true, ideas: list, counts: discussionCounts(list) }); // exactly what older pages got before
-  return reply({ ok: true, ideas: list, counts: discussionCounts(list), invites: invitesFor(all, v), invitable: invitable, privateProjects: privateOn(), teamMax: TEAM_MAX });
+  return reply({ ok: true, ideas: list, counts: discussionCounts(list), invites: invitesFor(all, v), invitable: invitable, privateProjects: privateOn(), videoPitches: pitchesOn(), teamMax: TEAM_MAX });
 }
 // Who can be invited: Creators Club roster members (not Alumni) with an account set up, by account ID.
 function eligibleMembers() {
@@ -375,7 +375,7 @@ function deleteIdea(req) {
     if (isPrivate(idea) && !ed.coord && teamRole(idea, viewerOf(req)) !== 'owner') return reply({ ok: false, error: 'Only the project’s owner can delete it. You can leave the project instead.' });
     if (!ed.coord && !creditedTo(idea, ed)) return reply({ ok: false, error: 'You can delete the ideas credited to you. Ask a coordinator about this one.' });
     found.sheet.deleteRow(found.at + 1);
-    if (idea.videoPitch && idea.videoPitch.file) unsharePitchIfUnused(idea.videoPitch.file); // the file stays in Drive; its link stops working
+    if (idea.videoPitch && idea.videoPitch.file) unsharePitchIfUnused(idea.videoPitch.file); // the file stays in Drive; its link stops working (or is retried)
     return reply({ ok: true, id: id });
   } finally { lock.releaseLock(); }
 }
@@ -1354,12 +1354,14 @@ function checkCastVideos() {
    - Replace, remove, delete: the reference changes; a file nothing refers to any more loses its link. Files are never
      deleted. checkVideoPitches() lists every pitch file and what uses it. */
 const VIDEO_PITCHES = 'Video pitches';
+// The switch, like PRIVATE_PROJECTS: until the script property VIDEO_PITCHES is "on", no pitch is accepted or sent.
+const pitchesOn = () => PropertiesService.getScriptProperties().getProperty('VIDEO_PITCHES') === 'on';
 const PITCH_MAX_BYTES = 500 * 1024 * 1024; // 500 MB, for video pitches only
 const PITCH_FILE = /^[-\w]{20,80}$/; // a Drive file ID, as the page checks it (DRIVE_ID)
 function pitchRoot() { return childFolder(DriveApp.getFolderById(ROOTS.collab), VIDEO_PITCHES); }
 // What a member is sent about a pitch: no account IDs; mine says whether the viewer is the person in it.
 function pitchOut(p, v) {
-  if (!p || !PITCH_FILE.test(String(p.file || ''))) return null;
+  if (!p || !PITCH_FILE.test(String(p.file || '')) || !pitchesOn()) return null; // switched off: no pitch link leaves the script
   return { file: p.file, by: p.by || '', added: p.added || '', length: p.length || '', mine: !!(v && v.id && p.byId && String(p.byId) === String(v.id)) };
 }
 // Who may add, replace or remove the pitch on an entry, and who the presenter is.
@@ -1380,6 +1382,8 @@ function pitchEditor(kind, id, req) {
   return { kind: kind, id: id, entry: idea, v: v, by: v.name || (ed.coord ? ed.name : ed.roster || ed.name), byId: v.id || '' };
 }
 function videoPitchReply(req) {
+  if (!pitchesOn()) return reply({ ok: false, error: 'Video pitches aren’t switched on right now.' });
+  retryPendingUnshares(); // links that didn't turn off last time get another try
   const kind = String(req.kind || 'idea'), id = String(req.id || '').replace(/[^\w-]/g, '').slice(0, 80);
   if (req.action === 'video-pitch-start') return startVideoPitch(req, kind, id);
   if (req.action === 'video-pitch-attach') return attachVideoPitch(req);
@@ -1400,7 +1404,8 @@ function startVideoPitch(req, kind, id) {
   const res = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true', {
     method: 'post', contentType: 'application/json; charset=UTF-8',
     headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Upload-Content-Type': type, 'X-Upload-Content-Length': String(size), Origin: origin },
-    payload: JSON.stringify({ name: cleanFile(req.fileName), parents: [folder.getId()], description: 'Tot Squad Creators Club video pitch', // no name here: someone with a forwarded link can see a file's description; who it's by is in its tags
+    payload: JSON.stringify({ name: 'Video pitch ' + Utilities.formatDate(new Date(), CLUB_TZ, 'yyyy-MM-dd') + ((String(req.fileName || '').match(/\.(mov|mp4|m4v|webm|3gp|avi|mkv)$/i) || [''])[0].toLowerCase()), // a forwarded link shows the name: never the uploader's own
+      parents: [folder.getId()], description: 'Tot Squad Creators Club video pitch', // no name here: someone with a forwarded link can see a file's description; who it's by is in its tags
       appProperties: Object.assign(contributorProps(person), { videoPitch: kind + ':' + id, pitchToken: token }) }),
     muteHttpExceptions: true
   });
@@ -1424,23 +1429,30 @@ function attachVideoPitch(req) {
   try {
     const p = { file: fileId, by: t.by, byId: t.byId || '', added: new Date().toISOString(), length: brollLength(f.videoMediaMetadata && f.videoMediaMetadata.durationMillis) };
     const prev = setPitch(t.kind, t.id, p, who.by);
-    if (prev && prev.file && prev.file !== fileId) unsharePitchIfUnused(prev.file); // replaced: the old file stays in Drive, its link stops working
+    const pending = prev && prev.file && prev.file !== fileId && !unsharePitchIfUnused(prev.file); // replaced: the old file stays in Drive, its link stops working
     cache.remove('vp-' + token);
-    return pitchEntryReply(t.kind, t.id, who.v);
+    return pitchEntryReply(t.kind, t.id, who.v, pending);
   } finally { lock.releaseLock(); }
 }
 function removeVideoPitch(req, kind, id) {
   const who = pitchEditor(kind, id, req); if (who.error) return reply({ ok: false, error: who.error });
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
-    const prev = setPitch(kind, id, null, who.by);
-    if (prev && prev.file) unsharePitchIfUnused(prev.file); // the file stays in Drive
+    // Removing turns the link off first when nothing else will use the video; if Drive doesn't confirm, nothing changes.
+    const cur = currentPitch(kind, id), others = cur ? pitchRefs(cur.file).filter(x => x !== kind + ':' + id) : [];
+    if (cur && !others.length && !unsharePitch(cur.file)) return reply({ ok: false, error: 'Drive didn’t confirm the video’s link is off, so nothing changed. Try again in a minute.' });
+    setPitch(kind, id, null, who.by); // the file stays in Drive; another idea or call using it keeps it
     return pitchEntryReply(kind, id, who.v);
   } finally { lock.releaseLock(); }
 }
-function pitchEntryReply(kind, id, v) {
-  if (kind === 'call') { const r = callRows().find(x => x.id === id); return reply({ ok: true, call: Object.assign(callOut(r, true, v), { mine: true }) }); }
-  return reply({ ok: true, idea: ideaOut(readIdeas().find(x => x.id === id), v) });
+function pitchEntryReply(kind, id, v, pending) {
+  const extra = pending ? { linkPending: true } : {}; // the old video's link didn't turn off yet: it's retried, and the page says so
+  if (kind === 'call') { const r = callRows().find(x => x.id === id); return reply(Object.assign({ ok: true, call: Object.assign(callOut(r, true, v), { mine: true }) }, extra)); }
+  return reply(Object.assign({ ok: true, idea: ideaOut(readIdeas().find(x => x.id === id), v) }, extra));
+}
+function currentPitch(kind, id) {
+  if (kind === 'call') { const r = callRows().find(x => x.id === id); return r ? parsePitch(r.videoPitch) : null; }
+  const i = readIdeas().find(x => x.id === id); return i && i.videoPitch && PITCH_FILE.test(String(i.videoPitch.file || '')) ? i.videoPitch : null;
 }
 const parsePitch = cell => { if (!cell) return null; try { const p = JSON.parse(String(cell)); return p && PITCH_FILE.test(String(p.file || '')) ? p : null; } catch (e) { return null; } };
 /* A casting call posted from an idea can use the idea's pitch instead of a new upload: the same file, never a copy.
@@ -1453,9 +1465,9 @@ function reuseVideoPitch(req, id) {
   if (!who.byId || String(p.byId || '') !== String(who.byId)) return reply({ ok: false, error: 'Only the person in the video can reuse it for a casting call. Upload your own video pitch, or continue without one.' });
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
-    const prev = setPitch('call', id, { file: p.file, by: p.by, byId: p.byId, added: new Date().toISOString(), length: p.length || '', from: 'idea:' + idea.id }, who.by);
-    if (prev && prev.file && prev.file !== p.file) unsharePitchIfUnused(prev.file);
-    return pitchEntryReply('call', id, who.v);
+    const prev = setPitch('call', id, { file: p.file, by: p.by, byId: p.byId, added: new Date().toISOString(), length: p.length || '' }, who.by);
+    const pending = prev && prev.file && prev.file !== p.file && !unsharePitchIfUnused(prev.file);
+    return pitchEntryReply('call', id, who.v, pending);
   } finally { lock.releaseLock(); }
 }
 // Sets (or clears, with null) an entry's pitch and returns the one it had.
@@ -1478,7 +1490,24 @@ function pitchRefs(file) {
   return readIdeas().filter(i => i.videoPitch && i.videoPitch.file === file).map(i => 'idea:' + i.id)
     .concat(callRows().filter(r => { const p = parsePitch(r.videoPitch); return p && p.file === file; }).map(r => 'call:' + r.id));
 }
-function unsharePitchIfUnused(file) { if (!pitchRefs(file).length) unsharePitch(file); }
+// A file nothing uses loses its link. If Drive doesn't confirm, the file is kept on a list (script property
+// VIDEO_PITCH_UNSHARE) and retried on every pitch request and by checkVideoPitches(); it's never silently left open.
+// Returns true when the file is still in use or its link is confirmed off.
+function unsharePitchIfUnused(file) {
+  if (pitchRefs(file).length) return true;
+  if (unsharePitch(file)) return true;
+  const props = PropertiesService.getScriptProperties(), list = pendingUnshares();
+  if (list.indexOf(file) < 0) { list.push(file); props.setProperty('VIDEO_PITCH_UNSHARE', JSON.stringify(list.slice(-200))); }
+  return false;
+}
+function pendingUnshares() { try { const l = JSON.parse(PropertiesService.getScriptProperties().getProperty('VIDEO_PITCH_UNSHARE') || '[]'); return Array.isArray(l) ? l.filter(f => PITCH_FILE.test(String(f))) : []; } catch (e) { return []; } }
+function retryPendingUnshares() {
+  const list = pendingUnshares(); if (!list.length) return [];
+  const left = list.filter(f => !pitchRefs(f).length && !unsharePitch(f)); // in use again, or now off: off the list
+  const props = PropertiesService.getScriptProperties();
+  props.setProperty('VIDEO_PITCH_UNSHARE', JSON.stringify(left));
+  return left;
+}
 function pitchFileMeta(id) {
   const res = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?supportsAllDrives=true&fields=id,parents,mimeType,size,trashed,appProperties,videoMediaMetadata(durationMillis)', {
     headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
@@ -1500,23 +1529,48 @@ function unsharePitch(id) {
   if (code !== 204 && code !== 200 && code !== 404) { console.error('Couldn’t turn off the link for video pitch ' + id + ': ' + String(res.getContentText()).slice(0, 300)); return false; }
   return true;
 }
-// Editor only, for a rollback or an emergency: turns off the link on every file in Video pitches. Files and references
-// stay; nothing is deleted. Afterwards members see Watch the pitch but Drive asks them for access.
-function turnOffAllVideoPitchLinks() {
-  const root = pitchRoot(); let n = 0;
-  driveList("'" + root.getId() + "' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'", 'id,name', 200).forEach(person => {
-    driveList("'" + person.id + "' in parents and trashed = false", 'id,name', 500).forEach(f => { if (unsharePitch(f.id)) n++; });
+/* Emergency switch (editor only). turnOffVideoPitches() does both: it sets VIDEO_PITCHES to "off", so the script stops
+   accepting pitches and stops sending any pitch link to any page, and it removes the "anyone with the link" permission
+   from every file in the Video pitches folder, so forwarded links stop working. It touches nothing outside that
+   folder (B-roll, casting submissions, the Photo Bucket and everything else are untouched), deletes nothing, and keeps
+   every reference. It returns what it turned off and anything Drive didn't confirm (run it again for those).
+   turnOnVideoPitches() switches back on and restores the link on files an eligible idea or call still uses. */
+function pitchFiles() {
+  const out = [];
+  driveList("'" + pitchRoot().getId() + "' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'", 'id,name', 200).forEach(person => {
+    driveList("'" + person.id + "' in parents and trashed = false", 'id,name,createdTime', 500).forEach(f => out.push({ person: person.name, id: f.id, name: f.name }));
   });
-  console.log('Turned off the link on ' + n + ' video pitch file(s).'); return n;
+  return out;
 }
-// Editor only, read-only: every file in Video pitches, who's in it, and which idea uses it (or "not used").
+function turnOffVideoPitches() {
+  PropertiesService.getScriptProperties().setProperty('VIDEO_PITCHES', 'off');
+  const files = pitchFiles(), failed = files.filter(f => !unsharePitch(f.id)).map(f => f.id);
+  console.log('Video pitches switched off. Links turned off: ' + (files.length - failed.length) + (failed.length ? '. NOT confirmed (run again): ' + failed.join(', ') : '.'));
+  return { off: files.length - failed.length, failed: failed };
+}
+function turnOnVideoPitches() {
+  PropertiesService.getScriptProperties().setProperty('VIDEO_PITCHES', 'on');
+  const used = pitchFiles().filter(f => pitchRefs(f.id).length), failed = used.filter(f => !sharePitch(f.id)).map(f => f.id);
+  console.log('Video pitches switched on. Links restored: ' + (used.length - failed.length) + (failed.length ? '. NOT restored: ' + failed.join(', ') : '.'));
+  return { on: used.length - failed.length, failed: failed };
+}
+// Whether Drive actually has the "anyone with the link" permission on a file (null if Drive didn't answer).
+function pitchLinkOn(id) {
+  const res = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '/permissions?supportsAllDrives=true&fields=permissions(id,type)', {
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) return null;
+  try { return (JSON.parse(res.getContentText()).permissions || []).some(p => p.type === 'anyone'); } catch (e) { return null; }
+}
+// Editor only: every file in Video pitches, who's in it, what uses it, and whether its link is actually on in Drive.
+// "PROBLEM" marks a file nothing uses whose link is still on, or one in use whose link is off. It retries links that
+// didn't turn off before, and otherwise changes nothing.
 function checkVideoPitches() {
-  const root = pitchRoot(), out = [];
-  driveList("'" + root.getId() + "' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'", 'id,name', 200).forEach(person => {
-    driveList("'" + person.id + "' in parents and trashed = false", 'id,name,createdTime', 500).forEach(f => {
-      const refs = pitchRefs(f.id); out.push({ person: person.name, file: f.name, id: f.id, used: refs });
-      console.log(person.name + ' · ' + f.name + ' · ' + (refs.length ? refs.join(', ') : 'not used'));
-    });
+  const pending = retryPendingUnshares();
+  const out = pitchFiles().map(f => {
+    const refs = pitchRefs(f.id), link = pitchLinkOn(f.id), problem = link === null || (refs.length ? !link && pitchesOn() : link);
+    console.log((problem ? 'PROBLEM · ' : '') + f.person + ' · ' + f.name + ' · ' + (refs.length ? refs.join(', ') : 'not used') + ' · link ' + (link === null ? 'unknown' : link ? 'on' : 'off'));
+    return { person: f.person, file: f.name, id: f.id, used: refs, linkOn: link, problem: problem };
   });
+  if (pending.length) console.log('Links still waiting to turn off: ' + pending.join(', '));
   return out;
 }

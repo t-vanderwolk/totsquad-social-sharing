@@ -873,6 +873,7 @@ window.HUB_CONTENT = {
   videoPitch: {
     heading: 'Add a video pitch',
     intro: 'Have an idea that’s easier to explain out loud? Record a quick video telling the Squad what you’re imagining. You can talk to the camera, demonstrate a transition or walk us through your creative concept. No editing necessary!',
+    notice: 'Video pitches are intended for sharing with the Squad. Anyone who receives a forwarded video link may also be able to view the recording. Only upload content you’re comfortable sharing.',
     callIntro: 'Tell the Squad about this casting call in your own words! Explain the idea, show the footage you’re after, or invite people to join in. No editing necessary!',
     tip: 'Aim for 30 to 90 seconds. Keep customer details, private conversations and music or clips you don’t have permission to share out of it. Your written concept stays the main description, so everyone can follow without sound. For quick tips, see Where to look and Voice, inflection and pacing in the Starter guide.'
   },

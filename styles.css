@@ -2823,3 +2823,4 @@ button.reel-snap{border:0;font:inherit;color:inherit;cursor:zoom-in}
 .vp-current{background:var(--linen);border-radius:var(--r-sm);padding:var(--s2) var(--s3);margin-bottom:var(--s3)}
 .vp-current p{margin:0}.vp-current .button-row{margin-top:var(--s2)}
 .vp-choices{display:grid;gap:var(--s2);margin:0 0 var(--s3)}
+.vp-notice{margin:0 0 var(--s3);padding:var(--s2) var(--s3);border-left:3px solid var(--plum);background:var(--linen);border-radius:0 var(--r-sm) var(--r-sm) 0;font-size:14px}

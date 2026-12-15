@@ -3010,7 +3010,7 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   const hers = { id: 'hers', title: 'Car seat myths', series: 'reels', stage: 'idea', summary: 'Three myths.', credit: ['Kristin'], date: '2026-12-02' };
   const led = { id: 'led', title: 'Registry roast', series: 'reels', stage: 'idea', summary: 'Gentle roasting.', credit: ['Kristin'], lead: 'Taylor Vanbrook', date: '2026-12-03' };
   const priv = { id: 'priv', title: 'Secret swap', visibility: 'private', role: 'owner', stage: 'idea', summary: 'Shh.', credit: ['Taylor'], team: { owner: { name: 'Taylor Vanbrook' }, members: [], invites: [] }, videoPitch: { file: PF2, by: 'Taylor' } };
-  me.run(`liveIdeas = ${JSON.stringify([fold, hers, led, priv])}; ideasState = 'done'; privateOpen = true; renderIdeas()`);
+  me.run(`liveIdeas = ${JSON.stringify([fold, hers, led, priv])}; ideasState = 'done'; privateOpen = true; pitchesOpen = true; renderIdeas()`);
   // Cards: a small label on the one with a pitch, inside the card (it opens the idea); never a player or a second button.
   const grid = me.html('#idea-grid'); assert.equal((grid.match(/class="vp-chip"/g) || []).length, 1);
   assert.match(grid, /data-id="fold">[\s\S]*?<span class="vp-chip"><span aria-hidden="true">▶<\/span> Watch the pitch<\/span>/); assert.doesNotMatch(grid, /data-watch|<iframe|<video/);
@@ -3031,7 +3031,12 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   me.run("openIdeaEdit('')"); let f = me.html('#modal-body');
   assert.match(f, /<fieldset class="vp-block" id="ie-vp">\s*<legend>Add a video pitch <span class="quiet">\(optional\)<\/span><\/legend>\s*<p class="vp-intro">Have an idea that’s easier to explain out loud\? Record a quick video telling the Squad what you’re imagining\. You can talk to the camera, demonstrate a transition or walk us through your creative concept\. No editing necessary!<\/p>/);
   assert.match(f, /<input id="vp-file" type="file" accept="video\/\*">/); assert.doesNotMatch(f, /id="vp-file"[^>]*multiple/); assert.match(f, /One video, up to 500 MB\. It uploads when you save\./);
-  assert.match(f, /Aim for 30 to 90 seconds\./); assert.match(f, /Your written concept stays the main description/); assert.match(f, /id="ie-vp-off" hidden>Video pitches aren’t available for private projects yet/);
+  assert.match(f, /Aim for 30 to 90 seconds\./); assert.match(f, /Your written concept stays the main description/);
+  // Before choosing a file: who can see it, in Taylor's words. Nothing on the page calls a pitch private or members-only.
+  assert.match(f, /<p class="vp-intro">[^<]*<\/p>\s*<p class="vp-notice">Video pitches are intended for sharing with the Squad\. Anyone who receives a forwarded video link may also be able to view the recording\. Only upload content you’re comfortable sharing\.<\/p>/);
+  assert.ok(f.indexOf('vp-notice') < f.indexOf('id="vp-file"'));
+  const said = JSON.stringify(me.run('content.videoPitch')) + me.run('PITCH_PRIVATE + PITCH_PENDING');
+  assert.doesNotMatch(said.replace(/aren’t available for private projects yet, to keep your project’s work private/, '').replace(/private conversations/, ''), /private|members only|members-only|secure|restricted/i); assert.match(f, /id="ie-vp-off" hidden>Video pitches aren’t available for private projects yet/);
   assert.ok(f.indexOf('id="ie-vp"') < f.indexOf('id="ie-save"')); assert.ok(f.indexOf('id="ie-summary"') < f.indexOf('id="ie-vp"')); // the written concept comes first
   me.run("openIdeaEdit('', { vis: 'private' })"); f = me.html('#modal-body'); assert.match(f, /<fieldset class="vp-block" id="ie-vp" hidden>/); assert.match(f, /id="ie-vp-off">Video pitches aren’t available/);
   me.run("openIdeaEdit('', { base: 'fold' })"); assert.doesNotMatch(me.html('#modal-body'), /id="ie-vp"/); // Work on this privately: never
@@ -3041,6 +3046,9 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   assert.match(f, /<div id="vp-pick" hidden>/); assert.match(f, /Choose the new video/);
   // Signed out: no form at all.
   const out = boot(undefined, false, new Map()); out.run("openIdeaEdit('')"); assert.doesNotMatch(out.html('#modal-body'), /vp-block/);
+  // Switched off on the server (VIDEO_PITCHES): no block and no "Add a video pitch"; adding and editing ideas are as before.
+  me.run("pitchesOpen = false; openIdeaEdit('led')"); assert.doesNotMatch(me.html('#modal-body'), /vp-block|ie-vp/); assert.match(me.html('#modal-body'), /id="ie-save"/);
+  me.run("openIdea('led')"); assert.doesNotMatch(me.html('#modal-body'), /Add a video pitch/); me.run('pitchesOpen = true');
   // Checks: videos only, up to 500 MB; one video at a time (a new choice replaces the last).
   assert.equal(me.run("pitchCheck({ name: 'a.jpg', type: 'image/jpeg', size: 10 })"), 'Choose a video file.');
   assert.match(me.run("pitchCheck({ name: 'a.mov', type: 'video/quicktime', size: 501 * 1024 * 1024 })"), /500 MB/); assert.equal(me.run("pitchCheck({ name: 'a.mov', type: 'video/quicktime', size: 80 * 1024 * 1024 })"), '');
@@ -3086,7 +3094,7 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
       { id:'hers', title:'Car seat myths', stage:'idea', series:'reels', credit:['Taylor Vanbrook'], lead:'Lora Park', videoPitch:{ file:'${PF}', by:'Lora Park', length:'0:30', mine:false } }];
     content.projects = (content.projects || []); liveCalls = [{ id:'k1', title:'Fold race call', audience:'network', description:'Fastest fold wins.', instructions:'Film one fold.', steps:['Film one fold.'], questions:[], deadline:'', lead:'Taylor', open:true, status:'open', mine:true, ideaId:'fold',
       videoPitch:{ file:'${PF}', by:'Taylor Vanbrook', length:'0:48', mine:true } }, { id:'k2', title:'No pitch call', audience:'network', description:'x', instructions:'Film it.', steps:['Film it.'], questions:[], deadline:'', lead:'Riley', open:true, status:'open', mine:false }];
-    content.callExamples = {}; renderCasting();`);
+    content.callExamples = {}; pitchesOpen = true; renderCasting();`);
   // The card: Watch the pitch next to (and apart from) the example; a call without one shows nothing extra.
   let h = me.html('#casting-projects');
   assert.match(h, /<button class="text-button" type="button" data-watch="1PitchFixtureAbCdEfGhIjKlMnOpQr" data-watch-title="Video pitch: Fold race call" data-watch-call="k1"><span aria-hidden="true">▶<\/span> Watch the pitch<\/button>/);
@@ -3114,6 +3122,8 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   me.run("openCallForm('', 'hers')"); h = me.html('#modal-body');
   assert.doesNotMatch(h, /name="vp-use"/); assert.match(h, /has a video pitch presented by Lora Park\. Only they can use it for a casting call/); assert.match(h, /<div id="vp-pick">/);
   // Editing a call that has one: Replace and Remove, like ideas.
+  assert.match(h, /<p class="vp-notice">Video pitches are intended for sharing with the Squad\./);
+  me.run("pitchesOpen = false; openCallForm('', 'fold')"); assert.match(me.html('#modal-body'), /<div id="cf-vp-slot"><\/div>/); me.run('pitchesOpen = true'); // switched off: posting a call is as before
   me.run("openCallForm('k1')"); h = me.html('#modal-body'); assert.match(h, /<legend>Video pitch <span class="quiet">\(optional\)<\/span><\/legend>/); assert.match(h, /0:48 · presented by Taylor Vanbrook/); assert.match(h, /data-vp-remove>Remove/);
   // Sending for a call uses kind "call", and Retry remembers which.
   const sent = []; me.ctx.__sent = sent;
