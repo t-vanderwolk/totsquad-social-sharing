@@ -34,7 +34,7 @@ Choose the simplest reliable way. Don't add a new system, database, spreadsheet 
 
 ## Files
 - `index.html`: Creators Club home. Signed out, the landing page (see Page sections for its order) and the sign-in and pitch dialogs; signed in, the member dashboard. Ideas live only on `ideas.html`.
-- `b-roll.html`: the B-roll library: one folder per specialist, clips by category with Open in Drive and Copy link, and Your B-roll toolkit (Shots we want, Before you film, Before you upload). Signed-in creators see the approved clips live from Drive (see "B-roll library sync" below); signed-out visitors see the public preview stills in `brollClips` and can still send clips. `content.js` holds no Drive links for B-roll.
+- `b-roll.html`: the B-roll library: every approved clip in one searchable grid, sorted by the toolkit's six shot categories (see "B-roll library: shot first"), with Browse by Specialist folded below, Open in Drive and Copy link, and Your B-roll toolkit (Shots we want, Before you film, Before you upload). Signed-in creators see the approved clips live from Drive (see "B-roll library sync" below); signed-out visitors see the public preview stills in `brollClips` and can still send clips. `content.js` holds no Drive links for B-roll.
 - `ideas.html`: the full Idea Bank with series filters, idea details and How we work. Links between the two pages keep `?embed=1`.
 - `styles.css`: one token-based stylesheet (brand tokens, series tints, components, embed mode, responsive rules).
 - `content.js`: all ideas, projects, events, people, deadlines and resources. **Edit this file for content changes.**
@@ -261,7 +261,7 @@ The B-roll page lists approved clips straight from Google Drive, so nothing in t
 - **Endpoint:** `GET ?action=broll-library&key=…` in `apps-script/upload.gs`. Signed-in creators (their own password) and coordinators only; anything else gets `locked`. The request takes no folder ID.
 - **What it reads:** every folder directly inside the **B-Roll Library** folder in the Creators Club shared drive (`ROOTS.broll`, resolved with `moved()`), one per specialist, plus any folder a coordinator adds with `addBrollFolder('FOLDER_ID', 'Name')` in the Apps Script editor (for approved footage kept elsewhere; `removeBrollFolder` takes it off). Video files only, with paging. **B-roll to review** is never read: it sits at the shared drive's top level, and any folder named like it is skipped.
 - **Approving a clip:** in Drive, move the file from `B-roll to review / <Name>` into `B-Roll Library / <Name>` (make the specialist's folder there if it's their first approved clip). It shows on the page within 3 minutes, or right away with **Refresh from Drive** on the B-roll page (coordinators).
-- **Titles and categories:** the file name, tidied (`B-roll - Halo.mov` → `Halo`). Category comes from a `#category` tag in the file's Drive description, then the `category_what.mov` naming rule, then a few clear words in the name; anything unclear is **Other footage**.
+- **Titles and categories:** the file name, tidied (`B-roll - Halo.mov` → `Halo`, `Stroller - One Hand Fold.mov` → `Stroller · One Hand Fold`). The script still sends its product category (a `#category` tag in the Drive description, then words in the name; else `other`), but since Dec 2026 the page sorts clips by **shot**, worked out in the browser from the title (see "B-roll library: shot first"). The product category only picks a card's fallback drawing.
 - **Thumbnails:** Drive's own short-lived thumbnails, sent only to signed-in creators. If one doesn't load (no access, or expired), the card shows its category illustration.
 - **Access:** listing a clip doesn't share it. Clips open in Drive only for Google accounts the shared drive already allows; the page tells creators to contact Sarah or Taylor if Drive asks them to request access. Sharing settings are never changed by the site.
 - **Check after deploying:** run `checkBrollLibrary` in the Apps Script editor (read-only); the log lists each folder, its clip count and categories.
@@ -450,6 +450,45 @@ change (`btShotsHTML()`, `btFilmHTML()`, `btUploadHTML()` and `openBrollKit()` i
 - **Checks:** 57 page and 14 Apps Script test groups, validate-content, syntax checks and pre-push, on every commit.
 - **Rollback:** `git revert --no-edit d881592..156ffe8 && git push` brings back the Wanted shots and Before you upload
   boxes. Apps Script needs nothing.
+
+## B-roll library: shot first (Dec 2026)
+
+Specialists look for a kind of shot, not a person, so the library opens on every approved clip, sorted by the B-roll
+toolkit's six shot categories. Page-only change (`script.js`: `brollShot`, `brollMatch`, `renderBroll`; `content.js`:
+`brollShotRules`, `brollNotes`; `styles.css`: `.broll-search`, `.broll-people`, `.clip-note`); no Apps Script, Drive,
+folder, file, permission, sign-in or storage change. Full decisions: section 24 of the assessment doc.
+
+- **On the page:** a search box, then All plus the six categories (Set the scene, Baby gear in action, It’s all in the
+  details, Show your personality, Behind the scenes, Behind the screen), each with a live count. All is the default.
+  Behind the screen shows at 0 with an empty state for virtual Specialists (Add your clips and a link to its filming
+  guidance). Choosing a category adds "What to film: … in Shots we want", which opens the toolkit at that category
+  (`data-part="bt-cN"`); nothing from the toolkit is copied into the library.
+- **Clips:** 24 at a time with Show more; each card keeps its preview image, Watch, Open in Drive and Copy link, and
+  shows its category and "shot by" credit. Nothing plays until Watch.
+- **Browse by Specialist:** the existing folder tiles, folded into one expandable section under the grid. A tile opens
+  that Specialist's clips in the same grid (counts follow), with Everyone's clips to go back and, for members, Open
+  folder in Drive.
+- **How a clip gets its category** (`brollShotRules`, first match wins): a known subject at the start of the title
+  (Personality, Behind the Scenes, Behind the Screen), then phrases anywhere in it (shoppers → Behind the scenes;
+  signs and shopping cart POV → Set the scene; product box → details; fold, rotation, demo, adjusting… → in action;
+  closeup, detail → details; display, aisle, walkthrough… → Set the scene). Counts are worked out on every load,
+  never stored. A clip no rule fits stays under All and, for coordinators only, under **Not sorted yet**; it is never
+  pushed into a category. To sort it, rename the file in Drive.
+- **Naming tip** (toolkit, both upload forms): Subject - What Happens, e.g. `Stroller - One Hand Fold`,
+  `Car Seat - Rotation Demo`, with brand and model when sure. Optional: no new field or step.
+- **Search:** one box across the whole library: title, category and the credit the viewer can already see. Word
+  endings and spacing don't matter (fold / folding / unfolding, rotate / rotation, close-up / closeup, side eye /
+  side-eye, car seat / carseat). Signed out, credits are first name and last initial, so a full surname finds nothing.
+- **Notes:** two short notes on cards whose titles say so: "Customers in frame. Confirm permission before sharing."
+  and "Contains past promotional pricing. Verify before sharing." (`brollNotes`). They are reminders, not approval;
+  the content-use guidelines still apply. Seasonal clips are found by their titles and aren't marked outdated.
+- **Inventory on Dec 15** (81 clips, 10 folders): Set the scene 30, Baby gear in action 30, It’s all in the details 6,
+  Show your personality 13, Behind the scenes 2, Behind the screen 0, Not sorted yet 0. Duplicate recordings stay.
+- **Checks:** 61 page and 14 Apps Script test groups, validate-content (which also checks the shot rules and notes)
+  and syntax checks. The page test runs the 81 real titles (with made-up names) through the counts, the four reviewed
+  clips, search, signed-out privacy, coordinator-only Not sorted yet, notes and paging.
+- **Status:** on branch `feature/broll-shot-first` (cache version `20261215-1`), awaiting Taylor's review of the
+  previews. Not deployed.
 
 ## Starter guide (Dec 2026)
 
