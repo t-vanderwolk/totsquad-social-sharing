@@ -486,9 +486,20 @@ folder, file, permission, sign-in or storage change. Full decisions: section 24 
   Show your personality 13, Behind the scenes 2, Behind the screen 0, Not sorted yet 0. Duplicate recordings stay.
 - **Checks:** 61 page and 14 Apps Script test groups, validate-content (which also checks the shot rules and notes)
   and syntax checks. The page test runs the 81 real titles (with made-up names) through the counts, the four reviewed
-  clips, search, signed-out privacy, coordinator-only Not sorted yet, notes and paging.
-- **Status:** on branch `feature/broll-shot-first` (cache version `20261215-1`), awaiting Taylor's review of the
-  previews. Not deployed.
+  clips, search, signed-out privacy, coordinator-only Not sorted yet, notes, paging, filters together and sign-out.
+  A browser run with real clicks checked the same path (Specialist, category, search, Clear search, Everyone's
+  clips, All, Show more).
+- **Filters together:** a Specialist, a category and a search narrow one another, and every count follows. What's
+  active is always shown (the pressed chip, "X's clips", the search box); All, "← Everyone's clips" and Clear search
+  undo them. An empty result says why: a search with matches in other categories offers **Show all N clips**; a
+  Specialist with nothing in a category says so and offers the same. Show more starts again at 24 on every change.
+- **Privacy underneath, not just on screen:** signed out, the server sends only short credits, titles, categories,
+  preview images and lengths (no IDs, links or descriptions), and search runs on that alone. Signing out now also
+  removes the signed-in list this browser keeps for an hour (`totsquad-broll-v1`: full names and Drive links).
+- **Sorting is display only:** it never decides which clips are listed, who can open them or whether one may be
+  published; with no rules at all the same clips, credits and links show, all under All.
+- **Status:** on branch `feature/broll-shot-first` (`47bd0f4`, cache version `20261215-1`), reviewed by Taylor on
+  Dec 15 and ready for release once she approves the previews. Not deployed.
 
 ## Starter guide (Dec 2026)
 
