@@ -180,6 +180,7 @@ const castCta = p => (p.openCall && (p.openCall.questions || []).length ? mediaO
 // exampleReelUrl: a posted call's example link, from content.callExamples by call id (Dec 10, 2026).
 const callProject = c => ({ id: c.id, title: c.title, lead: c.lead, description: c.description, instructions: c.instructions, status: 'casting', submissionDeadline: c.deadline, posted: true, call: c, media: mediaKey(c),
   exampleReelUrl: publicUrl(((content.callExamples || {})[c.id]) || ''),
+  videoPitch: c.videoPitch && DRIVE_ID.test(String(c.videoPitch.file || '')) ? c.videoPitch : null, // Dec 2026: the host explaining it (signed-in members only)
   openCall: { filmTitle: MEDIA[mediaKey(c)].title, steps: (c.steps || []).length ? c.steps : [c.instructions].filter(Boolean), questions: c.questions || [] } });
 const callProjects = () => liveCalls.filter(c => c.open !== false).map(callProject);
 const castingProjects = () => [...openProjects(), ...callProjects()];
@@ -379,16 +380,17 @@ function openPlayer(id, name, url, back, open, poster) {
   title.textContent = name || 'Clip';
   const still = imageUrl(poster);
   const backIdea = openPlayer.idea && findIdea(openPlayer.idea) ? openPlayer.idea : ''; openPlayer.idea = ''; // a video pitch: back to its idea
+  const backCall = openPlayer.call && projectById(openPlayer.call) && projectById(openPlayer.call).openCall ? openPlayer.call : ''; openPlayer.call = ''; // or to its casting call
   const photo = openPlayer.photo, backTo = back && projectById(back) ? sentNoun(projectById(back), callVideos(projectById(back)).videos).k : 'video'; openPlayer.photo = false;
   const fromFolder = back && castFolderOpen && castVideosOpen === back && projectById(back) ? castFolders(callVideos(projectById(back)).videos).find(f => f.key === castFolderOpen) : null; // Back: to that contributor's folder
   body.innerHTML = `<div class="player${photo ? ' player-photo' : ''}">${still ? `<img class="player-poster" src="${escapeHTML(still)}" alt="" referrerpolicy="no-referrer">` : ''}<iframe${still ? ' class="player-waiting"' : ''} src="https://drive.google.com/file/d/${encodeURIComponent(id)}/preview" title="${escapeHTML((name || 'Clip') + (photo ? ', photo' : ', video'))}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>
-    <div class="button-row player-actions">${backIdea ? `<button class="button secondary" type="button" data-action="idea" data-id="${escapeHTML(backIdea)}">Back to the idea</button>` : ''}${back ? `<button class="button secondary" type="button" data-action="cast-videos" data-project="${escapeHTML(back)}"${fromFolder ? ` data-who="${escapeHTML(fromFolder.key)}">Back to ${escapeHTML(castFolderTitle(fromFolder))}` : `>Back to all ${MEDIA[backTo].many}`}</button>` : ''}${externalLink(url || `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`, 'Open in Drive', 'text-button')}<button class="text-button" type="button" data-copy="${escapeHTML(url || `https://drive.google.com/file/d/${id}/view`)}" data-done="${photo ? 'Photo' : 'Clip'} link copied.">Copy link</button></div>`;
+    <div class="button-row player-actions">${backIdea ? `<button class="button secondary" type="button" data-action="idea" data-id="${escapeHTML(backIdea)}">Back to the idea</button>` : ''}${backCall ? `<button class="button secondary" type="button" data-action="cast" data-project="${escapeHTML(backCall)}">Back to the casting call</button>` : ''}${back ? `<button class="button secondary" type="button" data-action="cast-videos" data-project="${escapeHTML(back)}"${fromFolder ? ` data-who="${escapeHTML(fromFolder.key)}">Back to ${escapeHTML(castFolderTitle(fromFolder))}` : `>Back to all ${MEDIA[backTo].many}`}</button>` : ''}${externalLink(url || `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`, 'Open in Drive', 'text-button')}<button class="text-button" type="button" data-copy="${escapeHTML(url || `https://drive.google.com/file/d/${id}/view`)}" data-done="${photo ? 'Photo' : 'Clip'} link copied.">Copy link</button></div>`;
   showModal();
   const frame = still && body.querySelector ? body.querySelector('.player iframe') : null;
   if (frame) { const show = () => frame.classList.remove('player-waiting'); frame.addEventListener('load', show); setTimeout(show, 8000); }
 }
 if (typeof document !== 'undefined' && document.addEventListener) {
-  document.addEventListener('click', e => { const w = e.target.closest && e.target.closest('[data-watch]'); if (w) { e.preventDefault(); if (!modal.open) opener = w; openPlayer.photo = w.hasAttribute('data-watch-photo'); openPlayer.idea = w.dataset.watchIdea || ''; openPlayer(w.dataset.watch, w.dataset.watchTitle, w.dataset.watchUrl, w.dataset.watchBack, w.hasAttribute('data-watch-open'), w.dataset.watchPoster); } });
+  document.addEventListener('click', e => { const w = e.target.closest && e.target.closest('[data-watch]'); if (w) { e.preventDefault(); if (!modal.open) opener = w; openPlayer.photo = w.hasAttribute('data-watch-photo'); openPlayer.idea = w.dataset.watchIdea || ''; openPlayer.call = w.dataset.watchCall || ''; openPlayer(w.dataset.watch, w.dataset.watchTitle, w.dataset.watchUrl, w.dataset.watchBack, w.hasAttribute('data-watch-open'), w.dataset.watchPoster); } });
   ['pointerover', 'focusin', 'touchstart'].forEach(t => document.addEventListener(t, e => { if (e.target && e.target.closest && e.target.closest('[data-watch]')) warmPlayer(); }, { passive: true }));
 }
 let castVideosOpen = '', castFolderOpen = '';
@@ -449,6 +451,8 @@ function openCastVideos(id, who = '') {
 const contentType = p => String(p.contentType || (p.call && p.call.contentType) || 'Instagram Reel').slice(0, 40);
 // A casting call's example clip (exampleVideo, a Drive file shared with anyone with the link): plays in the app for everyone.
 const exampleButton = (p, cls = 'text-button', label = 'Watch an example') => DRIVE_ID.test(String(p.exampleVideo || '')) ? `<button class="${cls}" type="button" data-watch="${escapeHTML(p.exampleVideo)}" data-watch-open data-watch-title="${escapeHTML(p.title + ': example')}">${escapeHTML(label)}</button>` : '';
+// A casting call's video pitch: the host explaining it. Signed-in members only (the server never sends it signed out).
+const pitchButton = (p, cls = 'text-button') => p && p.videoPitch && !LOCKED() ? `<button class="${cls}" type="button" data-watch="${escapeHTML(p.videoPitch.file)}" data-watch-title="${escapeHTML('Video pitch: ' + p.title)}" data-watch-call="${escapeHTML(p.id)}"><span aria-hidden="true">▶</span> Watch the pitch</button>` : '';
 function renderCasting() {
   const casting = castingProjects();
   $('#casting-projects').innerHTML = casting.length ? `<div class="call-grid">${casting.map((p, ci) => {
@@ -456,7 +460,7 @@ function renderCasting() {
       : messageLead(p.lead, 'button') || `<button class="button" data-action="collab" data-project="${escapeHTML(p.id)}">Prepare interest message</button>`;
     const more = [p.posted && p.call.mine ? `<button class="text-button" type="button" data-action="call-edit" data-call="${escapeHTML(p.id)}">Edit</button>` : '',
       p.openCall && UPLOAD_ON() ? '' : UPLOAD_ON() ? uploadButton('Upload your clips','collab',p.id,'text-button') : '', // open calls: their send button is the one way in (no Message the lead)
-      exampleButton(p) || externalLink(p.exampleReelUrl, 'Watch an example', 'text-button'), externalLink(p.discussionUrl, 'Project discussion', 'text-button')].filter(Boolean).join('');
+      pitchButton(p), exampleButton(p) || externalLink(p.exampleReelUrl, 'Watch an example', 'text-button'), externalLink(p.discussionUrl, 'Project discussion', 'text-button')].filter(Boolean).join('');
     const what = firstSentence(p.instructions) || firstSentence(p.description);
     return `<article class="call-card">${callArt(p, ci)}${whoLabel(p).replace('class="who', 'class="badge who')}<h3>${escapeHTML(p.title)}</h3>
     <dl class="call-meta"><div><dt>Format</dt><dd>${escapeHTML(contentType(p))}</dd></div>${p.lead ? `<div><dt>${p.posted ? 'Posted by' : 'Led by'}</dt><dd>${escapeHTML(p.lead)}</dd></div>` : ''}${dueRow(p)}</dl>
@@ -2238,6 +2242,8 @@ function openCallForm(id = '', ideaId = '') {
   const v = c || { title: idea ? idea.title : '', description: idea ? idea.summary || '' : '', instructions: '', steps: [], questions: [], deadline: '', audience: 'network', media: 'video' };
   const mk = mediaKey(v), m = MEDIA[mk];
   const approved = c && c.audience === 'public' && c.review === 'approved';
+  const pitchIdea = () => idea || (c && c.ideaId ? ideas().find(i => i.id === c.ideaId) : null); // its idea, for "use the idea's pitch"
+  const vpk = pickOf('vp'); if (!vpk.busy && (vpk.kind !== 'call' || vpk.target !== (c ? c.id : 'new'))) { vpk.items = []; vpk.target = c ? c.id : 'new'; vpk.kind = 'call'; }
   title.textContent = c ? 'Edit casting call' : 'Post a casting call';
   body.innerHTML = `<form id="call-form" novalidate>
     ${idea ? `<p class="quiet">For your idea “${escapeHTML(idea.title)}”. Posting it moves the idea to Casting.</p>` : '<p class="quiet" id="cf-for">Find creators for a Reel. They send their videos or photos right here.</p>'}
@@ -2264,6 +2270,7 @@ function openCallForm(id = '', ideaId = '') {
       <label class="check"><input type="radio" name="cf-aud" value="public"${v.audience === 'public' ? ' checked' : ''}><span><strong>Public: every Tot Squad specialist</strong>${isCoord() ? 'Goes on the public page right away, since you’re a coordinator.' : 'Live for the Creators Club right away. It shows on the public page once Taylor, Sarah or Linden approves it.'}</span></label>
     </fieldset>
     ${approved && !isCoord() ? '<p class="flow-note">This call is public. Changing its wording or what people submit sends it back for approval; changing only the due date doesn’t.</p>' : ''}
+    <div id="cf-vp-slot">${callPitchBlockHTML(c, pitchIdea())}</div>
     <div class="form-actions"><button class="button" type="submit" id="cf-go">${c ? 'Save changes' : 'Post casting call'}</button>${c ? `<button class="button secondary" type="button" id="cf-status">${c.status === 'closed' ? 'Reopen call' : 'Close call'}</button>` : ''}</div>
   </form>`;
   const val = x => document.getElementById(x).value.trim();
@@ -2272,8 +2279,10 @@ function openCallForm(id = '', ideaId = '') {
       idea = eligible.find(i => i.id === ev.target.value) || null; const set = (id, val) => { const f = document.getElementById(id); if (f && !f.value.trim() && val) f.value = val; };
       if (idea) { set('cf-title', idea.title.slice(0, 80)); set('cf-desc', (idea.concept || idea.summary || '').slice(0, 600)); set('cf-steps', (idea.howItWorks || []).join('\n').slice(0, 1600)); }
       const note = document.getElementById('cf-for'); if (note) note.textContent = idea ? `For “${idea.title}”. Posting it links the call to the idea and moves the idea to Casting.` : 'Find creators for a Reel. They send their videos or photos right here.';
+      $('#cf-vp-slot').innerHTML = callPitchBlockHTML(c, pitchIdea()); wirePitchBlock({ id: c ? c.id : 'new' }, 'call'); // the idea's pitch, if there is one to use
       return;
     }
+    if (ev.target && ev.target.name === 'vp-use') { $('#vp-pick').hidden = ev.target.value !== 'upload'; return; } // reuse, upload or none
     if (!ev.target || ev.target.name !== 'cf-media' || !MEDIA[ev.target.value]) return; const n = MEDIA[ev.target.value];
     document.getElementById('cf-what-l').innerHTML = n.what; document.getElementById('cf-steps-l').innerHTML = n.how;
     document.getElementById('cf-what').placeholder = n.example; document.getElementById('cf-steps').placeholder = n.hint.replace(/&#10;/g, '\n');
@@ -2285,18 +2294,29 @@ function openCallForm(id = '', ideaId = '') {
     const miss = [['cf-title', call.title, 'Give your casting call a title.'], ['cf-desc', call.description, 'Say what the Reel is about.'], ['cf-what', call.instructions, 'Say what people should send.']].find(x => !x[1]);
     if (miss) { status.textContent = miss[2]; return document.getElementById(miss[0]).focus(); }
     const go = $('#cf-go'), label = go.textContent; go.disabled = true; go.textContent = 'Saving…'; status.textContent = '';
+    takeInput('vp', '#vp-file', pitchCheck);
+    const use = (document.querySelector('input[name="vp-use"]:checked') || {}).value || 'upload', pickBox = has('#vp-pick') ? $('#vp-pick') : null;
+    const wantUpload = use === 'upload' && !!pickBox && !pickBox.hidden && pickOf('vp').items.some(x => x.state !== 'invalid'), wantReuse = use === 'reuse' && !callHasPitch(c);
     try {
       const res = await ideaRequest({ action:'call-save', call });
       if (!res.ok) throw new Error(res.error || '');
       upsertCall(res.call);
+      let pitchNote = ''; // the words are saved; now the video pitch, if any. If it doesn't go through, nothing written is lost.
+      if (wantReuse) { let r2; try { r2 = await ideaRequest({ action: 'video-pitch-reuse', id: res.call.id }); } catch { r2 = null; } if (r2 && r2.ok) { upsertCall(r2.call); pitchNote = 'It has your video pitch from the idea.'; } else pitchNote = `The video pitch wasn’t added: ${(r2 && r2.error) || 'check your connection, then edit the call to try again.'}`; }
+      if (wantUpload) {
+        go.textContent = 'Uploading video…'; const sent = await sendVideoPitch('call', res.call.id);
+        if (!sent.ok) { openCallForm(res.call.id); status.textContent = `Your casting call is saved. The video pitch didn’t go through: ${sent.failed} Use Retry next to it, or Save changes to try again.`; return; }
+        upsertCall(sent.call); pitchNote = 'Your video pitch is on it.';
+      }
       if (idea) { const at = ideas().find(i => i.id === idea.id); if (at && stageKey(at.stage) === 'idea' && (isMine(at) || isCoord())) upsertIdea({ ...at, stage: 'casting' }); }
       const pub = res.call.audience === 'public', waiting = pub && res.call.review === 'waiting';
-      title.textContent = c ? 'Casting call saved' : 'Your casting call is up';
+      title.textContent = c ? 'Casting call saved' : 'Your casting call is up'; if (pitchNote) status.textContent = pitchNote;
       body.innerHTML = `<div class="cast-done"><h3>${escapeHTML(res.call.title)}</h3><p>${waiting ? 'It’s live for the Creators Club now. Taylor, Sarah or Linden will look it over before it goes on the public page.' : pub ? 'It’s live for every Tot Squad specialist, signed in or not.' : 'It’s live for signed-in Creators Club members.'} ${{ video: 'Videos', photo: 'Photos', both: 'Photos and videos' }[mediaKey(res.call)]} people send land in the Squad’s Drive under its title.</p>
         <div class="button-row"><a class="button" href="${escapeHTML(pageUrl('index.html'))}#dash-casting">See it on your dashboard</a><button class="button secondary" type="button" data-action="my-ideas">My ideas</button></div></div>`;
       loadActivity();
     } catch (err) { status.textContent = err.message || 'That didn’t save. Check your connection and try again.'; go.disabled = false; go.textContent = label; }
   };
+  wirePitchBlock({ id: c ? c.id : 'new' }, 'call');
   if (c) $('#cf-status').onclick = async () => {
     const b = $('#cf-status'); b.disabled = true; status.textContent = 'Saving…';
     try { const res = await ideaRequest({ action:'call-status', id: c.id, status: c.status === 'closed' ? 'open' : 'closed' }); if (!res.ok) throw new Error(res.error || ''); upsertCall(res.call); status.textContent = res.call.status === 'closed' ? `Closed. It no longer takes ${MEDIA[mediaKey(res.call)].many}.` : 'Reopened.'; openCallForm(c.id); }
@@ -4001,39 +4021,58 @@ function pitchLine(i) {
   }
   return canManagePitch(i) ? `<p class="vp-line"><button type="button" class="text-button" data-action="idea-edit" data-id="${escapeHTML(i.id)}">Add a video pitch</button><span class="vp-meta">Optional: tell the Squad about it out loud.</span></p>` : '';
 }
+const pitchFacts = p => escapeHTML([p.length, p.by ? 'presented by ' + p.by : '', p.added ? 'added ' + shortDate(String(p.added).slice(0, 10)) : ''].filter(Boolean).join(' · '));
+const pitchCurrentHTML = p => `<div class="vp-current" id="vp-current"><p><strong>▶ Video pitch</strong> <span class="quiet">${pitchFacts(p)}</span></p>
+          <p class="button-row"><button class="button secondary" type="button" data-vp-replace>Replace</button><button class="text-button" type="button" data-vp-remove>Remove</button></p></div>`;
 function pitchBlockHTML(i, hidden) {
   const p = hasPitch(i) ? i.videoPitch : null, c = content.videoPitch || {};
   return `<fieldset class="vp-block" id="ie-vp"${hidden ? ' hidden' : ''}>
         <legend>${p ? 'Video pitch' : escapeHTML(c.heading || 'Add a video pitch')} <span class="quiet">(optional)</span></legend>
         <p class="vp-intro">${escapeHTML(c.intro || '')}</p>
-        ${p ? `<div class="vp-current" id="vp-current"><p><strong>▶ Video pitch</strong> <span class="quiet">${escapeHTML([p.length, p.by ? 'presented by ' + p.by : '', p.added ? 'added ' + shortDate(String(p.added).slice(0, 10)) : ''].filter(Boolean).join(' · '))}</span></p>
-          <p class="button-row"><button class="button secondary" type="button" data-vp-replace>Replace</button><button class="text-button" type="button" data-vp-remove>Remove</button></p></div>` : ''}
-        <div id="vp-pick"${p ? ' hidden' : ''}>
-          <div class="drop" id="vp-drop"><label for="vp-file">${p ? 'Choose the new video' : 'Choose a video'}</label>
+        ${p ? pitchCurrentHTML(p) : ''}${pitchDropHTML(!!p, !!p)}
+        <p class="quiet field-help">${escapeHTML(c.tip || '')}</p>
+      </fieldset>`;
+}
+// A casting call's block: its own pitch (Replace, Remove); or, from an idea with a pitch, the three choices. Reusing
+// needs the consent of the person in the video, so it's offered only to them (the server checks again).
+const callHasPitch = c => !!c && !!c.videoPitch && DRIVE_ID.test(String(c.videoPitch.file || ''));
+function callPitchBlockHTML(c, idea) {
+  const p = callHasPitch(c) ? c.videoPitch : null, ip = !p && idea && hasPitch(idea) ? idea.videoPitch : null, copy = content.videoPitch || {};
+  const choice = ip && ip.mine ? `<div class="vp-choices" role="radiogroup" aria-label="Video pitch">${[['reuse', `Use the video pitch from “${idea.title}”`, [ip.length, 'presented by you'].filter(Boolean).join(' · ')], ['upload', 'Upload a new video pitch', 'Just for this casting call.'], ['none', 'Continue without a video pitch', '']]
+      .map(([v, l, h], k) => `<label class="check"><input type="radio" name="vp-use" value="${v}"${k === 0 ? ' checked' : ''}><span><strong>${escapeHTML(l)}</strong>${h ? escapeHTML(h) : ''}</span></label>`).join('')}</div>`
+    : ip ? `<p class="quiet">“${escapeHTML(idea.title)}” has a video pitch presented by ${escapeHTML(ip.by || 'someone else')}. Only they can use it for a casting call, so you can upload your own, or continue without one.</p>` : '';
+  return `<fieldset class="vp-block" id="cf-vp">
+        <legend>${p ? 'Video pitch' : escapeHTML(copy.heading || 'Add a video pitch')} <span class="quiet">(optional)</span></legend>
+        <p class="vp-intro">${escapeHTML(copy.callIntro || copy.intro || '')}</p>
+        ${p ? pitchCurrentHTML(p) : choice}${pitchDropHTML(!!p, !!p || !!(ip && ip.mine))}
+        <p class="quiet field-help">${escapeHTML(copy.tip || '')}</p>
+      </fieldset>`;
+}
+function pitchDropHTML(replacing, hidden) {
+  return `<div id="vp-pick"${hidden ? ' hidden' : ''}>
+          <div class="drop" id="vp-drop"><label for="vp-file">${replacing ? 'Choose the new video' : 'Choose a video'}</label>
           <input id="vp-file" type="file" accept="video/*">
           <span class="drop-title" aria-hidden="true">Drag and drop a video here, or browse your device.</span>
           <span class="drop-or" id="vp-drop-help">One video, up to 500 MB. It uploads when you save.</span>
           <span class="drop-touch" aria-hidden="true">Choose one video from your device. It uploads when you save.</span>
           <span class="button secondary drop-browse" aria-hidden="true">Browse files</span></div>
           <ul class="upload-list" id="vp-list" aria-live="polite"></ul>
-        </div>
-        <p class="quiet field-help">${escapeHTML(c.tip || '')}</p>
-      </fieldset>`;
+        </div>`;
 }
-function wirePitchBlock(i) {
-  if (!has('#ie-vp')) return;
+function wirePitchBlock(i, kind = 'idea') {
+  if (!has(kind === 'call' ? '#cf-vp' : '#ie-vp')) return;
   wirePicker('vp', { input: '#vp-file', drop: '#vp-drop', list: 'vp-list', row: 'vp', go: 'vp-go', idle: '', check: pitchCheck, single: true, noDone: true });
-  const rp = $('#ie-vp [data-vp-replace]'), rm = $('#ie-vp [data-vp-remove]');
+  const box = kind === 'call' ? '#cf-vp' : '#ie-vp', rp = $(box + ' [data-vp-replace]'), rm = $(box + ' [data-vp-remove]');
   if (rp) rp.onclick = () => { $('#vp-pick').hidden = false; $('#vp-file').focus(); };
   if (rm) rm.onclick = () => { // a light confirm, in place: nothing else on the form changes
     const cur = $('#vp-current');
     cur.innerHTML = `<p><strong>Remove this video pitch?</strong> It stops playing here for everyone. The video stays in the Squad’s Drive.</p><p class="button-row"><button class="button danger" type="button" data-vp-remove-go>Remove video pitch</button><button class="text-button" type="button" data-vp-keep>Keep it</button></p>`;
-    cur.querySelector('[data-vp-keep]').onclick = () => { const f = findIdea(i.id); if (f) openIdeaEdit(i.id); };
+    cur.querySelector('[data-vp-keep]').onclick = () => kind === 'call' ? openCallForm(i.id) : openIdeaEdit(i.id);
     cur.querySelector('[data-vp-remove-go]').onclick = async e => {
       e.target.disabled = true;
-      let res; try { res = await ideaRequest({ action: 'video-pitch-remove', kind: 'idea', id: i.id }); } catch { res = { ok: false, error: 'Check your connection and try again.' }; }
+      let res; try { res = await ideaRequest({ action: 'video-pitch-remove', kind, id: i.id }); } catch { res = { ok: false, error: 'Check your connection and try again.' }; }
       if (!res || !res.ok) { e.target.disabled = false; status.textContent = (res && res.error) || 'That didn’t work. Try again.'; return; }
-      upsertIdea(res.idea); cur.hidden = true; $('#vp-pick').hidden = false;
+      if (kind === 'call') upsertCall(res.call); else upsertIdea(res.idea); cur.hidden = true; $('#vp-pick').hidden = false;
       status.textContent = 'Video pitch removed. It stays in the Squad’s Drive but no longer plays here.';
     };
   };
@@ -4041,7 +4080,7 @@ function wirePitchBlock(i) {
 // Upload the picked video for an idea, then link it. Returns { idea } or { failed: why }. Uses the same upload
 // session, progress, resume and Retry as every other upload; a finished upload is never sent twice.
 async function sendVideoPitch(kind, id) {
-  const pk = pickOf('vp'); pk.target = id;
+  const pk = pickOf('vp'); pk.target = id; pk.kind = kind;
   takeInput('vp', '#vp-file', pitchCheck);
   const x = pk.items.find(y => y.state !== 'invalid'); if (!x) return { failed: (pk.items[0] && pk.items[0].note) || 'Choose a video first.' };
   if (x.state !== 'uploaded') {
@@ -4054,12 +4093,13 @@ async function sendVideoPitch(kind, id) {
     if (/expired/.test(why)) { x.state = 'failed'; x.url = ''; x.note = why; } // start a new upload next time
     return { failed: why };
   }
-  pk.items = []; pk.target = ''; return { idea: res.idea };
+  pk.items = []; pk.target = ''; return { ok: true, idea: res.idea, call: res.call };
 }
 async function retryVideoPitch() {
-  const pk = pickOf('vp'), id = pk.target; if (!id || id === 'new' || pk.busy) return;
-  const sent = await sendVideoPitch('idea', id);
-  if (sent.idea) { upsertIdea(sent.idea); openIdea(id); status.textContent = 'Video pitch added.'; return; }
+  const pk = pickOf('vp'), id = pk.target, kind = pk.kind || 'idea'; if (!id || id === 'new' || pk.busy) return;
+  const sent = await sendVideoPitch(kind, id);
+  if (sent.ok && kind === 'call') { upsertCall(sent.call); openCallForm(id); status.textContent = 'Video pitch added.'; return; }
+  if (sent.ok) { upsertIdea(sent.idea); openIdea(id); status.textContent = 'Video pitch added.'; return; }
   renderPicks('vp'); status.textContent = `The video pitch didn’t go through: ${sent.failed}`;
 }
 function openIdeaEdit(id, opts = {}) {
@@ -4075,7 +4115,7 @@ function openIdeaEdit(id, opts = {}) {
   const savedName = storageGet(UPLOAD_NAME_KEY) || '', names = squadNames(), coordHere = isCoord(), askName = !isAccount();
   const vis0 = (draft && draft.vis) || opts.vis || 'shared';
   const pitchOffer = !base && !priv && (fresh ? (isAccount() || coordHere) : canManagePitch(i)); // Dec 2026: an optional video pitch on a shared idea
-  const vpk = pickOf('vp'); if (!vpk.busy && vpk.target !== (i.id || 'new')) { vpk.items = []; vpk.target = i.id || 'new'; } // a pitch picked for another idea doesn't follow you here
+  const vpk = pickOf('vp'); if (!vpk.busy && (vpk.kind !== 'idea' || vpk.target !== (i.id || 'new'))) { vpk.items = []; vpk.target = i.id || 'new'; vpk.kind = 'idea'; } // a pitch picked for another idea doesn't follow you here
   title.textContent = base ? 'Work on this privately' : fresh ? 'Add an idea' : priv ? 'Edit private project' : 'Edit idea';
   body.innerHTML = `<form id="idea-edit-form" novalidate>
       ${draft ? `<p class="draft-note" role="status">Your unsaved draft is back. It’s only in this browser tab and isn’t saved to the Creators Club yet. <button class="text-button" type="button" data-ie-forget>Start over</button></p>` : ''}
@@ -4127,7 +4167,7 @@ function openIdeaEdit(id, opts = {}) {
     $('#ie-lead-row').hidden = v !== 'shared'; const vb = has('#ie-vp') && $('#ie-vp'), vo = has('#ie-vp-off') && $('#ie-vp-off'); if (vb) vb.hidden = v !== 'shared'; if (vo) vo.hidden = v === 'shared'; keepDraft(); });
   if (canPrivate) $('#ie-lead-row').hidden = vis0 !== 'shared';
   const forget = q('[data-ie-forget]'); if (forget) forget.onclick = () => { delete ideaDrafts[draftKey]; openIdeaEdit(id, { base: opts.base }); };
-  if (pitchOffer) wirePitchBlock(i);
+  if (pitchOffer) wirePitchBlock(i, 'idea');
   form.onsubmit = async ev => {
     ev.preventDefault();
     const val = id => document.getElementById(id).value;
@@ -4157,7 +4197,7 @@ function openIdeaEdit(id, opts = {}) {
       upsertIdea(res.idea);
       if (wantPitch) { // the words are saved; now the video. If it doesn't go through, nothing written is lost.
         go.textContent = 'Uploading video…'; const sent = await sendVideoPitch('idea', res.idea.id);
-        if (sent.idea) { upsertIdea(sent.idea); openIdea(res.idea.id); status.textContent = fresh ? 'Added to the Idea Bank, with your video pitch.' : 'Saved, with your video pitch.'; return; }
+        if (sent.ok) { upsertIdea(sent.idea); openIdea(res.idea.id); status.textContent = fresh ? 'Added to the Idea Bank, with your video pitch.' : 'Saved, with your video pitch.'; return; }
         openIdeaEdit(res.idea.id); status.textContent = `Your idea is saved. The video pitch didn’t go through: ${sent.failed} Use Retry next to it, or Save changes to try again.`; return;
       }
       if (startPrivate && (vis() === 'invite' || opts.invite)) { openTeamInvite(res.idea.id); status.textContent = 'Private project started. Now choose who to invite.'; return; }
@@ -4433,7 +4473,7 @@ function openCast(id, step = 1) {
       ${externalLink(toy.url, 'See it on Target.com', 'text-button')}</div></div>
     <div class="form-actions"><button class="button" type="button" data-cast-step="${next}">I have the toy</button>${exampleButton(p, 'button secondary')}${p.exampleReelUrl ? externalLink(p.exampleReelUrl,p.exampleLabel || 'Watch Part 1','button secondary') : ''}</div>`;
   if (key === 'film') body.innerHTML = `${nav}
-    ${castFacts(p)}<h3>${escapeHTML(call.filmTitle || m.title)}</h3>${p.description && !call.toy ? `<p>${escapeHTML(p.description)}</p>` : ''}${p.instructions && !steps.includes(p.instructions) ? `<p><strong>${{ video: 'What to film', photo: 'What to photograph', both: 'What to send' }[mk]}:</strong> ${escapeHTML(p.instructions)}</p>` : ''}<ol class="cast-howto">${steps.map(x => `<li>${escapeHTML(x)}</li>`).join('')}</ol>
+    ${castFacts(p)}<h3>${escapeHTML(call.filmTitle || m.title)}</h3>${p.description && !call.toy ? `<p>${escapeHTML(p.description)}</p>` : ''}${pitchButton(p) ? `<p class="vp-line">${pitchButton(p, 'button secondary')}<span class="vp-meta">${escapeHTML([p.videoPitch.length, p.videoPitch.by ? 'Presented by ' + p.videoPitch.by : ''].filter(Boolean).join(' · '))}</span></p>` : ''}${p.instructions && !steps.includes(p.instructions) ? `<p><strong>${{ video: 'What to film', photo: 'What to photograph', both: 'What to send' }[mk]}:</strong> ${escapeHTML(p.instructions)}</p>` : ''}<ol class="cast-howto">${steps.map(x => `<li>${escapeHTML(x)}</li>`).join('')}</ol>
     ${call.dont ? `<p class="flow-note">${escapeHTML(call.dont)}</p>` : ''}
     <div class="form-actions"><button class="button" type="button" data-cast-step="${next}">${m.ready}</button>${backBtn}${exampleButton(p, 'button secondary', 'See an example') || (!call.toy && p.exampleReelUrl ? externalLink(p.exampleReelUrl,'See an example','button secondary') : '')}</div>`;
   if (key === 'questions') {

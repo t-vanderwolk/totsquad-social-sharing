@@ -3076,3 +3076,54 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   assert.match(src, /if \(wantPitch\) \{ \/\/ the words are saved; now the video/); assert.ok(src.indexOf("const res = await ideaRequest({ action:'idea-save', name, idea });") < src.indexOf('const sent = await sendVideoPitch(\'idea\', res.idea.id);'));
   console.log('PASS: video pitches (ideas): card label, Watch the pitch beside the concept, presenter apart from creator, the optional form block, 500 MB, one video, words first, Retry; never on private projects');
 })().catch(e => { console.error(e); process.exit(1); });
+
+// Video pitches, Phase 2 (Dec 2026): a casting call's host explains it. Three purposes, three labels (Watch the pitch,
+// Watch an example, what was sent in); members only; the call form offers the idea's pitch only to the person in it.
+(async () => {
+  const me = boot(); me.ctx.document.getElementById = () => null; me.run(fs.readFileSync(root + '/club.js', 'utf8'));
+  const PF = '1PitchFixtureAbCdEfGhIjKlMnOpQr', EX = '1ExampleFixtureAbCdEfGhIjKlMnOp';
+  me.run(`liveIdeas = [{ id:'fold', title:'Stroller fold race', stage:'casting', series:'reels', credit:['Taylor Vanbrook'], videoPitch:{ file:'${PF}', by:'Taylor Vanbrook', length:'0:48', mine:true } },
+      { id:'hers', title:'Car seat myths', stage:'idea', series:'reels', credit:['Taylor Vanbrook'], lead:'Lora Park', videoPitch:{ file:'${PF}', by:'Lora Park', length:'0:30', mine:false } }];
+    content.projects = (content.projects || []); liveCalls = [{ id:'k1', title:'Fold race call', audience:'network', description:'Fastest fold wins.', instructions:'Film one fold.', steps:['Film one fold.'], questions:[], deadline:'', lead:'Taylor', open:true, status:'open', mine:true, ideaId:'fold',
+      videoPitch:{ file:'${PF}', by:'Taylor Vanbrook', length:'0:48', mine:true } }, { id:'k2', title:'No pitch call', audience:'network', description:'x', instructions:'Film it.', steps:['Film it.'], questions:[], deadline:'', lead:'Riley', open:true, status:'open', mine:false }];
+    content.callExamples = {}; renderCasting();`);
+  // The card: Watch the pitch next to (and apart from) the example; a call without one shows nothing extra.
+  let h = me.html('#casting-projects');
+  assert.match(h, /<button class="text-button" type="button" data-watch="1PitchFixtureAbCdEfGhIjKlMnOpQr" data-watch-title="Video pitch: Fold race call" data-watch-call="k1"><span aria-hidden="true">▶<\/span> Watch the pitch<\/button>/);
+  assert.equal((h.match(/Watch the pitch/g) || []).length, 1); assert.doesNotMatch(h, /<iframe|<video/);
+  // The dashboard's call list (club.js) shows the same button.
+  me.run('castAll = true'); assert.match(me.run("castingCard()"), /data-watch-call="k1"><span aria-hidden="true">▶<\/span> Watch the pitch/); // with every call showing
+  // Inside the call: beside the written instructions, with who's in it.
+  me.run("openCast('k1')"); h = me.html('#modal-body');
+  assert.match(h, /<p>Fastest fold wins\.<\/p><p class="vp-line"><button class="button secondary" type="button" data-watch="1PitchFixtureAbCdEfGhIjKlMnOpQr"[^>]*data-watch-call="k1">[\s\S]*?Watch the pitch<\/button><span class="vp-meta">0:48 · Presented by Taylor Vanbrook<\/span><\/p>/);
+  me.run(`openPlayer.call = 'k1'; openPlayer('${PF}', 'Video pitch: Fold race call')`); assert.match(me.html('#modal-body'), /data-action="cast" data-project="k1">Back to the casting call<\/button>/);
+  // The example stays the example: its own label, its own button.
+  me.run(`liveCalls[0].exampleVideo = '${EX}'; content.callExamples = {}; renderCasting()`);
+  const ex = me.run(`exampleButton(Object.assign(callProject(liveCalls[0]), { exampleVideo: '${EX}' }))`); assert.match(ex, />Watch an example</); assert.doesNotMatch(ex, /pitch/i);
+  // Signed out: never a pitch, even if one were in the data.
+  const out = boot(undefined, false, new Map()); out.run(`liveCalls = [{ id:'k1', title:'Fold race call', audience:'public', description:'x', instructions:'Film it.', steps:['Film it.'], questions:[], deadline:'', lead:'Taylor', videoPitch:{ file:'${PF}', by:'Taylor' } }]; renderCasting(); openCast('k1')`);
+  assert.doesNotMatch(out.html('#casting-projects') + out.html('#modal-body'), /Watch the pitch|1PitchFixture/);
+  assert.match(out.html('#casting-projects'), /data-action="cast" data-project="k1"/); // signed-out participation is unchanged
+  // The form, from an idea whose pitch is mine: the three choices, "use" first; the picker waits for "upload".
+  me.run("openCallForm('', 'fold')"); h = me.html('#modal-body');
+  assert.match(h, /<div id="cf-vp-slot"><fieldset class="vp-block" id="cf-vp">\s*<legend>Add a video pitch <span class="quiet">\(optional\)<\/span><\/legend>/);
+  assert.deepEqual([...h.matchAll(/name="vp-use" value="(\w+)"( checked)?/g)].map(m => m[1] + (m[2] ? '*' : '')), ['reuse*', 'upload', 'none']);
+  assert.match(h, /Use the video pitch from “Stroller fold race”<\/strong>0:48 · presented by you/); assert.match(h, /<div id="vp-pick" hidden>/);
+  assert.match(h, /Tell the Squad about this casting call in your own words!/);
+  // From an idea whose pitch is someone else's: no reuse, an honest note, and the picker for your own.
+  me.run("openCallForm('', 'hers')"); h = me.html('#modal-body');
+  assert.doesNotMatch(h, /name="vp-use"/); assert.match(h, /has a video pitch presented by Lora Park\. Only they can use it for a casting call/); assert.match(h, /<div id="vp-pick">/);
+  // Editing a call that has one: Replace and Remove, like ideas.
+  me.run("openCallForm('k1')"); h = me.html('#modal-body'); assert.match(h, /<legend>Video pitch <span class="quiet">\(optional\)<\/span><\/legend>/); assert.match(h, /0:48 · presented by Taylor Vanbrook/); assert.match(h, /data-vp-remove>Remove/);
+  // Sending for a call uses kind "call", and Retry remembers which.
+  const sent = []; me.ctx.__sent = sent;
+  me.run(`uploadRequest = async p => { __sent.push(p); if (p.action === 'video-pitch-start') return { ok: true, uploadUrl: 'https://upload.example/s', token: 'tokC' }; if (p.action === 'video-pitch-attach') return { ok: true, call: Object.assign({}, liveCalls[1], { videoPitch: { file: '${PF}', by: 'Taylor Vanbrook', mine: true } }) }; return { ok: true }; };
+    putFile = async () => '1DriveFileFixture0000000000002'; pickOf('vp').items = []; pickOf('vp').busy = false; addPicks('vp', [{ name: 'p.mov', type: 'video/quicktime', size: 1024 }], pitchCheck);`);
+  const r = await me.run("sendVideoPitch('call', 'k2')"); assert.equal(r.ok, true); assert.equal(r.call.videoPitch.file, PF);
+  assert.deepEqual(sent.map(x => [x.action, x.kind || '', x.id || '']), [['video-pitch-start', 'call', 'k2'], ['video-pitch-attach', '', '']]);
+  assert.equal(me.run("pickOf('vp').kind"), 'call');
+  const src = fs.readFileSync(root + '/script.js', 'utf8');
+  assert.match(src, /if \(wantReuse\) \{ let r2; try \{ r2 = await ideaRequest\(\{ action: 'video-pitch-reuse', id: res\.call\.id \}\)/); // after the call is saved
+  assert.ok(src.indexOf("const res = await ideaRequest({ action:'call-save', call });") < src.indexOf("const sent = await sendVideoPitch('call', res.call.id);"));
+  console.log('PASS: video pitches (casting calls): Watch the pitch apart from the example, members only, the three choices for the person in the video, kind call, words first');
+})().catch(e => { console.error(e); process.exit(1); });
