@@ -372,6 +372,37 @@ console.log('PASS: B-roll: anyone adds, members open and copy');
   // The library and the toolkit: a category opens Shots we want at that category; nothing is copied.
   me.run("openPanel('broll-shots', { part: 'bt-c2' })"); assert.equal(me.el('#modal-title').textContent, 'Shots we want'); assert.match(me.html('#modal-body'), /id="bt-c2"/);
   me.run("openPanel('broll-shots', { part: 'nope' })"); assert.equal(me.el('#modal-title').textContent, 'Shots we want'); // an unknown part just opens it
+  // Filters together (Dec 15 review): a Specialist, a category and a search narrow one another, counts follow, and an
+  // empty result says why and offers the way back. Each change starts the grid at its first page.
+  me.run("brollFilter = 'all'; brollQuery = ''; brollPerson = 'Finn Ortiz'; brollShown = BROLL_PAGE; renderBroll()");
+  assert.deepEqual(chips(me.html('#broll-filters')), { all: 12, 'bt-c1': 3, 'bt-c2': 8, 'bt-c3': 1, 'bt-c4': 0, 'bt-c5': 0, 'bt-c6': 0 });
+  assert.match(me.html('#broll-folders'), /<h2>Finn Ortiz’s clips<\/h2><p>12 clips<\/p>/); assert.match(me.html('#broll-folders'), /data-broll-folder="">← Everyone’s clips/); // what's active, and the way out
+  me.run("brollFilter = 'bt-c4'; renderBroll()"); assert.match(me.html('#broll-filters'), /data-broll="bt-c4" aria-pressed="true"/);
+  assert.match(me.html('#broll-grid'), /No Show your personality clips from Finn Ortiz yet\./); assert.match(me.html('#broll-grid'), /Finn Ortiz has 12 clips in other categories\./);
+  assert.match(me.html('#broll-grid'), /data-broll="all">Show all 12 clips<\/button>/); assert.match(me.html('#broll-grid'), /data-part="bt-c4"/);
+  me.run("brollFilter = 'bt-c2'; brollQuery = 'rotation'; renderBroll()"); assert.equal(titles(me.html('#broll-grid')).length, 3); // Finn's three rotation demos, all in action
+  assert.equal(chips(me.html('#broll-filters')).all, 3);
+  me.run("brollQuery = 'sign'; renderBroll()"); // Finn's sign clips are Set the scene, not in action
+  assert.match(me.html('#broll-grid'), /No Baby gear in action clips match “sign”\./); assert.match(me.html('#broll-grid'), /2 clips match in other categories\./);
+  assert.match(me.html('#broll-grid'), /data-broll="all">Show all 2 clips<\/button>/); assert.match(me.html('#broll-grid'), /data-broll-clear>Clear search/);
+  me.run("brollQuery = 'nothing like this'; renderBroll()"); assert.match(me.html('#broll-grid'), /Nothing in Finn Ortiz’s clips\. Try everyone’s/);
+  me.run("brollPerson = ''; brollFilter = 'all'; brollQuery = ''; brollShown = BROLL_PAGE; renderBroll()"); assert.equal(chips(me.html('#broll-filters')).all, 81); // back to All clips
+  // Show more: a search, a category, a Specialist and Clear search each start again at 24.
+  me.run('brollShown += BROLL_PAGE; renderBroll()'); assert.equal((me.html('#broll-grid').match(/<article/g) || []).length, 48);
+  me.run("brollFilter = 'bt-c1'; brollShown = BROLL_PAGE; renderBroll()"); assert.equal((me.html('#broll-grid').match(/<article/g) || []).length, 24); assert.match(me.html('#broll-grid'), /6 more/);
+  me.run('brollShown += BROLL_PAGE; renderBroll()'); assert.equal((me.html('#broll-grid').match(/<article/g) || []).length, 30); assert.doesNotMatch(me.html('#broll-grid'), /data-broll-more/);
+  me.run("brollFilter = 'all'; brollQuery = 'stroller'; brollShown = BROLL_PAGE; renderBroll()"); const strollers = chips(me.html('#broll-filters')).all; assert.ok(strollers > 24, String(strollers));
+  assert.match(me.html('#broll-grid'), new RegExp(`data-broll-more>Show more clips <span class="count">${strollers - 24} more`));
+  const handlers = require('node:fs').readFileSync(root + '/script.js', 'utf8'); // every way the grid changes starts it at its first page
+  for (const h of [/data-broll-more\]'\)\) \{ brollShown \+= BROLL_PAGE/, /data-broll-clear\]'\)\) \{ brollQuery = ''; [^\n]*brollShown = BROLL_PAGE/, /if \(bf\) \{ brollFilter = bf\.dataset\.broll; brollShown = BROLL_PAGE/, /if \(bp\) \{ brollPerson = bp\.dataset\.brollFolder; brollFilter = 'all'; brollShown = BROLL_PAGE/, /brollQuery = e\.target\.value\.trim\(\)\.slice\(0, 60\); brollShown = BROLL_PAGE/]) assert.match(handlers, h);
+  me.run("brollQuery = ''; renderBroll()");
+  // Sorting never decides what's listed or who can open it: with no rules at all, the same 81 clips, links and credits.
+  const before = me.run("brollShown = 100; renderBroll(), document.querySelector('#broll-grid').innerHTML");
+  const keep = h => [...h.matchAll(/<h3>([^<]+)<\/h3>[\s\S]*?shot by ([^<]+)<\/p>[\s\S]*?data-copy="([^"]+)"/g)].map(m => m.slice(1).join('|')).sort();
+  me.run("globalThis.__rules = content.brollShotRules; content.brollShotRules = []; renderBroll()");
+  assert.deepEqual(chips(me.html('#broll-filters')), { all: 81, 'bt-c1': 0, 'bt-c2': 0, 'bt-c3': 0, 'bt-c4': 0, 'bt-c5': 0, 'bt-c6': 0 });
+  assert.deepEqual(keep(me.html('#broll-grid')), keep(before)); assert.equal(keep(before).length, 81);
+  me.run("content.brollShotRules = globalThis.__rules; renderBroll()");
 }
 console.log('PASS: B-roll shot-first library: real inventory, rules, search, privacy, coordinators, paging');
 assert.ok(validate({ ...load(), brollFolders: [{ name: '' }] }).some(e => /needs a name/.test(e)));
@@ -2240,9 +2271,10 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   assert.equal(P.run('liveIdeas'), null); assert.equal(P.run('teamInvites.length'), 0); assert.equal(P.run('invitable.length'), 0);
   P.run(`liveIdeas = ${JSON.stringify([shared, own, joined])}; teamInvites = [{ id:'inv-1' }];`);
   // 8. Sign-out drops everything loaded for the account at once.
-  P.run(`storageSet('totsquad-claims', '[{"claimed":"Aly","name":"Aly Example"}]')`);
+  P.run(`storageSet('totsquad-claims', '[{"claimed":"Aly","name":"Aly Example"}]')`); P.run(`storageSet(BROLL_SAVED, '{"view":"member","d":{"folders":[{"name":"Aly Example"}]}}')`);
   P.ctx.location.href = ''; P.ctx.document.documentElement = { classList: { remove() {} } }; P.run("signOut()");
   assert.equal(P.run("storageGet('totsquad-claims')"), null); // Dec 8, 2026: the full-name claim list leaves the device too
+  assert.equal(P.run('storageGet(BROLL_SAVED)'), null); // Dec 15, 2026: so does the signed-in B-roll list (full names, Drive links)
   assert.equal(P.run('liveIdeas'), null); assert.equal(P.run('teamInvites.length'), 0); assert.equal(P.run('Object.keys(ideaDrafts).length'), 0);
   console.log('PASS: private projects (page): kept out of the Idea Bank, clear choices, one request per project, invitations, roles, sign-out');
 })().catch(e => { console.error(e); process.exit(1); });

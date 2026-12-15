@@ -758,8 +758,11 @@ function renderBroll() {
   if (has('#broll-filters')) $('#broll-filters').innerHTML = waiting || !allClips.length ? '' : [{ id:'all', label:'All' }, ...shots, ...(coord ? [{ id:'unsorted', label:'Not sorted yet' }] : [])]
     .map(f => `<button type="button" class="filter" data-broll="${escapeHTML(f.id)}" aria-pressed="${brollFilter === f.id}">${escapeHTML(f.label)} <span class="count">${inShot(f.id).length}</span></button>`).join('')
     + (shots.some(sh => sh.id === brollFilter) ? `<p class="broll-learn">What to film: ${learn(brollFilter)}</p>` : '');
-  const shown = inShot(brollFilter), q = brollQuery;
-  const empty = q ? emptyState(`No clips match “${q}”.`, open ? `Nothing in ${open.name}’s clips. Try everyone’s, or fewer words.` : 'Try fewer words, or another way to say it.', `<button type="button" class="button secondary" data-broll-clear>Clear search</button>`, ICON.play)
+  const shown = inShot(brollFilter), q = brollQuery, kind = brollFilter === 'unsorted' ? 'unsorted' : brollShotLabel(brollFilter);
+  const showAll = n => `<button type="button" class="button secondary" data-broll="all">Show all ${clipCount(n)}</button>`; // the All chip, from the empty grid
+  const empty = q && !scope.length ? emptyState(`No clips match “${q}”.`, open ? `Nothing in ${open.name}’s clips. Try everyone’s, or fewer words.` : 'Try fewer words, or another way to say it.', `<button type="button" class="button secondary" data-broll-clear>Clear search</button>`, ICON.play)
+    : q ? emptyState(`No ${kind} clips match “${q}”.`, `${clipCount(scope.length)} ${scope.length === 1 ? 'matches' : 'match'} in other categories.`, showAll(scope.length) + `<button type="button" class="text-button" data-broll-clear>Clear search</button>`, ICON.play) // matches elsewhere: say so
+    : open && mine.length && brollFilter !== 'all' ? emptyState(`No ${kind} clips from ${open.name} yet.`, `${open.name} has ${clipCount(mine.length)} in other categories.`, showAll(mine.length) + (brollFilter === 'unsorted' ? '' : learn(brollFilter)), ICON.play)
     : open && !mine.length ? emptyState('No approved clips here yet.', live ? `Approved clips in ${open.name}’s Drive folder show up here within a few minutes.` : `Creators Club members can open ${open.name}’s clips after signing in.`, member ? externalLink(folder,'Open folder in Drive') : uploadButton('Add your clips','broll'), ICON.play)
     : brollFilter === 'bt-c6' ? emptyState('No Behind the screen clips yet.', 'Virtual Specialists, this one is yours: desk setups, registry planning on screen and home-office moments show the virtual side of Baby Concierge.', uploadButton('Add your clips','broll') + learn('bt-c6'), ICON.play)
     : brollFilter === 'unsorted' ? emptyState('Every clip has a shot category.', 'A clip whose name doesn’t say what happens shows up here. Rename it in Drive (Subject - What Happens) to sort it.', '', ICON.play)
@@ -4531,7 +4534,7 @@ if (storageGet(COORD_CODE_KEY)) document.documentElement?.classList?.add('coordi
 function signOut() {
   if (isAccount() && UPLOAD_ON() && typeof fetch === 'function') { try { fetch(content.uploadEndpoint, { method:'POST', keepalive:true, headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ action:'account-signout', key: mentorKey() }) }).catch(() => {}); } catch (e) {} } // forget this device's key
   mentorMemory = ''; clearPrivateState(); // private work never outlives the sign-in
-  try { localStorage.removeItem(MENTOR_KEY); localStorage.removeItem(COORD_CODE_KEY); localStorage.removeItem(ACCOUNT_NAME_KEY); localStorage.removeItem(ACCOUNT_CLAIM_KEY); localStorage.removeItem('totsquad-coordinator-name'); localStorage.removeItem('totsquad-claims'); } catch (e) {} // Dec 8, 2026: full-name claims don't stay on the device
+  try { localStorage.removeItem(MENTOR_KEY); localStorage.removeItem(COORD_CODE_KEY); localStorage.removeItem(ACCOUNT_NAME_KEY); localStorage.removeItem(ACCOUNT_CLAIM_KEY); localStorage.removeItem('totsquad-coordinator-name'); localStorage.removeItem('totsquad-claims'); localStorage.removeItem(BROLL_SAVED); } catch (e) {} // Dec 8, 2026: full-name claims don't stay on the device; Dec 15: nor the signed-in B-roll list (full names, Drive links)
   document.documentElement.classList.remove('unlocked', 'coordinator');
   location.href = pageUrl('index.html');
 }
