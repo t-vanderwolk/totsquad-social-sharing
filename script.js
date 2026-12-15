@@ -636,10 +636,45 @@ function nextOccurrence(weekday) {
 }
 /* ---------- B-roll library (b-roll.html) ---------- */
 let brollFilter = 'all'; let brollPerson = '';
+/* Shot-first library (Dec 2026, Phase 1): every approved clip in one grid, sorted by the B-roll toolkit's six shot
+   categories (BT_SHOTS: the same names teach what to film and help find it), with one search field and Specialist as a
+   second filter (Browse by Specialist, folded away). A clip's shot comes from its title by content.brollShotRules; a
+   title no rule places is "Not sorted yet": it stays under All and in search, and coordinators get a chip for it.
+   Nothing is stored, nothing changes in Drive, and counts always come from the live list. */
+let brollQuery = '', brollShown = 24, brollPeopleOpen = false; const BROLL_PAGE = 24;
+const brollShots = () => BT_SHOTS.map(([id, label]) => ({ id, label }));
+const brollShotLabel = id => (brollShots().find(s => s.id === id) || {}).label || 'Not sorted yet';
+// Words the same way for titles, rules and searches: lower case, hyphens joined (close-up → closeup, side-eye → sideeye),
+// simple endings dropped (folding → fold; rotate, rotating, rotation → rotat). Deterministic: no guessing, no outside lists.
+const brollRaw = s => String(s || '').toLowerCase().replace(/[’']/g, '').replace(/([a-z0-9])-(?=[a-z0-9])/g, '$1').split(/[^a-z0-9]+/).filter(Boolean);
+const brollStem = w => { if (w.length > 4) w = w.replace(/(ations|ation|ings|ing|ions|ion|ers|er|ed|es|s)$/, ''); return w.length > 3 ? w.replace(/e$/, '') : w; };
+const brollWords = s => brollRaw(s).map(brollStem);
+const brollHas = (words, phrase) => { const p = brollWords(phrase); return p.length > 0 && words.some((_, i) => p.every((w, j) => words[i + j] === w)); };
+function brollShot(x) {
+  if (x && brollShots().some(s => s.id === x.shot)) return x.shot; // a preview still in content.js names its own
+  const title = String((x && x.title) || ''), words = brollWords(title), subject = brollWords(title.split(/\s+[·–-]\s+/)[0]);
+  const starts = p => { const q = brollWords(p); return q.length > 0 && q.every((w, i) => subject[i] === w); };
+  const rule = (content.brollShotRules || []).find(r => r && ((r.subject || []).some(starts) || (r.words || []).some(p => brollHas(words, p))));
+  return rule && brollShots().some(sh => sh.id === rule.shot) ? rule.shot : '';
+}
+const brollNotes = x => { const words = brollWords(x && x.title); return (content.brollNotes || []).filter(n => n && n.note && (n.words || []).some(p => brollHas(words, p))).map(n => n.note); };
+// Search: each word typed matches the start of a word in the clip's title, shot or credit (four letters or more may sit
+// inside one: fold finds unfolding), and two typed words may stand for one written together (car seat, carseat).
+// The credit searched is the one this view shows, so a signed-out visitor never finds a full name.
+function brollMatch(x, q) {
+  const want = brollRaw(q); if (!want.length) return true;
+  const raw = brollRaw(`${x.title} ${brollShotLabel(x.shot)} ${x.credit || ''}`), have = raw.map(brollStem).concat(raw.slice(1).map((w, i) => brollStem(raw[i] + w)));
+  const hit = w => have.some(h => h.startsWith(w) || (w.length >= 4 && h.includes(w)));
+  for (let i = 0; i < want.length; i++) {
+    if (i + 1 < want.length && hit(brollStem(want[i] + want[i + 1]))) { i++; continue; }
+    if (!hit(brollStem(want[i]))) return false;
+  }
+  return true;
+}
 const BROLL_ART = {aisles:'store',strollers:'stroller','car-seats':'carseat',nursery:'moon',feeding:'bottle',babywearing:'heart',registry:'checklist',squad:'people'};
 const brollCats = () => content.brollCategories || [];
 const brollLabel = id => (brollCats().find(c => c.id === id) || {}).label || (id === 'other' ? 'Other footage' : 'Clip');
-const brollTint = id => TINTS[Math.max(0, brollCats().findIndex(c => c.id === id)) % TINTS.length];
+const brollTint = id => TINTS[Math.max(0, brollShots().findIndex(c => c.id === id)) % TINTS.length]; // by shot category
 function brollFolder() { return publicUrl(brollLive && brollLive.libraryUrl) || publicUrl(content.brollFolderUrl) || publicUrl(content.submissionFolderUrl); }
 /* Folders and clips come live from the approved Drive folders (apps-script ?action=broll-library) for everyone.
    Signed out, the answer has previews only (no links); signed-in creators can watch right here, open in Drive and copy links.
@@ -667,11 +702,11 @@ async function loadBroll(force, fromDrive) { // fromDrive: Refresh from Drive or
   if (has('#broll-folders')) renderBroll();
 }
 const brollLiveFolders = () => ((brollLive && brollLive.folders) || []).filter(f => f && f.name).map(f => ({ name: f.name, url: f.url, count: f.count, clips: (f.clips || []).map(c => ({ ...c, credit: f.name, live: true })) }));
-function clipCard(x, inFolder) {
+function clipCard(x) { // the credit shows on every card (Dec 2026)
   const thumb = imageUrl(x.thumbnail), member = x.live && memberBroll(), url = member ? publicUrl(x.url) : ''; // Drive links: only clips the signed-in creators' endpoint sent
   const watch = member && DRIVE_ID.test(String(x.id || '')) ? `<button class="button secondary" type="button" data-watch="${escapeHTML(x.id)}" data-watch-title="${escapeHTML(x.title)}" data-watch-url="${escapeHTML(url)}"${thumb ? ` data-watch-poster="${escapeHTML(thumb)}"` : ''}>Watch</button>` : '';
-  return `<article class="clip-card tint-${brollTint(x.category)}"><div class="clip-thumb" data-art="${escapeHTML(BROLL_ART[x.category] || 'phone')}">${thumb ? `<img src="${escapeHTML(thumb)}" alt="" loading="lazy"${x.live ? ' referrerpolicy="no-referrer"' : ''}>` : SVG(ART[BROLL_ART[x.category]] || ART.phone)}${x.length ? `<span class="clip-length">${escapeHTML(x.length)}</span>` : ''}</div>
-    <h3>${escapeHTML(x.title)}</h3><p>${escapeHTML(brollLabel(x.category))}${x.credit && !inFolder ? ' · shot by '+escapeHTML(x.credit) : ''}</p>
+  return `<article class="clip-card tint-${brollTint(x.shot)}"><div class="clip-thumb" data-art="${escapeHTML(BROLL_ART[x.category] || 'phone')}">${thumb ? `<img src="${escapeHTML(thumb)}" alt="" loading="lazy"${x.live ? ' referrerpolicy="no-referrer"' : ''}>` : SVG(ART[BROLL_ART[x.category]] || ART.phone)}${x.length ? `<span class="clip-length">${escapeHTML(x.length)}</span>` : ''}</div>
+    <h3>${escapeHTML(x.title)}</h3><p>${escapeHTML(brollShotLabel(x.shot))}${x.credit ? ' · shot by '+escapeHTML(x.credit) : ''}</p>${brollNotes(x).map(n => `<p class="clip-note">${escapeHTML(n)}</p>`).join('')}
     ${url ? `<div class="button-row">${watch || externalLink(url,'Open in Drive','button secondary')}<button class="text-button" type="button" data-copy="${escapeHTML(url)}" data-done="Clip link copied.">Copy link</button></div>` : ''}</article>`; // Watch, Open in Drive and Copy link: signed-in creators only
 }
 const brollFolders = () => (content.brollFolders || []).filter(f => f && f.name);
@@ -693,10 +728,13 @@ function folderButton(attrs, name, peek, note, label = `${name}’s folder`, ava
 function renderBroll() {
   const member = memberBroll(), live = UPLOAD_ON() && brollState === 'done', waiting = UPLOAD_ON() && !LOCKED() && !live; // signed out and Drive unreachable: the content.js previews
   const folders = live ? brollLiveFolders() : brollFolders();
-  const allClips = live ? folders.flatMap(f => f.clips) : (content.brollClips || []).filter(x => x && x.title).map(({ url, ...x }) => x); // no Drive links without a sign-in
+  const allClips = (live ? folders.flatMap(f => f.clips) : (content.brollClips || []).filter(x => x && x.title).map(({ url, ...x }) => x)).map(x => ({ ...x, shot: brollShot(x) })); // no Drive links without a sign-in
   const open = folders.find(f => f.name === brollPerson); if (!open) brollPerson = '';
-  const clips = open ? allClips.filter(x => x.credit === open.name) : allClips;
-  const count = id => id === 'all' ? clips.length : clips.filter(x => x.category === id).length;
+  const shots = brollShots(), coord = isCoord();
+  if (!(brollFilter === 'all' || (brollFilter === 'unsorted' && coord) || shots.some(sh => sh.id === brollFilter))) brollFilter = 'all';
+  const mine = open ? allClips.filter(x => x.credit === open.name) : allClips;
+  const scope = mine.filter(x => brollMatch(x, brollQuery));
+  const inShot = id => id === 'all' ? scope : scope.filter(x => id === 'unsorted' ? !x.shot : x.shot === id);
   const folder = member ? ((open && publicUrl(open.url)) || brollFolder()) : '';
   const tileNote = f => waiting || (LOCKED() && brollState === 'loading') ? (brollState === 'failed' ? 'Clips unavailable' : 'Loading clips…') : live ? '' : (allClips.some(x => x.credit === f.name) ? '' : 'Clips for members');
   if (has('#broll-add')) $('#broll-add').innerHTML = uploadButton('Add your clips','broll'); // anyone can add footage
@@ -706,24 +744,37 @@ function renderBroll() {
   const status = brollState === 'loading' ? `<p class="broll-status" role="status">Loading the latest clips from Drive…</p>`
     : brollState === 'failed' ? `<div class="broll-status broll-error" role="alert"><p>The library couldn’t load from Drive just now.</p><button type="button" class="button secondary" data-broll-retry>Try again</button></div>`
     : brollState === 'signin' ? `<div class="broll-status broll-error" role="alert"><p>Your sign-in has expired. <a href="${escapeHTML(pageUrl('index.html'))}#mentor-signin">Sign in again</a> to open clips.</p></div>` : '';
-  if (has('#broll-folders')) $('#broll-folders').innerHTML = open
-    ? `<div class="folder-open"><button type="button" class="text-button folder-back-link" data-broll-folder="">← All folders</button>
-        <div class="folder-open-head">${folderAvatar(open.name)}<div><h2>${escapeHTML(open.name)}’s folder</h2><p>${waiting ? escapeHTML(tileNote(open)) : clipCount(clips.length)}</p></div>${member ? externalLink(open.url,'Open folder in Drive','button secondary') : ''}</div></div>${status}`
-    : folders.length ? `<h2 class="broll-head">Folders</h2><p class="folder-note">Open a folder to ${live ? 'see' : 'preview'} its clips.</p>${status}<div class="folder-grid">${folders.map(f => folderTile(f, allClips, tileNote(f))).join('')}</div>`
-    : live ? emptyState('No folders yet.', 'Approved clips show up here once a coordinator moves them into the B-Roll Library.', uploadButton('Add your clips','broll'), ICON.play)
-    : waiting ? status : emptyState('No folders yet.', 'When a specialist sends clips, their folder shows up here.', uploadButton('Add your clips','broll'), ICON.play);
-  if (!open || waiting) { $('#broll-filters').innerHTML = ''; $('#broll-grid').innerHTML = ''; } // previews stay hidden until a folder is opened (and loaded)
-  else {
-    const usedCats = [...brollCats(), { id:'other', label:'Other footage' }].filter(c => count(c.id));
-    if (brollFilter !== 'all' && !count(brollFilter)) brollFilter = 'all';
-    $('#broll-filters').innerHTML = !usedCats.length ? '' : [{id:'all',label:'All'}, ...usedCats].map(f => `<button type="button" class="filter" data-broll="${escapeHTML(f.id)}" aria-pressed="${brollFilter === f.id}">${escapeHTML(f.label)} <span class="count">${count(f.id)}</span></button>`).join('');
-    const shown = brollFilter === 'all' ? clips : clips.filter(x => x.category === brollFilter);
-    $('#broll-grid').innerHTML = shown.length ? shown.map(x => clipCard(x, !!open)).join('')
-      : emptyState(clips.length ? 'No clips in this category yet.' : 'No approved clips here yet.', live ? `Approved clips in ${open.name}’s Drive folder show up here within a few minutes.` : `Creators Club members can open ${open.name}’s clips after signing in.`, member ? externalLink(folder,'Open folder in Drive') : uploadButton('Add your clips','broll'), ICON.play);
-  }
+  const learn = id => `<button type="button" class="text-button" data-action="broll-shots" data-part="${escapeHTML(id)}">${escapeHTML(brollShotLabel(id))} in Shots we want</button>`;
+  if (has('#broll-search') && $('#broll-search').closest) { const box = $('#broll-search').closest('.broll-search'); if (box) box.hidden = waiting || !allClips.length; }
+  // Specialist, second: the chosen Specialist (their Drive folder for members), and the folder tiles, folded away.
+  const people = folders.length ? `<details class="broll-people" id="broll-people"${brollPeopleOpen || open ? ' open' : ''}><summary>Browse by Specialist <span class="count">${folders.length}</span></summary><div class="folder-grid">${folders.map(f => folderTile(f, allClips, tileNote(f))).join('')}</div></details>` : '';
+  if (has('#broll-folders')) $('#broll-folders').innerHTML = (open
+    ? `<div class="folder-open"><button type="button" class="text-button folder-back-link" data-broll-folder="">← Everyone’s clips</button>
+        <div class="folder-open-head">${folderAvatar(open.name)}<div><h2>${escapeHTML(open.name)}’s clips</h2><p>${waiting ? escapeHTML(tileNote(open)) : clipCount(mine.length)}</p></div>${member ? externalLink(open.url,'Open folder in Drive','button secondary') : ''}</div></div>` : '') + status
+    + (folders.length ? people
+      : live ? emptyState('No folders yet.', 'Approved clips show up here once a coordinator moves them into the B-Roll Library.', uploadButton('Add your clips','broll'), ICON.play)
+      : waiting ? '' : emptyState('No folders yet.', 'When a specialist sends clips, their folder shows up here.', uploadButton('Add your clips','broll'), ICON.play));
+  // Shot first: All, the toolkit's six (always, with live counts), and Not sorted yet for coordinators.
+  if (has('#broll-filters')) $('#broll-filters').innerHTML = waiting || !allClips.length ? '' : [{ id:'all', label:'All' }, ...shots, ...(coord ? [{ id:'unsorted', label:'Not sorted yet' }] : [])]
+    .map(f => `<button type="button" class="filter" data-broll="${escapeHTML(f.id)}" aria-pressed="${brollFilter === f.id}">${escapeHTML(f.label)} <span class="count">${inShot(f.id).length}</span></button>`).join('')
+    + (shots.some(sh => sh.id === brollFilter) ? `<p class="broll-learn">What to film: ${learn(brollFilter)}</p>` : '');
+  const shown = inShot(brollFilter), q = brollQuery;
+  const empty = q ? emptyState(`No clips match “${q}”.`, open ? `Nothing in ${open.name}’s clips. Try everyone’s, or fewer words.` : 'Try fewer words, or another way to say it.', `<button type="button" class="button secondary" data-broll-clear>Clear search</button>`, ICON.play)
+    : open && !mine.length ? emptyState('No approved clips here yet.', live ? `Approved clips in ${open.name}’s Drive folder show up here within a few minutes.` : `Creators Club members can open ${open.name}’s clips after signing in.`, member ? externalLink(folder,'Open folder in Drive') : uploadButton('Add your clips','broll'), ICON.play)
+    : brollFilter === 'bt-c6' ? emptyState('No Behind the screen clips yet.', 'Virtual Specialists, this one is yours: desk setups, registry planning on screen and home-office moments show the virtual side of Baby Concierge.', uploadButton('Add your clips','broll') + learn('bt-c6'), ICON.play)
+    : brollFilter === 'unsorted' ? emptyState('Every clip has a shot category.', 'A clip whose name doesn’t say what happens shows up here. Rename it in Drive (Subject - What Happens) to sort it.', '', ICON.play)
+    : brollFilter !== 'all' ? emptyState(`No ${brollShotLabel(brollFilter)} clips yet.`, 'See what to film, then add yours.', uploadButton('Add your clips','broll') + learn(brollFilter), ICON.play)
+    : live ? emptyState('No approved clips yet.', 'Approved clips show up here once a coordinator moves them into the B-Roll Library.', uploadButton('Add your clips','broll'), ICON.play) : '';
+  if (has('#broll-grid')) $('#broll-grid').innerHTML = waiting ? '' : shown.length
+    ? shown.slice(0, brollShown).map(x => clipCard(x)).join('') + (shown.length > brollShown ? `<div class="photo-more broll-more"><button type="button" class="button secondary" data-broll-more>Show more clips <span class="count">${shown.length - brollShown} more</span></button></div>` : '') // a page at a time; previews load lazily and nothing plays until Watch
+    : empty;
   // The toolkit cards (Dec 2026): their icons, and a link from another page to #most-wanted or #broll-rules opens that resource.
   if (has('#broll-toolkit') && document.querySelectorAll) document.querySelectorAll('#broll-toolkit [data-tool-icon]').forEach(el => { if (!el.firstChild) el.innerHTML = TOOL_LINE[el.dataset.toolIcon] || ''; });
   if (!renderBroll.jumped && /^#(most-wanted|broll-rules)$/.test(location.hash) && has('#broll-toolkit')) { renderBroll.jumped = true; setTimeout(brollKitFromHash, 0); }
+}
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('input', e => { if (e.target && e.target.id === 'broll-search') { clearTimeout(renderBroll.t); renderBroll.t = setTimeout(() => { brollQuery = e.target.value.trim().slice(0, 60); brollShown = BROLL_PAGE; renderBroll(); }, 150); } });
+  document.addEventListener('toggle', e => { if (e.target && e.target.id === 'broll-people') brollPeopleOpen = e.target.open; }, true);
 }
 if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('error', e => {
   const img = e.target; if (!img || img.tagName !== 'IMG' || !img.closest) return;
@@ -3011,6 +3062,7 @@ function openUpload(d={}) {
         ${pickDropHTML('up', `<label for="up-files">Videos or photos</label>
         <input id="up-files" type="file" accept="video/*,image/*" multiple required>`)}
         <p class="quiet">Vertical (9:16), 3 to 15 seconds, no talking or music. Up to 2 GB per file.</p>
+        <p class="quiet">Name each clip Subject - What Happens, like <code>Stroller - One Hand Fold</code>, so it lands in the right shot category.</p>
         <ul class="upload-list" id="upload-list" aria-live="polite"></ul>
         <label class="check agree"><input type="checkbox" id="up-agree">Everyone on camera said yes, and there are no babies’ faces, client names, registries or order details.</label>
         <div class="form-actions"><button class="button" type="submit" id="up-go">Upload</button></div>
@@ -3027,7 +3079,7 @@ function openUpload(d={}) {
       <select id="up-dest"><option value="broll"${dest === 'broll' ? ' selected' : ''}>B-roll library (extra footage for Reels)</option>${targets.map(t => `<option value="${escapeHTML(t)}"${t === dest ? ' selected' : ''}>${escapeHTML(t)}</option>`).join('')}</select>
       ${pickDropHTML('up', `<label for="up-files">Videos or photos</label>
       <input id="up-files" type="file" accept="video/*,image/*" multiple required>`)}
-      <p class="quiet">Vertical (9:16) is best. Up to 2 GB per file.</p>
+      <p class="quiet">Vertical (9:16) is best. Up to 2 GB per file. For B-roll, name each clip Subject - What Happens, like <code>Stroller - One Hand Fold</code>.</p>
       <ul class="upload-list" id="upload-list" aria-live="polite"></ul>
       <div class="form-actions"><button class="button" type="submit" id="up-go">Upload</button></div>
     </form>`;
@@ -3245,7 +3297,7 @@ function openPanel(action,data={}) {
   if (action === 'cast') return openCast(data.project);
   if (action === 'cast-videos') return openCastVideos(data.project, data.who);
   if (action === 'guide') return openStarterGuide(data.part); // Dec 2026: the full Starter guide, for everyone (data-part: open at a lesson)
-  if (Object.prototype.hasOwnProperty.call(BT_PANELS, action)) return openBrollKit(action); // the B-roll toolkit's three resources
+  if (Object.prototype.hasOwnProperty.call(BT_PANELS, action)) return openBrollKit(action, data && data.part); // the B-roll toolkit's three resources
   if (action === 'idea') return openIdea(data.id);
   if (action === 'idea-edit') return openIdeaEdit(data.id);
   if (action === 'idea-new') return openIdeaEdit('');
@@ -3644,7 +3696,7 @@ function btUploadHTML() {
       <li><strong>Keep it short</strong><span>3 to 15 seconds, with no talking or music, so anyone can reuse it.</span></li>
       <li><strong>Protect privacy</strong><span>Get permission from anyone on camera. Keep babies’ faces, client names, registries and order details out.</span></li>
       <li><strong>Send it with Add your clips</strong><span>Any specialist can, no password needed. A coordinator checks every clip before it joins the library.</span></li>
-      <li><strong>Name it clearly</strong><span>category_what, for example <code>strollers_one-hand-fold.mov</code>.</span></li>
+      <li><strong>Name it Subject - What Happens</strong><span>For example <code>Stroller - One Hand Fold</code>, <code>Car Seat - Rotation Demo</code>, <code>Target - Baby Boutique Walkthrough</code>, <code>Personality - Side Eye Reaction</code> or <code>UPPAbaby Vista - Stroller Fold and Walk</code>. Add the brand and model when you’re sure of them. A clear name puts your clip in the right shot category in the library.</span></li>
     </ul>
     <p class="bt-note">When you film, aim for about 5 to 10 seconds: comfortably inside the 3 to 15 seconds above.</p>
     <div class="button-row">${uploadButton('Add your clips', 'broll')}</div>
@@ -3652,7 +3704,12 @@ function btUploadHTML() {
   </div>`;
 }
 const BT_PANELS = { 'broll-shots': ['Shots we want', btShotsHTML], 'broll-film': ['Before you film', btFilmHTML], 'broll-upload': ['Before you upload', btUploadHTML] };
-function openBrollKit(action) { const [t, html] = BT_PANELS[action]; title.textContent = t; body.innerHTML = html(); showModal(); }
+function openBrollKit(action, part) {
+  const [t, html] = BT_PANELS[action]; title.textContent = t; body.innerHTML = html(); showModal();
+  // From a shot category in the library (Dec 2026): straight to that category's section of Shots we want.
+  const go = part && /^bt-c[1-6]$/.test(part) && typeof document !== 'undefined' && document.getElementById ? document.getElementById(part) : null;
+  if (go && go.scrollIntoView) { go.scrollIntoView({ block: 'start' }); const h = go.querySelector && go.querySelector('h3'); if (h && h.focus) h.focus({ preventScroll: true }); }
+}
 // Copy a shot list as plain text. The clipboard API first; a hidden text box where it isn't allowed (an embedded page).
 function btCopy(btn) {
   const text = btCopyText(btn.dataset.btCopy), note = btn.parentNode && btn.parentNode.querySelector('[data-bt-copied]');
@@ -4424,7 +4481,7 @@ document.addEventListener('click', e => {
   const copy = t.closest('[data-copy]');
   if (copy) { copyText(copy.dataset.copy, null, copy.dataset.done || 'Copied.').then(() => { if (!modal.open) toast(status.textContent); }); return; }
   const bp = t.closest('[data-broll-folder]');
-  if (bp) { brollPerson = bp.dataset.brollFolder; brollFilter = 'all'; renderBroll(); const lib = document.getElementById('broll-library'); if (lib && lib.scrollIntoView) lib.scrollIntoView({block:'start'}); const f = document.querySelector(brollPerson ? '.folder-back-link' : `[data-broll-folder="${CSS.escape(bp.dataset.brollFolder || '')}"]`) || document.querySelector('.folder-tile'); if (f) f.focus({preventScroll:true}); return; }
+  if (bp) { brollPerson = bp.dataset.brollFolder; brollFilter = 'all'; brollShown = BROLL_PAGE; renderBroll(); const lib = document.getElementById('broll-library'); if (lib && lib.scrollIntoView) lib.scrollIntoView({block:'start'}); const f = document.querySelector(brollPerson ? '.folder-back-link' : `[data-broll-folder="${CSS.escape(bp.dataset.brollFolder || '')}"]`) || document.querySelector('.folder-tile'); if (f) f.focus({preventScroll:true}); return; }
   const rv = t.closest('[data-view]');
   if (rv && has('#reels-view')) { reelsView = rv.dataset.view; renderReels(); document.getElementById('tab-'+reelsView)?.focus(); if (history.replaceState) { const u = new URL(location.href); u.searchParams.set('view', reelsView); history.replaceState(null,'',u); } return; }
   const rm = t.closest('[data-month]');
@@ -4437,8 +4494,10 @@ document.addEventListener('click', e => {
   if (cvr) { cvr.disabled = true; cvr.textContent = 'Refreshing…'; uploadRequest({ action:'admin-cast-videos', coordKey: storageGet(COORD_CODE_KEY) || '', coordName: storageGet(UPLOAD_NAME_KEY) || 'Coordinator' }).then(() => loadCastVideos(true)).catch(() => loadCastVideos(true)); return; } // coordinators: show Drive changes now
   const br = t.closest('[data-broll-refresh]');
   if (br) { br.disabled = true; br.textContent = 'Refreshing…'; uploadRequest({ action:'admin-broll', coordKey: storageGet(COORD_CODE_KEY) || '', coordName: storageGet(UPLOAD_NAME_KEY) || 'Coordinator' }).then(() => loadBroll(true, true)).catch(() => loadBroll(true, true)); return; } // coordinators: show Drive changes now
+  if (t.closest('[data-broll-more]')) { brollShown += BROLL_PAGE; renderBroll(); return; }
+  if (t.closest('[data-broll-clear]')) { brollQuery = ''; if (has('#broll-search')) { $('#broll-search').value = ''; $('#broll-search').focus(); } brollShown = BROLL_PAGE; renderBroll(); return; }
   const bf = t.closest('[data-broll]');
-  if (bf) { brollFilter = bf.dataset.broll; renderBroll(); document.querySelector(`[data-broll="${CSS.escape(brollFilter)}"]`)?.focus(); return; }
+  if (bf) { brollFilter = bf.dataset.broll; brollShown = BROLL_PAGE; renderBroll(); document.querySelector(`[data-broll="${CSS.escape(brollFilter)}"]`)?.focus(); return; }
   const action = t.closest('[data-action]');
   if (action) { if (!modal.open) opener = action; openPanel(action.dataset.action, {...action.dataset}); return; }
   if (modal.open && t.closest('a[href^="#"]')) modal.close();

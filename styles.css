@@ -2802,3 +2802,13 @@ button.reel-snap{border:0;font:inherit;color:inherit;cursor:zoom-in}
 .bs-done strong{color:var(--plum-ink)}
 @media (max-width:700px){.bs-path ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:520px){.bs-swap{grid-template-columns:1fr}}
+/* Shot-first B-roll library (Dec 2026): search above the shot chips, Browse by Specialist folded away, short notes on cards. */
+.broll-search{display:block;margin:0 0 var(--s4)}
+.broll-search input{width:100%;max-width:520px}
+.broll-learn{flex-basis:100%;margin:var(--s1) 0 0;font-size:14px;color:var(--muted)}
+.broll-people{margin:0 0 var(--s5)}
+.broll-people>summary{cursor:pointer;font-weight:600;color:var(--plum-ink);padding:var(--s2) 0;width:max-content}
+.broll-people>summary .count{color:var(--muted);font-weight:500;margin-left:var(--s1)}
+.broll-people .folder-grid{margin-top:var(--s3)}
+.clip-note{font-size:12px;line-height:1.35;color:#7a4330;background:var(--peach);border-radius:8px;padding:var(--s1) var(--s2);margin:6px 0 0}
+.broll-more{grid-column:1/-1;margin-top:var(--s2)}

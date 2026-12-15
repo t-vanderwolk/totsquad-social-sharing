@@ -836,7 +836,13 @@ window.HUB_CONTENT = {
      This file is public, so it holds no Drive links. For signed-out visitors it only lists:
      brollFolders: specialist names, shown as folders (no links), and
      brollClips: public preview stills { id, title, category, thumbnail ('images/…'), length ('0:08'), credit (first name) }.
-     brollWanted is a starter shot list; edit it freely. Shots with a tip also appear on the landing page (the first three). */
+     brollWanted is a starter shot list; edit it freely. Shots with a tip also appear on the landing page (the first three).
+     Shot-first library (Dec 2026): the page sorts every clip into the B-roll toolkit's six shot categories (bt-c1 Set the
+     scene … bt-c6 Behind the screen) from its title. brollShotRules are tried in order and the first match wins: "subject"
+     matches the start of the title (the words before " - "), "words" match anywhere in it. Word endings don't matter
+     (fold, folding; rotate, rotation). A title no rule matches is "Not sorted yet": it stays under All and in search.
+     To re-sort a clip, rename the file in Drive ("Subject - What Happens") rather than adding a rule for one title.
+     brollNotes put a short note on any clip whose title has those words. They don't approve anything for publication. */
   brollFolders: [{ name: 'Taylor' }, { name: 'Sarah' }],
   brollCategories: [
     { id: 'aisles', label: 'In-store & aisles' }, { id: 'strollers', label: 'Strollers' }, { id: 'car-seats', label: 'Car seats' },
@@ -844,13 +850,28 @@ window.HUB_CONTENT = {
     { id: 'registry', label: 'Registry moments' }, { id: 'squad', label: 'Squad life' }
   ],
   brollClips: [
-    { id: 'entrance', title: 'Store entrance in a Tot Squad shirt', category: 'squad', thumbnail: 'images/broll-entrance.jpg', length: '0:11', credit: 'Taylor' },
-    { id: 'inside-target', title: 'Inside Target', category: 'aisles', thumbnail: 'images/broll-inside-target.jpg', length: '0:13', credit: 'Taylor' },
-    { id: 'lost', title: 'Lost in the aisles', category: 'aisles', thumbnail: 'images/broll-lost.jpg', length: '0:21', credit: 'Taylor' },
-    { id: 'wagons', title: 'Wagons', category: 'strollers', thumbnail: 'images/broll-wagons.jpg', length: '0:11', credit: 'Taylor' },
-    { id: 'halo', title: 'Halo bassinet', category: 'nursery', thumbnail: 'images/broll-halo.jpg', length: '0:06', credit: 'Taylor' },
-    { id: 'lalo-bibs', title: 'Lalo long-sleeve bibs', category: 'feeding', thumbnail: 'images/broll-lalo-bibs.jpg', length: '0:09', credit: 'Taylor' },
-    { id: 'live-demo', title: 'Live demo', category: 'squad', thumbnail: 'images/broll-live-demo.jpg', length: '1:06', credit: 'Taylor' }
+    { id: 'entrance', title: 'Store entrance in a Tot Squad shirt', category: 'squad', shot: 'bt-c1', thumbnail: 'images/broll-entrance.jpg', length: '0:11', credit: 'Taylor' },
+    { id: 'inside-target', title: 'Inside Target', category: 'aisles', shot: 'bt-c1', thumbnail: 'images/broll-inside-target.jpg', length: '0:13', credit: 'Taylor' },
+    { id: 'lost', title: 'Lost in the aisles', category: 'aisles', shot: 'bt-c4', thumbnail: 'images/broll-lost.jpg', length: '0:21', credit: 'Taylor' },
+    { id: 'wagons', title: 'Wagons', category: 'strollers', shot: 'bt-c1', thumbnail: 'images/broll-wagons.jpg', length: '0:11', credit: 'Taylor' },
+    { id: 'halo', title: 'Halo bassinet', category: 'nursery', shot: 'bt-c1', thumbnail: 'images/broll-halo.jpg', length: '0:06', credit: 'Taylor' },
+    { id: 'lalo-bibs', title: 'Lalo long-sleeve bibs', category: 'feeding', shot: 'bt-c1', thumbnail: 'images/broll-lalo-bibs.jpg', length: '0:09', credit: 'Taylor' },
+    { id: 'live-demo', title: 'Live demo', category: 'squad', shot: 'bt-c5', thumbnail: 'images/broll-live-demo.jpg', length: '1:06', credit: 'Taylor' }
+  ],
+  brollShotRules: [
+    { shot: 'bt-c4', subject: ['personality'] },
+    { shot: 'bt-c5', subject: ['behind the scenes'] },
+    { shot: 'bt-c6', subject: ['behind the screen'], words: ['laptop', 'computer', 'zoom', 'virtual appointment', 'desk', 'home office', 'registry on screen'] },
+    { shot: 'bt-c5', words: ['with shoppers', 'with customers', 'welcome hours'] },
+    { shot: 'bt-c1', words: ['sign', 'signage', 'shopping cart', 'cart pov'] },
+    { shot: 'bt-c3', words: ['product box', 'packaging'] },
+    { shot: 'bt-c2', words: ['demo', 'fold', 'unfold', 'rotation', 'recline', 'removal', 'attachment', 'maneuvering', 'push', 'adjusting', 'putting on', 'install'] },
+    { shot: 'bt-c3', words: ['closeup', 'close up', 'detail', 'label'] },
+    { shot: 'bt-c1', words: ['display', 'shelf', 'aisle', 'walkthrough', 'wide shot', 'entrance', 'pan', 'boutique'] }
+  ],
+  brollNotes: [
+    { words: ['with shoppers', 'with customers', 'customers in frame'], note: 'Customers in frame. Confirm permission before sharing.' }, // phrases: "shopping cart" is not a customer
+    { words: ['black friday', 'price tag', 'sale price', 'clearance'], note: 'Contains past promotional pricing. Verify before sharing.' }
   ],
   brollWanted: [
     { title: 'Slow walk down the baby aisle, wide', category: 'aisles', tip: 'Walk slowly; keep the phone steady.' },

@@ -244,43 +244,134 @@ const LIVE = { ok: true, total: 3, libraryUrl: 'https://drive.google.com/drive/f
   { name: 'Taylor', url: 'https://drive.google.com/drive/folders/taylor', count: 1, clips: [{ id: 'tv', title: 'Lost', category: 'other', url: 'javascript:alert(1)', thumbnail: '', length: '0:21' }] },
   { name: 'Pat', url: 'https://drive.google.com/drive/folders/p', count: 0, clips: [] }] };
 t = boot();
-// While the library loads, folders never claim to be empty.
+// While the library loads, nothing claims to be empty and no clips or counts show yet.
 t.run("brollState='loading'; renderBroll()");
 assert.match(t.html('#broll-folders'), /Loading the latest clips from Drive/); assert.match(t.html('#broll-folders'), /Loading clips…/); assert.doesNotMatch(t.html('#broll-folders'), /0 clips/);
+assert.equal(t.html('#broll-grid'), ''); assert.equal(t.html('#broll-filters'), '');
 t.run("brollPerson='Sarah'; renderBroll()"); assert.equal(t.html('#broll-grid'), ''); assert.doesNotMatch(t.html('#broll-folders'), /0 clips/); t.run("brollPerson=''");
 // A failed load says so, offers a retry, and the page keeps working.
 t.run("brollState='failed'; renderBroll()"); assert.match(t.html('#broll-folders'), /couldn’t load from Drive/); assert.match(t.html('#broll-folders'), /data-broll-retry/); assert.match(t.html('#broll-add'), /data-dest="broll"/);
 t.run("brollState='signin'; renderBroll()"); assert.match(t.html('#broll-folders'), /sign-in has expired/);
-// Loaded: one folder per approved Drive folder, with live counts.
+// Loaded (Dec 2026, shot first): every approved clip in one grid under All, the B-roll toolkit's six shot categories
+// with live counts (always all six), and a credit on every card. Specialists stay a second way in, folded away.
 t.run(`brollLive = ${JSON.stringify(LIVE)}; brollState='done'; renderBroll()`);
+const brollChips = h => [...h.matchAll(/data-broll="([^"]+)" aria-pressed="(true|false)">([^<]+) <span class="count">(\d+)/g)].map(m => [m[1], m[3].trim(), +m[4]]);
+assert.deepEqual(brollChips(t.html('#broll-filters')), [['all', 'All', 3], ['bt-c1', 'Set the scene', 0], ['bt-c2', 'Baby gear in action', 2], ['bt-c3', 'It’s all in the details', 0], ['bt-c4', 'Show your personality', 0], ['bt-c5', 'Behind the scenes', 0], ['bt-c6', 'Behind the screen', 0]]);
+assert.match(t.html('#broll-filters'), /data-broll="all" aria-pressed="true"/); assert.doesNotMatch(t.html('#broll-filters'), /unsorted|Other footage/); // Not sorted yet is for coordinators
+assert.equal((t.html('#broll-grid').match(/<article class="clip-card/g) || []).length, 3); // All: every folder at once
+assert.match(t.html('#broll-grid'), /<h3>Bugaboo fold &lt;b&gt;<\/h3><p>Baby gear in action · shot by Sarah<\/p>/);
+assert.match(t.html('#broll-grid'), /<h3>Lost<\/h3><p>Not sorted yet · shot by Taylor<\/p>/); // no rule places it: still listed, never forced into a category
 assert.deepEqual([...t.html('#broll-folders').matchAll(/data-broll-folder="([^"]+)"/g)].map(m => m[1]), ['Sarah', 'Taylor', 'Pat']);
+assert.match(t.html('#broll-folders'), /<details class="broll-people" id="broll-people"><summary>Browse by Specialist <span class="count">3<\/span>/); // folded away
 assert.match(t.html('#broll-folders'), /Sarah<\/strong><small>2 clips/); assert.match(t.html('#broll-folders'), /Pat<\/strong><small>0 clips/);
 assert.match(t.el('#broll-summary').textContent, /3 clips in the library/);
 assert.match(t.html('#broll-folders'), /images\/squad-sarah\.jpg/); // her Meet the Squad photo
 assert.match(t.html('#broll-folders'), /folder-avatar" aria-hidden="true">P/); // no photo: the initial
-assert.equal(t.html('#broll-grid'), ''); // clips show once a folder is opened
-t.run("brollPerson='Sarah';renderBroll()");
-assert.match(t.html('#broll-grid'), /Bugaboo fold &lt;b&gt;/); assert.match(t.html('#broll-grid'), /Vista uppababy fold &amp; walk/);
 assert.match(t.html('#broll-grid'), /href="https:\/\/drive\.google\.com\/file\/d\/sv1\/view"[^>]*>Open in Drive/); assert.match(t.html('#broll-grid'), /data-copy="https:\/\/drive\.google\.com\/file\/d\/sv1\/view"/);
-assert.match(t.html('#broll-grid'), /src="https:\/\/lh3\.googleusercontent\.com\/t1=s400"[^>]*referrerpolicy="no-referrer"/); assert.match(t.html('#broll-grid'), /data-art="stroller"/);
-assert.match(t.html('#broll-folders'), /href="https:\/\/drive\.google\.com\/drive\/folders\/sarah"[^>]*>Open folder in Drive/);
+assert.match(t.html('#broll-grid'), /src="https:\/\/lh3\.googleusercontent\.com\/t1=s400"[^>]*loading="lazy"[^>]*referrerpolicy="no-referrer"/); assert.match(t.html('#broll-grid'), /data-art="stroller"/);
+assert.doesNotMatch(t.html('#broll-grid'), /javascript:/); // a bad link never shows
+t.run("brollPerson='Sarah';renderBroll()");
+assert.match(t.html('#broll-grid'), /Bugaboo fold &lt;b&gt;/); assert.match(t.html('#broll-grid'), /Vista uppababy fold &amp; walk/); assert.doesNotMatch(t.html('#broll-grid'), /<h3>Lost/);
+assert.equal(brollChips(t.html('#broll-filters'))[0][2], 2); // counts follow the chosen Specialist
+assert.match(t.html('#broll-folders'), /href="https:\/\/drive\.google\.com\/drive\/folders\/sarah"[^>]*>Open folder in Drive/); assert.match(t.html('#broll-folders'), /data-broll-folder="">← Everyone’s clips/);
+assert.match(t.html('#broll-folders'), /<details class="broll-people" id="broll-people" open>/);
 assert.match(t.el('#broll-access').innerHTML, /open it in Drive or contact Sarah or Taylor/);
-t.run("brollPerson='Taylor';renderBroll()"); assert.match(t.html('#broll-filters'), /Other footage/); assert.doesNotMatch(t.html('#broll-grid'), /javascript:/);
 t.run("brollPerson='Pat';renderBroll()"); assert.match(t.html('#broll-grid'), /No approved clips here yet/);
-t.run("brollPerson='Sarah';brollFilter='nursery';renderBroll()"); assert.match(t.html('#broll-grid'), /Bugaboo/); // unknown filter falls back to All
-assert.doesNotMatch(t.html('#broll-filters'), /Feeding/); // only categories that have clips
-t.run("brollPerson='';renderBroll()"); assert.equal(t.html('#broll-grid'), '');
-t = boot(); t.run(`brollLive = { ok: true, total: 0, folders: [] }; brollState='done'; renderBroll()`); assert.match(t.html('#broll-folders'), /No folders yet/);
+t.run("brollPerson='Sarah';brollFilter='nursery';renderBroll()"); assert.match(t.html('#broll-grid'), /Bugaboo/); assert.equal(t.run('brollFilter'), 'all'); // an old or unknown filter falls back to All
+t.run("brollFilter='unsorted';renderBroll()"); assert.equal(t.run('brollFilter'), 'all'); // Not sorted yet is a coordinator's view
+t.run("brollPerson='';brollFilter='bt-c2';renderBroll()"); assert.equal((t.html('#broll-grid').match(/<article/g) || []).length, 2);
+assert.match(t.html('#broll-filters'), /<p class="broll-learn">What to film: <button type="button" class="text-button" data-action="broll-shots" data-part="bt-c2">Baby gear in action in Shots we want<\/button><\/p>/);
+t.run("brollFilter='bt-c6';renderBroll()"); assert.match(t.html('#broll-grid'), /No Behind the screen clips yet\./); assert.match(t.html('#broll-grid'), /Virtual Specialists/); assert.match(t.html('#broll-grid'), /data-dest="broll"/); assert.match(t.html('#broll-grid'), /data-part="bt-c6"/);
+t.run("brollFilter='all';renderBroll()");
+t = boot(); t.run(`brollLive = { ok: true, total: 0, folders: [] }; brollState='done'; renderBroll()`); assert.match(t.html('#broll-folders'), /No folders yet/); assert.equal(t.html('#broll-filters'), '');
 // Signed out: the public preview stills only, and no Drive links anywhere (content.js holds none).
 { const out = boot(undefined, false, new Map()); out.run('renderBroll()');
   assert.match(out.html('#broll-add'), /data-action="upload" data-dest="broll"/); // anyone can add footage
   assert.match(out.html('#broll-folders'), /Taylor<\/strong><small>7 clips/); assert.match(out.html('#broll-folders'), /Sarah<\/strong><small>Clips for members/);
+  assert.equal((out.html('#broll-grid').match(/<article class="clip-card/g) || []).length, 7); assert.match(out.html('#broll-grid'), /<h3>Inside Target<\/h3><p>Set the scene · shot by Taylor<\/p>/); // the stills name their own shot
   out.run("brollPerson='Taylor';renderBroll()"); assert.match(out.html('#broll-grid'), /Inside Target/);
-  out.run(`brollLive = ${JSON.stringify(LIVE)}; brollState='done'; renderBroll()`); // even if live data were somehow present, signed out shows none of it
-  assert.doesNotMatch(out.html('#broll-grid') + out.html('#broll-folders'), /Open in Drive|Open folder in Drive|data-copy|drive\.google|Bugaboo/);
+  // Even if a signed-in answer were somehow present, a signed-out page shows no link, file ID or player.
+  out.run(`brollLive = ${JSON.stringify(LIVE)}; brollState='done'; brollPerson=''; renderBroll()`);
+  assert.doesNotMatch(out.html('#broll-grid') + out.html('#broll-folders'), /Open in Drive|Open folder in Drive|data-copy|data-watch|drive\.google/);
   assert.match(out.el('#broll-access').innerHTML, /Creators Club members/); }
 assert.doesNotMatch(require('node:fs').readFileSync(root + '/content.js', 'utf8').split('brollFolders')[1].split('brollWanted')[0], /drive\.google|url:/); // no Drive links in the public file
 console.log('PASS: B-roll: anyone adds, members open and copy');
+
+// Shot-first B-roll library (Dec 2026) against the real inventory: the 81 clip titles in the library on Dec 15, as the
+// script tidies them (contributor names here are made up). Counts are worked out, never stored.
+{
+  const LIB81 = [{"name": "Avery Lane", "titles": ["Baby Concierge · In Store Stroller Demonstration with Shoppers", "HALO · Sleep Sacks and Swaddles Display Pan", "Lalo · Long Sleeve Smock Bibs Shelf Pan", "Personality · Specialist Looking Lost in Target Baby Aisles", "Personality · Specialist Pushing Stroller and Foot Pop", "Strollers · Black Compact Stroller Folding Demo", "Strollers · Black Compact Stroller Unfolding Demo", "Target · Baby Concierge Shirt and Store Entrance Walk", "Target · Store Entrance and Front Aisle Walkthrough", "Target · Stroller Wagons and Travel Systems Display Pan"]}, {"name": "Blair Moss", "titles": ["Baby Jogger · Infant Car Seat Handle and Harness Demo", "Doona · Car Seat Stroller Harness and Handle Demo", "Doona · Car Seat Stroller Maneuvering at Display", "Doona · Car Seat Stroller Removal from Display", "Feeding · Bottles Cups and Breastfeeding Supplies Aisle Pan", "Personality · Specialist Holding Yellow Plush Toy", "Target Baby Concierge · Sign and Stroller Display Walkthrough", "Target Baby Concierge · Sign and Stroller Display Walkthrough · Copy 2", "Target · Baby Boutique UPPAbaby Stokke and Doona Displays Pan", "Target · Specialist Pushing Shopping Cart in Baby Aisle", "UPPAbaby · Stroller and Seat Display Pan", "UPPAbaby · Stroller and Seat Display Pan · Copy 2"]}, {"name": "Cam Reyes", "titles": ["Baby Gear · Bassinet and High Chair Display Pan", "Baby Gear · Infant Swings and Bouncers Display Pan", "Babywearing · Specialist Putting On Crossbody Sling Carrier", "Behind the Scenes · Specialist Arranging Baby Product Shelves", "Car Seats · Convertible Seat Rotation and Adjustment Demo", "Car Seats · Infant Seat Canopy and Handle Demo", "Car Seats · Infant Seat Handle Light Feature Closeup", "Car Seats · SensorSafe Chest Clip and Harness Closeup", "Nursery · Baby Monitor and Sound Machine Display Walkthrough", "Owlet · Specialist Holding Product Box", "Personality · Hands Over Mouth Surprise Reaction", "Personality · Pointing Down Surprise Reaction", "Personality · Pointing Sideways and Looking Over", "Personality · Pointing Up and Smiling", "Personality · Sipping Drink and Side Eye Reaction", "Personality · Specialist Holding Baby Monitor Box and Reacting", "Personality · Specialist Reading Product Information and Reacting", "Personality · Specialist Serious Look at Camera", "Personality · Specialist Smiling and Waving", "Personality · Specialist Steps Into Frame Holding Plush Toy", "Strollers · Black Compact Stroller Fold and Unfold Demo", "Strollers · Compact Stroller Push and Maneuvering Demo", "Strollers · Green Stroller Canopy and Seat Demo", "Strollers · Specialist Adjusting Green Stroller Closeup", "Target Baby Concierge · Aisle Sign and Gear Display Pan", "Target · Baby Boutique Stroller and Car Seat Aisle Wide Shot", "Target · Specialist Walking Through Stroller Display Aisle", "Target · Stroller and Baby Gear Aisle Walkthrough"]}, {"name": "Dana Holt", "titles": ["Diapering · Diapers and Training Pants Aisle Walkthrough", "Feeding · Baby Bibs and Feeding Accessories Display", "Feeding · Breastfeeding and Bottle Supplies Aisle Pan"]}, {"name": "Emery Fox", "titles": ["Strollers · Black Stroller Unfolding Demo", "Strollers · Blue Compact Stroller Fold and Unfold Closeup", "UPPAbaby Ciro · High Chair Tray Removal and Attachment"]}, {"name": "Finn Ortiz", "titles": ["Britax Galaxy360 · Car Seat Rotation Recline and Base Demo", "Britax Galaxy360 · Convertible Car Seat Rotation Side View", "Britax Galaxy360 · Product Sign and Black Friday Price Tag", "Car Seats · Beige Convertible Seat Harness and Headrest Closeup", "Car Seats · Black Infant Seat Handle and Canopy Demo", "Car Seats · Convertible Seat Rotation and Base Demo", "Target Baby Concierge · Counter Sign Closeup and Wide Shot", "Target · Baby Department Aisle Walkthrough", "Travel Systems · Infant Car Seat and Stroller Attachment Demo", "Travel Systems · Specialist Adjusting Infant Seat on Stroller", "UPPAbaby · Stroller Folding and Unfolding Demo", "UPPAbaby · Stroller Seat Removal and Attachment Demo"]}, {"name": "Gray Lee", "titles": ["Strollers · Green Compact Stroller Canopy Extension Closeup", "Strollers · Green Compact Stroller Canopy and Folding Demo"]}, {"name": "Hollis Park", "titles": ["Car Seats · Black Infant Seat Carry Handle and Base Closeup", "Target · Specialist Pushing Travel System Left to Right", "Target · Specialist Pushing Travel System Right to Left", "Target · Specialist Pushing Travel System Right to Left · Alternate Take"]}, {"name": "Indy Shaw", "titles": ["Bugaboo · Stroller Folding and Unfolding Demo", "UPPAbaby Vista · Stroller Fold and Walk Demo"]}, {"name": "Jules Rowe", "titles": ["Baby Care · Skincare and Bath Products Shopping Cart POV", "Bath Time · Baby Bathtubs and Bath Toys Aisle Pan", "Feeding · Breast Pumps and Nursing Supplies Aisle Pan", "Playtime · Baby Activity Toys Shelf Pan", "Target · Holiday Baby Clothing Display Walkthrough"]}];
+  const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const lib = (pub, extra = []) => ({ ok: true, ...(pub ? { public: true } : {}), total: 81 + extra.length, folders: LIB81.map((f, k) => ({ name: pub ? f.name.split(' ')[0] + ' ' + f.name.split(' ')[1][0] + '.' : f.name, ...(pub ? {} : { url: 'https://drive.google.com/drive/folders/fx' + k }), count: f.titles.length,
+    clips: f.titles.concat(k === 0 ? extra : []).map((t, n) => ({ title: t, category: 'other', thumbnail: '', length: '0:08', ...(pub ? {} : { id: '1fx' + k + 'x' + n + 'abcdefghijklmnopqrstu', url: 'https://drive.google.com/file/d/fx' + k + n + '/view' }) })) })) });
+  const chips = h => Object.fromEntries([...h.matchAll(/data-broll="([^"]+)" aria-pressed="(?:true|false)">[^<]+ <span class="count">(\d+)/g)].map(m => [m[1], +m[2]]));
+  const titles = h => [...h.matchAll(/<h3>([^<]+)<\/h3>/g)].map(m => m[1]);
+  const me = boot(); me.run(`brollLive = ${JSON.stringify(lib(false))}; brollState = 'done'; renderBroll()`);
+  // Every clip has a place; the counts match the reviewed inventory, and Behind the screen shows at 0.
+  assert.deepEqual(chips(me.html('#broll-filters')), { all: 81, 'bt-c1': 30, 'bt-c2': 30, 'bt-c3': 6, 'bt-c4': 13, 'bt-c5': 2, 'bt-c6': 0 });
+  const shot = t => me.run(`brollShotLabel(brollShot({ title: ${JSON.stringify(t)} }))`);
+  // Taylor's decisions on the four reviewed clips.
+  assert.equal(shot('Strollers · Blue Compact Stroller Fold and Unfold Closeup'), 'Baby gear in action'); // a functional adjustment
+  assert.equal(shot('Strollers · Specialist Adjusting Green Stroller Closeup'), 'Baby gear in action');
+  assert.equal(shot('Strollers · Green Compact Stroller Canopy Extension Closeup'), 'It’s all in the details'); // a feature
+  assert.equal(shot('Owlet · Specialist Holding Product Box'), 'It’s all in the details');
+  assert.equal(shot('Personality · Specialist Holding Baby Monitor Box and Reacting'), 'Show your personality'); // a reaction stays one
+  assert.equal(shot('Baby Concierge · In Store Stroller Demonstration with Shoppers'), 'Behind the scenes');
+  assert.equal(shot('Target · Specialist Pushing Shopping Cart in Baby Aisle'), 'Set the scene'); // shopping cart POV
+  assert.equal(shot('Target Baby Concierge · Counter Sign Closeup and Wide Shot'), 'Set the scene'); // Baby Concierge signage
+  // The naming tip's examples sort themselves; a vague or one-word name is Not sorted yet, never forced into one.
+  assert.equal(shot('Stroller · One Hand Fold'), 'Baby gear in action'); assert.equal(shot('Car Seat · Rotation Demo'), 'Baby gear in action');
+  assert.equal(shot('Target · Baby Boutique Walkthrough'), 'Set the scene'); assert.equal(shot('Personality · Side Eye Reaction'), 'Show your personality');
+  assert.equal(shot('Behind the Screen · Registry Planning on Laptop'), 'Behind the screen'); assert.equal(shot('Virtual · Specialist at Her Desk'), 'Behind the screen');
+  for (const t of ['IMG 4471', 'Stroller', 'Copy of video', 'Nuna']) assert.equal(shot(t), 'Not sorted yet', t);
+  // Safety notes: short, only where the title says so; seasonal footage is just searchable, not called outdated.
+  me.run('brollShown = 81; renderBroll()'); const all = me.html('#broll-grid');
+  assert.equal((all.match(/class="clip-note"/g) || []).length, 2); assert.doesNotMatch(all, /Shopping Cart[^<]*<\/h3><p>[^<]*<\/p><p class="clip-note"/); // a shopping cart isn't a customer
+  assert.match(all, /<h3>Baby Concierge · In Store Stroller Demonstration with Shoppers<\/h3><p>Behind the scenes · shot by Avery Lane<\/p><p class="clip-note">Customers in frame\. Confirm permission before sharing\.<\/p>/);
+  assert.match(all, /<h3>Britax Galaxy360 · Product Sign and Black Friday Price Tag<\/h3><p>Set the scene · shot by Finn Ortiz<\/p><p class="clip-note">Contains past promotional pricing\. Verify before sharing\.<\/p>/);
+  assert.match(all, /<h3>Target · Holiday Baby Clothing Display Walkthrough<\/h3><p>Set the scene · shot by Jules Rowe<\/p>\s*<div/); // no note
+  assert.equal((all.match(/Copy 2<\/h3>/g) || []).length, 2); // duplicate recordings stay, both listed
+  assert.equal((all.match(/<article class="clip-card/g) || []).length, 81); assert.equal((all.match(/ · shot by /g) || []).length, 81); // a credit on every clip
+  assert.doesNotMatch(all, /<iframe|<video|autoplay/); // nothing plays until Watch
+  // A page at a time: 24 clips, then Show more.
+  me.run('brollShown = BROLL_PAGE; renderBroll()'); assert.equal((me.html('#broll-grid').match(/<article/g) || []).length, 24);
+  assert.match(me.html('#broll-grid'), /data-broll-more>Show more clips <span class="count">57 more<\/span>/);
+  me.run('brollShown += BROLL_PAGE; renderBroll()'); assert.equal((me.html('#broll-grid').match(/<article/g) || []).length, 48);
+  // Search: the whole library, ordinary variations, across contributors.
+  const find = (q, who = me) => { who.run(`brollQuery = ${JSON.stringify(q)}; brollShown = 100; renderBroll()`); return titles(who.html('#broll-grid')); };
+  const folks = q => new Set(find(q).map(t => LIB81.find(f => f.titles.includes(t)).name)).size;
+  assert.equal(find('Stroller fold').length, 9); assert.equal(folks('Stroller fold'), 6);
+  for (const [a, b] of [['fold', 'folding'], ['rotate', 'rotation'], ['rotating', 'rotation'], ['close-up', 'closeup'], ['close up', 'closeup'], ['side eye', 'side-eye'], ['car seat', 'carseat']]) assert.deepEqual(find(a), find(b), a + ' / ' + b);
+  assert.ok(find('folding').some(t => /Unfolding/.test(t))); assert.equal(find('closeup').length, 8); // the eight Closeup titles
+  assert.equal(find('Rotating car seat').length, 4); assert.equal(find('Britax').length, 3); assert.equal(find('Doona').length, 4); assert.equal(find('Pointing').length, 3);
+  assert.equal(find('Side eye').length, 1); assert.equal(find('High chair tray').length, 1);
+  assert.equal(find('Baby Concierge sign').length, 4); assert.equal(folks('Baby Concierge sign'), 3);
+  assert.equal(find('holiday').length, 1); // seasonal: found by its title
+  me.run("brollQuery = 'stroller fold'; brollFilter = 'bt-c2'; renderBroll()"); assert.equal(chips(me.html('#broll-filters')).all, 9); assert.equal(chips(me.html('#broll-filters'))['bt-c2'], 9); // counts follow the search
+  me.run("brollQuery = 'nothing like this'; renderBroll()"); assert.match(me.html('#broll-grid'), /No clips match “nothing like this”\./); assert.match(me.html('#broll-grid'), /data-broll-clear>Clear search/);
+  me.run("brollQuery = ''; brollFilter = 'all'; brollPerson = 'Cam Reyes'; renderBroll()"); assert.equal(chips(me.html('#broll-filters')).all, 28); assert.equal(find('stroller fold').length, 1); me.run("brollPerson = ''; brollQuery = ''");
+  // Signed in, a credit is the folder name, so you can search it; signed out, only the short credit exists to search.
+  assert.equal(find('Reyes').length, 28);
+  const out = boot(undefined, false, new Map()); out.run(`brollLive = ${JSON.stringify(lib(true))}; brollState = 'done'; renderBroll()`);
+  assert.deepEqual(chips(out.html('#broll-filters')), { all: 81, 'bt-c1': 30, 'bt-c2': 30, 'bt-c3': 6, 'bt-c4': 13, 'bt-c5': 2, 'bt-c6': 0 });
+  assert.equal(find('Reyes', out).length, 0); assert.equal(find('Cam R', out).length, 28); assert.equal(find('Stroller fold', out).length, 9);
+  out.run("brollQuery = ''; brollShown = 100; renderBroll()"); const o = out.html('#broll-grid') + out.html('#broll-folders');
+  assert.doesNotMatch(o, /Reyes|Lane|drive\.google|data-copy|data-watch|Open in Drive/); assert.match(o, /shot by Cam R\./);
+  assert.match(out.html('#broll-filters'), /data-broll="bt-c6"/); assert.doesNotMatch(out.html('#broll-filters'), /unsorted/);
+  // Coordinators: Not sorted yet, with its count. A new upload with a vague name is listed under All, searchable and credited.
+  const co = boot(null, false, new Map([['totsquad-mentor-key', 'Coord-123'], ['totsquad-coordinator-code', 'Coord-123']]));
+  co.run(`brollLive = ${JSON.stringify(lib(false, ['IMG 4471', 'Nuna']))}; brollState = 'done'; renderBroll()`);
+  assert.deepEqual(chips(co.html('#broll-filters')), { all: 83, 'bt-c1': 30, 'bt-c2': 30, 'bt-c3': 6, 'bt-c4': 13, 'bt-c5': 2, 'bt-c6': 0, unsorted: 2 });
+  co.run("brollFilter = 'unsorted'; brollShown = 100; renderBroll()"); assert.deepEqual(titles(co.html('#broll-grid')), ['IMG 4471', 'Nuna']); assert.match(co.html('#broll-grid'), /Not sorted yet · shot by Avery Lane/);
+  co.run("brollFilter = 'all'; renderBroll()"); assert.ok(titles(co.html('#broll-grid')).includes('IMG 4471')); assert.deepEqual(find('IMG', co), ['IMG 4471']);
+  assert.match(co.el('#broll-access').innerHTML, /data-broll-refresh>Refresh from Drive/);
+  co.run("brollLive.folders[0].clips = brollLive.folders[0].clips.filter(c => !/IMG|Nuna/.test(c.title)); brollQuery = ''; renderBroll()"); assert.equal(chips(co.html('#broll-filters')).unsorted, 0);
+  co.run("brollFilter = 'unsorted'; renderBroll()"); assert.match(co.html('#broll-grid'), /Every clip has a shot category\./);
+  // The library and the toolkit: a category opens Shots we want at that category; nothing is copied.
+  me.run("openPanel('broll-shots', { part: 'bt-c2' })"); assert.equal(me.el('#modal-title').textContent, 'Shots we want'); assert.match(me.html('#modal-body'), /id="bt-c2"/);
+  me.run("openPanel('broll-shots', { part: 'nope' })"); assert.equal(me.el('#modal-title').textContent, 'Shots we want'); // an unknown part just opens it
+}
+console.log('PASS: B-roll shot-first library: real inventory, rules, search, privacy, coordinators, paging');
 assert.ok(validate({ ...load(), brollFolders: [{ name: '' }] }).some(e => /needs a name/.test(e)));
 // Upload form: falls back to Drive links when uploadEndpoint is blank.
 t = boot({ uploadEndpoint: '' });
@@ -1925,6 +2016,8 @@ console.log('PASS: Squad Scrapbook signed in and out: full names only from the s
   let r = await send(M, P => { P.el('#up-name').value = 'Taylor Vanbrook'; P.el('#up-dest').value = 'broll'; });
   assert.equal(r.action, 'start'); assert.equal(r.key, 'acct.testaccount1.testsecretsecretsecretsecret'); // the script credits the account from the key
   M.run("openUpload({ dest: 'broll', open: true })"); up = M.html('#modal-body'); // "Uploading for someone else?"
+  assert.match(up, /<p class="quiet">Name each clip Subject - What Happens, like <code>Stroller - One Hand Fold<\/code>, so it lands in the right shot category\.<\/p>/); // the open B-roll form: same tip, still optional
+  assert.deepEqual([...up.matchAll(/<(?:input|select|textarea)[^>]*\bid="(up-[^"]+)"/g)].map(m => m[1]).filter(id => id !== 'up-name'), ['up-dest', 'up-files', 'up-agree']); // no new field
   assert.match(up, /Send B-roll for someone else/); assert.match(up, /<label for="up-name">Their name, as it appears in Disco<\/label>\s*<input id="up-name" type="text" autocomplete="off" maxlength="80" value="" required>/);
   r = await send(M, P => { P.el('#up-name').value = 'Lora Smith'; P.el('#up-dest').value = 'broll'; });
   assert.equal(r.action, 'broll-start'); assert.equal(r.name, 'Lora Smith'); assert.equal(M.run("storageGet(UPLOAD_NAME_KEY)"), null); // not remembered as this device's name
@@ -2245,7 +2338,11 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   U.ctx.__release(); await first; assert.match(U.html('#modal-body'), /Your submission is in!/);
   // B-roll: the same picker; the start request keeps its attribution and destination; a new destination starts fresh.
   log.length = 0; U.run("putFile = async (url, file) => { __log.push(['put', file.name]); return 'id'; }");
-  U.run("openUpload({ dest: 'broll' })"); U.el('#up-name').value = 'Taylor Vanbrook'; U.el('#up-dest').value = 'broll'; U.el('#up-agree').checked = true;
+  U.run("openUpload({ dest: 'broll' })");
+  // Dec 2026: an optional naming hint matching the toolkit's tip; no new field, nothing more to fill in.
+  assert.match(U.html('#modal-body'), /<p class="quiet">Vertical \(9:16\) is best\. Up to 2 GB per file\. For B-roll, name each clip Subject - What Happens, like <code>Stroller - One Hand Fold<\/code>\.<\/p>/);
+  assert.deepEqual([...U.html('#modal-body').matchAll(/<(?:input|select|textarea)[^>]*\bid="([^"]+)"/g)].map(m => m[1]).filter(id => id.startsWith('up-')), ['up-name', 'up-dest', 'up-files']);
+  U.el('#up-name').value = 'Taylor Vanbrook'; U.el('#up-dest').value = 'broll'; U.el('#up-agree').checked = true;
   U.el('#up-files').files = [f('a.mov', 'video/quicktime'), f('b.jpg', 'image/jpeg')]; U.el('#up-files').onchange();
   assert.equal(U.el('#up-go').textContent, 'Submit 2 files');
   await U.run('runUpload()');
@@ -2729,7 +2826,9 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   for (const r of ['<strong>Film vertical</strong><span>9:16, steady, in good light. Reels crop everything else.</span>', '<strong>Keep it short</strong><span>3 to 15 seconds, with no talking or music, so anyone can reuse it.</span>',
     '<strong>Protect privacy</strong><span>Get permission from anyone on camera. Keep babies’ faces, client names, registries and order details out.</span>',
     '<strong>Send it with Add your clips</strong><span>Any specialist can, no password needed. A coordinator checks every clip before it joins the library.</span>',
-    '<strong>Name it clearly</strong><span>category_what, for example <code>strollers_one-hand-fold.mov</code>.</span>']) assert.ok(U.includes(r), r);
+    // Dec 2026 (Taylor): the naming tip is now Subject - What Happens, the pattern the library sorts by.
+    '<strong>Name it Subject - What Happens</strong><span>For example <code>Stroller - One Hand Fold</code>, <code>Car Seat - Rotation Demo</code>, <code>Target - Baby Boutique Walkthrough</code>, <code>Personality - Side Eye Reaction</code> or <code>UPPAbaby Vista - Stroller Fold and Walk</code>. Add the brand and model when you’re sure of them. A clear name puts your clip in the right shot category in the library.</span>']) assert.ok(U.includes(r), r);
+  assert.doesNotMatch(U, /category_what|strollers_one-hand-fold/); // the old pattern is gone
   for (const h of [S, U]) assert.match(h, /data-action="upload" data-dest="broll">Add your clips</);
   assert.match(U, /data-action="broll-shots">Shots we want</); assert.match(U, /data-action="broll-film">Before you film</);
   // Starter guide: opening at a lesson only takes a real lesson; the guide itself is unchanged.

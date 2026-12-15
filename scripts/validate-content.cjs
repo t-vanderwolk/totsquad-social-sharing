@@ -100,6 +100,13 @@ function validate(c) {
     if (x && x.posted) optDate(w + ' posted', x.posted); // the day it went up, kept apart from the deadline
     if (x) optUrl(w + ' url', x.url);
   });
+  // Shot-first B-roll library (Dec 2026): rules and notes are plain words, and every shot is one of the toolkit's six.
+  const SHOT_ID = /^bt-c[1-6]$/, words = v => Array.isArray(v) && v.every(w => typeof w === 'string' && w.trim());
+  list('brollShotRules').forEach((r, i) => { const w = `brollShotRules[${i}]`;
+    if (!r || !SHOT_ID.test(r.shot)) err(w, 'shot must be bt-c1 to bt-c6 (the B-roll toolkit\'s categories)');
+    if (r && !(words(r.subject) || words(r.words))) err(w, 'needs subject or words: lists of words'); });
+  list('brollNotes').forEach((n, i) => { if (!n || !n.note || !words(n.words)) err(`brollNotes[${i}]`, 'needs a note and a list of words'); });
+  list('brollClips').forEach((x, i) => { if (x && x.shot && !SHOT_ID.test(x.shot)) err(`brollClips[${i}]`, 'shot must be bt-c1 to bt-c6'); });
   optUrl('brollFolderUrl', c.brollFolderUrl);
   optUrl('uploadEndpoint', c.uploadEndpoint);
   if ('mentorPasswordHash' in c) err('mentorPasswordHash', 'remove it: this file is public, so it never holds a password or a hash of one. Only the Creators Club script checks passwords.');
