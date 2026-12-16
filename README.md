@@ -284,7 +284,7 @@ one sheet column, four script actions, a form block, a card label and a Watch th
   and what was sent in. No video, nothing shown.
 - **Adding one:** an optional block on Add an idea, Edit idea, Post and Edit casting call (text in
   `content.videoPitch`), with this notice before choosing a file: "Video pitches are intended for sharing with the
-  Squad. Anyone who receives a forwarded video link may also be able to view the recording. Only upload content you're
+  Squad. Anyone who receives a forwarded video link may also be able to view and download the recording. Only upload content you're
   comfortable sharing." One video, up to 500 MB (other uploads keep their limits); 30 to 90 seconds is guidance. The
   words always save first; a failed upload reopens the form with Retry. Replace; Remove (with a confirm that another
   idea or call keeps the video).

@@ -3033,7 +3033,7 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   assert.match(f, /<input id="vp-file" type="file" accept="video\/\*">/); assert.doesNotMatch(f, /id="vp-file"[^>]*multiple/); assert.match(f, /One video, up to 500 MB\. It uploads when you save\./);
   assert.match(f, /Aim for 30 to 90 seconds\./); assert.match(f, /Your written concept stays the main description/);
   // Before choosing a file: who can see it, in Taylor's words. Nothing on the page calls a pitch private or members-only.
-  assert.match(f, /<p class="vp-intro">[^<]*<\/p>\s*<p class="vp-notice">Video pitches are intended for sharing with the Squad\. Anyone who receives a forwarded video link may also be able to view the recording\. Only upload content you’re comfortable sharing\.<\/p>/);
+  assert.match(f, /<p class="vp-intro">[^<]*<\/p>\s*<p class="vp-notice">Video pitches are intended for sharing with the Squad\. Anyone who receives a forwarded video link may also be able to view and download the recording\. Only upload content you’re comfortable sharing\.<\/p>/);
   assert.ok(f.indexOf('vp-notice') < f.indexOf('id="vp-file"'));
   const said = JSON.stringify(me.run('content.videoPitch')) + me.run('PITCH_PRIVATE + PITCH_PENDING');
   assert.doesNotMatch(said.replace(/aren’t available for private projects yet, to keep your project’s work private/, '').replace(/private conversations/, ''), /private|members only|members-only|secure|restricted/i); assert.match(f, /id="ie-vp-off" hidden>Video pitches aren’t available for private projects yet/);
