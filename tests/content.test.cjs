@@ -69,7 +69,14 @@ assert.match(t.html('#casting-projects'), /data-watch-open[^>]*>Watch an example
 assert.match(t.html('#casting-projects'), /class="badge who who-(open|member)"/); // who can join, in words
 assert.match(t.html('#project-gallery'), /Meet the Squad/);
 assert.doesNotMatch(t.html('#project-gallery'), /Details coming/);
-assert.equal((t.html('#project-gallery').match(/>Watch ↗</g) || []).length, 5); // five verified Reels
+assert.equal((t.html('#project-gallery').match(/>Watch ↗</g) || []).length, 6); // six verified Reels
+{ // What Happens in the Baby Concierge (Dec 16, 2026): its own cover, post link and the six caption credits, in order
+  const card = t.html('#project-gallery').split('<article').find(a => /What Happens in the Baby Concierge/.test(a)) || '';
+  assert.match(card, /href="https:\/\/www\.instagram\.com\/p\/DhBP-FhxY2n\/"[^>]*>Watch ↗<\/a>/);
+  assert.match(card, /images\/baby-concierge\.jpg/);
+  assert.match(card, /Featuring Taylor, Melissa, Kristin, Lora, Aly, Atiba</);
+  assert.match(card, /data-action="reel-share" data-project="baby-concierge"/);
+}
 { // Meet the Squad, Part 2 (Dec 11, 2026): published with its direct Instagram link and the credits confirmed from its caption
   const card = t.html('#project-gallery').split('<article').find(a => /Meet the Squad, Part 2: Pass the Toy/.test(a)) || '';
   assert.match(card, /href="https:\/\/www\.instagram\.com\/p\/DgyB-c1ht5f\/"[^>]*>Watch ↗<\/a>/);
@@ -2491,7 +2498,7 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   }
   // Deadlines name the time zone in words; Share says it brings the caption.
   const D = boot(); assert.match(D.run("dueRow({ submissionDeadline: '2026-12-13' })"), /Dec 13, 2026 \(Mountain Standard Time\)/); assert.doesNotMatch(D.run("dueRow({ submissionDeadline: '2026-12-13' })"), /America\/Phoenix/);
-  assert.equal((D.html('#project-gallery').match(/data-action="reel-share"[^>]*>Share with caption</g) || []).length, 4);
+  assert.equal((D.html('#project-gallery').match(/data-action="reel-share"[^>]*>Share with caption</g) || []).length, 5); // + What Happens in the Baby Concierge (Dec 16)
   console.log('PASS: specialist landing page: section order, pitch dialog and its old links, Add a memory, short public names, deadlines');
 })().catch(e => { console.error(e); process.exit(1); });
 
