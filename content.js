@@ -184,7 +184,7 @@ window.HUB_CONTENT = {
     // credits are held until confirmed (assessment doc, section 23).
     { id: 'meet-the-squad-part-2', title: 'Meet the Squad, Part 2: Pass the Toy', status: 'published', lead: 'Kristin',
       description: 'The Squad’s newest specialists introduce themselves by passing the sunshine toy, just like the original Meet the Squad.',
-      thumbnail: 'images/meet-the-squad-part-2.jpg', publishedReelUrl: 'https://www.instagram.com/p/DgyB-c1ht5f/', // its own cover (Dec 11, 2026)
+      thumbnail: 'images/meet-the-squad-part-2.jpg', publishedReelUrl: 'https://www.instagram.com/p/DgyB-c1ht5f/', // cover: the Reel's opening frame, like the others (Dec 16, 2026)
       submissionDeadline: '', instructions: '', discussionUrl: 'https://tot-squad-hub.disco.co/channel/Q2hhdENoYW5uZWw6MjAwMDUx?streamMsgId=44d569be-13ea-47f5-b927-749d09323ad0-HDjH-thn3qn3ddof_GUCA',
       participatingSpecialists: ['Lindsay', 'Kaylee', 'Amy', 'Sarah', 'Kristin', 'Jessica', 'Lora', 'Melissa', 'Vi', 'Samantha', 'Atiba', 'Taylor'] },
     // Posted Dec 16, 2026 on Tot Squad's Instagram (Taylor, Dec 16). Standalone: no tracker row, idea or casting call. Credits
