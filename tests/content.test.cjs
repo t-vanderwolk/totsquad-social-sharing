@@ -3080,6 +3080,10 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   r = await me.run("sendVideoPitch('idea', 'led')"); assert.match(r.failed, /Upload stopped/); assert.match(me.html('#vp-list'), /data-pick-retry="vp"/);
   assert.ok(!sent.some(x => x.action === 'upload-done')); assert.equal(me.run("pickOf('vp').target"), 'led');
   const src = fs.readFileSync(root + '/script.js', 'utf8');
+  // It uploaded but didn't link: the row says Uploaded (no Retry), so the message points to the button that does retry (Dec 15 real-Drive test).
+  assert.match(src, /status\.textContent = `Your idea is saved\. The video pitch didn’t go through: \$\{sent\.failed\} Save changes to try again\.`/);
+  assert.match(src, /status\.textContent = `Your casting call is saved\. The video pitch didn’t go through: \$\{sent\.failed\} Save changes to try again\.`/);
+  assert.doesNotMatch(src, /didn’t go through: \$\{sent\.failed\} Use Retry/);
   assert.match(src, /if \(key === 'vp'\) retryVideoPitch\(\);/); // Retry on the row sends the pitch again, not another upload form
   assert.match(src, /if \(wantPitch\) \{ \/\/ the words are saved; now the video/); assert.ok(src.indexOf("const res = await ideaRequest({ action:'idea-save', name, idea });") < src.indexOf('const sent = await sendVideoPitch(\'idea\', res.idea.id);'));
   console.log('PASS: video pitches (ideas): card label, Watch the pitch beside the concept, presenter apart from creator, the optional form block, 500 MB, one video, words first, Retry; never on private projects');

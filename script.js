@@ -2305,7 +2305,7 @@ function openCallForm(id = '', ideaId = '') {
       if (wantReuse) { let r2; try { r2 = await ideaRequest({ action: 'video-pitch-reuse', id: res.call.id }); } catch { r2 = null; } if (r2 && r2.ok) { upsertCall(r2.call); pitchNote = 'It has your video pitch from the idea.'; } else pitchNote = `The video pitch wasn’t added: ${(r2 && r2.error) || 'check your connection, then edit the call to try again.'}`; }
       if (wantUpload) {
         go.textContent = 'Uploading video…'; const sent = await sendVideoPitch('call', res.call.id);
-        if (!sent.ok) { openCallForm(res.call.id); status.textContent = `Your casting call is saved. The video pitch didn’t go through: ${sent.failed} Use Retry next to it, or Save changes to try again.`; return; }
+        if (!sent.ok) { openCallForm(res.call.id); status.textContent = `Your casting call is saved. The video pitch didn’t go through: ${sent.failed} Save changes to try again.`; return; }
         upsertCall(sent.call); pitchNote = 'Your video pitch is on it.' + (sent.pending ? ' ' + PITCH_PENDING : '');
       }
       if (idea) { const at = ideas().find(i => i.id === idea.id); if (at && stageKey(at.stage) === 'idea' && (isMine(at) || isCoord())) upsertIdea({ ...at, stage: 'casting' }); }
@@ -4201,7 +4201,7 @@ function openIdeaEdit(id, opts = {}) {
       if (wantPitch) { // the words are saved; now the video. If it doesn't go through, nothing written is lost.
         go.textContent = 'Uploading video…'; const sent = await sendVideoPitch('idea', res.idea.id);
         if (sent.ok) { upsertIdea(sent.idea); openIdea(res.idea.id); status.textContent = (fresh ? 'Added to the Idea Bank, with your video pitch.' : 'Saved, with your video pitch.') + (sent.pending ? ' ' + PITCH_PENDING : ''); return; }
-        openIdeaEdit(res.idea.id); status.textContent = `Your idea is saved. The video pitch didn’t go through: ${sent.failed} Use Retry next to it, or Save changes to try again.`; return;
+        openIdeaEdit(res.idea.id); status.textContent = `Your idea is saved. The video pitch didn’t go through: ${sent.failed} Save changes to try again.`; return;
       }
       if (startPrivate && (vis() === 'invite' || opts.invite)) { openTeamInvite(res.idea.id); status.textContent = 'Private project started. Now choose who to invite.'; return; }
       openIdea(res.idea.id); status.textContent = (startPrivate ? 'Private project started. Only you can see it until you invite people.' : fresh ? 'Added to the Idea Bank.' : 'Saved.') + (badPitch ? ` The video pitch wasn’t added: ${badPitch.note}` : '');
