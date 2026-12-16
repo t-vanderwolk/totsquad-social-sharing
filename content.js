@@ -844,6 +844,8 @@ window.HUB_CONTENT = {
      brollFolders: specialist names, shown as folders (no links), and
      brollClips: public preview stills { id, title, category, thumbnail ('images/…'), length ('0:08'), credit (first name) }.
      brollWanted is a starter shot list; edit it freely. Shots with a tip also appear on the landing page (the first three).
+     still / stillCaption (Dec 16, 2026): that landing card's picture, a 4:3 crop of an approved B-Roll Library clip that shows
+     exactly the shot, and its caption (what it shows · who filmed it).
      Shot-first library (Dec 2026): the page sorts every clip into the B-roll toolkit's six shot categories (bt-c1 Set the
      scene … bt-c6 Behind the screen) from its title. brollShotRules are tried in order and the first match wins: "subject"
      matches the start of the title (the words before " - "), "words" match anywhere in it. Word endings don't matter
@@ -889,9 +891,9 @@ window.HUB_CONTENT = {
     { words: ['black friday', 'price tag', 'sale price', 'clearance'], note: 'Contains past promotional pricing. Verify before sharing.' }
   ],
   brollWanted: [
-    { title: 'Slow walk down the baby aisle, wide', category: 'aisles', tip: 'Walk slowly; keep the phone steady.' },
-    { title: 'One-hand stroller fold, close-up', category: 'strollers', tip: 'Frame the hands and the fold.' },
-    { title: 'Car seat clicking into its base', category: 'car-seats', tip: 'Hold still; catch the click.' },
+    { title: 'Slow walk down the baby aisle, wide', category: 'aisles', tip: 'Walk slowly; keep the phone steady.', still: 'images/broll-wanted-aisle.jpg', stillCaption: 'Baby aisle walkthrough · Kristin' },
+    { title: 'One-hand stroller fold, close-up', category: 'strollers', tip: 'Frame the hands and the fold.', still: 'images/broll-wanted-fold.jpg', stillCaption: 'Stroller fold demo · Sarah' },
+    { title: 'Car seat clicking into its base', category: 'car-seats', tip: 'Hold still; catch the click.', still: 'images/broll-wanted-car-seat.jpg', stillCaption: 'Infant seat and base, close-up · Constance' },
     { title: 'Scanning an item with the Target app', category: 'registry' },
     { title: 'Bassinet or crib, wide and still', category: 'nursery' },
     { title: 'Bottles and pumps on the shelf', category: 'feeding' },

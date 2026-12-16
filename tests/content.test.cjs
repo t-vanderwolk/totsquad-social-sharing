@@ -1014,6 +1014,10 @@ console.log('PASS: release checks');
   assert.match(cards, /What to film:<\/strong> A short clip: catch the sunshine toy/); // directions still in text
   for (const m of cards.match(/<svg class="art[^>]*>/g) || []) assert.match(m, /aria-hidden="true"/);
   const shots = G.html('#wanted-shots'); assert.equal((shots.match(/class="shot-still"/g) || []).length, 4); // existing library stills replace instruction icons
+  // Each card's still shows the shot it asks for (Dec 16, 2026: stills from the B-Roll Library, not early stand-ins).
+  { const cards = shots.split('<li ').slice(1), src = c => (c.match(/<img src="([^"]+)"/) || [])[1];
+    assert.deepEqual(cards.map(src), ['images/broll-wanted-aisle.jpg', 'images/broll-wanted-fold.jpg', 'images/broll-wanted-car-seat.jpg', 'images/broll-wanted-gear.jpg']);
+    for (const f of cards.map(src)) assert.ok(fs.existsSync(root + '/' + f), f); }
   assert.doesNotMatch(shots, /<svg/);
   assert.match(shots, /Walk slowly; keep the phone steady\./); assert.doesNotMatch(shots, /<button|<a |data-action/);
   const guides = G.html('#public-guides'); assert.match(guides, /pv-brand/); assert.match(guides, /pv-film/); assert.match(guides, /images\/broll-wagons\.jpg/);

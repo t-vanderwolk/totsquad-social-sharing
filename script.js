@@ -1682,14 +1682,12 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 
 /* Landing page: Wanted shots (B-roll). Three shots from the B-roll page's list, plus "something else useful".
    The cards are examples only: Submit B-roll opens the usual form, and nothing records which shot a clip is for. */
-const WANTED_OTHER = { title:'Something else useful', tip:'Gear, aisles or a quick demo.', art:'gearDemo' };
-const WANTED_STILLS = { aisles: 'inside-target', strollers: 'wagons', 'car-seats': 'lost' };
+const WANTED_OTHER = { title:'Something else useful', tip:'Gear, aisles or a quick demo.', art:'gearDemo', still:'images/broll-wanted-gear.jpg', stillCaption:'Stroller display · Kristin' };
 function renderWanted() {
   const shots = (content.brollWanted || []).filter(w => w && w.tip).slice(0,3).concat(WANTED_OTHER);
   $('#wanted-shots').innerHTML = shots.map(w => {
-    const clip = (content.brollClips || []).find(c => c.id === (WANTED_STILLS[w.category] || 'live-demo'));
-    const src = clip && imageUrl(clip.thumbnail);
-    const still = src ? `<figure class="shot-still"><img src="${escapeHTML(src)}" alt="${escapeHTML(clip.title + ' — library reference still')}" loading="lazy" width="320" height="480"><figcaption>Library still · ${escapeHTML(clip.title)}</figcaption></figure>` : '';
+    const src = imageUrl(w.still), cap = w.stillCaption || ''; // each card's own still from the B-Roll Library (Dec 16, 2026)
+    const still = src ? `<figure class="shot-still"><img src="${escapeHTML(src)}" alt="${escapeHTML((cap.split(' · ')[0] || w.title) + ' — library reference still')}" loading="lazy" width="640" height="480"><figcaption>Library still · ${escapeHTML(cap)}</figcaption></figure>` : '';
     return `<li class="shot tint-${w.category ? brollTint(w.category) : 'linen'}">${still}<h3>${escapeHTML(w.title)}</h3><p>${escapeHTML(w.tip)}</p></li>`;
   }).join('');
   if (has('#wanted-actions')) $('#wanted-actions').innerHTML = `${uploadButton('Submit B-roll','broll')}<a class="text-button" href="${escapeHTML(pageUrl('b-roll.html'))}#most-wanted" data-tool-page="b-roll.html#most-wanted" data-label="B-roll library">See wanted shots</a>`;
