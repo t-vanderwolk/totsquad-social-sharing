@@ -264,7 +264,7 @@ The switch is the script property `PRIVATE_PROJECTS`. Until it is `on`, the serv
 
 **Rollback.** To stop new private projects, set `PRIVATE_PROJECTS` to `off`: existing teams keep their projects and can still answer, leave and remove. To undo the page, revert its commits and push; the older page never receives private projects. **Once a private project exists, never roll the web app back to a version from before this change:** those versions send every idea to every member. If the server must go back, first move private rows out of the Ideas sheet, or roll back only to a version that includes this change.
 
-## Video pitches (Dec 2026, built on `feature/video-pitches`, not deployed)
+## Video pitches (Dec 2026, live since Dec 16)
 
 An optional short video on a shared idea or a casting call: the creator, a lead or the host explains it out loud. A
 planning resource, not finished content. Full decisions and the release plan: section 25 of the assessment doc.
@@ -286,7 +286,8 @@ one sheet column, four script actions, a form block, a card label and a Watch th
   `content.videoPitch`), with this notice before choosing a file: "Video pitches are intended for sharing with the
   Squad. Anyone who receives a forwarded video link may also be able to view and download the recording. Only upload content you're
   comfortable sharing." One video, up to 500 MB (other uploads keep their limits); 30 to 90 seconds is guidance. The
-  words always save first; a failed upload reopens the form with Retry. Replace; Remove (with a confirm that another
+  words always save first; a failed upload keeps its row with Retry, and a video that uploaded but didn't attach is
+  attached by Save changes (never uploaded twice). Replace; Remove (with a confirm that another
   idea or call keeps the video).
 - **A call from an idea:** Use the idea's video pitch / Upload a new one / Continue without. "Use" points at the same
   file and is offered only to the person in the video; the script checks again.
@@ -316,7 +317,8 @@ one sheet column, four script actions, a form block, a card label and a Watch th
   Drive, and marks any mismatch "PROBLEM". It changes nothing else.
 
 **Switch and emergency procedure:** pitches work only while the script property `VIDEO_PITCHES` is `on` (off until
-set). In an emergency, run `turnOffVideoPitches()` in the Apps Script editor. It does both things: the switch goes off,
+set). Change it only with the editor functions below, never in Project Settings → Script properties: editing that
+page with this many properties once wiped them all (`.qa/incident-2026-11-25.md`). In an emergency, run `turnOffVideoPitches()` in the Apps Script editor. It does both things: the switch goes off,
 so no pitch is accepted and no pitch link reaches any page, and it removes the link permission from every file in the
 Video pitches folder, so forwarded links stop working. It touches nothing outside that folder (B-roll, casting
 submissions, the Photo Bucket and everything else stay as they are), deletes nothing and keeps every reference. It
@@ -336,7 +338,7 @@ collaboration upload can use it), and an empty **Video pitch** column added at t
 time a call is saved. Version 58 reads the tab by header and keeps
 `videoPitch` when ideas are edited. Private-project protections are the same in both.
 
-**Release sequence** (Taylor's approval first; stop and record any failed check):
+**Release sequence** (followed for the Dec 15–16 release; Taylor's approval first; stop and record any failed check):
 1. Check production: GitHub main and the live pages, Apps Script Version 58, ideas, calls, uploads, private projects.
 2. Apps Script: paste `upload.gs`, Deploy → Manage deployments → edit → New version (59), same URL. Leave
    `VIDEO_PITCHES` unset (off).
@@ -359,6 +361,61 @@ roles, unauthorized and signed-out attempts, the switch, checked attach, neutral
 fails closed, retried link removal, link-state checks, reuse consent, private projects and never counting, with 20
 deliberate breakages each caught. The Drive permission calls are simulated in tests: their real behaviour is checked in
 step 4.
+
+#### Release record (Dec 15–16, 2026): video pitches live
+
+- **Deployed:** Apps Script Version 59 (Dec 15, 4:40 PM, same web app URL; only `upload.gs` changed, checked
+  byte for byte against the release commit; no new Google permissions). Pages: `feature/video-pitches-final`
+  (`9f96412` reviewed + `9c92b59` wording + `775bc7a` notice, cache `20261215-4`), pushed Dec 16, 8:53 AM. Switched on
+  Dec 16, 3:42 PM with `turnOnVideoPitches()`. Main is now `fe7f755` (cache `20261216-2`), with that day's unrelated
+  page updates on top (a new Made by the Squad Reel, the Part 2 cover, Wanted shots stills).
+- **Order:** Version 59 with the switch off → the old pages checked against it (signed in and out, ideas, calls, My
+  work, B-roll, Photo Bucket, pitch actions refused signed out) → switch on only for the Drive checks, run from the new
+  pages served on Taylor's Mac (`localhost:4174`, an origin Version 59 already allows) so members never saw unfinished
+  screens → cleanup → switch off → pages pushed and checked with the switch off → switch on → production checks.
+- **Real Drive checks** (one generated 5-second test clip: no people, audio or metadata; one TEST shared idea; one TEST
+  Creators Club-only call; nothing sent to Specialists):
+  - Video pitches folder and the presenter folder: no link permission, only the shared drive's three organizers;
+    signed out, both hit Google's sign-in.
+  - An upload not yet attached: link off in Drive, sign-in wall signed out.
+  - Attaching added exactly one permission: reader, anyone with the link, not discoverable (Drive: unlisted).
+  - Watch played it (Drive's player, loaded only on Watch, gone on Back).
+  - What a forwarded link shows signed out: the file name ("Video pitch 2026-12-15.mp4"), the description ("Tot Squad
+    Creators Club video pitch") and the video, **which can also be downloaded**. No names, emails, folder IDs or tags.
+    The member notice now says "view and download".
+  - Reuse on the call: the same file, no copy (one file, two references).
+  - Removing the call's reference kept the link (the idea still used it); removing the last reference turned the real
+    link off (signed out: sign-in wall; Drive: not used, link off).
+  - Emergency switch: `turnOffVideoPitches()` turned the external link off and the app sent no pitch or file ID and
+    refused uploads; B-roll (81 at the time), Photo Bucket and casting were unchanged; `turnOnVideoPitches()` restored
+    only the in-use link.
+  - Signed out, the Club-only call and its pitch appeared nowhere.
+  - Failure handling: the attach failure was **simulated** in the test page only (the page's request held back once):
+    the idea was kept, no link was made, and Save changes attached it. A real Drive refusal can't be caused safely in
+    production; it is covered by the automated tests (fail-closed removal, retried link removal) and by
+    `checkVideoPitches()`. Signed-out checks were cookie-free requests from Chrome (no Google sign-in sent).
+  - Found and fixed: after an upload that didn't attach, the message offered "Retry next to it", which that row doesn't
+    have. It now says "Save changes to try again." (`9c92b59`).
+- **Cleanup:** the TEST idea deleted from the page (Idea Bank back to 25); the TEST call closed (0 responses, no pitch).
+  It stays as a closed row on the Casting calls tab, seen only in its poster's My work (Published and closed) and the
+  coordinator list; removing it would be a manual sheet edit, so it was kept. The test clip stays in the Video pitches
+  folder with its link off (no automatic deletion). Three What's new rows the test records created (added, updated by
+  the attach retry, posted a casting call) were removed from the Creators Club activity sheet by hand with Taylor's OK,
+  after checking they were the last three rows; genuine Specialist activity is unchanged (the feed ends with the same
+  entry as before the test). Bell badges reconcile on their own; anyone who opened the Hub between about 6:29 and
+  6:39 PM on Dec 15 may have seen up to three TEST lines. No participation, submission count, content history or
+  recognition changed.
+- **Production checks** (Dec 16, view only, no new test content): with the switch off the new pages showed no pitch
+  block; switched on, Add an idea and Post a casting call show the pitch block and notice in the Hub; signed out, no
+  pitch, file ID or link in any reply, the four pitch actions refuse, no player loads; non-members still send to
+  Graduation Edition with no sign-in; B-roll library (107 clips), Photo Bucket and calls unchanged;
+  `checkVideoPitches()` shows one file, not used, link off. Phone layouts and the private-project case were checked
+  in the previews and tests (identical code); the Hub session was a coordinator sign-in, which has no private option.
+- **Known limits:** an unlisted link works for anyone who has it (watch and download) until the link is turned off;
+  pitches are off on private projects; removing the kept test clip would be a manual Drive delete.
+- **Safeguard:** built from the existing upload, player, dialogs, visibility checks and switch pattern; no new
+  infrastructure, dependency or database; one folder, one field, one column. Rollback and emergency steps above were
+  confirmed against the deployed Version 59.
 
 ## B-roll library sync
 
