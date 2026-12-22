@@ -721,7 +721,7 @@ resource page. Page-only change (`starterGuideHTML()` and `openStarterGuide()` i
   repeat it.
 - **The challenge** is six optional ticks with a count and Start over. Nothing is saved, sent or tracked: reopening the
   guide starts fresh.
-- **Getting around on a phone:** the guide is about 13,300 px tall at 390 px (16 screens, with Tools and inspiration
+- **Getting around on a phone:** the guide is about 14,300 px tall at 390 px (17 screens, with Tools and inspiration
   folded); each lesson is one to two screens. The directory jumps to any part and moves focus to its heading, and every part ends with Back to the lessons,
   so no lesson is more than about two screens from the directory.
 - **Kristin's tips (Dec 2026):** a Specialist's Instagram guide, adapted with her permission and credited by first
@@ -760,6 +760,28 @@ resource page. Page-only change (`starterGuideHTML()` and `openStarterGuide()` i
   (Plan your idea and lessons 1–5 on the left, 6–10 and Before you hit record on the right; one column on phones).
   Plan your idea and Before you hit record keep an open circle instead of a number. Same buttons, order and targets;
   style only. Rollback: revert the "Starter guide: two-column lesson list" commit and push.
+
+#### Release record (Dec 22, 2026): tips from Kristin
+
+- **Approved** by Taylor on Dec 22, with Kristin's permission confirmed for "With tips from Kristin" (first name only;
+  no handle, full name or link to her original document).
+- **Deployed:** pages only, `f5aa55b..5829898` (cache version `20261222-1`), pushed from Terminal in `~/totsquad-push`,
+  the working copy outside iCloud (the iCloud Desktop copy stalls while its git files are cloud-only). Apps Script
+  stays on Version 59; no data, permission, sign-in or Drive change. The pushed commit's content matches the tested
+  version exactly.
+- **Checked in production**, read-only:
+  - On the site: 13 parts in the directory, From filming to publishing last with an open circle; the directory jump
+    focuses its heading; Lesson 7 is "Scripts, hooks and sounding natural" with the hooks; the Lesson 2 teleprompter
+    tip; the credit line; Tools and inspiration starts folded; no outside links or images in the guide; the 22
+    drawings and 3 tables unchanged; no "algorithm" wording; the AI privacy line; Before you share section 7 shows
+    "Pick it for your goal".
+  - No sideways scrolling at the browser width (744 px, two-column directory) or a 390 px phone frame (one column;
+    checked with Tools and inspiration open too). 1,280 px desktop was checked before release.
+  - In the Hub (Creators Club page app): Resources → Starter guide shows the new directory entry and the new section,
+    with its cards wrapping inside the frame.
+- **Brief:** "One Idea, Three Formats" stays a Draft in Coordinator tools; no brief was published.
+- **Checks:** 63 page and 17 Apps Script test groups, validate-content and syntax checks before the push.
+- **Rollback:** `git revert --no-edit 5829898 && git push` (pages only). Apps Script needs nothing.
 
 ## Specialist landing page (Dec 2026)
 
