@@ -185,6 +185,17 @@ Run `python3 -m http.server 4173` from this directory, then open http://127.0.0.
 ## Deploy
 GitHub Pages deploys from `main` at `/ (root)`. No build step. Push to `main`, wait for Pages and the Checks workflow, then verify the live page (use `?v=COMMIT` to bypass a cached version).
 
+### Temporary suspension and restoration (Dec 18–21, 2026)
+
+The Creators Club was taken offline on Dec 18 and restored unchanged on Dec 21, 2026. Two settings do it, and nothing is deleted:
+
+- **Website:** GitHub Free serves Pages from public repositories only. Making the repository private (or Settings → Pages → source None) takes the site and the Hub embed offline. To restore: repository public (or a paid plan), then Settings → Pages → Deploy from a branch → `main` / `(root)` → Save, and wait for "pages build and deployment".
+- **Backend:** in Apps Script, Deploy → Manage deployments → edit the **existing** web app deployment → Who has access: *Only myself* to suspend, *Anyone* to restore. Keep the version; the URL in `content.js` stays the same. Never archive it or create a new deployment for this (a new deployment means a new URL).
+
+Video pitches, Drive sharing, sheets and member accounts are left as they are. Saved sign-ins keep working after a restore.
+
+Restoration checks (Dec 21, read-only, no test records): same commit and cache version as before; all five pages and the Hub embed load; member and coordinator views, Idea Bank, casting calls, video pitches (switch still on), B-roll library, Photo Bucket and yearbook, the Reels feed, upload dialogs and notifications work; phone width has no sideways scrolling; signed-out requests for member data are refused; no Drive file changed during the suspension.
+
 ## Public-data boundary
 Everything in this repository and page is public. Idea details and first-name credits are shown by decision of the hub owner. Never add client information, specialist locations or contact details, private mentor information, internal scoring, confidential planning, confidential folder URLs, API keys or credentials. Draft contents stay in the browser until the user copies or downloads them.
 
