@@ -22,3 +22,7 @@ Standing rules:
   acquisition terms.
 - Video pitches are shared through unlisted Drive links: never describe them as private or restricted to members, and
   never offer them on private projects (README, Video pitches).
+- Educational guides: credit a contributor by first name only unless they agree to more, and only with their permission.
+  Keep platform facts, dated features and personal experiments apart: posting times, audio, resharing and engagement
+  tactics are experiments, never rules, and make no claims about how a platform ranks posts. Verify tools and accounts
+  before publishing (README, Starter guide).

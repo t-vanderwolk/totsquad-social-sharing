@@ -707,9 +707,10 @@ resource page. Page-only change (`starterGuideHTML()` and `openStarterGuide()` i
 `styles.css`); no backend, data, permission or sign-in change.
 
 - **Order:** a lesson directory, Plan your idea (the original four steps, word for word), Content Creation 101 with
-  lessons 1–10 (framing, where to look, expressions, voice, hands and body, lighting, scripts, B-roll angles, the camera
-  confidence challenge, common mistakes), Before you hit record, and the closing message. Each section has "Back to the
-  lessons".
+  lessons 1–10 (framing, where to look, expressions, voice, hands and body, lighting, scripts and hooks, B-roll angles,
+  the camera confidence challenge, common mistakes), Before you hit record, From filming to publishing, and the closing
+  message. Each section has "Back to the lessons". The directory is two columns (one on phones); only the lessons are
+  numbered, and Plan your idea, Before you hit record and From filming to publishing keep an open circle.
 - **Pictures** are simple line drawings written into the page (inline SVG): no photos, no outside or hotlinked images
   and no community footage. Each has a text description for screen readers, and do/avoid pairs say so in words as
   well as with ✓ and ✗.
@@ -720,9 +721,24 @@ resource page. Page-only change (`starterGuideHTML()` and `openStarterGuide()` i
   repeat it.
 - **The challenge** is six optional ticks with a count and Start over. Nothing is saved, sent or tracked: reopening the
   guide starts fresh.
-- **Getting around on a phone:** the guide is about 10,700 px tall at 390 px (14 screens); each lesson is one to two
-  screens. The directory jumps to any part and moves focus to its heading, and every part ends with Back to the lessons,
+- **Getting around on a phone:** the guide is about 13,300 px tall at 390 px (16 screens, with Tools and inspiration
+  folded); each lesson is one to two screens. The directory jumps to any part and moves focus to its heading, and every part ends with Back to the lessons,
   so no lesson is more than about two screens from the directory.
+- **Kristin's tips (Dec 2026):** a Specialist's Instagram guide, adapted with her permission and credited by first
+  name only ("With tips from Kristin"); never her full name, handle or original document. It adds, without changing the
+  four-part script or any drawing: a teleprompter tip in Lesson 2; rehearsal, scroll-stopping hooks and the lead-in trick
+  in Lesson 7 (now "Scripts, hooks and sounding natural"); one closing section, **From filming to publishing** (formats
+  and one idea in three formats, words you'll hear, a clear profile, a local following, after you post); and one tip in
+  Before you share section 7 on matching the call to action to the post's goal. Safeguards:
+  - **No links.** Apps and accounts are named, not linked; the test that the guide holds no outside links still stands.
+  - **Facts, features and experiments are kept apart.** Platform features are stated as checked and dated ("Checked
+    December 2026"). Posting times, audio popularity, resharing intervals and engagement tactics appear only under
+    **Worth testing** (inside the folded Tools and inspiration), labeled "What works for Kristin, not platform rules".
+    No line claims how Instagram ranks or distributes posts.
+  - **Privacy:** "Tag the store or city … never your home or your plans for the day", and "Never put client names,
+    registries or private conversations into an AI tool."
+  - **Recheck before relying on it:** apps, features and the eight accounts change; recheck them (and update the date)
+    whenever this section is edited.
 
 #### Release record (Dec 9, 2026): Starter guide
 

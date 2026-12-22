@@ -3387,8 +3387,8 @@ const SOCIAL_TEMPLATES = [
    here (no photos of people, no outside images). The practice challenge's ticks live only in the open dialog: nothing is
    saved, sent or tracked, and closing the guide clears them. */
 const SG_PARTS = [['sg-plan', 'Plan your idea'], ['sg-l1', 'Camera placement and framing'], ['sg-l2', 'Where to look'], ['sg-l3', 'Expressions and reactions'],
-  ['sg-l4', 'Voice, inflection and pacing'], ['sg-l5', 'Hands and body'], ['sg-l6', 'Lighting'], ['sg-l7', 'Stop memorizing scripts'], ['sg-l8', 'Camera angles for B-roll'],
-  ['sg-l9', 'Camera confidence challenge'], ['sg-l10', 'Common mistakes, quick fixes'], ['sg-record', 'Before you hit record']];
+  ['sg-l4', 'Voice, inflection and pacing'], ['sg-l5', 'Hands and body'], ['sg-l6', 'Lighting'], ['sg-l7', 'Scripts and hooks'], ['sg-l8', 'Camera angles for B-roll'],
+  ['sg-l9', 'Camera confidence challenge'], ['sg-l10', 'Common mistakes, quick fixes'], ['sg-record', 'Before you hit record'], ['sg-publish', 'From filming to publishing']];
 // One drawing with its caption. ok: true (do this), false (avoid this) or undefined; the caption says it in words too.
 function sgFig(vb, svg, label, alt, ok) {
   const mark = ok === true ? '<span class="sg-mark" aria-hidden="true">✓</span><span class="sr-only">Do: </span>' : ok === false ? '<span class="sg-mark" aria-hidden="true">✗</span><span class="sr-only">Avoid: </span>' : '';
@@ -3414,7 +3414,7 @@ const SG_FACES = [
   ['<path d="M30 32q7-5 14 0M56 32q7-5 14 0"/>', '<path d="M32 48q5-6 10 0M58 48q5-6 10 0"/>', '<path d="M36 63q14 16 28 0z" fill="#fff"/>', 'Excited: sharing a discovery', 'A face with happy eyes and a big open smile.'],
   ['<path d="M30 38h14M56 38h14"/>', '<path d="M32 45h10M58 45h10"/>' + DOT(37, 48) + DOT(63, 48), '<path d="M38 71h24" stroke-width="3.5"/>', 'Deadpan: the punchline', 'A flat face with half-closed eyes and a straight mouth.']];
 function starterGuideHTML() {
-  const dir = `<nav class="sg-dir" aria-label="In this guide"><p class="sg-dir-head">In this guide</p><ol>${SG_PARTS.map(([id, t], i) => `<li><button type="button" class="sg-go" data-sg-go="${id}">${i === 0 || i === SG_PARTS.length - 1 ? '<span class="sg-n sg-n-open" aria-hidden="true"></span>' : `<span class="sg-n">${i}</span>`}${escapeHTML(t)}</button></li>`).join('')}</ol></nav>`;
+  const dir = `<nav class="sg-dir" aria-label="In this guide"><p class="sg-dir-head">In this guide</p><ol style="--rows:${Math.ceil(SG_PARTS.length / 2)}">${SG_PARTS.map(([id, t], i) => `<li><button type="button" class="sg-go" data-sg-go="${id}">${!/^sg-l\d/.test(id) ? '<span class="sg-n sg-n-open" aria-hidden="true"></span>' : `<span class="sg-n">${i}</span>`}${escapeHTML(t)}</button></li>`).join('')}</ol></nav>`;
   const back = '<p class="sg-back"><button type="button" class="text-button" data-sg-go="sg-top">Back to the lessons</button></p>';
   const lesson = (n, id, t, inner) => `<section class="sg-lesson" id="${id}" aria-labelledby="${id}-t"><h3 id="${id}-t" tabindex="-1"><span class="sg-n">${n}</span>${t}</h3>${inner}${back}</section>`;
   const challenge = [['The introduction', 'Record yourself introducing yourself as if you were meeting a new client.'],
@@ -3452,7 +3452,8 @@ function starterGuideHTML() {
       <div class="sg-figs sg-figs-one">${sgFig('0 0 160 110', '<rect x="50" y="6" width="60" height="98" rx="10" fill="#fff"/>' + DOT(80, 15) + '<rect x="58" y="26" width="44" height="66" rx="4" fill="var(--lavender)"/><circle cx="80" cy="52" r="10" fill="var(--peach)"/><path d="M68 92c0-12 5-18 12-18s12 6 12 18"/><rect x="116" y="6" width="38" height="22" rx="3" fill="#fff3b0"/><path d="M146 17h-20M131 12l-5 5 5 5"/>', 'A sticky-note arrow points at the lens: look there, not at the screen', 'The front of a phone with a small sticky note beside the camera lens, an arrow pointing at the lens.')}</div>
       ${sgTable(['Type of content', 'Where to look'], [['Speaking directly to your audience', 'Into the lens'], ['Demonstrating baby gear', 'Between the product and the lens'], ['Acting out a conversation', 'Slightly off camera'], ['Reacting to on-screen text', 'Toward where the text will appear'], ['Candid B-roll', 'Ignore the camera'], ['A comedic punchline', 'Straight into the lens']])}
       <p>Blink naturally. You don’t need intense eye contact for the whole video.</p>
-      ${sgTip('Creator tip', 'Stick a tiny sticky-note arrow next to your camera lens to remind yourself where to look.')}`)}
+      ${sgTip('Creator tip', 'Stick a tiny sticky-note arrow next to your camera lens to remind yourself where to look.')}
+      ${sgTip('Using a teleprompter?', 'Put the script at the top of the screen, just under the camera, so your eyes stay close to the lens. Instagram’s Edits app has one, with text size and scrolling speed you can set.')}`)}
 
     ${lesson(3, 'sg-l3', 'Facial expressions and reactions', `
       <p>The camera makes subtle expressions harder to see. Be slightly more expressive than in everyday conversation, especially for comedy.</p>
@@ -3494,7 +3495,7 @@ function starterGuideHTML() {
         ${sgFig('0 0 120 100', sgRoom('<path d="M6 30L30 6" stroke-width="6" stroke="#f4d35e"/><path d="M26 24l18 18M20 34l20 14" stroke-dasharray="3 4"/>', '<rect x="54" y="20" width="12" height="8" rx="2" fill="#fff"/>'), 'At about 45 degrees', 'View from above: the window is off to one side at an angle, lighting one side of the face.', true)}
         ${sgFig('0 0 120 100', sgRoom('<rect x="30" y="88" width="60" height="6" fill="#fff3b0"/><path d="M40 86v-14M80 86v-14" stroke-dasharray="3 4"/>', '<rect x="54" y="20" width="12" height="8" rx="2" fill="#fff"/>', true), 'Window behind you: a silhouette', 'View from above: the window is behind the person, so the face is in shadow.', false)}</div>`)}
 
-    ${lesson(7, 'sg-l7', 'Stop memorizing entire scripts', `
+    ${lesson(7, 'sg-l7', 'Scripts, hooks and sounding natural', `
       <p>People often sound unnatural on camera because they’re trying to remember exact sentences while also thinking about how they look. Instead, break the video into four parts and film each one separately. Your one clear takeaway from <em>Plan your idea</em> becomes the value, and your question or invitation becomes the call to action.</p>
       <ol class="sg-four">
         <li><strong>Hook</strong><span>“Before you add that stroller to your registry…”</span></li>
@@ -3502,7 +3503,13 @@ function starterGuideHTML() {
         <li><strong>Value</strong><span>“Think about your lifestyle, your vehicle and your everyday routine.”</span></li>
         <li><strong>Call to action</strong><span>“Book a FREE Baby Concierge appointment and we’ll figure it out together.”</span></li>
       </ol>
-      <p>Nobody watching the finished Reel needs to know it took you eight tries to get the opening line right.</p>`)}
+      <p>Nobody watching the finished Reel needs to know it took you eight tries to get the opening line right.</p>
+      <h4>Rehearse, then let go of the script</h4>
+      <ul class="sg-list"><li>Write it down, then read it out loud about five times before you film.</li><li>Change any line that feels awkward to say until it sounds like you.</li><li>Hold on to the main points, not every word.</li><li>Once you’re comfortable, aim for two or three takes of each part. Fewer takes make editing easier.</li></ul>
+      <h4>Hooks that stop the scroll</h4>
+      <p>People decide in the first few seconds whether to keep watching. The strongest hooks are specific: a question people are curious about, a problem they recognize or a result they want.</p>
+      <ul class="sg-list"><li><strong>Say it and show it.</strong> Put your spoken hook on screen as text too: many people watch without sound.</li><li><strong>Start mid-thought.</strong> Open as if the viewer is joining a conversation already in progress.</li><li><strong>Open with movement.</strong> Pick up a product, open a box or start mid-fold.</li><li><strong>Leave a question.</strong> Give people a reason to wonder what comes next.</li></ul>
+      ${sgTip('The lead-in trick', 'If a hook sounds stiff, ease into it. Instead of “Here are my 10 favorite registry items,” try “Building a registry can feel so overwhelming, but here are my 10 favorite items.” When you edit, cut the lead-in and keep the hook.')}`)}
 
     ${lesson(8, 'sg-l8', 'Camera angles for B-roll', `
       <p>Six angles cover most of what a Squad Reel needs:</p>
@@ -3529,6 +3536,43 @@ function starterGuideHTML() {
     <section class="sg-lesson sg-record" id="sg-record" aria-labelledby="sg-record-t"><h3 id="sg-record-t" tabindex="-1">Before you hit record</h3>
       <ul class="sg-ticks"><li>Clean your camera lens.</li><li>Check your lighting.</li><li>Camera at eye level.</li><li>Film vertically.</li><li>Check your framing and background.</li><li>Know your key talking points.</li><li>Look into the lens.</li><li>Relax your shoulders.</li><li>Speak naturally.</li><li>Leave a moment before and after each take.</li><li>Review your recording before sharing.</li></ul>
       <p>Ready to post? Do the <button type="button" class="text-button" data-action="checklist">Before you share</button> check: permission, privacy, captions and disclosures.</p>${back}</section>
+
+    <section class="sg-lesson" id="sg-publish" aria-labelledby="sg-publish-t"><h3 id="sg-publish-t" tabindex="-1">From filming to publishing</h3>
+      <p>Filming is half of it. A few habits help what you make reach the families it’s for.</p>
+      <p class="quiet">With tips from Kristin.</p>
+      <h4>Pick a format, and get three from one idea</h4>
+      <div class="sg-cards">
+        <p class="sg-card"><strong>Reels</strong><span>Talking to camera, voiceovers, B-roll with text, product demos.</span></p>
+        <p class="sg-card"><strong>Carousels</strong><span>Slides that walk through tips, comparisons or steps.</span></p>
+        <p class="sg-card"><strong>Single photos</strong><span>A product, an announcement or a moment.</span></p>
+        <p class="sg-card"><strong>Stories</strong><span>Behind the scenes and everyday moments. They disappear after a day unless you save them to Highlights.</span></p>
+      </div>
+      <p><strong>You don’t need a new idea for every post.</strong> Take “my three favorite strollers”: talk through them in a Reel, compare their pros and cons in a carousel, and share a story of you pushing your favorite.</p>
+      <p><strong>Keep it yours.</strong> Make your own posts rather than reposting other people’s: Instagram has said it favors original content. Share others’ posts sparingly and with credit.</p>
+      <h4>Words you’ll hear</h4>
+      <div class="sg-cards">
+        <p class="sg-card"><strong>Hook</strong><span>The first line or image that makes someone stop. Spoken, shown or both. See <button type="button" class="text-button" data-sg-go="sg-l7">Scripts and hooks</button>.</span></p>
+        <p class="sg-card"><strong>Call to action</strong><span>What you invite people to do next: save, share, comment, follow or book.</span></p>
+        <p class="sg-card"><strong>Highlights</strong><span>Stories saved to your profile in labeled groups, so visitors can find them anytime.</span></p>
+        <p class="sg-card"><strong>Insights</strong><span>Your own numbers: who watched, when your audience is online, and what they saved and shared.</span></p>
+      </div>
+      <h4>Make your profile clear</h4>
+      <ul class="sg-list"><li>Say what you do and who you help, so a new visitor knows why to follow you.</li><li>Keep fonts, colors and styles consistent, so people recognize your posts.</li><li>Pin up to three posts to the top of your profile: one that introduces you, one that’s genuinely useful, and your best-performing Reel or something timely.</li><li>Using Tot Squad’s logo or templates? Follow <button type="button" class="text-button" data-action="brand">Brand &amp; voice</button>.</li></ul>
+      <h4>Grow a local following</h4>
+      <ul class="sg-list"><li>Put your city, region or service area in your bio.</li><li>Tag the store or city when it’s relevant: never your home or your plans for the day.</li><li>Follow and genuinely engage with local businesses and community accounts, and tag them when you feature them.</li><li>Use a local hashtag or two that families near you follow, like #NCMoms.</li><li>Make content about your community.</li></ul>
+      <h4>After you post</h4>
+      <ul class="sg-list"><li>Check your Insights to see when your audience is online, and try posting around then.</li><li>Read the comments and questions on your best posts. They’re your next ideas.</li><li>Choose your call to action for your goal: see <em>Captions, calls to action and partnerships</em> in <button type="button" class="text-button" data-action="checklist">Before you share</button>.</li><li>Reach further when it fits: Instagram can share your posts to Facebook, and Pinterest can turn Instagram posts into Pins once you link an Instagram professional account. Watch which formats do well where: it can differ.</li></ul>
+      <details class="guide-fold"><summary>Tools and inspiration</summary>
+        <h4>Apps Kristin uses</h4>
+        <ul class="sg-list"><li><strong>Edits</strong> Instagram’s free editing app, on phones and Mac: automatic captions, a teleprompter and your Reels’ numbers.</li><li><strong>Canva</strong> For carousels and single-image posts, with free and paid plans. Tot Squad’s <button type="button" class="text-button" data-action="templates">Social templates</button> are there too.</li><li><strong>Meta AI and Muse</strong> Meta’s AI assistants can look at how your posts perform and help you plan a content calendar.</li><li><strong>ChatGPT or another AI assistant</strong> For brainstorming. Kristin asks: “What am I not considering?”</li></ul>
+        <p class="bt-note">Never put client names, registries or private conversations into an AI tool.</p>
+        <h4>Accounts Kristin learns from</h4>
+        <ul class="sg-list"><li><strong>@kristenonatuesday</strong> Editing, especially for beginners</li><li><strong>@misscarolineflett</strong> Instagram growth</li><li><strong>@shannonmckinstrie</strong> Hooks and easy B-roll Reels</li><li><strong>@hilzuckerman</strong> Social media marketing</li><li><strong>@itslaurapatriciamartin</strong> Pacing, tone and delivery in Reels</li><li><strong>@camerasmartcreator</strong> Sounding natural on camera</li><li><strong>@yoursocialteam</strong> Trending Reel and carousel ideas</li><li><strong>@mosseri</strong> Adam Mosseri, head of Instagram: new features and changes</li></ul>
+        <h4>Worth testing</h4>
+        <p>What works for Kristin, not platform rules. Try them and watch your own Insights.</p>
+        <ul class="sg-list"><li>Post 30 to 45 minutes before your audience’s busiest time.</li><li>Pick trending audio while it’s still rising (roughly 10,000 to 60,000 Reels), not after it peaks, and add it inside Instagram. Check it’s available to your account and fine for your post.</li><li>Share your own best posts again after about 90 days.</li></ul>
+        <p class="quiet">Apps, features and accounts change. Checked December 2026.</p>
+      </details>${back}</section>
 
     <div class="sg-close"><p><strong>You already know how to create educational content because you do it every time you conduct a Baby Concierge appointment.</strong></p>
       <p>You explain products, tell stories, demonstrate features, answer questions and reassure parents. The only difference is that your audience is now on the other side of a camera.</p>
@@ -3860,6 +3904,7 @@ function shareCheckHTML() {
       <h4>Call-to-action inspiration</h4>
       <p>Not every post needs the same ending. These are examples, not scripts:</p>
       <div class="sg-cards bs-ctas">${[['Educational', 'Save this for when you’re building your registry.'], ['Conversation', 'Which feature would make the biggest difference for your family?'], ['Relatable', 'Please tell me I’m not the only one.'], ['Service awareness', 'Need help figuring out which baby gear fits your lifestyle? Book a free Baby Concierge appointment.'], ['Community', 'Share this with someone preparing for baby.']].map(([k2, q]) => `<p class="sg-card"><strong>${k2}</strong>“${q}”</p>`).join('')}</div>
+      ${sgTip('Pick it for your goal', 'Match the ending to what the post is for: “save this” for something people will need later, a question to start a conversation, “share this with…” for a post you’d like to reach new families. Try different endings and compare them in your Insights.')}
       <p class="bt-note">Use current, approved booking information and disclosure guidance. A platform’s music library doesn’t automatically cover every kind of use, so check what applies to your post.</p>`)}
     ${sec(8, 'bs-8', 'The three-watch rule', `<p>Before you publish a finished video, watch it three different ways.</p>
       <div class="sg-figs bs-watch">${watch.map(([d, t, s, a]) => sgFig('0 0 120 100', d, `<strong>${t}</strong> ${s}`, a)).join('')}</div>

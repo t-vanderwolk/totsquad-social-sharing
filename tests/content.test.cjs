@@ -2773,13 +2773,13 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   for (const s of ['<strong>Pick one person.</strong> Who do you want to help, and what are they wondering?', '<strong>Keep one clear takeaway.</strong> Choose a useful observation or a simple idea within your expertise.',
     '<strong>Make it feel like you.</strong> Use plain language, a warm tone, and a real point of view.', '<strong>Invite a conversation.</strong> End with a thoughtful question. Add captions to video and descriptive text to images.']) assert.ok(h.includes(s), s);
   // Ten lessons, the checklist and the closing note, each reachable from the directory.
-  const ids = ['sg-plan', ...Array.from({ length: 10 }, (_, i) => 'sg-l' + (i + 1)), 'sg-record'];
+  const ids = ['sg-plan', ...Array.from({ length: 10 }, (_, i) => 'sg-l' + (i + 1)), 'sg-record', 'sg-publish'];
   for (const id of ids) { assert.ok(h.includes(`id="${id}"`), id); assert.ok(h.includes(`data-sg-go="${id}"`), 'directory: ' + id); }
   // The directory is one ordered list in guide order: Plan your idea and the checklist unnumbered, lessons 1-10 numbered.
   const dirHTML = h.match(/<nav class="sg-dir"[\s\S]*?<\/nav>/)[0];
   assert.deepEqual([...dirHTML.matchAll(/data-sg-go="([^"]+)"/g)].map(m => m[1]), ids);
   assert.deepEqual([...dirHTML.matchAll(/<span class="sg-n">(\d+)<\/span>/g)].map(m => +m[1]), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  assert.equal((dirHTML.match(/<span class="sg-n sg-n-open" aria-hidden="true"><\/span>/g) || []).length, 2);
+  assert.equal((dirHTML.match(/<span class="sg-n sg-n-open" aria-hidden="true"><\/span>/g) || []).length, 3); // Plan your idea, Before you hit record, From filming to publishing
   assert.match(h, /<h2 class="sg-part">Content Creation 101: getting comfortable on camera<\/h2>/);
   assert.deepEqual([...h.matchAll(/<h3 id="sg-l\d+-t" tabindex="-1"><span class="sg-n">(\d+)<\/span>([^<]+)<\/h3>/g)].map(m => +m[1]), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   assert.match(h, /<strong>You already know how to create educational content because you do it every time you conduct a Baby Concierge appointment\.<\/strong>/);
@@ -2804,7 +2804,21 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   assert.equal(out.run("PUBLIC_GUIDES.includes('guide')"), true);
   assert.equal(out.run("toolkitItems().find(r => r.action === 'guide').desc"), 'Plan a Reel and feel at home on camera');
   out.run('renderGuides()'); assert.match(out.html('#public-guides'), /data-action="guide"/); // the landing page's Resources
-  console.log('PASS: starter guide: planning steps kept, ten lessons, drawings described, private practice, open to everyone');
+  // Kristin's tips (Dec 2026): Lesson 7 gains rehearsal, hooks and the lead-in trick; Lesson 2 a teleprompter tip;
+  // one closing section, From filming to publishing, with tools folded away. Credited by first name only, accounts and
+  // apps named without links, and Kristin's own habits kept apart from platform facts.
+  const l7 = h.slice(h.indexOf('id="sg-l7"'), h.indexOf('id="sg-l8"'));
+  assert.match(l7, /Scripts, hooks and sounding natural<\/h3>/); assert.match(l7, /<h4>Hooks that stop the scroll<\/h4>/); assert.match(l7, /<strong>The lead-in trick<\/strong>/);
+  assert.match(h.slice(h.indexOf('id="sg-l2"'), h.indexOf('id="sg-l3"')), /<strong>Using a teleprompter\?<\/strong>/);
+  const pub = h.slice(h.indexOf('id="sg-publish"'), h.indexOf('class="sg-close"'));
+  assert.ok(h.indexOf('id="sg-record"') < h.indexOf('id="sg-publish"'), 'publishing comes after Before you hit record');
+  for (const t of ['Pick a format, and get three from one idea', 'Words you’ll hear', 'Make your profile clear', 'Grow a local following', 'After you post']) assert.ok(pub.includes(`<h4>${t}</h4>`), t);
+  assert.match(pub, /<p class="quiet">With tips from Kristin\.<\/p>/); assert.doesNotMatch(pub, /Jenkins|kristinbabyregistryspecialist|canva\.com/i);
+  assert.match(pub, /<details class="guide-fold"><summary>Tools and inspiration<\/summary>/); assert.match(pub, /<strong>@mosseri<\/strong> Adam Mosseri, head of Instagram/);
+  assert.match(pub, /<h4>Worth testing<\/h4>\s*<p>What works for Kristin, not platform rules\./); assert.match(pub, /never your home/);
+  assert.match(pub, /Never put client names, registries or private conversations into an AI tool\./);
+  assert.doesNotMatch(pub.slice(0, pub.indexOf('<details')), /algorithm|guarantee|30 to 45|10,000|90 days/i); // timing, audio and resharing habits only under Worth testing
+  console.log('PASS: starter guide: planning steps kept, ten lessons, drawings described, private practice, open to everyone, publishing section');
 }
 
 // B-roll toolkit (Dec 2026): Shots we want, Before you film and Before you upload, behind three cards under the
@@ -2933,6 +2947,10 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   // A self-review: no storage, requests or submissions.
   const js = fs.readFileSync(root + '/script.js', 'utf8'), part = js.slice(js.indexOf('/* ---------- Before you share (Dec 2026)'), js.indexOf('function openTemplates()'));
   assert.ok(part.length > 1000); assert.doesNotMatch(part, /storageSet|localStorage|sessionStorage|fetch\(|uploadRequest|clubRequest|data-action="(club-|upload)/);
+  // Dec 2026 (Kristin's tips): one tip in section 7 on matching the call to action to the post's goal, framed as
+  // something to try and compare, with no claim about how Instagram ranks posts.
+  const s7 = h.slice(h.indexOf('id="bs-7"'), h.indexOf('id="bs-8"')); assert.match(s7, /<strong>Pick it for your goal<\/strong>[^<]*compare them in your Insights\./);
+  assert.doesNotMatch(s7, /algorithm|reach new people|distribut/i);
   console.log('PASS: Before you share: seven questions kept, nine sections and a 24-item self-review, drawings described, same for everyone, nothing saved');
 }
 
