@@ -3179,3 +3179,69 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   assert.ok(src.indexOf("const res = await ideaRequest({ action:'call-save', call });") < src.indexOf("const sent = await sendVideoPitch('call', res.call.id);"));
   console.log('PASS: video pitches (casting calls): Watch the pitch apart from the example, members only, the three choices for the person in the video, kind call, words first');
 })().catch(e => { console.error(e); process.exit(1); });
+
+// Made by the Squad (Dec 23, 2026): Reels coordinators add in the app join the built-in ones, signed in or out; the
+// Coordinator tools tab lists, adds, edits, hides and shows them. Made-up Reels and covers only.
+(async () => {
+  const cover = 'data:image/jpeg;base64,' + 'QUFB'.repeat(50);
+  const live = [
+    { id: 'm-1', title: 'Fixture <Reel>', url: 'https://www.instagram.com/reel/FixtureReel01/', description: 'A made-up Reel.', featuring: ['Ana', 'Bo'], cover },
+    { id: 'm-2', title: 'Already built in', url: 'https://www.instagram.com/p/DhBP-FhxY2n/', description: '', featuring: [], cover: '' }, // What Happens in the Baby Concierge
+    { id: 'm-3', title: 'Not Instagram', url: 'https://example.com/reel/x/', description: '', featuring: [], cover: '' },
+    { id: 'm-4', title: ' ', url: 'https://www.instagram.com/reel/FixtureReel04/', description: '', featuring: [], cover: '' },
+    { id: 'm-5', title: 'Bad cover', url: 'https://www.instagram.com/reel/FixtureReel05/', description: '', featuring: [], cover: 'data:image/svg+xml;base64,PHN2Zz4=' }
+  ];
+  for (const signedIn of [false, true]) {
+    const T = boot(undefined, false, signedIn ? undefined : new Map());
+    const urls = []; T.ctx.fetch = async u => { urls.push(String(u)); return { json: async () => ({ ok: true, reels: live }) }; };
+    T.run("content.uploadEndpoint = 'https://script.google.com/macros/s/AKfyc-test_789/exec'; madeState = 'idle'; renderGallery()");
+    const before = (T.html('#project-gallery').match(/<article/g) || []).length;
+    await T.run('loadMade()');
+    assert.match(urls[0], /\?action=made$/); // no key: the published Reels are public
+    const g = T.html('#project-gallery'), cards = g.split('<article').slice(1);
+    assert.equal(cards.length, before + 2, 'two new cards: the fixture and the bad-cover one'); // twin, non-Instagram and untitled are left out
+    const card = cards.find(c => c.includes('Fixture &lt;Reel&gt;'));
+    assert.ok(card); assert.doesNotMatch(g, /Fixture <Reel>/);
+    assert.ok(card.includes(cover)); assert.match(card, /Featuring Ana, Bo/); assert.match(card, /href="https:\/\/www\.instagram\.com\/reel\/FixtureReel01\/"[^>]*>Watch ↗/);
+    assert.match(card, /data-action="reel-share" data-project="made-m-1"/);
+    assert.ok(cards.indexOf(card) >= before); // after the built-in Reels
+    const bad = cards.find(c => c.includes('Bad cover')); assert.doesNotMatch(bad, /svg\+xml|data:image/); assert.doesNotMatch(bad, /<img/);
+    assert.equal(cards.filter(c => c.includes('DhBP-FhxY2n')).length, 1); assert.doesNotMatch(g, /Already built in/); // a Reel already built in isn't shown twice
+    // Loading again replaces the live Reels rather than adding them twice.
+    T.run("madeState = 'idle'"); await T.run('loadMade()'); assert.equal((T.html('#project-gallery').match(/<article/g) || []).length, before + 2);
+    // A failed read leaves the built-in Reels as they are.
+    const F = boot(undefined, false, signedIn ? undefined : new Map()); F.ctx.fetch = async () => { throw new Error('offline'); };
+    F.run("content.uploadEndpoint = 'https://script.google.com/macros/s/AKfyc-test_789/exec'; madeState = 'idle'; renderGallery()"); const was = F.html('#project-gallery');
+    await F.run('loadMade()'); assert.equal(F.html('#project-gallery'), was); assert.equal(F.run('madeState'), 'failed');
+  }
+  // Covers: only small JPEG image data, files in images/ or web addresses.
+  const I = boot();
+  assert.equal(I.run(`imageUrl('${cover}')`), cover);
+  assert.equal(I.run("imageUrl('data:image/png;base64,AAAA')"), '');
+  assert.equal(I.run(`imageUrl('data:image/jpeg;base64,' + 'A'.repeat(46000))`), '');
+  assert.equal(I.run("imageUrl('data:image/jpeg;base64,AA\"><script>')"), '');
+
+  // Coordinator tools: the tab, its list, the form, hide and show.
+  const C = boot(); C.run(fs.readFileSync(root + '/club.js', 'utf8'));
+  C.run(`coord = { applications:[], members:[], briefs:[], submissions:[], participation:[], calls:[], settings:{ requiredPosts:1, requiredStories:1 }, analytics:{}, current:'',
+    made:[{ id:'m-1', status:'Published', title:'Fixture <Reel>', url:'https://www.instagram.com/reel/FixtureReel01/', description:'', featuring:['Ana'], posted:'2026-12-23', cover:'${cover}', updatedBy:'Taylor' },
+          { id:'m-2', status:'Hidden', title:'Hidden one', url:'https://www.instagram.com/reel/FixtureReel02/', description:'', featuring:[], posted:'', cover:'', updatedBy:'Sarah' }] };
+    coordTab = 'made'; madeDraft = null; renderCoord();`);
+  let h = C.html('#modal-body');
+  assert.match(h, /data-coord-tab="made"[^>]*>Made by the Squad/);
+  assert.match(h, /data-coord-made-new>Add a published Reel/);
+  assert.match(h, /Fixture &lt;Reel&gt;/); assert.doesNotMatch(h, /Fixture <Reel>/);
+  assert.match(h, /On the page<\/span>/); assert.match(h, /Hidden<\/span>/);
+  assert.match(h, /data-coord-made="hide" data-id="m-1">Hide/); assert.match(h, /data-coord-made="show" data-id="m-2">Show/);
+  assert.match(h, /Posted Dec 23 · Featuring Ana · updated by Taylor/); assert.match(h, /No credits yet/);
+  assert.doesNotMatch(h, /Delete/); // nothing is deleted
+  C.run(`madeDraft = {}; renderCoord();`); h = C.html('#modal-body');
+  assert.match(h, /data-coord-form="made"/); assert.match(h, /Add to Made by the Squad/);
+  for (const n of ['url', 'title', 'description', 'featuring', 'posted']) assert.match(h, new RegExp(`name="${n}"`), n);
+  assert.match(h, /type="file" accept="image\/jpeg,image\/png,image\/webp" data-made-cover/); assert.doesNotMatch(h, /made-cover-preview/);
+  C.run(`madeDraft = { ...coord.made[0] }; renderCoord();`); h = C.html('#modal-body');
+  assert.match(h, /Edit “Fixture &lt;Reel&gt;”/); assert.match(h, /value="Ana"/); assert.match(h, /Leave it empty to keep the cover it has/); assert.match(h, /class="made-cover-preview"/);
+  // The other tabs still render.
+  for (const tab of ['applications', 'roster', 'briefs', 'calls', 'content', 'participation', 'settings']) { C.run(`madeDraft = null; coordTab = '${tab}'; renderCoord();`); assert.ok(C.html('#modal-body').length > 100, tab); }
+  console.log('PASS: Made by the Squad: Reels coordinators add join the built-in ones for everyone, no twins, safe covers; the Coordinator tools tab');
+})().catch(e => { console.error(e); process.exit(1); });

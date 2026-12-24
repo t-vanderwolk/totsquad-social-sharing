@@ -120,7 +120,26 @@ Add an object to `activeCollaborations`:
 Project IDs must be unique across both lists. Use `casting` only when a project actually accepts participants. Casting with a past deadline is hidden automatically. A blank deadline shows "Deadline not announced." Dates are calendar days in `timeZone` (America/Phoenix), and a deadline stays open through that date.
 
 ## Publish a completed Reel
-Move the project to `completedCollaborations`, set `status: 'published'` and add its verified `publishedReelUrl`. Both are required before the Published label, Watch the Reel link and Share flow appear. Use the plain Reel link (`https://www.instagram.com/reel/CODE/`) without the `?utm_source=…` tracking part.
+**In the app (Dec 23, 2026):** coordinators open Coordinator tools → **Made by the Squad** → **Add a published Reel**.
+They paste the Instagram link and add a title, a line about it, who it features (first names from the caption, in its
+order) and, optionally, the date and a cover. It shows in Made by the Squad for everyone right away, after the Reels
+built into `content.js`, with Watch and Share with caption. Edit, **Hide** (off the page, the row stays) and **Show**
+are on the same tab; nothing is deleted.
+
+- **Where it lives:** the "Made by the Squad" tab of the Creators Club program sheet (created on first use), one row per
+  Reel: ID, Status (Published or Hidden), Title, Instagram link, Description, Featuring, Posted, Cover, Last updated,
+  Updated by. Coordinators can edit it there too.
+- **Checks (Apps Script, `adminMade` in `club.gs`):** coordinator password and code, as for every coordinator action;
+  an instagram.com Reel or post link, stored without tracking; a title; no second row for the same post (a hidden one
+  says to Show it instead); text stored as text, never a formula.
+- **Cover:** the page crops the chosen image to 4:5 and makes it a small JPEG (360×450, under 45,000 characters of image
+  data), kept in its cell. No Drive file, no link, nothing hotlinked from Instagram. Leave it empty when editing to keep
+  the cover it has; with no cover the card shows its play tile.
+- **Reading:** `?action=made` is public (they are public posts) and returns up to 40 Published Reels. It is cached for 10
+  minutes in parts, and any coordinator change clears the cache. The page shows a post once: a Reel already built into
+  `content.js` (same Instagram post ID) is skipped. If the read fails, the built-in Reels show as before.
+
+**In code:** move the project to `completedCollaborations`, set `status: 'published'` and add its verified `publishedReelUrl`. Both are required before the Published label, Watch the Reel link and Share flow appear. Use the plain Reel link (`https://www.instagram.com/reel/CODE/`) without the `?utm_source=…` tracking part.
 
 For the cover, save a 4:5 image (e.g. 448×560 JPG) in `images/` and set `thumbnail: 'images/your-file.jpg'`. Don't hotlink Instagram image URLs; they expire. The validator flags a missing file. Set `ideaId` to link the card to its Idea Bank format.
 

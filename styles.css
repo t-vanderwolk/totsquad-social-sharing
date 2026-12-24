@@ -1081,6 +1081,11 @@ html:not(.coordinator) [data-coordinator]{display:none!important}
 .week-dots .dots-label{font-size:11px;font-weight:700;color:var(--muted);margin-right:var(--s1);min-width:48px;display:inline-block}
 /* Coordinator brief manager: preview and delete confirm */
 .coord-confirm{margin-top:var(--s3);padding:var(--s3) var(--s4);border-radius:var(--r-sm);background:#fbeeee}
+/* Made by the Squad in Coordinator tools (Dec 23, 2026): a small cover beside each Reel, and the cover preview */
+.made-row{display:flex;gap:var(--s3);align-items:flex-start}
+.made-row>div{flex:1;min-width:0}
+.made-row>img,.made-cover-preview{flex:none;width:60px;height:75px;object-fit:cover;border-radius:var(--r-sm)}
+.made-cover-preview{display:block;width:120px;height:150px;margin-top:var(--s2)}
 .coord-confirm p{margin:0}
 .brief-preview h3{font:800 24px/1.15 var(--serif);color:var(--plum-ink);margin:var(--s2) 0 var(--s3)}
 /* Coordinator roster: who has claimed their profile */

@@ -963,6 +963,7 @@ function doGet(e) {
   if (action === 'photo-library') return photoLibraryReply(e.parameter); // the whole Squad, no sign-in (Taylor, Nov 30, 2026): approved photos only, no Drive links (photos.gs)
   if (action === 'photo-thumbs') return photoThumbsReply(e.parameter); // previews as image data; the files stay private in Drive
   if (action === 'photo-full') return photoFullReply(e.parameter); // one photo, larger; coordinators also get the Drive link
+  if (action === 'made') return madeReply(); // Made by the Squad: published Reels coordinators added, for everyone (club.gs)
   if (action && !isMentor(e.parameter.key)) return locked();
   if (action === 'ideas') return ideasReply(e.parameter); // creators only; private projects only to their team and coordinators; counts = live discussion comments per idea
   if (action === 'broll-library') return brollLibraryReply(e.parameter); // creators only: approved B-roll, synced from Drive

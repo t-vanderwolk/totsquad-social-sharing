@@ -44,7 +44,7 @@ function fakeGoogle(props) {
     DriveApp: { getFileById: () => ({ moveTo() {}, getLastUpdated: () => new Date(sheetClock.v) }), getFolderById: id => folder(id) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => store.get(k) ?? null, setProperty: (k, v) => store.set(k, v), getProperties: () => Object.fromEntries(store) }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
-    CacheService: { getScriptCache: () => ({ get: k => cache.get(k) ?? null, put: (k, v) => cache.set(k, v), remove: k => cache.delete(k), removeAll: ks => ks.forEach(k => cache.delete(k)), getAll: ks => Object.fromEntries(ks.filter(k => cache.has(k)).map(k => [k, cache.get(k)])) }) },
+    CacheService: { getScriptCache: () => ({ get: k => cache.get(k) ?? null, put: (k, v) => cache.set(k, v), remove: k => cache.delete(k), removeAll: ks => ks.forEach(k => cache.delete(k)), putAll: o => Object.entries(o).forEach(([k, v]) => cache.set(k, v)), getAll: ks => Object.fromEntries(ks.filter(k => cache.has(k)).map(k => [k, cache.get(k)])) }) },
     Utilities: { DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' }, getUuid: () => require('node:crypto').randomUUID(),
       computeDigest: (alg, v) => [...require('node:crypto').createHash(alg).update(String(v), 'utf8').digest()].map(x => x > 127 ? x - 256 : x),
       computeHmacSha256Signature: (v, k) => [...require('node:crypto').createHmac('sha256', String(k)).update(String(v), 'utf8').digest()].map(x => x > 127 ? x - 256 : x),
@@ -1677,3 +1677,41 @@ console.log('PASS: video pitches (casting calls): poster or coordinator, reuse o
   const r = t.get({ action: 'ideas', private: '1', key: 'Coord-123', coord: 'Coord-123' }); assert.equal(r.videoPitches, false); assert.equal(r.ideas.find(i => i.id === kid).videoPitch, undefined);
 }
 console.log('PASS: video pitches stay off until switched on: nothing accepted, nothing sent');
+
+// Made by the Squad (Dec 23, 2026): coordinators add published Reels in the app; anyone can read the published ones.
+{
+  const t = boot(), cover = 'data:image/jpeg;base64,' + 'A'.repeat(30000);
+  assert.deepEqual(t.get({ action: 'made' }).reels, []); // nothing yet, and no sign-in needed to read
+  const reel = { url: 'https://www.instagram.com/totsquad/reel/DhTwZvhvV0r/?igsh=abc123', title: '’Twas the Night Before Welcome Hours', description: 'A holiday rhyme.', featuring: 'Sarah, Lora ,, Kristin', posted: '2026-12-23', cover };
+  assert.equal(t.post({ action: 'admin-made', key, reel }).coordLocked, true); // creators can't
+  assert.equal(t.post({ action: 'admin-made', coordKey: 'Coord-123', reel }).locked, true); // the coordinator code alone can't
+  let r = t.post({ action: 'admin-made', ...coord, reel }); assert.equal(r.ok, true); const id = r.savedId; assert.match(id, /^m-/);
+  let m = r.made.find(x => x.id === id);
+  assert.equal(m.url, 'https://www.instagram.com/reel/DhTwZvhvV0r/'); // the post's own address, without tracking
+  assert.deepEqual(m.featuring, ['Sarah', 'Lora', 'Kristin']); assert.equal(m.status, 'Published'); assert.equal(m.updatedBy, 'Taylor'); assert.equal(m.cover, cover);
+  // Anyone reads it, with its cover; a second read comes from the cache, in parts, and matches.
+  const pub = t.get({ action: 'made' }); assert.equal(pub.reels.length, 1); assert.equal(pub.reels[0].cover, cover); assert.equal(pub.reels[0].updatedBy, undefined);
+  assert.ok(Number(t.g.cache.get('made:n')) >= 1); assert.deepEqual(t.get({ action: 'made' }), pub);
+  // Checks: the link, a title, no twin, a real cover.
+  assert.match(t.post({ action: 'admin-made', ...coord, reel: { ...reel, url: 'https://example.com/reel/x' } }).error, /Instagram link/);
+  assert.match(t.post({ action: 'admin-made', ...coord, reel: { ...reel, url: 'https://www.instagram.com/p/DhTHiUYAYMh/', title: ' ' } }).error, /title/);
+  assert.match(t.post({ action: 'admin-made', ...coord, reel: { ...reel, url: 'https://instagram.com/p/DhTwZvhvV0r' } }).error, /already in Made by the Squad/);
+  assert.match(t.post({ action: 'admin-made', ...coord, reel: { ...reel, url: 'https://www.instagram.com/p/DhTHiUYAYMh/', cover: 'data:image/png;base64,AAAA' } }).error, /cover/);
+  assert.match(t.post({ action: 'admin-made', ...coord, reel: { ...reel, url: 'https://www.instagram.com/p/DhTHiUYAYMh/', cover: 'data:image/jpeg;base64,' + 'A'.repeat(46000) } }).error, /cover/);
+  assert.equal(t.post({ action: 'admin-data', ...coord }).made.length, 1); // refused saves added nothing
+  // Editing keeps the cover when no new one is sent; the cache is cleared, so readers see the change.
+  r = t.post({ action: 'admin-made', ...coord, reel: { id, url: reel.url, title: 'Twas the Night Before Welcome Hours', featuring: 'Sarah' } });
+  m = r.made.find(x => x.id === id); assert.equal(m.title, 'Twas the Night Before Welcome Hours'); assert.equal(m.cover, cover); assert.deepEqual(m.featuring, ['Sarah']);
+  assert.equal(t.get({ action: 'made' }).reels[0].title, 'Twas the Night Before Welcome Hours');
+  // Hide takes it off the page and keeps the row; Show brings it back. Nothing is deleted.
+  r = t.post({ action: 'admin-made', ...coord, op: 'hide', reel: { id } }); assert.equal(r.made.find(x => x.id === id).status, 'Hidden');
+  assert.deepEqual(t.get({ action: 'made' }).reels, []);
+  assert.match(t.post({ action: 'admin-made', ...coord, reel: { ...reel, title: 'Again' } }).error, /hidden\. Show it instead/);
+  r = t.post({ action: 'admin-made', ...coord, op: 'show', reel: { id } }); assert.equal(t.get({ action: 'made' }).reels.length, 1);
+  assert.equal(t.post({ action: 'admin-made', ...coord, op: 'delete', reel: { id } }).ok, false); // no delete
+  assert.equal(t.post({ action: 'admin-data', ...coord }).made.length, 1);
+  // Formula-looking text is stored as text.
+  r = t.post({ action: 'admin-made', ...coord, reel: { url: 'https://www.instagram.com/p/DhTHiUYAYMh/', title: '=HYPERLINK("x")' } });
+  assert.equal(r.made.find(x => x.id === r.savedId).title, '\'=HYPERLINK("x")');
+}
+console.log('PASS: Made by the Squad: coordinators add, edit, hide and show Reels; anyone reads the published ones; nothing deleted');

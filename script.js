@@ -68,7 +68,8 @@ const allProjects = [...content.activeCollaborations, ...content.completedCollab
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function publicUrl(value) { try { const u = new URL(value); return ['https:','http:'].includes(u.protocol) ? u.href : ''; } catch { return ''; } }
 /* Images: a full https:// link, or a file in this repo's images/ folder. */
-function imageUrl(value) { const v = String(value || '').trim(); return /^images\/[A-Za-z0-9._-]+\.(jpe?g|png|webp)$/i.test(v) ? v : publicUrl(v); }
+// A cover can also be small JPEG image data, for Reels coordinators add in the app (Made by the Squad, Dec 23, 2026).
+function imageUrl(value) { const v = String(value || '').trim(); return /^images\/[A-Za-z0-9._-]+\.(jpe?g|png|webp)$/i.test(v) || (v.length <= 45000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(v)) ? v : publicUrl(v); }
 function dateValid(value) { if(!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return false; const date = new Date(value+'T12:00:00Z'); return Number.isFinite(date.getTime()) && date.toISOString().slice(0,10) === value; }
 function today() { return new Intl.DateTimeFormat('en-CA',{timeZone:content.timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()); }
 function upcoming(value) { return dateValid(value) && value >= today(); }
@@ -577,6 +578,29 @@ function poster(p,label) {
 // the same media dialog, with the count from the signed-in answer. Nothing shows signed out or for projects with no media.
 const madeMedia = p => { const n = memberVideos() ? callVideos(p).count : 0;
   return n ? `<p class="quiet"><button type="button" class="text-button" data-action="cast-videos" data-project="${escapeHTML(p.id)}">View submissions (${n})</button></p>` : ''; };
+/* Made by the Squad (Dec 23, 2026): Reels coordinators add in Coordinator tools (the program sheet's Made by the Squad
+   tab, read with ?action=made) join the Reels built into content.js, after them. A post already shown (same Instagram
+   post ID) isn't shown twice. Anyone sees them; nothing else changes. */
+let madeState = 'idle';
+const postId = u => (String(u || '').match(/instagram\.com\/(?:[\w.]+\/)?(?:reels?|p)\/([\w-]+)/) || [])[1] || '';
+function applyMade(reels) {
+  [content.completedCollaborations, allProjects].forEach(list => { for (let i = list.length - 1; i >= 0; i--) if (list[i].live) list.splice(i, 1); });
+  const seen = new Set(allProjects.map(p => postId(p.publishedReelUrl)).filter(Boolean));
+  (Array.isArray(reels) ? reels : []).forEach(r => {
+    const url = String(r && r.url || ''), key = postId(url);
+    if (!r || !r.id || !String(r.title || '').trim() || !REEL_LINK.test(url) || !key || seen.has(key)) return;
+    seen.add(key);
+    const p = { id: 'made-' + r.id, title: String(r.title), status: 'published', description: String(r.description || ''), thumbnail: imageUrl(r.cover) ? r.cover : '',
+      publishedReelUrl: url, participatingSpecialists: (Array.isArray(r.featuring) ? r.featuring : []).map(String), live: true };
+    content.completedCollaborations.push(p); allProjects.push(p);
+  });
+}
+async function loadMade() {
+  if (madeState === 'loading' || !UPLOAD_ON() || typeof fetch !== 'function') return; madeState = 'loading';
+  try { const d = await (await fetch(`${publicUrl(content.uploadEndpoint)}?action=made`)).json(); if (d && d.ok) { applyMade(d.reels); madeState = 'done'; } else madeState = 'failed'; }
+  catch { madeState = 'failed'; }
+  if (madeState === 'done') { if (has('#project-gallery')) renderGallery(); if (has('#hero-reels')) renderHero(); }
+}
 function renderGallery() {
   const gallery = content.completedCollaborations;
   $('#project-gallery').innerHTML = gallery.length ? gallery.map((p,i) => {
@@ -1983,6 +2007,7 @@ function renderContent() {
   if (has('#welcome')) $('#welcome').hidden = storageGet('totsquad-welcome-dismissed') === '1';
   const sections = [['#hero-reels',renderHero],['#casting-projects',renderCasting],['#idea-grid',renderIdeas],['#production-board',renderProduction],['#project-gallery',renderGallery],['#squad-grid',renderSquad],['#wanted-shots',renderWanted],['#week-events',renderWeek],['#ways',renderWays],['#broll-grid',renderBroll],['#photo-grid',renderPhotos],['#reels-view',loadReels],['#deadlines',renderDeadlines],['#resource-links',renderResources],['#public-guides',renderGuides],['#scrapbook-reel',watchScrapbook],['#nav-menu',renderMenu]];
   for (const [sel,render] of sections) if (has(sel)) render();
+  if (has('#project-gallery') && madeState === 'idle') loadMade(); // Made by the Squad: Reels coordinators added in the app
   if (has('#broll-grid') && (brollState === 'idle' || (brollState === 'done' && !!(brollLive && brollLive.public) !== LOCKED()))) loadBroll(true); // B-roll page: folders and clips from Drive (links once signed in)
   if (has('#photo-grid') && (photoState === 'idle' || (photoState === 'done' && !!(photoLive && photoLive.public) !== LOCKED()))) { photoThumbs.clear(); photoAsked.clear(); loadPhotos(true); } // Photo Bucket: everyone; full names once signed in
   if ((has('#club-dash') || has('#casting-projects') || (has('#idea-grid') && !LOCKED())) && (castVideosState === 'idle' || (castVideosState === 'done' && !!(castVideos && castVideos.public) !== LOCKED()))) loadCastVideos(true); // casting calls: who sent footage (links once signed in); the Idea Bank too, for an idea's Media sent in (Dec 8, 2026)

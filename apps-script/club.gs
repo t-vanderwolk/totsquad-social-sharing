@@ -16,6 +16,8 @@ const CLUB_TABS = {
   'Submissions': [['id','ID'],['submitted','Submitted'],['date','Posted on'],['name','Creator'],['briefId','Brief ID'],['briefTitle','Brief'],['kind','Kind'],['url','Link'],['note','Note'],['status','Status'],['reviewedBy','Reviewed by'],['reviewed','Reviewed']],
   'Settings': [['key','Setting'],['value','Value'],['about','What it does']],
   // Casting calls any creator can post (upload.gs: saveCall). Coordinators can edit this tab directly too.
+  // Made by the Squad (Dec 23, 2026): published Squad Reels coordinators add in the app (adminMade). Rows are hidden, never deleted.
+  'Made by the Squad': [['id','ID'],['status','Status'],['title','Title'],['url','Instagram link'],['description','Description'],['featuring','Featuring'],['posted','Posted'],['cover','Cover'],['updated','Last updated'],['updatedBy','Updated by']],
   'Casting calls': [['id','ID'],['status','Status'],['audience','Who can answer'],['review','Public review'],['title','Title'],['description','What it’s for'],['instructions','What to film'],['steps','How to film'],['questions','Questions'],['deadline','Due'],['lead','Posted by'],['owner','Account'],['ideaId','Idea ID'],['responses','Responses'],['posted','Posted'],['updated','Last edited'],['updatedBy','Edited by'],['reviewedBy','Reviewed by'],['reviewNote','Review note']]
 };
 const CLUB_DEFAULTS = [
@@ -37,6 +39,7 @@ const APP_STATUSES = ['Submitted', 'Under Review', 'Approved', 'Waitlisted', 'De
 const BRIEF_STATUSES = ['Draft', 'Published', 'Archived'];
 const SUB_STATUSES = ['Submitted', 'Counted', 'Needs changes'];
 const CALL_STATUSES = ['Open', 'Closed'];
+const MADE_STATUSES = ['Published', 'Hidden'];
 
 /* ---------- Sheet helpers ---------- */
 /* Speed: one request opens the program sheet once, checks each tab's headers once and reads each header row once.
@@ -63,7 +66,7 @@ function clubSheet(tab) {
   ensureHeaders(sheet, CLUB_TABS[tab]);
   if (fresh) {
     sheet.setFrozenRows(1);
-    const list = { 'Members': MEMBER_STATUSES, 'Weekly briefs': BRIEF_STATUSES, 'Submissions': SUB_STATUSES, 'Casting calls': CALL_STATUSES }[tab];
+    const list = { 'Members': MEMBER_STATUSES, 'Weekly briefs': BRIEF_STATUSES, 'Submissions': SUB_STATUSES, 'Casting calls': CALL_STATUSES, 'Made by the Squad': MADE_STATUSES }[tab];
     if (list) statusList(sheet, CLUB_TABS[tab], 'status', list);
     if (tab === 'Settings') CLUB_DEFAULTS.forEach(r => sheet.appendRow(r));
   }
@@ -325,6 +328,7 @@ function adminReply(req) {
     else if (req.action === 'admin-seed') adminSeed(req, who);
     else if (req.action === 'admin-brief') savedId = adminBrief(req, who);
     else if (req.action === 'admin-sub') adminSubmission(req, who);
+    else if (req.action === 'admin-made') savedId = adminMade(req, who); // Made by the Squad: add, edit, hide or show a published Reel
     else if (req.action === 'admin-settings') adminSettings(req);
     else if (req.action === 'admin-account') adminAccount(req, who); // reset a password or take a bio down
     else if (req.action === 'admin-broll') { brollRefresh(); return reply({ ok: true, refreshed: true }); } // B-roll library: show Drive changes now (upload.gs)
@@ -341,7 +345,7 @@ function adminData() {
   const settings = clubSettings(), briefs = allBriefs(), subs = allSubmissions(), members = allMembers(true);
   const part = participation(members, briefs, subs, settings);
   return { ok: true, accounts: allAccounts(), settings: settings, applications: allApplications(), members: members, briefs: briefs.slice().sort(byWeek).reverse(), current: (currentBrief(briefs) || {}).id || '',
-    submissions: subs.slice(-300).reverse(), participation: part, analytics: clubAnalytics(members, briefs, subs, part), calls: allCalls() };
+    submissions: subs.slice(-300).reverse(), participation: part, analytics: clubAnalytics(members, briefs, subs, part), calls: allCalls(), made: allMade() };
 }
 function allApplications() {
   const sheet = applySheet(), rows = readTable(sheet, APPLY_COLUMNS), idx = headerIndex(sheet, APPLY_COLUMNS);
@@ -509,6 +513,63 @@ function adminReel(req) {
 function reelsDone(row) {
   CacheService.getScriptCache().remove('reels');
   return { ok: true, row: row, updated: new Date().toISOString(), reels: readReels() };
+}
+
+/* Made by the Squad (Dec 23, 2026): coordinators add a published Squad Reel in Coordinator tools: its Instagram link,
+   title, a line about it, who it features (first names, from the caption) and a cover. The page shows Published rows
+   after the Reels built into content.js. Hidden takes a Reel off the page; nothing is deleted. The cover is a small
+   4:5 JPEG the page makes from the coordinator's image, kept in its cell as image data (no Drive file, no link). */
+const MADE_COVER_MAX = 45000; // characters of image data; a sheet cell holds 50,000
+const MADE_LIMIT = 40;        // Published Reels the page gets, so the page stays light
+function madeLink(u) { // the post's own address, without tracking: https://www.instagram.com/reel/ID/ or /p/ID/
+  const m = String(u || '').trim().match(/^https:\/\/(?:www\.)?instagram\.com\/(?:[\w.]+\/)?(reel|reels|p)\/([\w-]{5,40})\/?(?:[?#].*)?$/);
+  return m ? 'https://www.instagram.com/' + (m[1] === 'p' ? 'p' : 'reel') + '/' + m[2] + '/' : '';
+}
+const madeCover = c => { const s = String(c || ''); return s.length <= MADE_COVER_MAX && /^data:image\/jpeg;base64,[A-Za-z0-9+\/]+=*$/.test(s) ? s : ''; };
+const madeNames = v => String(v || '').split(/\s*,\s*/).map(clean).filter(Boolean).slice(0, 30);
+function madeOut(r) {
+  return { id: r.id, status: pick(r.status, MADE_STATUSES, 'Published'), title: r.title, url: madeLink(r.url), description: r.description,
+    featuring: madeNames(r.featuring), posted: isoDay(r.posted), cover: madeCover(r.cover), updated: isoTime(r.updated), updatedBy: r.updatedBy };
+}
+function allMade() { return readTable(clubSheet('Made by the Squad'), CLUB_TABS['Made by the Squad']).filter(r => r.id).map(madeOut); }
+function adminMade(req, who) {
+  const sheet = clubSheet('Made by the Squad'), cols = CLUB_TABS['Made by the Squad'], rows = readTable(sheet, cols), op = String(req.op || 'save');
+  const m = req.reel || {}, found = rows.find(r => r.id && r.id === String(m.id || ''));
+  if (op === 'hide' || op === 'show') {
+    if (!found) throw new Error('That Reel wasn’t found. Refresh and try again.');
+    writeRow(sheet, cols, { status: op === 'hide' ? 'Hidden' : 'Published', updated: new Date(), updatedBy: who }, found._row);
+    return madeDone(found.id);
+  }
+  if (op !== 'save') throw new Error('Unknown request.');
+  const url = madeLink(m.url), title = text(m.title).slice(0, 120);
+  if (!url) throw new Error('Use the Reel’s Instagram link, like https://www.instagram.com/reel/…');
+  if (!title) throw new Error('Give the Reel a title.');
+  const postId = u => (madeLink(u).match(/\/([\w-]+)\/$/) || [])[1] || ''; // /p/ID and /reel/ID are the same post
+  const twin = rows.find(r => r.id && r !== found && postId(r.url) === postId(url));
+  if (twin) throw new Error('That Reel is already in Made by the Squad' + (pick(twin.status, MADE_STATUSES, 'Published') === 'Hidden' ? ', hidden. Show it instead.' : '.'));
+  const patch = { title: title, url: url, description: text(m.description).slice(0, 300), featuring: madeNames(m.featuring).join(', '),
+    posted: isoDay(m.posted) || '', updated: new Date(), updatedBy: who };
+  if (m.cover) { patch.cover = madeCover(m.cover); if (!patch.cover) throw new Error('That cover didn’t come through. Pick the image again.'); }
+  let id = found && found.id;
+  if (found) writeRow(sheet, cols, patch, found._row);
+  else { id = newId('m'); writeRow(sheet, cols, Object.assign({ id: id, status: 'Published' }, patch), 0); }
+  return madeDone(id);
+}
+function madeDone(id) { madeForget(); return id; }
+/* GET ?action=made: Published Reels for the page, anyone can read (they are public posts). Cached in parts, because the
+   covers are larger than one cache entry holds; any coordinator change clears it. */
+function madeForget() { const c = CacheService.getScriptCache(), n = Number(c.get('made:n') || 0); c.removeAll(['made:n'].concat(Array.from({ length: n }, (_, i) => 'made:' + i))); }
+function madeReply() {
+  const c = CacheService.getScriptCache(), n = Number(c.get('made:n') || 0);
+  if (n) { const keys = Array.from({ length: n }, (_, i) => 'made:' + i), got = c.getAll(keys);
+    if (keys.every(k => got[k] != null)) return ContentService.createTextOutput(keys.map(k => got[k]).join('')).setMimeType(ContentService.MimeType.JSON); }
+  const reels = allMade().filter(r => r.status === 'Published' && r.url && r.title).slice(0, MADE_LIMIT)
+    .map(r => ({ id: r.id, title: r.title, url: r.url, description: r.description, featuring: r.featuring, posted: r.posted, cover: r.cover }));
+  const out = JSON.stringify({ ok: true, reels: reels }), parts = {};
+  for (let i = 0; i * 90000 < out.length; i++) parts['made:' + i] = out.slice(i * 90000, (i + 1) * 90000);
+  parts['made:n'] = String(Object.keys(parts).length);
+  try { c.putAll(parts, 600); } catch (err) { console.error(err); }
+  return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
 }
 
 /* ---------- Creator accounts: your own password, and your bio ----------

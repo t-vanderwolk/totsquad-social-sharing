@@ -3,7 +3,7 @@
    Data comes from apps-script/club.gs through the same web app (content.uploadEndpoint). Creators sign in with
    their own name and password (script.js), so the dashboard is theirs; coordinators sign in with the coordinator
    password, pick their name here, and the script checks the code for every coordinator action. */
-let club = null, clubBusy = false, coord = null, coordTab = 'applications', coordFilter = 'open', briefDraft = null, briefView = null;
+let club = null, clubBusy = false, coord = null, coordTab = 'applications', coordFilter = 'open', briefDraft = null, briefView = null, madeDraft = null;
 
 const clubName = () => storageGet(UPLOAD_NAME_KEY) || '';
 const firstName = n => String(n || '').split(/\s+/)[0];
@@ -489,7 +489,7 @@ function coordGone() {
   body.innerHTML = `<p>Coordinator tools open when you sign in with the coordinator password. If it changed, sign out and sign back in with the new one.</p><div class="button-row"><button class="button" type="button" data-signout>Sign out</button></div>`;
   if (!modal.open) showModal();
 }
-const COORD_TABS = [['applications', 'Applications'], ['roster', 'Roster'], ['briefs', 'Briefs'], ['calls', 'Casting calls'], ['content', 'Content'], ['participation', 'Participation'], ['analytics', 'Analytics'], ['settings', 'Settings']];
+const COORD_TABS = [['applications', 'Applications'], ['roster', 'Roster'], ['briefs', 'Briefs'], ['calls', 'Casting calls'], ['made', 'Made by the Squad'], ['content', 'Content'], ['participation', 'Participation'], ['analytics', 'Analytics'], ['settings', 'Settings']];
 function renderCoord() {
   const c = coord; if (!c) return;
   const openApps = c.applications.filter(a => ['Submitted', 'Under Review'].includes(a.status)).length;
@@ -497,7 +497,7 @@ function renderCoord() {
   const waitingCalls = (c.calls || []).filter(x => x.audience === 'public' && x.review === 'waiting' && x.status !== 'closed').length;
   const badge = { applications: openApps, participation: flags, calls: waitingCalls };
   body.innerHTML = `<nav class="flow-nav coord-tabs" aria-label="Coordinator tools">${COORD_TABS.map(([id, label]) => `<button type="button" class="flow-tab${coordTab === id ? ' selected' : ''}" data-coord-tab="${id}"${coordTab === id ? ' aria-current="true"' : ''}>${label}${badge[id] ? ` <span class="nav-badge">${badge[id]}</span>` : ''}</button>`).join('')}</nav>
-    <div class="coord-body">${({ applications: coordApps, roster: coordRoster, briefs: coordBriefs, calls: coordCalls, content: coordContent, participation: coordParticipation, analytics: coordAnalytics, settings: coordSettings })[coordTab](c)}</div>`;
+    <div class="coord-body">${({ applications: coordApps, roster: coordRoster, briefs: coordBriefs, calls: coordCalls, made: coordMade, content: coordContent, participation: coordParticipation, analytics: coordAnalytics, settings: coordSettings })[coordTab](c)}</div>`;
 }
 const selectHTML = (attr, list, value) => `<select ${attr}>${list.map(x => `<option${x === value ? ' selected' : ''}>${escapeHTML(x)}</option>`).join('')}</select>`;
 function coordApps(c) {
@@ -635,6 +635,61 @@ function coordCalls(c) {
     <h3 class="cal-head">Waiting for public approval</h3>${waiting.length ? `<ul class="coord-list">${waiting.map(card).join('')}</ul>` : '<p class="quiet">Nothing waiting.</p>'}
     <h3 class="cal-head">All casting calls</h3>${rest.length ? `<ul class="coord-list">${rest.map(card).join('')}</ul>` : '<p class="quiet">No casting calls posted yet.</p>'}`;
 }
+/* Made by the Squad (Dec 23, 2026): add a Reel once it's live on Instagram, and it shows in Made by the Squad for everyone.
+   Edit, hide or show it again here. The cover is made on this device: cropped to 4:5 and made small (360 × 450 JPEG). */
+const MADE_COVER_W = 360, MADE_COVER_H = 450, MADE_COVER_MAX = 44000;
+function madeCoverFrom(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type)) return reject(new Error('Use a JPEG, PNG or WebP image.'));
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That image didn’t open. Try a JPEG or PNG.')); };
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const ratio = MADE_COVER_W / MADE_COVER_H, w = img.naturalWidth, h = img.naturalHeight;
+      const sw = w / h > ratio ? h * ratio : w, sh = w / h > ratio ? h : w / ratio; // the middle of the image, at 4:5
+      for (const scale of [1, 0.8]) {
+        const c = document.createElement('canvas'); c.width = Math.round(MADE_COVER_W * scale); c.height = Math.round(MADE_COVER_H * scale);
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+        g.drawImage(img, (w - sw) / 2, (h - sh) / 2, sw, sh, 0, 0, c.width, c.height);
+        for (const q of [0.85, 0.75, 0.65, 0.55, 0.45]) { const d = c.toDataURL('image/jpeg', q); if (d.length <= MADE_COVER_MAX) return resolve(d); }
+      }
+      reject(new Error('That image is too detailed to use as a cover. Try a simpler frame.'));
+    };
+    img.src = url;
+  });
+}
+const madeStage = m => `<span class="stage ${m.status === 'Published' ? 'stage-published' : 'stage-idea'}">${m.status === 'Published' ? 'On the page' : 'Hidden'}</span>`;
+function coordMade(c) {
+  const list = c.made || [];
+  if (madeDraft) {
+    const m = madeDraft, id = 'mf-', cover = m.coverNew || m.cover || '';
+    const field = (k, label, type, extra = '', hint = '') => `<div${type === 'textarea' ? ' class="wide"' : ''}><label for="${id}${k}">${label}</label>${type === 'textarea'
+      ? `<textarea id="${id}${k}" name="${k}" maxlength="300"${extra}>${escapeHTML(m[k] || '')}</textarea>`
+      : `<input id="${id}${k}" name="${k}" type="${type}" value="${escapeHTML(Array.isArray(m[k]) ? m[k].join(', ') : m[k] || '')}"${extra}>`}${hint ? `<span class="brief-hint">${escapeHTML(hint)}</span>` : ''}</div>`;
+    return `<form class="coord-card brief-editor" data-coord-form="made"><h3>${m.id ? `Edit “${escapeHTML(m.title || 'Reel')}”` : 'Add a published Reel'}</h3>
+      <p class="quiet">Add a Squad Reel once it’s live on Instagram. It shows in Made by the Squad for everyone, with Watch and Share with caption.</p>
+      <div class="brief-fields">
+        ${field('url', 'Instagram link', 'url', ' required maxlength="500" inputmode="url" placeholder="https://www.instagram.com/reel/…"', 'Open the Reel on Instagram, tap Share, then Copy link.')}
+        ${field('title', 'Title', 'text', ' required maxlength="120"')}
+        ${field('description', 'What it’s about', 'textarea', ' placeholder="One or two sentences families will see on the card."')}
+        ${field('featuring', 'Featuring', 'text', ' maxlength="400" placeholder="Kristin, Lora, Taylor"', 'First names from the caption, in its order, separated by commas. Leave it blank if you’re not sure.')}
+        ${field('posted', 'Posted on', 'date', ' max="' + escapeHTML(new Date().toLocaleDateString('en-CA')) + '"')}
+        <div class="wide"><label for="${id}cover">Cover</label><input id="${id}cover" type="file" accept="image/jpeg,image/png,image/webp" data-made-cover aria-describedby="${id}cover-h">
+          <span class="brief-hint" id="${id}cover-h">A frame from the Reel or its cover, saved to your phone or computer. It’s cropped to 4:5 and made small.${m.id && m.cover ? ' Leave it empty to keep the cover it has.' : ''}</span>
+          ${cover ? `<img class="made-cover-preview" src="${escapeHTML(imageUrl(cover))}" alt="Cover preview" width="120" height="150">` : ''}</div>
+      </div>
+      <div class="form-actions"><button class="button" type="submit">${m.id ? 'Save changes' : 'Add to Made by the Squad'}</button><button class="button secondary" type="button" data-coord-cancel>Cancel</button></div></form>`;
+  }
+  return `<div class="button-row"><button class="button" type="button" data-coord-made-new>Add a published Reel</button></div>
+    <p class="quiet">Reels you add show in Made by the Squad for everyone, after the ones already there. Hide one to take it off the page; it stays here, and nothing is deleted.</p>
+    ${list.length ? `<ul class="coord-list">${list.map(m => `<li class="coord-card made-row">${m.cover ? `<img src="${escapeHTML(imageUrl(m.cover))}" alt="" width="60" height="75" loading="lazy">` : ''}<div>
+      <div class="app-top"><strong>${escapeHTML(m.title)}</strong>${madeStage(m)}</div>
+      <p class="quiet">${escapeHTML([m.posted ? 'Posted ' + shortDate(m.posted) : '', m.featuring && m.featuring.length ? 'Featuring ' + m.featuring.join(', ') : 'No credits yet', m.updatedBy ? 'updated by ' + m.updatedBy : ''].filter(Boolean).join(' · '))}</p>
+      <div class="trk-links">${externalLink(m.url, 'Open on Instagram', 'text-button')}<button class="text-button" type="button" data-coord-made-edit="${escapeHTML(m.id)}">Edit</button><button class="text-button" type="button" data-coord-made="${m.status === 'Published' ? 'hide' : 'show'}" data-id="${escapeHTML(m.id)}">${m.status === 'Published' ? 'Hide' : 'Show'}</button></div></div></li>`).join('')}</ul>`
+      : emptyState('No Reels added here yet.', 'When the Squad posts a new Reel, add it here and it shows in Made by the Squad right away.', '', ICON.play)}
+    <p class="quiet">Reels added before Dec 23, 2026 are built into the page and aren’t listed here. You can also edit this list in the “Made by the Squad” tab of the program sheet.</p>`;
+}
+const madeChanged = () => { if (typeof loadMade === 'function') { madeState = 'idle'; loadMade(); } };
 function coordContent(c) {
   return c.submissions.length ? `<ul class="coord-list">${c.submissions.map(s => `<li class="coord-card coord-sub"><div class="app-top"><strong>${escapeHTML(s.name)}</strong><span class="quiet">${escapeHTML(shortDate(s.date || s.submitted.slice(0, 10)))}</span></div>
       <p>${escapeHTML(subLabel(s))}${s.note ? ` · “${escapeHTML(s.note)}”` : ''}</p>
@@ -685,19 +740,27 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     const t = e.target;
     if (t.matches && t.matches('[data-club-name]')) { storageSet(UPLOAD_NAME_KEY, t.value); club = null; loadClub(); return; }
     if (t.matches && t.matches('[data-coord-sub]')) refreshCoord('admin-sub', { id: t.dataset.coordSub, status: t.value }, 'Saved.');
+    if (t.matches && t.matches('[data-made-cover]') && madeDraft) {
+      const form = t.closest('form'), keep = formData(form); status.textContent = 'Making the cover…';
+      madeCoverFrom(t.files && t.files[0]).then(d => { madeDraft = { ...madeDraft, ...keep, coverNew: d }; status.textContent = ''; renderCoord(); body.querySelector('[data-made-cover]')?.focus(); })
+        .catch(err => { status.textContent = err.message; t.value = ''; });
+    }
   });
   document.addEventListener('click', e => {
-    const t = e.target.closest && e.target.closest('[data-coord-call],[data-coord-tab],[data-coord-filter],[data-coord-seed],[data-coord-request],[data-coord-new-brief],[data-coord-edit],[data-coord-brief],[data-coord-cancel],[data-coord-account],[data-coord-preview],[data-coord-brief-del],[data-coord-back]');
+    const t = e.target.closest && e.target.closest('[data-coord-made],[data-coord-made-new],[data-coord-made-edit],[data-coord-call],[data-coord-tab],[data-coord-filter],[data-coord-seed],[data-coord-request],[data-coord-new-brief],[data-coord-edit],[data-coord-brief],[data-coord-cancel],[data-coord-account],[data-coord-preview],[data-coord-brief-del],[data-coord-back]');
     if (!t || !coord) return;
     const d = t.dataset;
     if (d.coordCall) { const note = document.querySelector(`[data-call-note="${CSS.escape(d.coordCall)}"]`); refreshCoord('admin-call', { id: d.coordCall, decision: d.decision, note: note ? note.value : '' }, { approve: 'Approved. It’s on the public page now.', club: 'Kept in the Creators Club. It stays live for creators.', close: 'Closed.', open: 'Reopened.' }[d.decision] || 'Saved.').then(() => { if (typeof loadCalls === 'function') loadCalls(); }); return; }
-    if (d.coordTab) { coordTab = d.coordTab; briefDraft = null; briefView = null; status.textContent = ''; renderCoord(); return; }
+    if (d.coordTab) { coordTab = d.coordTab; briefDraft = null; briefView = null; madeDraft = null; status.textContent = ''; renderCoord(); return; }
+    if ('coordMadeNew' in d) { madeDraft = {}; renderCoord(); body.querySelector('#mf-url')?.focus(); return; }
+    if (d.coordMadeEdit) { madeDraft = { ...((coord.made || []).find(m => m.id === d.coordMadeEdit) || {}) }; renderCoord(); return; }
+    if (d.coordMade) { refreshCoord('admin-made', { op: d.coordMade, reel: { id: d.id } }, d.coordMade === 'hide' ? 'Hidden. It’s off the page now.' : 'It’s back on the page.').then(r => { if (r) madeChanged(); }); return; }
     if (d.coordFilter) { coordFilter = d.coordFilter; renderCoord(); return; }
     if ('coordSeed' in d) { const people = [content.leader, ...(content.featuredSpecialists || [])].filter(p => p && p.name).map(p => ({ name: p.name, market: p.region || '', instagram: p.instagram || '' })); refreshCoord('admin-seed', { members: people }, 'Roster updated.'); return; }
     if ('coordRequest' in d) { refreshCoord('admin-member', { name: d.coordRequest, ...(d.to ? { status: d.to } : {}), ...('keep' in d ? {} : { clearRequest: true }) }, 'Saved.'); return; }
     if ('coordNewBrief' in d) { briefDraft = { weekStart: nextBriefStart(coord.briefs) }; briefView = null; renderCoord(); return; }
     if (d.coordEdit) { briefDraft = { ...(coord.briefs.find(b => b.id === d.coordEdit) || {}) }; briefView = null; renderCoord(); return; }
-    if ('coordCancel' in d || 'coordBack' in d) { briefDraft = null; briefView = null; status.textContent = ''; renderCoord(); return; }
+    if ('coordCancel' in d || 'coordBack' in d) { briefDraft = null; briefView = null; madeDraft = null; status.textContent = ''; renderCoord(); return; }
     if (d.coordPreview) { briefView = { id: d.coordPreview, mode: 'preview' }; renderCoord(); return; }
     if (d.coordBriefDel) { briefDraft = null; briefView = { id: d.coordBriefDel, mode: 'delete' }; renderCoord(); return; }
     if (d.coordAccount) { refreshCoord('admin-account', { name: d.name, op: d.coordAccount, claim: d.claim || '' }, d.coordAccount === 'reset' ? `Password reset. ${d.name} can set a new one with the creator password.` : d.coordAccount === 'claim' ? `${d.name} now has ${d.claim} on the roster.` : 'Bio taken down.'); return; }
@@ -715,6 +778,13 @@ if (typeof document !== 'undefined' && document.addEventListener) {
       if (publish) { const open = [...f.querySelectorAll('[data-brief-check]')].find(x => !x.checked); if (open) { status.textContent = 'Check each item under “Before you publish” first, or save it as a draft.'; open.focus(); return; } }
       const res = await refreshCoord('admin-brief', { op: 'save', publish, brief: { ...v, id: briefDraft && briefDraft.id || '' } }, publish ? 'Saved and published. Creators see it now.' : live ? 'Saved. Creators see the changes now.' : 'Saved as a draft. Publish it when it’s ready.');
       if (res) { briefDraft = null; briefView = null; renderCoord(); } }
+    if (kind === 'made') {
+      const twin = !madeDraft.id && typeof postId === 'function' && allProjects.some(p => !p.live && postId(p.publishedReelUrl) && postId(p.publishedReelUrl) === postId(v.url));
+      if (!REEL_LINK.test(v.url)) { status.textContent = 'Use the Reel’s Instagram link, like https://www.instagram.com/reel/…'; return f.querySelector('[name="url"]').focus(); }
+      if (twin) { status.textContent = 'That Reel is already in Made by the Squad.'; return f.querySelector('[name="url"]').focus(); }
+      if (!v.title) { status.textContent = 'Give the Reel a title.'; return f.querySelector('[name="title"]').focus(); }
+      const res = await refreshCoord('admin-made', { op: 'save', reel: { ...v, id: madeDraft.id || '', cover: madeDraft.coverNew || '' } }, madeDraft.id ? 'Saved. Made by the Squad shows the change.' : 'Added. It’s in Made by the Squad now.');
+      if (res) { madeDraft = null; renderCoord(); madeChanged(); } }
   });
 }
 if (typeof modal !== 'undefined' && modal.addEventListener) modal.addEventListener('close', () => modal.classList.toggle('coord', false));
