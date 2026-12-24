@@ -100,7 +100,7 @@ window.HUB_CONTENT = {
     'trick-or-treat': { concept: 'A Halloween Reel with a gear twist: tricks are common myths or mistakes, and treats are favorite hacks and must-haves. Playful, seasonal and easy to film in costume.',
       howItWorks: ['List 2–3 tricks and 2–3 treats.', 'Film each as a quick cut, alternating trick and treat.', 'Add costumes or seasonal props if you like.', 'Post in October to ride the season.'] },
     'gotta-have': { example: 'tot-squad-round-up-favorites', concept: 'Baby gear sorted into three friendly tiers: Gotta Have, Nice to Have and Could Survive Without. It helps families prioritize without judgment and invites friendly debate in the comments.' },
-    'twas-the-night-before': { concept: 'A cozy holiday montage narrated as a rhyme in the style of ’Twas the Night Before Christmas, about the night before Welcome Hours: specialists getting ready, families on their way, and the gear that makes it magic.',
+    'twas-the-night-before': { example: 'twas-the-night-before-welcome-hours', concept: 'A cozy holiday montage narrated as a rhyme in the style of ’Twas the Night Before Christmas, about the night before Welcome Hours: specialists getting ready, families on their way, and the gear that makes it magic.',
       howItWorks: ['Write a short rhyming script about the night before Welcome Hours.', 'Each specialist films one line or one moment.', 'Cut it together as a montage.', 'Post in December.'] },
     'registry-not-roast': { concept: 'A kind take on registry reviews. Real registries are screen-shared on a group call and specialists sort each item into KEEP, SWAP or SKIP. Helpful and honest, never mean.' },
     'virtual-to-in-store': { concept: 'The full journey in one Reel: a family starts with a virtual appointment, then a specialist hands them off to an in-store visit to test what they shortlisted. It shows how virtual and in-store help work together.',
@@ -193,7 +193,21 @@ window.HUB_CONTENT = {
       description: 'What really goes on in a Target Baby Concierge? A little of everything, from gear know-how and real mom insights to finding the right stroller.',
       thumbnail: 'images/baby-concierge.jpg', publishedReelUrl: 'https://www.instagram.com/p/DhBP-FhxY2n/',
       submissionDeadline: '', instructions: '', discussionUrl: '',
-      participatingSpecialists: ['Taylor', 'Melissa', 'Kristin', 'Lora', 'Aly', 'Atiba'] }
+      participatingSpecialists: ['Taylor', 'Melissa', 'Kristin', 'Lora', 'Aly', 'Atiba'] },
+    // Posted Dec 23, 2026 on @taylormadebabyco as a collab (Taylor, Dec 23). The caption names no specialists, so credits
+    // wait for Taylor. Cover: a frame from the Reel's opening, cropped to 4:5.
+    { id: 'graduation-edition', title: 'Meet the Squad: Graduation Edition', status: 'published',
+      description: 'The Squad shares what year they graduated high school: nine Baby Specialists, twenty-two years, one soundtrack.',
+      thumbnail: 'images/graduation-edition.jpg', publishedReelUrl: 'https://www.instagram.com/p/DhTHiUYAYMh/',
+      submissionDeadline: '', instructions: '', discussionUrl: '',
+      participatingSpecialists: [] },
+    // Posted Dec 23, 2026 on Tot Squad's Instagram (Taylor, Dec 23), the Idea Bank's ’Twas the Night Before idea, made.
+    // Credits wait for Taylor. Cover: a frame from the Reel's opening title, cropped to 4:5.
+    { id: 'twas-the-night-before-welcome-hours', title: '’Twas the Night Before Welcome Hours', status: 'published',
+      description: 'A holiday rhyme about Welcome Hours: Tot Squad on the floor in Target stores, Thursday through Sunday, helping families prepare for baby with less pressure and more cheer.',
+      thumbnail: 'images/twas-the-night-before.jpg', publishedReelUrl: 'https://www.instagram.com/p/DhTwZvhvV0r/',
+      submissionDeadline: '', instructions: '', discussionUrl: '',
+      participatingSpecialists: [] }
   ],
   upcomingDeadlines: [],
 
