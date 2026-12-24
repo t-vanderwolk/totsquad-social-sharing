@@ -139,6 +139,22 @@ are on the same tab; nothing is deleted.
   minutes in parts, and any coordinator change clears the cache. The page shows a post once: a Reel already built into
   `content.js` (same Instagram post ID) is skipped. If the read fails, the built-in Reels show as before.
 
+#### Release record (Dec 23, 2026): Made by the Squad in the app
+
+- **Approved** by Taylor on Dec 23. Pages `5829898..c74dee8` (cache `20261223-2`, with the Kristin release record and the
+  Graduation Edition and ’Twas the Night Before Welcome Hours cards), pushed from Terminal in `~/totsquad-push`; the
+  pushed content matches the tested version exactly. Apps Script **Version 60** on the existing deployment (same URL,
+  Execute as Me, Anyone), made from the repository's `club.gs` and `upload.gs`: the editor's files matched the repository
+  before the change and after it (SHA-256).
+- **Checked in production**, read-only (no test Reel added): `?action=made` answers `{ ok: true, reels: [] }` signed out;
+  Photo Bucket and casting still answer, Reels stays locked signed out. Made by the Squad shows eight Reels, the two new
+  ones last with their covers and post links; nothing scrolls sideways. In the Hub, Coordinator tools → Made by the
+  Squad opens with "No Reels added here yet." The first read created the empty "Made by the Squad" tab in the program
+  sheet.
+- **Checks:** 64 page and 18 Apps Script test groups, validate-content and syntax checks, on each commit.
+- **Rollback:** Apps Script: Manage deployments → edit → Version 59 (the page then shows only the built-in Reels and the
+  tab's actions report an error). Pages: `git revert --no-edit c74dee8 && git push`.
+
 **In code:** move the project to `completedCollaborations`, set `status: 'published'` and add its verified `publishedReelUrl`. Both are required before the Published label, Watch the Reel link and Share flow appear. Use the plain Reel link (`https://www.instagram.com/reel/CODE/`) without the `?utm_source=…` tracking part.
 
 For the cover, save a 4:5 image (e.g. 448×560 JPG) in `images/` and set `thumbnail: 'images/your-file.jpg'`. Don't hotlink Instagram image URLs; they expire. The validator flags a missing file. Set `ideaId` to link the card to its Idea Bank format.
