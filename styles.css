@@ -698,6 +698,9 @@ label .quiet{font-weight:500;font-size:12px}
 .activity li:last-child{border-bottom:0}
 .activity-icon{flex:0 0 32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--lavender);font-size:15px}
 .activity li.fresh .activity-icon{box-shadow:0 0 0 2px var(--white),0 0 0 4px var(--plum)}
+/* Yearbook faces (Dec 27, 2026): a person's portrait in their avatar, the initials or icon until it arrives */
+.face{overflow:hidden;padding:0}
+.face img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
 .activity-text{flex:1;min-width:0;font-size:14px;line-height:1.45;color:var(--body)}
 .activity-text strong{color:var(--plum-ink)}
 .activity-text time{display:block;font-size:12px;color:var(--muted)}

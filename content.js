@@ -820,6 +820,10 @@ window.HUB_CONTENT = {
         photos: ['sc-211e1eff97eb', 'sc-6cb610177720', 'sc-86c36a4bb569', 'sc-8bbdbf4fe282'] }
     ]
   },
+  // Yearbook faces (Dec 27, 2026): a portrait matched by hand where the saved name and the yearbook's differ (Taylor,
+  // Dec 27). Keyed by "First L." and by the yearbook photo ID, so no full name is written here. `portrait` on a Squad
+  // card does the same for that card.
+  portraitMatches: { 'Aly G.': 'dr-624e1236eff1' },
   featuredSpecialists: [
     { name: 'Kristin', region: 'East', photo: 'images/squad-kristin.jpg', 
       bio: 'Mom of three in Holly Springs, NC, and a former reality TV producer. Loves baking, all things Disney and musicals.',
@@ -831,7 +835,7 @@ window.HUB_CONTENT = {
       instagram: 'lora_thebabyspecialist', disco: 'https://tot-squad-hub.disco.co/channel/Q2hhdENoYW5uZWw6MjAwMDUx?drawerProfileId=VXNlcjozNzI4MDAwODk4NzY0NzM2NTUx&profileSettingsTab=profile' }, { name: 'Lindsay', region: 'Central', photo: 'images/squad-lindsay.jpg', 
       bio: 'Serves North Denver-area Target stores, bringing social work, healthcare and postpartum-advocacy experience to zero-judgment registry help.',
       instagram: 'northdenverbabyspecialist',
-      disco: 'https://tot-squad-hub.disco.co/channel/Q2hhdENoYW5uZWw6MjAwMDUx?drawerProfileId=VXNlcjozNzUzMDE2MzU3ODQwOTA3MTI4&profileSettingsTab=profile' }, { name: 'Aly', region: 'West', photo: 'images/squad-aly.jpg', 
+      disco: 'https://tot-squad-hub.disco.co/channel/Q2hhdENoYW5uZWw6MjAwMDUx?drawerProfileId=VXNlcjozNzUzMDE2MzU3ODQwOTA3MTI4&profileSettingsTab=profile' }, { name: 'Aly', region: 'West', photo: 'images/squad-aly.jpg', portrait: 'dr-624e1236eff1', 
       bio: 'Redmond, WA mom of three, including twins, with a background in medical support. Loves music, nature and shopping.',
       instagram: 'alygbabygoto',
       disco: 'https://tot-squad-hub.disco.co/channel/Q2hhdENoYW5uZWw6MjAwMDUx?drawerProfileId=VXNlcjozNzMzODExNDk0MDM2NDIzMjEw&profileSettingsTab=profile' },

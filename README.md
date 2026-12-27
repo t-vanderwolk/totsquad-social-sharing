@@ -162,6 +162,22 @@ For the cover, save a 4:5 image (e.g. 448×560 JPG) in `images/` and set `thumbn
 ## Events, people and resources
 - **Recurring events:** `weekday` is 0 (Sunday) to 6 (Saturday); the next date is calculated automatically. Use `weekday: null` with a `scheduleNote` when there's no fixed day. `time` is free text, e.g. `'12 pm MST'`.
 - **Featured specialists:** first names only, as approved. Optional `expertise`, `location`, `photo` (https), `spotlight`, `link` and `instagram` (`'handle'`, `'@handle'` or an instagram.com profile link; shown as an @handle link on the squad card). Add a handle only with that specialist's OK. Matching is by name against idea and `waysOfWorking` credits.
+- **One name and one face per person (Dec 27, 2026):** older records keep the name they were saved with ("Taylor V.",
+  "Kristin"); the page shows them by the person's full name in What's new, idea credits and leads, discussions, casting
+  calls' Posted by, the Reels tracker, video pitches and project teams. "First L." becomes a full name only when exactly
+  one known person fits (same first name, same start of the last name); a first name alone only through the person who
+  claimed it in Meet the Squad (nicknames make first names unsafe: "Aly" isn't "Aly J."). Otherwise it stays as saved,
+  never guessed. Known people: the yearbook portraits (Photo Bucket, Meet the Squad, "Hub profile photo"), Meet the Squad
+  claims and bios. Signed out, names stay "First L." (the public credit standard). Publication credits ("Featuring …")
+  stay as the caption gives them, and Coordinator tools still show each record's saved name. No record changes.
+  - **Faces:** a person's yearbook portrait is their face on Meet the Squad, What's new and B-roll folders. Until it
+    arrives, or when there's none, the Meet the Squad photo (`photo`), else the initials or icon. The portraits come from
+    the Photo Bucket's existing public list and previews (`?action=photo-library`, `?action=photo-thumbs`); nothing new on
+    the server.
+  - **Matched by hand:** when the saved name and the yearbook's differ (Aly's records say "Aly Gilles", her portrait
+    "Alyson Gilles"; Taylor, Dec 27), `portraitMatches` in `content.js` maps "First L." to the portrait's photo ID, and
+    `portrait` on a Squad card does the same for that card. No full name goes in the file; only approved portraits count.
+    The name shown stays as saved.
 - **Deadlines:** for approved public events, add `{ id, title, date: 'YYYY-MM-DD', url: '' }` to `upcomingDeadlines`.
 - **Resources (the Toolkit in code):** tiles that all open inside the Creators Club (Brand & voice, Starter guide, Before you share, Upload clips, B-roll library, My drafts, plus `resources` in `content.js`). Add pages in this site only (`page`) with a short `desc` and an `icon`; outside links don't belong in the Toolkit.
 - **Reels tracker & content calendar:** `reelsTrackerUrl` links the Reels – Status Report sheet. `contentCalendar` is a copy of its rows (title, lead, date, status, Reel link) shown in the Content calendar panel; update it when the sheet changes.

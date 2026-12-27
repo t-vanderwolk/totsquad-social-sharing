@@ -112,7 +112,7 @@ function instagramHandle(value) {
 }
 const instagramLink = value => { const h = instagramHandle(value); return h ? `<a class="text-button insta" href="https://www.instagram.com/${h}/" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML('@'+h+' on Instagram')}" title="${escapeHTML('@'+h)}"><svg class="ig" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg><span>@${escapeHTML(h)}</span></a>` : ''; };
 const initials = name => name.trim().split(/\s+/).map(w => w[0]).slice(0,2).join('').toUpperCase();
-function byline(item) { const who = credits(item.credit); return [who.length ? 'Suggested by '+who.join(' & ') : '', shortDate(item.date)].filter(Boolean).join(' · '); }
+function byline(item) { const who = credits(item.credit).map(personLabel); return [who.length ? 'Suggested by '+who.join(' & ') : '', shortDate(item.date)].filter(Boolean).join(' · '); }
 /* Hub links open in the hub itself when the page is embedded in Disco; everything else opens a new tab. */
 const HUB_HOST = 'tot-squad-hub.disco.co';
 const inHub = url => { try { return new URL(url).host === HUB_HOST; } catch { return false; } };
@@ -464,7 +464,7 @@ function renderCasting() {
       pitchButton(p), exampleButton(p) || externalLink(p.exampleReelUrl, 'Watch an example', 'text-button'), externalLink(p.discussionUrl, 'Project discussion', 'text-button')].filter(Boolean).join('');
     const what = firstSentence(p.instructions) || firstSentence(p.description);
     return `<article class="call-card">${callArt(p, ci)}${whoLabel(p).replace('class="who', 'class="badge who')}<h3>${escapeHTML(p.title)}</h3>
-    <dl class="call-meta"><div><dt>Format</dt><dd>${escapeHTML(contentType(p))}</dd></div>${p.lead ? `<div><dt>${p.posted ? 'Posted by' : 'Led by'}</dt><dd>${escapeHTML(p.lead)}</dd></div>` : ''}${dueRow(p)}</dl>
+    <dl class="call-meta"><div><dt>Format</dt><dd>${escapeHTML(contentType(p))}</dd></div>${p.lead ? `<div><dt>${p.posted ? 'Posted by' : 'Led by'}</dt><dd>${escapeHTML(personLabel(p.lead))}</dd></div>` : ''}${dueRow(p)}</dl>
     ${what ? `<p class="call-what"><span>${mediaOf(p).verb}:</span> ${escapeHTML(what)}</p>` : ''}
     ${callDetails(p)}
     ${castVideoStrip(p)}
@@ -510,7 +510,7 @@ function ideaCard(i) {
   const art = `<span class="idea-art">${img ? `<img src="${escapeHTML(img)}" alt="" loading="lazy">` : SVG(ART[artKey(i)])}</span>`;
   return `<button type="button" class="idea-tile tint-${tintFor(i)}" data-action="idea" data-id="${escapeHTML(i.id)}">${art}
     <span class="idea-body"><strong>${escapeHTML(i.title)}</strong><span class="idea-sum">${escapeHTML(i.summary || 'Details to come. Ask about it in Disco.')}</span>
-    <span class="reel-card-meta">${[stageKey(i.stage) !== 'idea' ? `<span class="stage stage-${stageKey(i.stage)}">${STAGES[stageKey(i.stage)]}</span>` : '', i.status === 'Pitched' ? '<span class="new">Just pitched</span>' : isNew(i.date) ? '<span class="new">New</span>' : '', i.lead ? `Led by ${escapeHTML(i.lead)}` : '', commentCount(i) ? `💬 ${contributions(commentCount(i))}` : '', byline(i) ? escapeHTML(byline(i)) : ''].filter(Boolean).join(' · ')}</span>${hasPitch(i) ? '<span class="vp-chip"><span aria-hidden="true">▶</span> Watch the pitch</span>' : ''}</span>
+    <span class="reel-card-meta">${[stageKey(i.stage) !== 'idea' ? `<span class="stage stage-${stageKey(i.stage)}">${STAGES[stageKey(i.stage)]}</span>` : '', i.status === 'Pitched' ? '<span class="new">Just pitched</span>' : isNew(i.date) ? '<span class="new">New</span>' : '', i.lead ? `Led by ${escapeHTML(leadsOf(i).map(personLabel).join(' & '))}` : '', commentCount(i) ? `💬 ${contributions(commentCount(i))}` : '', byline(i) ? escapeHTML(byline(i)) : ''].filter(Boolean).join(' · ')}</span>${hasPitch(i) ? '<span class="vp-chip"><span aria-hidden="true">▶</span> Watch the pitch</span>' : ''}</span>
   </button>`;
 }
 function renderIdeas() {
@@ -553,7 +553,7 @@ function productionItems() {
   const fromProjects = content.activeCollaborations.filter(p => ['idea','filming','editing'].includes(p.status))
     .map(p => ({title:p.title, stage:p.status, who:credits(p.participatingSpecialists), whoLabel:'Team', date:p.submissionDeadline, url:p.discussionUrl}));
   const fromIdeas = ideas().filter(i => ['filming','editing'].includes(i.stage))
-    .map(i => ({title:i.title, stage:i.stage, who:i.lead ? [i.lead] : [], whoLabel:'Lead', date:i.dueDate, id:i.id}));
+    .map(i => ({title:i.title, stage:i.stage, who:i.lead ? leadsOf(i).map(personLabel) : [], whoLabel:'Lead', date:i.dueDate, id:i.id}));
   return [...fromProjects, ...fromIdeas];
 }
 function laneItem(x) {
@@ -618,6 +618,62 @@ const regionBadge = r => REGIONS.includes(r) ? `<span class="region region-${r.t
    ("Aly G."); signed in, the full name. The live claim and bio lists still carry full names: see README, Meet the Squad. */
 const publicName = n => { const w = String(n || '').trim().split(/\s+/).filter(Boolean); return w.length > 1 ? `${w[0]} ${w.at(-1).charAt(0).toUpperCase()}.` : w.join(''); };
 const squadName = p => LOCKED() ? publicName(shownName(p)) : shownName(p);
+/* One name and one face per person (Dec 27, 2026). Older records keep the name they were saved with ("Taylor V.",
+   "Kristin"); the page shows them by the person's full name, never changing a record. "First L." becomes a full name
+   only when exactly one known person fits: same first name and the same start of the last name. A first name alone
+   becomes the full name of the person who claimed it in Meet the Squad, and nothing else ("Aly" isn't "Aly J."). Known
+   people: the yearbook portraits (Photo Bucket, Meet the Squad), Meet the Squad claims and bios. Signed out, names stay
+   "First L." (the public credit standard). Publication credits ("Featuring …") stay as the caption gives them. The face
+   is the person's yearbook portrait, unless Meet the Squad has a photo for them. */
+const nameKey = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z\s]/g, '').replace(/\s+/g, ' ').trim();
+let faceIndex = new Map(), facesState = 'idle';
+const yearbookFaces = () => ((photoLive && photoLive.photos) || []).filter(p => p && p.portrait && p.by && PHOTO_ID.test(String(p.id)));
+function knownPeople() {
+  const names = [...yearbookFaces().map(p => p.by), ...squadClaims.map(c => c.name), ...(liveBios || []).map(b => b.name),
+    ...(content.featuredSpecialists || []).map(p => typeof p === 'string' ? p : p && p.name), content.leader && content.leader.name];
+  const seen = new Map(); names.forEach(n => { const k = nameKey(n); if (k.includes(' ') && !seen.has(k)) seen.set(k, String(n).trim()); });
+  return [...seen.values()];
+}
+function fullName(n) {
+  const raw = String(n || '').trim(), w = raw.split(/\s+/).filter(Boolean); if (!w.length) return raw;
+  const last = w.length > 1 ? w[w.length - 1] : '', short = !last || /\.$/.test(last) || nameKey(last).length < 2;
+  if (!short) return raw; // already a full name
+  if (!last) { const c = squadClaims.find(x => x && sameName(x.claimed, raw) && /\s/.test(String(x.name || '').trim())); return c ? String(c.name) : raw; } // a first name alone: only the person who claimed it (nicknames make first names unsafe to match)
+  const first = nameKey(w[0]), start = nameKey(last);
+  const fits = knownPeople().filter(f => { const k = nameKey(f).split(' '); return k[0] === first && k.length > 1 && (!start || k[k.length - 1].startsWith(start)); });
+  return fits.length === 1 ? fits[0] : raw;
+}
+const personLabel = n => { const f = fullName(n); return LOCKED() ? publicName(f) : f; };
+const portraitId = (n, own = '') => { // own: a Squad card's portrait (content.js), when it names an approved one
+  const set = id => PHOTO_ID.test(String(id || '')) && yearbookFaces().some(p => p.id === id) ? id : '';
+  return set(own) || faceIndex.get(nameKey(fullName(n))) || set((content.portraitMatches || {})[publicName(fullName(n))]) || '';
+};
+async function loadFaces() {
+  if (facesState !== 'idle' || !UPLOAD_ON() || typeof fetch !== 'function') return;
+  facesState = 'loading';
+  if (!photoLive && !has('#photo-grid')) { // the Photo Bucket page loads the same list itself
+    try { const key = LOCKED() ? '' : mentorKey(), d = await (await fetch(`${publicUrl(content.uploadEndpoint)}?action=photo-library${key ? '&key=' + encodeURIComponent(key) : ''}`)).json();
+      if (d && d.ok && Array.isArray(d.photos) && !photoLive) photoLive = d; } catch {}
+  }
+  facesState = photoLive ? 'done' : (has('#photo-grid') ? 'idle' : 'failed');
+  if (photoLive) refreshFaces();
+}
+function refreshFaces() {
+  faceIndex = new Map(); yearbookFaces().forEach(p => { const k = nameKey(p.by); if (k && !faceIndex.has(k)) faceIndex.set(k, p.id); });
+  if (has('#activity-list')) renderActivity();
+  if (has('#squad-grid')) renderSquad();
+  if (has('#broll-grid') && typeof renderBroll === 'function') renderBroll();
+}
+let faceWant = new Set(), faceAsk = null;
+// The yearbook portrait first; until it arrives (or when there's none), the Meet the Squad photo, else the initials or icon.
+function faceHTML(name, cls, fallback, photo = '', own = '') {
+  if (facesState === 'idle') loadFaces();
+  const id = portraitId(name, own), src = id && photoThumbs.get(id), before = photo ? `<img src="${escapeHTML(photo)}" alt="" loading="lazy">` : escapeHTML(fallback);
+  if (src) return `<span class="${cls} face" aria-hidden="true"><img src="${escapeHTML(src)}" alt=""></span>`;
+  if (!id) return `<span class="${cls}${photo ? ' face' : ''}" aria-hidden="true">${before}</span>`;
+  faceWant.add(id); faceAsk = faceAsk || Promise.resolve().then(() => { const ids = [...faceWant]; faceWant = new Set(); faceAsk = null; return loadPhotoThumbs(ids); });
+  return `<span class="${cls} face loading" data-photo-thumb="${escapeHTML(id)}" aria-hidden="true">${before}</span>`;
+}
 function renderSquad() {
   const featured = (content.featuredSpecialists || []).map(p => typeof p === 'string' ? {name:p} : p).filter(p => p && p.name);
   const leader = content.leader && content.leader.name ? [{ ...content.leader, leader:true }] : [];
@@ -627,7 +683,7 @@ function renderSquad() {
   const me = myName();
   $('#squad-grid').innerHTML = people.length ? people.map((p,i) => {
     const photo = imageUrl(p.photo); const role = p.leader ? p.title : [p.expertise, p.location].filter(Boolean).join(' · ');
-    return `<article class="person tint-${TINTS[i % TINTS.length]}${p.leader ? ' person-lead' : ''}">${photo ? `<img class="avatar" src="${escapeHTML(photo)}" alt="" loading="lazy">` : `<span class="avatar" aria-hidden="true">${escapeHTML(initials(p.name))}</span>`}
+    return `<article class="person tint-${TINTS[i % TINTS.length]}${p.leader ? ' person-lead' : ''}">${faceHTML(shownName(p), 'avatar', initials(p.name), photo, p.portrait)}
       <div class="person-head"><h3>${escapeHTML(squadName(p))}</h3>${regionBadge(p.region)}</div>${role ? `<p class="role">${escapeHTML(role)}</p>` : ''}
       <div class="person-more">${p.leader ? `<span class="chip">Leader spotlight</span>${p.aka ? `<p class="aka">${escapeHTML(p.aka)}</p>` : ''}` : ''}${p.bio ? `<p class="bio" id="bio-${i}">${escapeHTML(p.bio)}</p>` : ''}${p.leader && p.spotlight ? `<p class="bio">${escapeHTML(p.spotlight)}</p>` : ''}
       <div class="person-links">${externalLink(discoProfile(p),'Message on Disco','text-button')}${instagramLink(p.instagram)}${externalLink(p.link,'Profile','text-button')}${!p.leader && ownsCard(p, me, myClaim()) ? `<button type="button" class="text-button" data-action="profile">${p.bio ? 'Edit my bio' : 'Add my bio'}</button>` : ''}</div></div></article>`;
@@ -740,7 +796,7 @@ function clipCard(x) { // the credit shows on every card (Dec 2026)
 }
 const brollFolders = () => (content.brollFolders || []).filter(f => f && f.name);
 function personPhoto(name) { const p = [content.leader, ...(content.featuredSpecialists || [])].find(x => x && x.name === name); return p ? imageUrl(p.photo) : ''; }
-function folderAvatar(name) { const photo = personPhoto(name); return photo ? `<img class="folder-avatar" src="${escapeHTML(photo)}" alt="">` : `<span class="folder-avatar" aria-hidden="true">${escapeHTML(name.charAt(0))}</span>`; }
+function folderAvatar(name) { return faceHTML(name, 'folder-avatar', name.charAt(0), personPhoto(name)); }
 const clipCount = n => n === 1 ? '1 clip' : `${n} clips`;
 function folderTile(f, clips, label) {
   const mine = clips.filter(x => x.credit === f.name);
@@ -898,7 +954,7 @@ async function loadPhotos(force) {
     // of the gallery doesn't wait for two trips in a row.
     if (!photoThumbs.size) photoFirst = fetch(`${base}?action=photo-thumbs&first=${PHOTO_BATCH}${k}`).then(r => r.json()).then(t => { const ids = Object.keys((t && t.thumbs) || {}); keepPhotoThumbs(t, ids); if (photoState === 'done') showPhotoThumbs(ids); }).catch(() => {});
     const d = await (await fetch(`${base}?action=photo-library${k}`)).json();
-    if (d && d.ok && Array.isArray(d.photos)) { photoLive = d; photoState = 'done'; }
+    if (d && d.ok && Array.isArray(d.photos)) { photoLive = d; photoState = 'done'; if (facesState !== 'loading') { facesState = 'done'; refreshFaces(); } } // faces and full names use the same list
     else photoState = d && d.locked ? 'signin' : d && (d.notSetUp || (d.ok && !d.photos)) ? 'soon' : 'failed'; // ok without photos: a backend from before the Photo Bucket
   } catch { photoState = 'failed'; }
   renderPhotos();
@@ -2414,7 +2470,7 @@ function productionPanel(i, stage) {
       <p class="quiet">Open casting calls are for every Tot Squad specialist, so filming directions belong on the casting call, not only in the thread. If the plan changes in the thread, update the call.</p>
       <button type="button" class="text-button" data-copy="${escapeHTML(ideaLink(i))}" data-done="Idea link copied.">Copy link to this idea</button></details>` : '';
   return `<section class="production" aria-labelledby="prod-title"><h3 id="prod-title"><span aria-hidden="true">🎬</span> Production</h3>
-    <dl class="prod-facts"><div><dt>Original concept</dt><dd>${escapeHTML(credits(i.credit).join(' & ') || 'The Squad')}</dd></div><div><dt>Lead</dt><dd>${escapeHTML(leads.join(' & ') || 'No lead yet')}${leadBtn ? ' ' + leadBtn : ''}</dd></div><div><dt>Status</dt><dd>${STAGES[stage]}</dd></div></dl>
+    <dl class="prod-facts"><div><dt>Original concept</dt><dd>${escapeHTML(credits(i.credit).map(personLabel).join(' & ') || 'The Squad')}</dd></div><div><dt>Lead</dt><dd>${escapeHTML(leads.map(personLabel).join(' & ') || 'No lead yet')}${leadBtn ? ' ' + leadBtn : ''}</dd></div><div><dt>Status</dt><dd>${STAGES[stage]}</dd></div></dl>
     <ol class="prod-track" aria-label="Production stages">${track}</ol>${next}${room}<ul class="prod-links">${links}</ul>${tools}</section>`;
 }
 function workingConcept(i) {
@@ -2500,7 +2556,7 @@ function discForm(key, { label, button, cancel, id }) {
 }
 function commentHtml(c, kids, depth, parentName, ideaId, d) {
   const replies = kids[c.id] || [], n = descendants(kids, c.id), open = !discCollapsed.has(c.id), safe = escapeHTML(c.id);
-  const head = c.deleted ? `<span class="cmt-name removed">Removed comment</span>` : `<strong class="cmt-name">${escapeHTML(c.name)}</strong>${c.earlier ? '<span class="cmt-tag">Built on earlier</span>' : ''}`;
+  const head = c.deleted ? `<span class="cmt-name removed">Removed comment</span>` : `<strong class="cmt-name">${escapeHTML(personLabel(c.name))}</strong>${c.earlier ? '<span class="cmt-tag">Built on earlier</span>' : ''}`;
   const actions = c.deleted ? '' : [`<button type="button" class="text-button" data-disc-reply="${safe}" aria-expanded="${discUi.reply === c.id}">Reply</button>`,
     c.mine ? `<button type="button" class="text-button" data-disc-edit="${safe}">Edit</button>` : '',
     c.mine || d.moderator ? `<button type="button" class="text-button quiet-danger" data-disc-delete="${safe}">${c.mine ? 'Delete' : 'Remove'}</button>` : ''].join('');
@@ -2862,7 +2918,7 @@ function reelCard(r) {
   const due = dueLabel(r);
   return `<button type="button" class="reel-card" data-reel="${r.id}">${r.image ? `<img src="${escapeHTML(r.image)}" alt="" loading="lazy">` : ''}
     <strong>${escapeHTML(r.title)}</strong>
-    <span class="reel-card-meta">${r.lead ? escapeHTML(r.lead) : ''}${r.lead && due ? ' · ' : ''}${r.posted ? `<span>${escapeHTML(postedLabel(r,{month:'short',day:'numeric'}))}</span>` : due ? `<span class="${overdue(r) ? 'late' : ''}">${escapeHTML(overdue(r) ? 'Was due '+due : (r.status === 'posted' ? due : 'Due '+due))}</span>` : ''}</span></button>`;
+    <span class="reel-card-meta">${r.lead ? escapeHTML(personLabel(r.lead)) : ''}${r.lead && due ? ' · ' : ''}${r.posted ? `<span>${escapeHTML(postedLabel(r,{month:'short',day:'numeric'}))}</span>` : due ? `<span class="${overdue(r) ? 'late' : ''}">${escapeHTML(overdue(r) ? 'Was due '+due : (r.status === 'posted' ? due : 'Due '+due))}</span>` : ''}</span></button>`;
 }
 function reelsCalendar(list) {
   const today = new Date(); const base = reelsMonth || new Date(today.getFullYear(), today.getMonth(), 1);
@@ -2973,7 +3029,7 @@ function openReel(id) {
   const due = r.posted ? postedLabel(r,{month:'long',day:'numeric',year:'numeric'}) + (r.date ? ' · was due ' + fmt(r.date,{weekday:'long',month:'long',day:'numeric'}) : '') : r.date ? (r.status === 'posted' ? 'Posted '+fmt(r.date,{month:'long',day:'numeric'}) : (overdue(r) ? 'Was due ' : 'Due ')+fmt(r.date,{weekday:'long',month:'long',day:'numeric'})) : r.pastDue ? 'Past due' : r.status === 'idea' ? '' : 'Deadline not set';
   const live = !['posted','idea'].includes(r.status);
   body.innerHTML = `${r.image ? `<img class="reel-detail-art" src="${escapeHTML(r.image)}" alt="">` : ''}
-    <p class="reel-detail-meta"><span class="stage stage-${REEL_STAGE_CLASS[r.status]}">${reelStageLabel(r.status)}</span>${r.lead ? `<span>Led by ${escapeHTML(r.lead)}</span>` : ''}${due ? `<span>${escapeHTML(due)}</span>` : ''}</p>
+    <p class="reel-detail-meta"><span class="stage stage-${REEL_STAGE_CLASS[r.status]}">${reelStageLabel(r.status)}</span>${r.lead ? `<span>Led by ${escapeHTML(personLabel(r.lead))}</span>` : ''}${due ? `<span>${escapeHTML(due)}</span>` : ''}</p>
     ${r.prompt ? `<h3 class="cal-head">The prompt</h3><p>${escapeHTML(r.prompt)}</p>` : ''}
     ${r.people.length ? `<h3 class="cal-head">Featuring</h3><p>${escapeHTML(r.people.join(', '))}</p>` : ''}
     <div class="button-row">${r.status === 'posted' && r.url ? externalLink(r.url,'Watch','button') : ''}${r.lead && r.status !== 'posted' ? messageLead(r.lead) : ''}${r.projectId ? `<button type="button" class="button secondary" data-action="reel-share" data-project="${escapeHTML(r.projectId)}">Share</button>` : ''}${live ? uploadButton('Upload your clips','collab',r.title) : ''}${!UPLOAD_ON() && live && r.folderUrl ? externalLink(r.folderUrl,'Open the folder','button secondary') : ''}</div>
@@ -4110,7 +4166,7 @@ function callPitchBlockHTML(c, idea) {
   const p = callHasPitch(c) ? c.videoPitch : null, ip = !p && idea && hasPitch(idea) ? idea.videoPitch : null, copy = content.videoPitch || {};
   const choice = ip && ip.mine ? `<div class="vp-choices" role="radiogroup" aria-label="Video pitch">${[['reuse', `Use the video pitch from “${idea.title}”`, [ip.length, 'presented by you'].filter(Boolean).join(' · ')], ['upload', 'Upload a new video pitch', 'Just for this casting call.'], ['none', 'Continue without a video pitch', '']]
       .map(([v, l, h], k) => `<label class="check"><input type="radio" name="vp-use" value="${v}"${k === 0 ? ' checked' : ''}><span><strong>${escapeHTML(l)}</strong>${h ? escapeHTML(h) : ''}</span></label>`).join('')}</div>`
-    : ip ? `<p class="quiet">“${escapeHTML(idea.title)}” has a video pitch presented by ${escapeHTML(ip.by || 'someone else')}. Only they can use it for a casting call, so you can upload your own, or continue without one.</p>` : '';
+    : ip ? `<p class="quiet">“${escapeHTML(idea.title)}” has a video pitch presented by ${escapeHTML(ip.by ? personLabel(ip.by) : 'someone else')}. Only they can use it for a casting call, so you can upload your own, or continue without one.</p>` : '';
   return `<fieldset class="vp-block" id="cf-vp">
         <legend>${p ? 'Video pitch' : escapeHTML(copy.heading || 'Add a video pitch')} <span class="quiet">(optional)</span></legend>
         <p class="vp-intro">${escapeHTML(copy.callIntro || copy.intro || '')}</p>
@@ -4322,7 +4378,7 @@ function privateStart(i) {
 }
 function teamSection(i) {
   const t = i.team || {}, owner = i.role === 'owner', mgr = owner || i.role === 'coordinator', you = n => isMe(n) ? ' <span class="quiet">(you)</span>' : '';
-  const row = (name, what, act) => `<li><span><strong>${escapeHTML(name)}</strong>${you(name)}</span><span class="team-what">${what}</span>${act || ''}</li>`;
+  const row = (name, what, act) => `<li><span><strong>${escapeHTML(personLabel(name))}</strong>${you(name)}</span><span class="team-what">${what}</span>${act || ''}</li>`;
   const btn = (op, x, label) => `<button class="text-button" type="button" data-team-op="${op}" data-id="${escapeHTML(i.id)}" data-target="${escapeHTML(x.id)}" data-name="${escapeHTML(x.name || (x.to || {}).name || '')}">${label}</button>`;
   const rows = [t.owner ? row(t.owner.name, 'Owner') : '',
     ...(t.members || []).map(m => row(m.name, 'Collaborator', owner ? btn('remove', m, 'Remove') : '')),
@@ -4648,6 +4704,7 @@ function timeAgo(iso) {
 let activityItems = [], activityAll = false;
 function renderActivity() {
   if (!has('#activity-list')) return; const box = $('#activity-list');
+  if (activityItems.length && facesState === 'idle') loadFaces(); // full names and faces for the people in it
   const seen = Date.parse(storageGet(SEEN_KEY) || '') || Date.now() - 7 * 864e5; // first visit: only the last week counts as new
   const fresh = activityItems.filter(a => Date.parse(a.when) > seen).length;
   const navBadge = has('#nav-new') ? $('#nav-new') : null; if (navBadge) { navBadge.textContent = fresh > 9 ? '9+' : fresh || ''; navBadge.hidden = !fresh || bellSeen; }
@@ -4655,9 +4712,9 @@ function renderActivity() {
   const shown = activityAll ? activityItems : activityItems.slice(0, 6);
   box.innerHTML = activityItems.length ? `<ul class="activity">${shown.map(a => {
     const idea = /^idea:/.test(a.link) ? a.link.slice(5) : '', call = /^call:/.test(a.link) && projectById(a.link.slice(5)) ? a.link.slice(5) : '';
-    const what = `${a.who ? `<strong>${escapeHTML(a.who)}</strong> ` : ''}${escapeHTML(a.what)}`;
+    const what = `${a.who ? `<strong>${escapeHTML(personLabel(a.who))}</strong> ` : ''}${escapeHTML(a.what)}`;
     const open = idea ? `<button type="button" class="text-button" data-action="idea" data-id="${escapeHTML(idea)}">Open</button>` : call ? `<button type="button" class="text-button" data-action="cast" data-project="${escapeHTML(call)}">Open</button>` : a.type === 'apply' ? `<button type="button" class="text-button" data-action="applications">See it</button>` : publicUrl(a.link) ? externalLink(a.link,a.type === 'post' || a.type === 'photo' ? 'View' : 'Watch','text-button') : '';
-    return `<li class="${Date.parse(a.when) > seen ? 'fresh' : ''}"><span class="activity-icon" aria-hidden="true">${ACTIVITY_ICON[a.type] || '•'}</span><span class="activity-text">${what}<time datetime="${escapeHTML(a.when)}">${timeAgo(a.when)}</time></span>${open}</li>`;
+    return `<li class="${Date.parse(a.when) > seen ? 'fresh' : ''}">${a.who && portraitId(a.who) ? faceHTML(a.who, 'activity-icon', ACTIVITY_ICON[a.type] || '•') : `<span class="activity-icon" aria-hidden="true">${ACTIVITY_ICON[a.type] || '•'}</span>`}<span class="activity-text">${what}<time datetime="${escapeHTML(a.when)}">${timeAgo(a.when)}</time></span>${open}</li>`;
   }).join('')}</ul>${activityItems.length > 6 ? `<button type="button" class="text-button" data-activity-more>${activityAll ? 'Show less' : `Show all ${activityItems.length}`}</button>` : ''}`
     : '<p class="quiet">Nothing yet. New pitches, videos and idea updates will show up here.</p>';
 }

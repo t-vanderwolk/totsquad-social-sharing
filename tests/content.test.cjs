@@ -3245,3 +3245,68 @@ console.log('PASS: navigation and experience, Phase 1: one set of destinations, 
   for (const tab of ['applications', 'roster', 'briefs', 'calls', 'content', 'participation', 'settings']) { C.run(`madeDraft = null; coordTab = '${tab}'; renderCoord();`); assert.ok(C.html('#modal-body').length > 100, tab); }
   console.log('PASS: Made by the Squad: Reels coordinators add join the built-in ones for everyone, no twins, safe covers; the Coordinator tools tab');
 })().catch(e => { console.error(e); process.exit(1); });
+
+// One name and one face per person (Dec 27, 2026): short names saved on older records show as the person's full name
+// when exactly one known person fits; the yearbook portrait is their face. Fictional people only.
+(async () => {
+  const lib = { ok: true, photos: [
+    { id: 'sc-0000000000a1', by: 'Robin Vale', portrait: true, category: 'meet-the-squad' },
+    { id: 'sc-0000000000a2', by: 'Jordan Ames', portrait: true, category: 'meet-the-squad' },
+    { id: 'sc-0000000000a3', by: 'Jordan Avila', portrait: true, category: 'meet-the-squad' },
+    { id: 'sc-0000000000a4', by: 'Robin Vale', portrait: false, category: 'squad-cup' } ] };
+  const face = 'data:image/jpeg;base64,' + 'RkFDRQ=='.repeat(4);
+  const T = boot(); const asked = [];
+  const noPhotoPage = X => { const q = X.ctx.document.querySelector; X.ctx.document.querySelector = s => s === '#photo-grid' ? null : q(s); X.ctx.CSS = { escape: String }; }; // the main page, not the Photo Bucket (CSS: as in a browser)
+  noPhotoPage(T);
+  T.ctx.fetch = async u => { u = String(u); asked.push(u);
+    if (/action=photo-library/.test(u)) return { json: async () => lib };
+    if (/action=photo-thumbs/.test(u)) return { json: async () => ({ ok: true, thumbs: { 'sc-0000000000a1': face } }) };
+    return { json: async () => ({ ok: false }) }; };
+  T.run("content.uploadEndpoint = 'https://script.google.com/macros/s/AKfyc-test_789/exec'; facesState = 'idle'");
+  await T.run('loadFaces()');
+  // Names: a short name becomes the full name only when one person fits; full names and unknown names stay as they are.
+  assert.equal(T.run("fullName('Robin V.')"), 'Robin Vale');
+  assert.equal(T.run("fullName('Robin')"), 'Robin'); // a first name alone is never matched to a portrait (nicknames)
+  T.run("squadClaims = [{ claimed: 'Robin', name: 'Robin Vale' }, { claimed: 'Rob', name: 'Robert Vale' }]");
+  assert.equal(T.run("fullName('Robin')"), 'Robin Vale'); // ...only to the person who claimed it
+  assert.equal(T.run("fullName('Rob')"), 'Robert Vale');
+  assert.equal(T.run("fullName('Robin Va.')"), 'Robin Vale');
+  assert.equal(T.run("fullName('Jordan A.')"), 'Jordan A.'); // two people fit: never a guess
+  assert.equal(T.run("fullName('Jordan Am.')"), 'Jordan Ames');
+  assert.equal(T.run("fullName('Jordan')"), 'Jordan');
+  assert.equal(T.run("fullName('Rob V.')"), 'Rob V.'); // "Robert Vale" claimed "Rob", but a short name matches the first name as written
+  assert.equal(T.run("fullName('Robin Smith')"), 'Robin Smith'); // a full name is never changed
+  assert.equal(T.run("fullName('Casey Q.')"), 'Casey Q.');
+  assert.equal(T.run("personLabel('Robin V.')"), 'Robin Vale');
+  // The feed: "Robin V." and "Robin Vale" read the same, with Robin's yearbook face.
+  T.run(`activityItems = [{ when: new Date().toISOString(), type: 'edit', who: 'Robin V.', what: 'updated “A”', link: '' },
+    { when: new Date().toISOString(), type: 'post', who: 'Robin Vale', what: 'shared a feed post', link: '' },
+    { when: new Date().toISOString(), type: 'edit', who: 'Jordan A.', what: 'updated “B”', link: '' },
+    { when: new Date().toISOString(), type: 'brief', who: '', what: 'New brief: “C”', link: '' }]; renderActivity();`);
+  await new Promise(r => setTimeout(r, 20)); T.run('renderActivity()');
+  const feed = T.html('#activity-list');
+  assert.equal((feed.match(/<strong>Robin Vale<\/strong>/g) || []).length, 2); assert.doesNotMatch(feed, /Robin V\.</);
+  assert.match(feed, /<strong>Jordan A\.<\/strong>/);
+  assert.equal((feed.match(/class="activity-icon face"[^>]*><img src="data:image\/jpeg;base64,/g) || []).length, 2);
+  assert.match(feed, /🗒️/); // no person: the icon stays
+  assert.ok(asked.some(u => /photo-thumbs&ids=sc-0000000000a1/.test(u))); assert.ok(!asked.some(u => /sc-0000000000a4/.test(u))); // portraits only
+  // Faces only for portraits: a person without one keeps the initials.
+  assert.equal(T.run("portraitId('Robin')"), 'sc-0000000000a1'); // through Robin's claim assert.equal(T.run("portraitId('Casey Q.')"), '');
+  assert.match(T.run("faceHTML('Casey Q.', 'avatar', 'CQ')"), /^<span class="avatar" aria-hidden="true">CQ<\/span>$/);
+  // Signed out: "First L.", whatever the record says.
+  const S = boot(undefined, false, new Map()); S.ctx.fetch = T.ctx.fetch; noPhotoPage(S);
+  S.run("content.uploadEndpoint = 'https://script.google.com/macros/s/AKfyc-test_789/exec'; facesState = 'idle'");
+  await S.run('loadFaces()');
+  assert.equal(S.run("personLabel('Robin V.')"), 'Robin V.'); assert.equal(S.run("personLabel('Robin Vale')"), 'Robin V.');
+  assert.match(asked.filter(u => /photo-library/.test(u)).pop(), /photo-library$/); // signed out: no key sent
+  // Publication credits stay as the caption gives them.
+  assert.equal(T.run("credits(['Robin'])[0]"), 'Robin');
+  // Matched by hand (content.portraitMatches, by "First L." and photo ID; a Squad card's own portrait): only approved portraits.
+  T.run("content.portraitMatches = { 'Jo A.': 'sc-0000000000a2', 'Kim B.': 'sc-0000000000ff' }");
+  assert.equal(T.run("portraitId('Jo Ames')"), 'sc-0000000000a2'); assert.equal(T.run("portraitId('Kim Banks')"), ''); // not in the yearbook: nothing
+  assert.equal(T.run("portraitId('Card', 'sc-0000000000a3')"), 'sc-0000000000a3'); assert.equal(T.run("portraitId('Card', 'sc-0000000000a4')"), ''); // a snapshot isn't a portrait
+  assert.equal(S.run("content.portraitMatches = { 'Jo A.': 'sc-0000000000a2' }; portraitId('Jo Ames')"), 'sc-0000000000a2'); // signed out too
+  { const real = bootReal(); assert.equal(real.run("content.portraitMatches['Aly G.']"), 'dr-624e1236eff1');
+    assert.doesNotMatch(fs.readFileSync(root + '/content.js', 'utf8').match(/portraitMatches:[^\n]*/)[0], /Gilles|Alyson/); } // no full name in the public file
+  console.log('PASS: one name and one face per person: full names signed in, "First L." signed out, yearbook faces, no guesses');
+})().catch(e => { console.error(e); process.exit(1); });
